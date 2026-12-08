@@ -555,62 +555,9 @@ mod dispatches {
         // Release compatibility: pending-dividend settlement still executes, but
         // stake calls retain the pre-487 weight schedule (including refunds).
         // The release owner explicitly accepts the additional actual block work.
-        #[pallet::call_index(2)]
-        #[pallet::weight(
-            <T as crate::pallet::Config>::WeightInfo::add_stake()
-        )]
-        pub fn add_stake(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount_staked: TaoBalance,
-        ) -> DispatchResult {
-            Self::do_add_stake(origin, hotkey, netuid, amount_staked).map(|_| ())
-        }
+        // Silt: call_index 2 (add_stake) removed: it priced through the pool. Trade on the order book.
 
-        /// Remove stake from the staking account. The call must be made
-        /// from the coldkey account attached to the neuron metadata. Only this key
-        /// has permission to make staking and unstaking requests.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `hotkey`: The associated hotkey account.
-        ///
-        /// * `netuid`: Subnetwork UID.
-        ///
-        /// * `amount_unstaked`: The amount of stake to be added to the hotkey staking account.
-        ///
-        /// # Events
-        /// * `StakeRemoved`: On the successfully removing stake from the hotkey account.
-        ///
-        /// # Errors
-        /// * `NotRegistered`: Thrown if the account we are attempting to unstake from is non existent.
-        ///
-        /// * `NonAssociatedColdKey`: Thrown if the coldkey does not own the hotkey we are unstaking from.
-        ///
-        /// * `NotEnoughStakeToWithdraw`: Thrown if there is not enough stake on the hotkey to withdwraw this amount.
-        ///
-        #[pallet::call_index(3)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::remove_stake()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn remove_stake(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount_unstaked: AlphaBalance,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_remove_stake(origin, hotkey, netuid, amount_unstaked),
-                <T as crate::pallet::Config>::WeightInfo::remove_stake()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 3 (remove_stake) removed: it priced through the pool. Trade on the order book.
 
         /// Serves or updates axon /prometheus information for the neuron associated with the caller. If the caller is
         /// already registered the metadata is updated. If the caller is not registered this call throws NotRegistered.
@@ -1056,18 +1003,7 @@ mod dispatches {
             Err(Error::<T>::FaucetDisabled.into())
         }
 
-        /// Remove a user's subnetwork
-        /// The caller must be the owner of the network
-        #[pallet::call_index(61)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::dissolve_network())]
-        pub fn dissolve_network(
-            origin: OriginFor<T>,
-            _coldkey: T::AccountId,
-            netuid: NetUid,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            Self::do_dissolve_network(netuid)
-        }
+        // Silt: call_index 61 (dissolve_network) removed: subnets are permanent.
 
         /// Set a single child for a given hotkey on a specified network.
         ///
@@ -1219,45 +1155,7 @@ mod dispatches {
             Self::do_register_network(origin, &hotkey, 1, identity)
         }
 
-        /// The implementation for the extrinsic unstake_all: Removes all stake from a hotkey account across all subnets and adds it onto a coldkey.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `hotkey`: The associated hotkey account.
-        ///
-        /// # Events
-        /// * `StakeRemoved`: On the successfully removing stake from the hotkey account.
-        ///
-        /// # Errors
-        /// * `NotRegistered`: Thrown if the account we are attempting to unstake from is non existent.
-        ///
-        /// * `NonAssociatedColdKey`: Thrown if the coldkey does not own the hotkey we are unstaking from.
-        ///
-        /// * `NotEnoughStakeToWithdraw`: Thrown if there is not enough stake on the hotkey to withdraw this amount.
-        ///
-        /// * `TxRateLimitExceeded`: Thrown if key has hit transaction rate limit.
-        ///
-        /// The declared weight covers up to [`crate::MAX_UNSTAKE_ALL_LEGS`] positions
-        /// (one `remove_stake` plus a `StakingHotkeys` walk each) and is refunded to
-        /// the subnets actually visited and unstaked. Remaining positions stay for a
-        /// later call so the envelope fits the normal-class block.
-        #[pallet::call_index(83)]
-        #[pallet::weight(Pallet::<T>::unstake_all_declared_weight_for(&hotkey))]
-        pub fn unstake_all(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            let work = Self::do_unstake_all_tracked(origin, hotkey).map_err(|(done, error)| {
-                Self::fail_with_weight(error, Self::unstake_all_actual_weight(&coldkey, done))
-            })?;
-            Ok((
-                Some(Self::unstake_all_actual_weight(&coldkey, work)),
-                Pays::Yes,
-            )
-                .into())
-        }
+        // Silt: call_index 83 (unstake_all) removed: it priced through the pool. Trade on the order book.
 
         // Silt: call_index 84 (unstake_all_alpha) removed
 
@@ -1364,273 +1262,15 @@ mod dispatches {
             )
         }
 
-        /// Swaps a specified amount of stake from one subnet to another, while keeping the same coldkey and hotkey.
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the transaction, which must be signed by the coldkey that owns the `hotkey`.
-        /// * `hotkey`: The hotkey whose stake is being swapped.
-        /// * `origin_netuid`: The network/subnet ID from which stake is removed.
-        /// * `destination_netuid`: The network/subnet ID to which stake is added.
-        /// * `alpha_amount`: The amount of stake to swap. `AlphaBalance::MAX` means the live
-        ///   origin position at execution.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: The transaction is not signed.
-        /// * `SameNetuid`: `origin_netuid` and `destination_netuid` are the same.
-        /// * `SubnetNotExists`: Either `origin_netuid` or `destination_netuid` does not exist.
-        /// * `SubtokenDisabled`: The subtoken is disabled on the origin or destination subnet.
-        /// * `HotKeyAccountNotExists`: The `hotkey` account does not exist.
-        /// * `NotEnoughStakeToWithdraw`: The `(coldkey, hotkey, origin_netuid)` position has less stake than `alpha_amount`.
-        /// * `InsufficientLiquidity`: The swap simulation on the origin subnet fails.
-        /// * `AmountTooLow`: The TAO-equivalent of the swap is below the minimum stake requirement.
-        /// * `StakeUnavailable`: The remaining stake would not cover the locked amount on the origin subnet.
-        ///
-        /// # Events
-        /// May emit a `StakeSwapped` event on success.
-        #[pallet::call_index(87)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::swap_stake()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn swap_stake(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            origin_netuid: NetUid,
-            destination_netuid: NetUid,
-            alpha_amount: AlphaBalance,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_swap_stake(
-                    origin,
-                    hotkey,
-                    origin_netuid,
-                    destination_netuid,
-                    alpha_amount,
-                ),
-                <T as crate::pallet::Config>::WeightInfo::swap_stake()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 87 (swap_stake) removed: it priced through the pool. Trade on the order book.
 
-        /// Adds stake to a hotkey on a subnet with a price limit.
-        /// This extrinsic allows to specify the limit price for alpha token
-        /// at which or better (lower) the staking should execute.
-        ///
-        /// In case if slippage occurs and the price shall move beyond the limit
-        /// price, the staking order may execute only partially or not execute
-        /// at all.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `hotkey`: The associated hotkey account.
-        ///
-        /// * `netuid`: Subnetwork UID.
-        ///
-        /// * `amount_staked`: The amount of stake to be added to the hotkey staking account.
-        ///
-        /// * `limit_price`: The limit price expressed in units of RAO per one Alpha.
-        ///
-        /// * `allow_partial`: Allows partial execution of the amount. If set to false, this becomes
-        ///       fill or kill type of order.
-        ///
-        /// # Events
-        /// * `StakeAdded`: On the successfully adding stake to a global account.
-        ///
-        /// # Errors
-        /// * `NotEnoughBalanceToStake`: Not enough balance on the coldkey to add onto the global account.
-        ///
-        /// * `NonAssociatedColdKey`: The calling coldkey is not associated with this hotkey.
-        ///
-        /// * `BalanceWithdrawalError`: Errors stemming from transaction pallet.
-        ///
-        #[pallet::call_index(88)]
-        #[pallet::weight(
-            <T as crate::pallet::Config>::WeightInfo::add_stake_limit()
-        )]
-        pub fn add_stake_limit(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount_staked: TaoBalance,
-            limit_price: TaoBalance,
-            allow_partial: bool,
-        ) -> DispatchResult {
-            Self::do_add_stake_limit(
-                origin,
-                hotkey,
-                netuid,
-                amount_staked,
-                limit_price,
-                allow_partial,
-            )
-            .map(|_| ())
-        }
+        // Silt: call_index 88 (add_stake_limit) removed: it priced through the pool. Trade on the order book.
 
-        /// Removes stake from a hotkey on a subnet with a price limit.
-        /// This extrinsic allows to specify the limit price for alpha token
-        /// at which or better (higher) the staking should execute.
-        ///
-        /// In case if slippage occurs and the price shall move beyond the limit
-        /// price, the staking order may execute only partially or not execute
-        /// at all.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `hotkey`: The associated hotkey account.
-        ///
-        /// * `netuid`: Subnetwork UID.
-        ///
-        /// * `amount_unstaked`: The amount of stake to be added to the hotkey staking account.
-        ///
-        /// * `limit_price`: The limit price expressed in units of RAO per one Alpha.
-        ///
-        /// * `allow_partial`: Allows partial execution of the amount. If set to false, this becomes
-        ///       fill or kill type of order.
-        ///
-        /// # Events
-        /// * `StakeRemoved`: On the successfully removing stake from the hotkey account.
-        ///
-        /// # Errors
-        /// * `NotRegistered`: Thrown if the account we are attempting to unstake from is non existent.
-        ///
-        /// * `NonAssociatedColdKey`: Thrown if the coldkey does not own the hotkey we are unstaking from.
-        ///
-        /// * `NotEnoughStakeToWithdraw`: Thrown if there is not enough stake on the hotkey to withdwraw this amount.
-        ///
-        #[pallet::call_index(89)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::remove_stake_limit()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn remove_stake_limit(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount_unstaked: AlphaBalance,
-            limit_price: TaoBalance,
-            allow_partial: bool,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_remove_stake_limit(
-                    origin,
-                    hotkey,
-                    netuid,
-                    amount_unstaked,
-                    limit_price,
-                    allow_partial,
-                ),
-                <T as crate::pallet::Config>::WeightInfo::remove_stake_limit()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 89 (remove_stake_limit) removed: it priced through the pool. Trade on the order book.
 
-        /// Swaps a specified amount of stake from one subnet to another, while keeping the same coldkey and hotkey.
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the transaction, which must be signed by the coldkey that owns the `hotkey`.
-        /// * `hotkey`: The hotkey whose stake is being swapped.
-        /// * `origin_netuid`: The network/subnet ID from which stake is removed.
-        /// * `destination_netuid`: The network/subnet ID to which stake is added.
-        /// * `alpha_amount`: The amount of stake to swap. `AlphaBalance::MAX` means the live
-        ///   origin position at execution.
-        /// * `limit_price`: The limit price expressed in units of RAO per one Alpha.
-        /// * `allow_partial`: Allows partial execution of the amount. If set to false, this becomes fill or kill type of order.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: The transaction is not signed.
-        /// * `SameNetuid`: `origin_netuid` and `destination_netuid` are the same.
-        /// * `SubnetNotExists`: Either `origin_netuid` or `destination_netuid` does not exist.
-        /// * `SubtokenDisabled`: The subtoken is disabled on the origin or destination subnet.
-        /// * `HotKeyAccountNotExists`: The `hotkey` account does not exist.
-        /// * `NotEnoughStakeToWithdraw`: The `(coldkey, hotkey, origin_netuid)` position has less stake than `alpha_amount`.
-        /// * `InsufficientLiquidity`: The swap simulation on the origin subnet fails.
-        /// * `AmountTooLow`: The TAO-equivalent of the swap is below the minimum stake requirement.
-        /// * `SlippageTooHigh`: `allow_partial` is false and the amount would cross the limit price.
-        /// * `StakeUnavailable`: The remaining stake would not cover the locked amount on the origin subnet.
-        ///
-        /// # Events
-        /// May emit a `StakeSwapped` event on success.
-        #[pallet::call_index(90)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::swap_stake_limit()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn swap_stake_limit(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            origin_netuid: NetUid,
-            destination_netuid: NetUid,
-            alpha_amount: AlphaBalance,
-            limit_price: TaoBalance,
-            allow_partial: bool,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_swap_stake_limit(
-                    origin,
-                    hotkey,
-                    origin_netuid,
-                    destination_netuid,
-                    alpha_amount,
-                    limit_price,
-                    allow_partial,
-                ),
-                <T as crate::pallet::Config>::WeightInfo::swap_stake_limit()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 90 (swap_stake_limit) removed: it priced through the pool. Trade on the order book.
 
-        /// Moves stake from one hotkey to another and, when the subnets differ,
-        /// protects the swap with a relative price limit.
-        ///
-        /// `limit_price` is the minimum acceptable destination-alpha per
-        /// origin-alpha ratio, scaled by 1e9. When `allow_partial` is false the
-        /// call is fill-or-kill; otherwise it moves only the amount executable
-        /// before the limit is crossed. `alpha_amount` of `AlphaBalance::MAX`
-        /// means the live origin position at execution.
-        #[pallet::call_index(149)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::move_stake_limit()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn move_stake_limit(
-            origin: OriginFor<T>,
-            origin_hotkey: T::AccountId,
-            destination_hotkey: T::AccountId,
-            origin_netuid: NetUid,
-            destination_netuid: NetUid,
-            alpha_amount: AlphaBalance,
-            limit_price: TaoBalance,
-            allow_partial: bool,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_move_stake_limit(
-                    origin,
-                    origin_hotkey,
-                    destination_hotkey,
-                    origin_netuid,
-                    destination_netuid,
-                    alpha_amount,
-                    limit_price,
-                    allow_partial,
-                ),
-                <T as crate::pallet::Config>::WeightInfo::move_stake_limit()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 149 (move_stake_limit) removed: it priced through the pool. Trade on the order book.
 
         /// Attempts to associate a hotkey with a coldkey.
         ///
@@ -1721,30 +1361,7 @@ mod dispatches {
             Ok(())
         }
 
-        /// Removes all stake from a hotkey on a subnet with a price limit.
-        /// This extrinsic allows to specify the limit price for alpha token
-        /// at which or better (higher) the staking should execute.
-        /// Without limit_price it remove all the stake similar to `remove_stake` extrinsic
-        #[pallet::call_index(103)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::remove_stake_full_limit()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
-            DispatchClass::Normal,
-            Pays::Yes
-        ))]
-        pub fn remove_stake_full_limit(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            limit_price: Option<TaoBalance>,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            Self::with_actual_weight(
-                Self::do_remove_stake_full_limit(origin, hotkey, netuid, limit_price),
-                <T as crate::pallet::Config>::WeightInfo::remove_stake_full_limit()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
-            )
-        }
+        // Silt: call_index 103 (remove_stake_full_limit) removed: it priced through the pool. Trade on the order book.
 
         // Silt: call_index 110 (register_leased_network) removed
 
@@ -1926,14 +1543,7 @@ mod dispatches {
             )
         }
 
-        /// Remove a subnetwork
-        /// The caller must be root
-        #[pallet::call_index(120)]
-        #[pallet::weight(<T as Config>::WeightInfo::root_dissolve_network())]
-        pub fn root_dissolve_network(origin: OriginFor<T>, netuid: NetUid) -> DispatchResult {
-            ensure_root(origin)?;
-            Self::do_dissolve_network(netuid)
-        }
+        // Silt: call_index 120 (root_dissolve_network) removed: subnets are permanent.
 
         // Silt: call_index 121 (claim_root) removed
 
@@ -2309,19 +1919,7 @@ mod dispatches {
             Self::do_set_voting_power_ema_alpha(netuid, alpha)
         }
 
-        /// The extrinsic is a combination of add_stake(add_stake_limit) and burn_alpha. We buy
-        /// alpha token first and immediately burn the acquired amount of alpha (aka Subnet buyback).
-        #[pallet::call_index(132)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::add_stake_burn())]
-        pub fn add_stake_burn(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount: TaoBalance,
-            limit: Option<TaoBalance>,
-        ) -> DispatchResult {
-            Self::do_add_stake_burn(origin, hotkey, netuid, amount, limit)
-        }
+        // Silt: call_index 132 (add_stake_burn) removed: it priced through the pool. Trade on the order book.
 
         /// Clears a coldkey swap announcement after the reannouncement delay if
         /// it has not been disputed.
@@ -2679,28 +2277,7 @@ mod dispatches {
             Ok(Pays::No.into())
         }
 
-        /// Buys alpha on `netuid` with `amount` TAO, burns it, and credits its gamma to the
-        /// signer's deposit at `hotkey`, which must have `daily_spend_cap` when it is given, or
-        /// opens with it, `None` being no cap. Fails below `min_amount_out` gamma.
-        #[pallet::call_index(166)]
-        #[pallet::weight((<T as Config>::WeightInfo::mint_gamma(), DispatchClass::Normal, Pays::Yes))]
-        pub fn mint_gamma(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount: TaoBalance,
-            min_amount_out: GammaBalance,
-            daily_spend_cap: Option<GammaBalance>,
-        ) -> DispatchResult {
-            Self::do_mint_gamma(
-                origin,
-                hotkey,
-                netuid,
-                amount,
-                min_amount_out,
-                daily_spend_cap,
-            )
-        }
+        // Silt: call_index 166 (mint_gamma) removed: it priced through the pool. Trade on the order book.
 
         /// Burns up to `alpha_amount` of the signer's stake on `origin_hotkey`, as
         /// `burn_alpha` does, and credits its gamma to the signer's deposit at
@@ -2968,6 +2545,82 @@ mod dispatches {
         pub fn disassociate_hotkey(origin: OriginFor<T>, hotkey: T::AccountId) -> DispatchResult {
             let coldkey = ensure_signed(origin)?;
             Self::do_disassociate_hotkey(&coldkey, &hotkey)
+        }
+
+        /// Silt: stakes `amount` of the signer's free alpha on `netuid` to `hotkey`.
+        ///
+        /// # Errors
+        /// * `SubnetNotExists`, `SubtokenDisabled`: the subnet cannot be staked on.
+        /// * `AmountTooLow`: `amount` is zero or below the staking minimum (in alpha rao).
+        /// * `NotEnoughFreeAlpha`: the signer holds less free alpha on `netuid`.
+        /// * `HotKeyAccountNotExists`: `hotkey` is not a known hotkey.
+        ///
+        /// # Events
+        /// Emits `AlphaStaked`.
+        #[pallet::call_index(179)]
+        #[pallet::weight((<T as crate::pallet::Config>::WeightInfo::stake_alpha(), DispatchClass::Normal, Pays::Yes))]
+        pub fn stake_alpha(
+            origin: OriginFor<T>,
+            hotkey: T::AccountId,
+            netuid: NetUid,
+            amount: AlphaBalance,
+        ) -> DispatchResult {
+            let coldkey = ensure_signed(origin)?;
+            Self::do_stake_alpha(&coldkey, &hotkey, netuid, amount)
+        }
+
+        /// Silt: moves `amount` of the signer's stake on `hotkey` on `netuid` to its free alpha.
+        /// Subject to the same locks, collateral and minimum-stake rules as `remove_stake` was.
+        ///
+        /// # Errors
+        /// * `SubnetNotExists`, `SubtokenDisabled`: the subnet cannot be unstaked from.
+        /// * `AmountTooLow`: `amount` is zero, or leaves a remainder and is below the minimum.
+        /// * `NotEnoughStakeToWithdraw`: the position holds less than `amount`.
+        /// * `StakeUnavailable`: locks or collateral keep the alpha staked.
+        ///
+        /// # Events
+        /// Emits `AlphaUnstaked`.
+        #[pallet::call_index(180)]
+        #[pallet::weight((
+            <T as crate::pallet::Config>::WeightInfo::unstake_alpha()
+                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
+            DispatchClass::Normal,
+            Pays::Yes
+        ))]
+        pub fn unstake_alpha(
+            origin: OriginFor<T>,
+            hotkey: T::AccountId,
+            netuid: NetUid,
+            amount: AlphaBalance,
+        ) -> DispatchResultWithPostInfo {
+            let coldkey = ensure_signed(origin)?;
+            Self::with_actual_weight(
+                Self::do_unstake_alpha(&coldkey, &hotkey, netuid, amount),
+                <T as crate::pallet::Config>::WeightInfo::unstake_alpha()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
+        }
+
+        /// Silt: transfers `amount` of the signer's free alpha on `netuid` to `dest_coldkey`.
+        ///
+        /// # Errors
+        /// * `SubnetNotExists`, `SubtokenDisabled`: the subnet cannot be traded.
+        /// * `TransferDisallowed`: alpha transfers are disabled on the subnet.
+        /// * `AmountTooLow`: `amount` is zero.
+        /// * `NotEnoughFreeAlpha`: the signer holds less free alpha on `netuid`.
+        ///
+        /// # Events
+        /// Emits `AlphaTransferred`.
+        #[pallet::call_index(181)]
+        #[pallet::weight((<T as crate::pallet::Config>::WeightInfo::transfer_alpha(), DispatchClass::Normal, Pays::Yes))]
+        pub fn transfer_alpha(
+            origin: OriginFor<T>,
+            dest_coldkey: T::AccountId,
+            netuid: NetUid,
+            amount: AlphaBalance,
+        ) -> DispatchResult {
+            let coldkey = ensure_signed(origin)?;
+            Self::do_transfer_alpha(&coldkey, &dest_coldkey, netuid, amount)
         }
     }
 }

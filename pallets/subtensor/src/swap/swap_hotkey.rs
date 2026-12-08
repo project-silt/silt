@@ -249,9 +249,8 @@ impl<T: Config> Pallet<T> {
         };
         let mut moved_stake_netuids = Self::moved_stake_netuids(prepared_stake.as_ref(), netuid);
         if netuid.is_none() {
-            // The all-subnets mutation only visits live networks. Stake awaiting subnet
-            // dissolution settlement is not moved by this call and must not open or trip
-            // a destination-position cooldown.
+            // The all-subnets mutation only visits live networks; stale rows on a netuid that
+            // is not a subnet must not open or trip a destination-position cooldown.
             let candidate_count = moved_stake_netuids.len() as u64;
             moved_stake_netuids.retain(|moved_netuid| Self::if_subnet_exist(*moved_netuid));
             weight.saturating_accrue(T::DbWeight::get().reads(candidate_count));

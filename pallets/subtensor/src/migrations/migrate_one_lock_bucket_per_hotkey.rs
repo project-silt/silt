@@ -60,7 +60,7 @@ pub fn migrate_one_lock_bucket_per_hotkey<T: Config>() -> Weight {
     let mut scanned_locks = 0u64;
     for ((coldkey, netuid, hotkey), lock) in Lock::<T>::iter() {
         scanned_locks = scanned_locks.saturating_add(1);
-        // The locks of a subnet under dissolution are removed by its cleanup.
+        // Skip stale rows of subnets that no longer exist.
         if !Pallet::<T>::if_subnet_exist(netuid) {
             continue;
         }

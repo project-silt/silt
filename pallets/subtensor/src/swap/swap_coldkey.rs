@@ -32,18 +32,15 @@ type ColdkeySwapPolicySnapshotV492<T: Config> = StorageMap<
 
 /// Stake work a coldkey swap moves: `StakingHotkeys` entries visited
 /// (combined across source and destination), positions moved from the source,
-/// destination lock rows scanned/purged, network-registration queue work (total entries
-/// scanned plus owned rows rewritten), and gamma deposits moved from the source.
+/// destination lock rows scanned/purged, and gamma deposits moved from the source.
+/// (Silt: the deferred network-registration queue is removed, so there is no queue work.)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ColdkeySwapWork {
     pub hotkeys: u32,
     pub positions: u32,
-    pub pending_registrations: u32,
     /// Destination `Lock` rows scanned at admission (and purged when exhausted
     /// during execute). Independent of source stake positions.
     pub dest_locks: u32,
-    /// Total `NetworkRegistrationQueue` entries visited (not only owned rows).
-    pub registration_queue_scan: u32,
     /// Gamma deposits moved from the source.
     pub gamma_deposits: u32,
     /// Gamma deposits the destination holds to merge with: none in a swap to the same coldkey.
@@ -96,7 +93,7 @@ impl<T: Config> Pallet<T> {
                     .saturating_mul(u64::from(work.positions)),
             )
             .saturating_add(T::DbWeight::get().reads(u64::from(work.hotkeys).saturating_mul(3)))
-            // Live reservation check (maps + TTL) and dissolution snapshots at admission and execution.
+            // Live reservation check (maps + TTL) at admission and execution.
             .saturating_add(T::DbWeight::get().reads(5))
             // Destination lock path per exhausted row (Skeptic fid:bcf7b5a5):
             // admission walk, execute re-check in `swap_coldkey_locks`, and purge
@@ -106,15 +103,6 @@ impl<T: Config> Pallet<T> {
             .saturating_add(T::DbWeight::get().reads_writes(
                 u64::from(work.dest_locks).saturating_mul(16),
                 u64::from(work.dest_locks).saturating_mul(6),
-            ))
-            // Queue value read, per-entry visit cost, then get+insert per owned
-            // pending registration and one queue rewrite.
-            .saturating_add(
-                T::DbWeight::get().reads(u64::from(work.registration_queue_scan).saturating_add(1)),
-            )
-            .saturating_add(T::DbWeight::get().reads_writes(
-                u64::from(work.pending_registrations),
-                u64::from(work.pending_registrations).saturating_add(1),
             ))
             // Per gamma deposit moved: its rewrite plus its share of both coldkeys' indexes.
             .saturating_add(
@@ -136,9 +124,7 @@ impl<T: Config> Pallet<T> {
         ColdkeySwapWork {
             hotkeys: crate::MAX_COLDKEY_SWAP_HOTKEYS,
             positions: crate::MAX_COLDKEY_SWAP_POSITIONS,
-            pending_registrations: crate::MAX_COLDKEY_SWAP_PENDING_REGISTRATIONS,
             dest_locks: crate::MAX_COLDKEY_SWAP_DEST_LOCKS,
-            registration_queue_scan: crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN,
             gamma_deposits: crate::MAX_COLDKEY_SWAP_GAMMA_DEPOSITS,
             destination_gamma_deposits: crate::MAX_COLDKEY_SWAP_GAMMA_DEPOSITS,
             destination_has_funds: true,
@@ -164,7 +150,7 @@ impl<T: Config> Pallet<T> {
             .saturating_add(1)
             .saturating_mul(3)
             .saturating_add(u64::from(max.positions).saturating_add(1))
-            .saturating_add(1); // dissolution queue snapshot
+            .saturating_add(1); // admission snapshot
         // Opt-out growth check re-reads dest staking + up to sentinel source
         // associations (contains_key per hotkey) after the bounded work scan.
         let opt_out_reads = u64::from(max.hotkeys)
@@ -184,9 +170,6 @@ impl<T: Config> Pallet<T> {
         let networks = u64::from(TotalNetworks::<T>::get());
         let lock_mode_check =
             T::DbWeight::get().reads(networks.saturating_mul(6).saturating_add(7));
-        // Pending-registration discovery: one queue read + total-scan sentinel
-        // (not only owned rows — unrelated entries are still visited).
-        let pending_reads = u64::from(max.registration_queue_scan).saturating_add(1);
         // Per subnet: the subnet list and both coldkeys' index lengths for the gamma deposit
         // counts, then the subnet list and the destination's gamma balance.
         let gamma_reads = networks.saturating_mul(5);
@@ -199,7 +182,6 @@ impl<T: Config> Pallet<T> {
                         .saturating_add(position_reads)
                         .saturating_add(lock_reads)
                         .saturating_add(opt_out_reads)
-                        .saturating_add(pending_reads)
                         .saturating_add(gamma_reads),
                 ),
             )
@@ -658,43 +640,6 @@ impl<T: Config> Pallet<T> {
         AccountFlags::<T>::contains_key(coldkey)
     }
 
-    /// Count owned pending network-registration rows and total queue entries
-    /// visited for `coldkey`.
-    ///
-    /// Stops one past the owned-row cap **or** the total-queue scan cap so
-    /// work cannot grow with unrelated accounts' registrations. Returns
-    /// `(owned, queue_entries_scanned)`.
-    ///
-    /// Uses [`StorageValue::decode_len`] before `get()` so an oversized queue
-    /// fails closed without SCALE-decoding every entry (Auditor fid:185b04ac).
-    fn coldkey_pending_registrations_bounded(coldkey: &T::AccountId) -> (u32, u32) {
-        let owned_limit = crate::MAX_COLDKEY_SWAP_PENDING_REGISTRATIONS.saturating_add(1);
-        let scan_limit = crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN.saturating_add(1);
-        // Length prefix only — do not allocate/decode the Vec when oversize.
-        let encoded_len = NetworkRegistrationQueue::<T>::decode_len().unwrap_or(0) as u32;
-        if encoded_len >= scan_limit {
-            return (0, scan_limit);
-        }
-        let mut owned = 0u32;
-        let mut scanned = 0u32;
-        for info in NetworkRegistrationQueue::<T>::get() {
-            scanned = scanned.saturating_add(1);
-            if scanned >= scan_limit {
-                // Sentinel: either the queue itself is oversize, or we stopped
-                // before finishing — both fail closed at admission.
-                return (owned, scanned);
-            }
-            if info.coldkey != *coldkey {
-                continue;
-            }
-            owned = owned.saturating_add(1);
-            if owned >= owned_limit {
-                return (owned, scanned);
-            }
-        }
-        (owned, scanned)
-    }
-
     /// Destination checks shared by cleartext announce (before the fee) and execution.
     ///
     /// Still rejects: destination is itself a hotkey; destination has an active lock;
@@ -802,18 +747,6 @@ impl<T: Config> Pallet<T> {
         work.destination_rejects_unsolicited_policy_import =
             work.destination_has_non_balance_policy_protection || work.destination_has_funds;
 
-        let (owned_regs, queue_scan) = Self::coldkey_pending_registrations_bounded(old_coldkey);
-        work.pending_registrations = owned_regs;
-        work.registration_queue_scan = queue_scan;
-        if work.pending_registrations > crate::MAX_COLDKEY_SWAP_PENDING_REGISTRATIONS
-            || work.registration_queue_scan > crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN
-        {
-            return Err((
-                Self::coldkey_swap_failed_weight(Some(work), false).saturating_add(gamma_reads(5)),
-                Error::<T>::ColdkeySwapTooHeavy,
-            ));
-        }
-
         if Self::account_rejects_staking_hotkey_growth(new_coldkey) {
             let hotkey_limit = crate::MAX_COLDKEY_SWAP_HOTKEYS.saturating_add(1) as usize;
             let dest_staking: BTreeSet<_> = StakingHotkeys::<T>::get(new_coldkey)
@@ -848,7 +781,7 @@ impl<T: Config> Pallet<T> {
 
     /// Weight of the stake work a failed coldkey swap did, on top of the benchmarked base
     /// the dispatch adds: nothing but the pre-check reads when refused before the scan,
-    /// the admission scan (hotkeys, positions, dest locks, registration queue) when
+    /// the admission scan (hotkeys, positions, dest locks) when
     /// refused before commit, and the admitted work when a later step rolled it back.
     fn coldkey_swap_failed_weight(work: Option<ColdkeySwapWork>, admitted: bool) -> Weight {
         let precheck = T::DbWeight::get()
@@ -865,7 +798,6 @@ impl<T: Config> Pallet<T> {
                     u64::from(work.hotkeys)
                         .saturating_add(u64::from(work.positions))
                         .saturating_add(u64::from(work.dest_locks).saturating_mul(3))
-                        .saturating_add(u64::from(work.registration_queue_scan))
                         .saturating_add(2),
                 ),
             ),
@@ -1015,8 +947,9 @@ impl<T: Config> Pallet<T> {
                     Self::transfer_coldkey_miner_collateral(netuid, old_coldkey, new_coldkey)?;
                     Self::transfer_coldkey_gamma_deposits(netuid, old_coldkey, new_coldkey)?;
                     Self::transfer_last_hotkey_swap_on_netuid(netuid, old_coldkey, new_coldkey);
+                    // Silt: free alpha follows the coldkey.
+                    Self::transfer_free_alpha(netuid, old_coldkey, new_coldkey);
                 }
-                Self::transfer_pending_network_registrations(old_coldkey, new_coldkey)?;
                 Self::transfer_coldkey_rate_limits(old_coldkey, new_coldkey);
                 Self::transfer_staking_hotkeys(old_coldkey, new_coldkey);
                 Self::transfer_hotkeys_ownership(old_coldkey, new_coldkey)?;
@@ -1092,6 +1025,12 @@ impl<T: Config> Pallet<T> {
     /// reward route — the source setting is dropped, not imported (Skeptic
     /// fid:5f22d507 / fid:a2c90852). Blank rename targets still carry the source
     /// policy forward.
+    /// Silt: move the old coldkey's free alpha on `netuid` to the new coldkey.
+    fn transfer_free_alpha(netuid: NetUid, old_coldkey: &T::AccountId, new_coldkey: &T::AccountId) {
+        let amount = FreeAlpha::<T>::take(old_coldkey, netuid);
+        Self::increase_free_alpha(new_coldkey, netuid, amount);
+    }
+
     fn transfer_auto_stake_destination(
         netuid: NetUid,
         old_coldkey: &T::AccountId,
@@ -1137,51 +1076,6 @@ impl<T: Config> Pallet<T> {
         let old_block = LastHotkeySwapOnNetuid::<T>::take(netuid, old_coldkey);
         let new_block = LastHotkeySwapOnNetuid::<T>::get(netuid, new_coldkey);
         LastHotkeySwapOnNetuid::<T>::insert(netuid, new_coldkey, old_block.max(new_block));
-    }
-
-    /// Rewrite pending network-registration queue / escrow rows so a queued subnet
-    /// is not owned by a drained coldkey after the swap.
-    ///
-    /// Escrow is updated only through queue `lock_id`s (one get+insert per owned
-    /// row). Never walks the global escrow map — that cost grows with unrelated
-    /// accounts' registrations and sits outside the swap weight envelope.
-    ///
-    /// Fails closed when the total queue exceeds
-    /// [`crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN`] (admission already
-    /// enforces this; re-check so execute cannot silently under-charge).
-    fn transfer_pending_network_registrations(
-        old_coldkey: &T::AccountId,
-        new_coldkey: &T::AccountId,
-    ) -> DispatchResult {
-        if old_coldkey == new_coldkey {
-            return Ok(());
-        }
-        // Refuse before `try_mutate` loads/decodes the Vec when the length
-        // prefix alone already exceeds the scan cap (Auditor fid:185b04ac).
-        let encoded_len = NetworkRegistrationQueue::<T>::decode_len().unwrap_or(0) as u32;
-        ensure!(
-            encoded_len <= crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN,
-            Error::<T>::ColdkeySwapTooHeavy
-        );
-        NetworkRegistrationQueue::<T>::try_mutate(|queue| -> DispatchResult {
-            ensure!(
-                (queue.len() as u32) <= crate::MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN,
-                Error::<T>::ColdkeySwapTooHeavy
-            );
-            for info in queue.iter_mut() {
-                if info.coldkey != *old_coldkey {
-                    continue;
-                }
-                if let Some((_, amount)) = NetworkRegistrationEscrow::<T>::get(info.lock_id) {
-                    NetworkRegistrationEscrow::<T>::insert(
-                        info.lock_id,
-                        (new_coldkey.clone(), amount),
-                    );
-                }
-                info.coldkey = new_coldkey.clone();
-            }
-            Ok(())
-        })
     }
 
     /// Move per-coldkey rate-limit clocks to the destination, keeping the later stamp

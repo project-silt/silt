@@ -474,7 +474,6 @@ fn proxy_controller_can_cancel_only_its_own_announcements_during_coldkey_swap() 
 fn coldkey_swap_after_owner_hotkey_change_keeps_the_subnet() {
     use crate::{
         DecayingLock, HotkeyLock, Lock, NetworkRegisteredAt, SubnetOwner, SubnetOwnerHotkey,
-        SubnetProtocolAlpha,
     };
     new_test_ext(1).execute_with(|| {
         let owner = U256::from(5_001);
@@ -507,7 +506,6 @@ fn coldkey_swap_after_owner_hotkey_change_keeps_the_subnet() {
         System::set_block_number(crate::staking::lock::ONE_YEAR + 1);
         NetworkRegisteredAt::<Test>::insert(netuid, 0);
         SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(8_000_000_000u64));
-        SubnetProtocolAlpha::<Test>::insert(netuid, AlphaBalance::ZERO);
         let conviction = SubtensorModule::hotkey_conviction(&hotkey, netuid);
 
         assert_ok!(SubtensorModule::set_reject_locked_alpha(

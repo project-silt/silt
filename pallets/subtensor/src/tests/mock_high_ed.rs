@@ -4,8 +4,6 @@
     clippy::unwrap_used
 )]
 
-use core::num::NonZeroU64;
-
 use crate::*;
 use frame_support::traits::{Everything, InstanceFilter};
 use frame_support::weights::Weight;
@@ -40,7 +38,7 @@ frame_support::construct_runtime!(
         Scheduler: pallet_scheduler = 6,
         Preimage: pallet_preimage = 7,
         Drand: pallet_drand = 8,
-        Swap: pallet_subtensor_swap = 9,
+        // Silt: phase-2 Swap (9) removed: there are no pools.
         Proxy: pallet_subtensor_proxy = 11,
         CommitmentsPallet: pallet_commitments = 12,
     }
@@ -200,11 +198,8 @@ parameter_types! {
     pub const InitialMinDifficulty: u64 = 1;
     pub const InitialMaxDifficulty: u64 = u64::MAX;
     pub const InitialRAORecycledForRegistration: u64 = 0;
-    pub const InitialNetworkImmunityPeriod: u64 = 1_296_000;
-    pub const InitialNetworkMinLockCost: u64 = 100_000_000_000;
     pub const InitialSubnetOwnerCut: u16 = 0; // 0%. 100% of rewards go to validators + miners.
-    pub const InitialNetworkLockReductionInterval: u64 = 2; // 2 blocks.
-    pub const InitialNetworkRateLimit: u64 = 0;
+    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
     pub const InitialKeySwapCost: u64 = 1_000_000_000;
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -212,7 +207,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: u64 = 50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
-    pub const InitialDissolveNetworkScheduleDuration: u64 =  5 * 24 * 60 * 60 / 12; // Default as 5 days
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 =  0; // 0 days
     pub const InitialKeySwapOnSubnetCost: u64 = 10_000_000;
@@ -276,11 +270,8 @@ impl crate::Config for Test {
     type MinActivityCutoffFactorMilli = MinActivityCutoffFactorMilli;
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
-    type InitialNetworkImmunityPeriod = InitialNetworkImmunityPeriod;
-    type InitialNetworkMinLockCost = InitialNetworkMinLockCost;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkLockReductionInterval = InitialNetworkLockReductionInterval;
-    type InitialNetworkRateLimit = InitialNetworkRateLimit;
+    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -289,10 +280,10 @@ impl crate::Config for Test {
     type Preimages = Preimage;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type SwapInterface = pallet_subtensor_swap::Pallet<Self>;
+    type PriceOracle = ();
+    type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = ();
@@ -306,28 +297,6 @@ impl crate::Config for Test {
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
-}
-
-// Swap-related parameter types
-parameter_types! {
-    pub const SwapProtocolId: PalletId = PalletId(*b"ten/swap");
-    pub const SwapMaxFeeRate: u16 = 10000; // 15.26%
-    pub const SwapMinimumLiquidity: u64 = 1_000;
-    pub const SwapMinimumReserve: NonZeroU64 = NonZeroU64::new(100).unwrap();
-}
-
-impl pallet_subtensor_swap::Config for Test {
-    type SubnetInfo = SubtensorModule;
-    type BalanceOps = SubtensorModule;
-    type ProtocolId = SwapProtocolId;
-    type TaoReserve = TaoBalanceReserve<Self>;
-    type AlphaReserve = AlphaBalanceReserve<Self>;
-    type MaxFeeRate = SwapMaxFeeRate;
-    type MinimumLiquidity = SwapMinimumLiquidity;
-    type MinimumReserve = SwapMinimumReserve;
-    type WeightInfo = ();
-    #[cfg(feature = "runtime-benchmarks")]
-    type BenchmarkHelper = ();
 }
 
 pub struct OriginPrivilegeCmp;
@@ -352,13 +321,6 @@ impl pallet_commitments::Config for Test {
 
 pub struct CommitmentsI;
 impl CommitmentsInterface<AccountId> for CommitmentsI {
-    fn purge_netuid(
-        _netuid: NetUid,
-        _weight_meter: &mut frame_support::weights::WeightMeter,
-    ) -> bool {
-        true
-    }
-
     fn purge_neuron(_netuid: NetUid, _account: &AccountId) {}
 
     fn swap_neuron(_netuid: NetUid, _old_hotkey: &AccountId, _new_hotkey: &AccountId) {}

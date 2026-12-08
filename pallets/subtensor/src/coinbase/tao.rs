@@ -5,7 +5,7 @@
 ///   - Access to subnet TAO reserves
 ///
 use frame_support::traits::{
-    Imbalance, LockableCurrency, WithdrawReasons,
+    Imbalance,
     fungible::Mutate,
     tokens::{
         Fortitude, Precision, Preservation,
@@ -25,17 +25,7 @@ pub type CreditOf<T> = Credit<<T as frame_system::Config>::AccountId, <T as Conf
 
 pub const MAX_TAO_ISSUANCE: u64 = 21_000_000_000_000_000_u64;
 
-/// Balances lock id for TAO locked during network registration.
-const TAO_REGISTRATION_LOCK_PREFIX: [u8; 4] = *b"rglk";
-
 impl<T: Config> Pallet<T> {
-    /// Returns Subnet TAO reserve using SubnetTAO map.
-    /// Do not use subnet account balance because it may also contain
-    /// locked TAO.
-    pub fn get_subnet_tao(netuid: NetUid) -> TaoBalance {
-        SubnetTAO::<T>::get(netuid)
-    }
-
     /// Internal function that transfers TAO and allows the origin account to be reaped.
     ///
     /// Dust collection is handled by the runtime's Balances `DustRemoval` implementation.
@@ -342,123 +332,6 @@ impl<T: Config> Pallet<T> {
         TotalIssuance::<T>::get()
     }
 
-    fn get_network_registration_lock_identifier(lock_id: u32) -> [u8; 8] {
-        let mut id: frame_support::traits::LockIdentifier = [0; 8];
-        id[..4].copy_from_slice(&TAO_REGISTRATION_LOCK_PREFIX);
-        id[4..8].copy_from_slice(&lock_id.to_le_bytes());
-        id
-    }
-
-    /// A distinct, non-signing account per queue entry; unrelated holds/locks on
-    /// the registrant cannot spend or collateralize these funds.
-    pub fn network_registration_escrow_account(lock_id: u32) -> T::AccountId {
-        T::SubtensorPalletId::get().into_sub_account_truncating((*b"rges", lock_id))
-    }
-
-    pub fn escrow_network_registration_cost(
-        coldkey: &T::AccountId,
-        amount: TaoBalance,
-        lock_id: u32,
-    ) -> DispatchResult {
-        ensure!(
-            !NetworkRegistrationEscrow::<T>::contains_key(lock_id),
-            Error::<T>::BalanceWithdrawalError
-        );
-        let escrow = Self::network_registration_escrow_account(lock_id);
-        ensure!(&escrow != coldkey, Error::<T>::CannotUseSystemAccount);
-        let paid =
-            <T as Config>::Currency::transfer(coldkey, &escrow, amount, Preservation::Preserve)?;
-        ensure!(paid == amount, Error::<T>::CannotAffordLockCost);
-        NetworkRegistrationEscrow::<T>::insert(lock_id, (coldkey.clone(), amount));
-        Ok(())
-    }
-
-    /// Pay exactly the snapshotted price. Legacy locks are released only within
-    /// the caller's storage transaction, so a failed payment restores the lock.
-    pub fn pay_network_registration_cost(
-        coldkey: &T::AccountId,
-        netuid: NetUid,
-        amount: TaoBalance,
-        lock_id: Option<u32>,
-    ) -> Result<TaoBalance, DispatchError> {
-        if let Some(id) = lock_id {
-            if let Some((owner, reserved)) = NetworkRegistrationEscrow::<T>::get(id) {
-                ensure!(
-                    owner == *coldkey && reserved == amount,
-                    Error::<T>::BalanceWithdrawalError
-                );
-                let destination =
-                    Self::get_subnet_account_id(netuid).ok_or(Error::<T>::SubnetNotExists)?;
-                let paid = <T as Config>::Currency::transfer(
-                    &Self::network_registration_escrow_account(id),
-                    &destination,
-                    amount,
-                    Preservation::Expendable,
-                )?;
-                ensure!(paid == amount, Error::<T>::CannotAffordLockCost);
-                NetworkRegistrationEscrow::<T>::remove(id);
-                return Ok(paid);
-            }
-            Self::unlock_network_registration_cost(coldkey, id)?;
-        }
-        let paid = Self::transfer_tao_to_subnet(netuid, coldkey, amount)?;
-        ensure!(paid == amount, Error::<T>::CannotAffordLockCost);
-        Ok(paid)
-    }
-
-    #[frame_support::transactional]
-    pub fn refund_network_registration_cost(
-        coldkey: &T::AccountId,
-        lock_id: u32,
-    ) -> DispatchResult {
-        if let Some((owner, amount)) = NetworkRegistrationEscrow::<T>::get(lock_id) {
-            ensure!(owner == *coldkey, Error::<T>::BalanceWithdrawalError);
-            let refunded = <T as Config>::Currency::transfer(
-                &Self::network_registration_escrow_account(lock_id),
-                coldkey,
-                amount,
-                Preservation::Expendable,
-            )?;
-            ensure!(refunded == amount, Error::<T>::BalanceWithdrawalError);
-            NetworkRegistrationEscrow::<T>::remove(lock_id);
-        } else {
-            Self::unlock_network_registration_cost(coldkey, lock_id)?;
-        }
-        Ok(())
-    }
-
-    pub fn lock_network_registration_cost(
-        coldkey: &T::AccountId,
-        amount: BalanceOf<T>,
-        lock_id: u32,
-    ) -> DispatchResult {
-        ensure!(
-            Self::can_remove_balance_from_coldkey_account(coldkey, amount),
-            Error::<T>::InsufficientTaoBalance
-        );
-
-        let identifier = Self::get_network_registration_lock_identifier(lock_id);
-
-        <<T as Config>::Currency as LockableCurrency<<T as frame_system::Config>::AccountId>>::set_lock(
-            identifier,
-            coldkey,
-            amount,
-            WithdrawReasons::all(),
-        );
-
-        Ok(())
-    }
-
-    pub fn unlock_network_registration_cost(
-        coldkey: &T::AccountId,
-        lock_id: u32,
-    ) -> DispatchResult {
-        let identifier = Self::get_network_registration_lock_identifier(lock_id);
-        <<T as Config>::Currency as LockableCurrency<<T as frame_system::Config>::AccountId>>::remove_lock(
-            identifier,
-            coldkey,
-        );
-
-        Ok(())
-    }
+    // Silt: the network registration escrow, balance lock and refund helpers are removed.
+    // Subnet registration burns SILT through `recycle_tao`.
 }

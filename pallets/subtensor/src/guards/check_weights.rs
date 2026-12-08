@@ -401,7 +401,6 @@ mod tests {
 
     fn register_neuron(netuid: NetUid, hotkey: U256, coldkey: U256) {
         add_network(netuid, 1, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
     }
 
@@ -436,10 +435,10 @@ mod tests {
     }
 
     fn add_stake_call() -> RuntimeCall {
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake {
+        RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha {
             hotkey: U256::from(1),
             netuid: 1u16.into(),
-            amount_staked: 1_000u64.into(),
+            amount: 1_000u64.into(),
         })
     }
 
@@ -580,7 +579,6 @@ mod tests {
             let hotkey = U256::from(1);
             let coldkey = U256::from(2);
             add_network_disable_commit_reveal(netuid, 1, 0);
-            setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
             SubtensorModule::append_neuron(netuid, &hotkey, 0);
             crate::Owner::<Test>::insert(hotkey, coldkey);
             SubtensorModule::set_stake_threshold(1_000_000_000_000_u64);
@@ -601,7 +599,6 @@ mod tests {
             let hotkey = U256::from(1);
             let coldkey = U256::from(2);
             add_network_disable_commit_reveal(netuid, 1, 0);
-            setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
             register_ok_neuron(netuid, hotkey, coldkey, 0);
             SubtensorModule::set_stake_threshold(0);
             let uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &hotkey).unwrap();

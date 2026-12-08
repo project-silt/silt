@@ -37,28 +37,22 @@ impl<T: Config> Pallet<T> {
                 && !ChildKeys::<T>::iter_prefix_values(hotkey).any(|c| !c.is_empty())
                 && !ParentKeys::<T>::iter_prefix_values(hotkey).any(|p| !p.is_empty())
                 && !AutoStakeDestinationColdkeys::<T>::iter_prefix_values(hotkey)
-                    .any(|c| !c.is_empty())
-                && !NetworkRegistrationQueue::<T>::get()
-                    .iter()
-                    .any(|info| info.hotkey == *hotkey),
+                    .any(|c| !c.is_empty()),
             Error::<T>::HotkeyStillInUse
         );
-        // Dissolving subnets have left `NetworksAdded` but still hold deposits and collateral.
         ensure!(
-            !NetworksAdded::<T>::iter_keys()
-                .chain(DissolveCleanupQueue::<T>::get())
-                .any(|netuid| {
-                    SubnetOwnerHotkey::<T>::get(netuid) == *hotkey
-                        || PendingChildKeys::<T>::contains_key(netuid, hotkey)
-                        || GammaDeposits::<T>::contains_key(netuid, hotkey)
-                        || Services::<T>::contains_key(netuid, hotkey)
-                        || MinerCollateral::<T>::contains_prefix((netuid, hotkey))
-                        || HotkeyLock::<T>::contains_key(netuid, hotkey)
-                        || DecayingHotkeyLock::<T>::contains_key(netuid, hotkey)
-                        || HotkeyRoot::<T>::contains_key(netuid, hotkey)
-                        || HotkeySuccessor::<T>::contains_key(netuid, hotkey)
-                        || VotingPower::<T>::contains_key(netuid, hotkey)
-                }),
+            !NetworksAdded::<T>::iter_keys().any(|netuid| {
+                SubnetOwnerHotkey::<T>::get(netuid) == *hotkey
+                    || PendingChildKeys::<T>::contains_key(netuid, hotkey)
+                    || GammaDeposits::<T>::contains_key(netuid, hotkey)
+                    || Services::<T>::contains_key(netuid, hotkey)
+                    || MinerCollateral::<T>::contains_prefix((netuid, hotkey))
+                    || HotkeyLock::<T>::contains_key(netuid, hotkey)
+                    || DecayingHotkeyLock::<T>::contains_key(netuid, hotkey)
+                    || HotkeyRoot::<T>::contains_key(netuid, hotkey)
+                    || HotkeySuccessor::<T>::contains_key(netuid, hotkey)
+                    || VotingPower::<T>::contains_key(netuid, hotkey)
+            }),
             Error::<T>::HotkeyStillInUse
         );
 
@@ -82,10 +76,9 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Charges a read for each per-subnet check, hotkey row, signer auto-stake destination and
-    /// lease that can exist on every live or dissolving subnet.
+    /// lease that can exist on every subnet.
     pub fn disassociate_hotkey_weight() -> Weight {
-        let subnets = u64::from(TotalNetworks::<T>::get())
-            .saturating_add(DissolveCleanupQueue::<T>::decode_len().unwrap_or(0) as u64);
+        let subnets = u64::from(TotalNetworks::<T>::get());
         <T as Config>::WeightInfo::disassociate_hotkey()
             .saturating_add(T::DbWeight::get().reads(17).saturating_mul(subnets))
     }

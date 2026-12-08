@@ -22,7 +22,7 @@ use scale_info::TypeInfo;
 use sp_core::Get;
 use sp_runtime::{DispatchError, PerU16, Perbill};
 use sp_std::marker::PhantomData;
-use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token, TokenReserve};
+use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 // ============================
 //	==== Benchmark Imports =====
@@ -133,14 +133,8 @@ pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
 /// charging the full per-row admission + re-check + purge + aggregate path
 /// (independent of source positions). See `coldkey_swap_weight`.
 pub const MAX_COLDKEY_SWAP_DEST_LOCKS: u32 = 128;
-/// Most pending network-registration queue rows one coldkey swap rewrites.
-/// Escrow is updated only via those queue `lock_id`s (no global escrow scan).
-pub const MAX_COLDKEY_SWAP_PENDING_REGISTRATIONS: u32 = 32;
-/// Most `NetworkRegistrationQueue` entries a coldkey swap may scan or rewrite.
-/// The queue is a single unbounded `Vec`; visiting beyond this fails closed so
-/// work cannot grow with unrelated accounts' registrations outside the weight
-/// envelope.
-pub const MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN: u32 = 256;
+/// Silt: the subnet registration burn starts at, and decays back to, 1 SILT.
+pub const NETWORK_BURN_FLOOR: u64 = 1_000_000_000;
 /// Most subnet legs one `unstake_all` call will validate or
 /// unstake. Each successful leg is one `remove_stake` plus a [`MAX_STAKING_HOTKEYS`]
 /// walk (~9.3e10 ref-time at RocksDbWeight). The normal-class `max_extrinsic` is
@@ -198,9 +192,6 @@ pub const GAMMA_REFILL_BLOCKS: u64 = 7200;
 /// a move, deposit, withdrawal or transfer leaves, unless it empties its source: 0.1 gamma.
 pub const MIN_GAMMA_AMOUNT: u64 = 100_000_000;
 
-/// How far a gamma emission trade may fill from its pool's fast moving and spot prices: 2%.
-pub const GAMMA_EMISSION_MAX_SLIPPAGE_BPS: u64 = 200;
-
 /// Oldest TAO/USD feed, in blocks, a mint accepts: one hour.
 pub const TAO_USD_PRICE_MAX_AGE: u64 = 300;
 
@@ -228,9 +219,7 @@ pub const ACCOUNT_FLAGS_REJECT_STAKING_HOTKEY_GROWTH: u128 = 1u128 << 1;
 pub mod pallet {
     use crate::migrations;
     use crate::staking::lock::LockState;
-    use crate::subnets::dissolution::DissolveCleanupStatus;
     use crate::subnets::emission_weights::{EmissionWeightsVec, GammaEmission};
-    use crate::subnets::subnet::NetworkRegistrationInfo;
     use crate::weights::WeightInfo;
     use crate::{
         DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_COLDKEY_COLLATERAL_HOTKEYS,
@@ -320,9 +309,9 @@ pub mod pallet {
 
     /// User-visible lifecycle state of a subnet.
     ///
-    /// This state is deliberately separate from [`NetworksAdded`]. The latter remains the
-    /// authority for whether runtime operations may target a subnet, while this state keeps a
-    /// dissolved subnet visible to reporting APIs until its deferred cleanup has settled stake.
+    /// This state is deliberately separate from [`NetworksAdded`], which remains the authority
+    /// for whether runtime operations may target a subnet. Silt: subnets are permanent, so the
+    /// dissolution states (`PendingDissolution` = 2, `Dissolving` = 3) are removed.
     #[derive(
         Encode,
         Decode,
@@ -342,12 +331,6 @@ pub mod pallet {
         /// The subnet's start call has completed.
         #[codec(index = 1)]
         Started,
-        /// The subnet has left the active set and is waiting for cleanup.
-        #[codec(index = 2)]
-        PendingDissolution,
-        /// The subnet is currently being cleaned up by `on_idle`.
-        #[codec(index = 3)]
-        Dissolving,
     }
 
     /// Struct for NeuronCertificate.
@@ -946,22 +929,16 @@ pub mod pallet {
         0
     }
 
-    /// Default value for network immunity period.
+    /// Default value for the subnet registration burn (1 SILT).
     #[pallet::type_value]
-    pub fn DefaultNetworkImmunityPeriod<T: Config>() -> u64 {
-        T::InitialNetworkImmunityPeriod::get()
+    pub fn DefaultNetworkBurnFloor<T: Config>() -> TaoBalance {
+        crate::NETWORK_BURN_FLOOR.into()
     }
 
-    /// Default value for network min lock cost.
+    /// Default value for the subnet registration burn decay interval.
     #[pallet::type_value]
-    pub fn DefaultNetworkMinLockCost<T: Config>() -> TaoBalance {
-        T::InitialNetworkMinLockCost::get().into()
-    }
-
-    /// Default value for network lock reduction interval.
-    #[pallet::type_value]
-    pub fn DefaultNetworkLockReductionInterval<T: Config>() -> u64 {
-        T::InitialNetworkLockReductionInterval::get()
+    pub fn DefaultNetworkBurnDecayInterval<T: Config>() -> u64 {
+        T::InitialNetworkBurnDecayInterval::get()
     }
 
     /// Default value for subnet owner cut.
@@ -976,24 +953,9 @@ pub mod pallet {
         RecycleOrBurnEnum::Burn // default to burn
     }
 
-    /// Default value for network rate limit.
+    /// Default value for the subnet registration start block.
     #[pallet::type_value]
-    pub fn DefaultNetworkRateLimit<T: Config>() -> u64 {
-        if cfg!(feature = "pow-faucet") {
-            return 0;
-        }
-        T::InitialNetworkRateLimit::get()
-    }
-
-    /// Default value for network rate limit.
-    #[pallet::type_value]
-    pub fn DefaultNetworkRegistrationStartBlock<T: Config>() -> u64 {
-        0
-    }
-
-    /// Default value for TAO-in refund deployment block.
-    #[pallet::type_value]
-    pub fn DefaultTaoInRefundDeploymentBlock() -> u64 {
+    pub fn DefaultSubnetRegistrationStartBlock<T: Config>() -> u64 {
         0
     }
 
@@ -1028,12 +990,6 @@ pub mod pallet {
         #[allow(clippy::expect_used)]
         T::AccountId::decode(&mut sp_runtime::traits::TrailingZeroInput::zeroes())
             .expect("trailing zeroes always produce a valid account ID; qed")
-    }
-
-    /// Default value for subnet locked.
-    #[pallet::type_value]
-    pub fn DefaultSubnetLocked<T: Config>() -> u64 {
-        0
     }
 
     /// Default value for network tempo
@@ -1340,12 +1296,6 @@ pub mod pallet {
         b"\xF0\x9D\x9C\x8F".to_vec() // Unicode for tau (𝜏)
     }
 
-    /// Default value for dissolve network schedule duration
-    #[pallet::type_value]
-    pub fn DefaultDissolveNetworkScheduleDuration<T: Config>() -> BlockNumberFor<T> {
-        T::InitialDissolveNetworkScheduleDuration::get()
-    }
-
     /// Default moving alpha for the moving price.
     #[pallet::type_value]
     pub fn DefaultMovingAlpha<T: Config>() -> I96F32 {
@@ -1402,12 +1352,6 @@ pub mod pallet {
         0
     }
 
-    /// Default value for subnet limit.
-    #[pallet::type_value]
-    pub fn DefaultSubnetLimit<T: Config>() -> u16 {
-        128
-    }
-
     /// Default value for MinNonImmuneUids.
     #[pallet::type_value]
     pub fn DefaultMinNonImmuneUids<T: Config>() -> u16 {
@@ -1427,11 +1371,6 @@ pub mod pallet {
     #[pallet::storage]
     pub type OwnerHyperparamRateLimit<T: Config> =
         StorageValue<_, u16, ValueQuery, DefaultOwnerHyperparamRateLimit<T>>;
-
-    /// Duration of dissolve network schedule before execution
-    #[pallet::storage]
-    pub type DissolveNetworkScheduleDuration<T: Config> =
-        StorageValue<_, BlockNumberFor<T>, ValueQuery, DefaultDissolveNetworkScheduleDuration<T>>;
 
     /// DMap ( netuid, coldkey ) --> blocknumber | last hotkey swap on network.
     #[pallet::storage]
@@ -1519,8 +1458,8 @@ pub mod pallet {
     ///
     /// It is comprised of three parts:
     /// * The total amount of issued tokens, tracked in the TotalIssuance of the Balances pallet
-    /// * The total amount of tokens staked in the system, tracked in [`TotalStake`]
-    /// * The total amount of tokens locked up for subnet reg, tracked in [`TotalSubnetLocked`] attained by iterating over subnet lock.
+    /// * (Silt: phase-2 has no pools, so no SILT is held as stake)
+    /// * (Silt: subnet registration burns SILT, so none is locked)
     ///
     /// Eventually, Bittensor should migrate to using Holds afterwhich time we will not require this
     /// separate accounting.
@@ -1667,22 +1606,18 @@ pub mod pallet {
     ///
     /// It is comprised of three parts:
     /// * The total amount of issued tokens, tracked in the TotalIssuance of the Balances pallet
-    /// * The total amount of tokens staked in the system, tracked in [`TotalStake`]
-    /// * The total amount of tokens locked up for subnet reg, tracked in [`TotalSubnetLocked`] attained by iterating over subnet lock.
+    /// * (Silt: phase-2 has no pools, so no SILT is held as stake)
+    /// * (Silt: subnet registration burns SILT, so none is locked)
     ///
     /// Eventually, Bittensor should migrate to using Holds afterwhich time we will not require this
     /// separate accounting.
-    /// ITEM ( maximum_number_of_networks )
-    #[pallet::storage]
-    pub type SubnetLimit<T> = StorageValue<_, u16, ValueQuery, DefaultSubnetLimit<T>>;
+    // Silt: `SubnetLimit` removed. Subnets are unlimited and permanent.
 
     /// ITEM ( total_issuance )
     #[pallet::storage]
     pub type TotalIssuance<T> = StorageValue<_, TaoBalance, ValueQuery, DefaultTotalIssuance<T>>;
 
-    /// ITEM ( total_stake )
-    #[pallet::storage]
-    pub type TotalStake<T> = StorageValue<_, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
+    // Silt: phase-2 `TotalStake` (SILT in pools) removed: there are no pools.
 
     /// ITEM ( moving_alpha ) -- subnet moving alpha.
     #[pallet::storage]
@@ -1707,15 +1642,7 @@ pub mod pallet {
     pub type SubnetVolume<T: Config> =
         StorageMap<_, Identity, NetUid, u128, ValueQuery, DefaultZeroU128<T>>;
 
-    /// MAP ( netuid ) --> tao_in_subnet | Returns the amount of TAO in the subnet.
-    #[pallet::storage]
-    pub type SubnetTAO<T: Config> =
-        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
-
-    /// MAP ( netuid ) --> alpha_in_emission | Returns the amount of alph in  emission into the pool per block.
-    #[pallet::storage]
-    pub type SubnetAlphaInEmission<T: Config> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
+    // Silt: phase-2 pool storage `SubnetTAO` and `SubnetAlphaInEmission` removed.
 
     /// MAP ( netuid ) --> subnet_emission_enabled
     ///
@@ -1734,29 +1661,29 @@ pub mod pallet {
     pub type SubnetAlphaOutEmission<T: Config> =
         StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
 
-    /// MAP ( netuid ) --> tao_in_emission | Returns the amount of tao emitted into this subent on the last block.
-    #[pallet::storage]
-    pub type SubnetTaoInEmission<T: Config> =
-        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
-
-    /// MAP ( netuid ) --> excess_tao | Returns the excess TAO swapped (chain buys) into this subnet on the last block.
-    #[pallet::storage]
-    pub type SubnetExcessTao<T: Config> =
-        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
-
-    /// MAP ( netuid ) --> alpha_supply_in_pool | Returns the amount of alpha in the pool.
-    #[pallet::storage]
-    pub type SubnetAlphaIn<T: Config> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
+    // Silt: phase-2 pool storage `SubnetTaoInEmission`, `SubnetExcessTao` and
+    // `SubnetAlphaIn` removed.
 
     /// MAP ( netuid ) --> alpha_supply_in_subnet | Returns the amount of alpha in the subnet.
     #[pallet::storage]
     pub type SubnetAlphaOut<T: Config> =
         StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
-    /// MAP ( netuid ) --> protocol_alpha | Returns the protocol-owned alpha cached for the subnet.
+    // Silt: phase-2 `SubnetProtocolAlpha` (alpha bought by the excess-TAO buyback) removed.
+
+    /// DMAP ( cold, netuid ) --> free alpha | Alpha a coldkey holds on a subnet without
+    /// staking it. Staked alpha lives in the per-hotkey share pools. Free alpha is part of
+    /// [`SubnetAlphaOut`].
     #[pallet::storage]
-    pub type SubnetProtocolAlpha<T: Config> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
+    pub type FreeAlpha<T: Config> = StorageDoubleMap<
+        _,
+        Blake2_128Concat,
+        T::AccountId,
+        Identity,
+        NetUid,
+        AlphaBalance,
+        ValueQuery,
+        DefaultZeroAlpha<T>,
+    >;
 
     /// MAP ( cold ) --> Vec<hot> | Maps coldkey to hotkeys that stake to it
     #[pallet::storage]
@@ -2139,29 +2066,24 @@ pub mod pallet {
     #[pallet::storage]
     pub type TotalNetworks<T> = StorageValue<_, u16, ValueQuery>;
 
-    /// ITEM( network_immunity_period )
-    #[pallet::storage]
-    pub type NetworkImmunityPeriod<T> =
-        StorageValue<_, u64, ValueQuery, DefaultNetworkImmunityPeriod<T>>;
+    // Silt: `NetworkImmunityPeriod` removed. Subnets are never pruned.
 
     /// ITEM( start_call_delay )
     #[pallet::storage]
     pub type StartCallDelay<T: Config> = StorageValue<_, u64, ValueQuery, T::InitialStartCallDelay>;
 
-    /// ITEM( min_network_lock_cost )
-    #[pallet::storage]
-    pub type NetworkMinLockCost<T> =
-        StorageValue<_, TaoBalance, ValueQuery, DefaultNetworkMinLockCost<T>>;
+    // Silt: `NetworkMinLockCost` removed. The burn floor is the constant `NETWORK_BURN_FLOOR`.
 
-    /// ITEM( last_network_lock_cost )
+    /// ITEM( last_network_burn_cost ) SILT burned by the most recent subnet registration.
     #[pallet::storage]
-    pub type NetworkLastLockCost<T> =
-        StorageValue<_, TaoBalance, ValueQuery, DefaultNetworkMinLockCost<T>>;
+    pub type NetworkLastBurnCost<T> =
+        StorageValue<_, TaoBalance, ValueQuery, DefaultNetworkBurnFloor<T>>;
 
-    /// ITEM( network_lock_reduction_interval )
+    /// ITEM( network_burn_decay_interval ) Blocks over which the registration burn decays
+    /// linearly from twice the last burn back to the 1 SILT floor.
     #[pallet::storage]
-    pub type NetworkLockReductionInterval<T> =
-        StorageValue<_, u64, ValueQuery, DefaultNetworkLockReductionInterval<T>>;
+    pub type NetworkBurnDecayInterval<T> =
+        StorageValue<_, u64, ValueQuery, DefaultNetworkBurnDecayInterval<T>>;
 
     /// ITEM( subnet_owner_cut )
     ///
@@ -2203,9 +2125,7 @@ pub mod pallet {
         DefaultSubnetEmissionWeights<T>,
     >;
 
-    /// ITEM( network_rate_limit )
-    #[pallet::storage]
-    pub type NetworkRateLimit<T> = StorageValue<_, u64, ValueQuery, DefaultNetworkRateLimit<T>>;
+    // Silt: `NetworkRateLimit` removed. Subnet registration has no cooldown.
 
     /// ITEM( nominator_min_required_stake ) --- Factor of DefaultMinStake in per-mill format.
     #[pallet::storage]
@@ -2228,10 +2148,7 @@ pub mod pallet {
     pub type TransferToggle<T: Config> =
         StorageMap<_, Identity, NetUid, bool, ValueQuery, DefaultTrue<T>>;
 
-    /// MAP ( netuid ) --> total_subnet_locked
-    #[pallet::storage]
-    pub type SubnetLocked<T: Config> =
-        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
+    // Silt: `SubnetLocked` removed. Subnet registration burns SILT and locks nothing.
 
     /// MAP ( netuid ) --> largest_locked
     #[pallet::storage]
@@ -2309,8 +2226,7 @@ pub mod pallet {
 
     /// MAP (netuid) --> user-visible subnet lifecycle state.
     ///
-    /// Absence means that the netuid is neither an existing subnet nor one whose deferred
-    /// dissolution cleanup is still in progress.
+    /// Absence means that the netuid is not an existing subnet.
     #[pallet::storage]
     pub type SubnetState<T: Config> =
         StorageMap<_, Identity, NetUid, SubnetLifecycleState, OptionQuery>;
@@ -2376,15 +2292,7 @@ pub mod pallet {
     pub type PendingOwnerCut<T> =
         StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
 
-    /// MAP ( netuid ) --> cumulative alpha accrued to the owner slot since the subnet was
-    /// registered (seeded at migration from the legacy global cut; written as an explicit
-    /// zero at registration). The legacy lock refund on dissolution deducts this history,
-    /// so it must not depend on the owner's current, adjustable share. An absent entry
-    /// means the subnet pre-dates the seed migration; the refund then falls back to the
-    /// legacy `issuance × SubnetOwnerCut` deduction (`owner_cut_alpha_for_lock_refund`).
-    #[pallet::storage]
-    pub type SubnetOwnerCutAccrued<T> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
+    // Silt: `SubnetOwnerCutAccrued` removed. It only fed the lock refund on dissolution.
 
     /// Default miner-burned proportion.
     #[pallet::type_value]
@@ -2672,28 +2580,10 @@ pub mod pallet {
     pub type SubtokenEnabled<T> =
         StorageMap<_, Identity, NetUid, bool, ValueQuery, DefaultFalse<T>>;
 
-    /// ITEM ( dissolve_cleanup_queue ) Networks dissolved but some storage not removed yet
-    #[pallet::storage]
-    pub type DissolveCleanupQueue<T> = StorageValue<_, Vec<NetUid>, ValueQuery>;
-
-    /// ITEM ( current_dissolve_cleanup_status ) dissolve status for the network
-    #[pallet::storage]
-    pub type CurrentDissolveCleanupStatus<T> = StorageValue<_, DissolveCleanupStatus, OptionQuery>;
-
-    /// ITEM ( network_registration_queue ) Network registrations waiting to be executed.
-    #[pallet::storage]
-    pub type NetworkRegistrationQueue<T> =
-        StorageValue<_, Vec<NetworkRegistrationInfo<AccountIdOf<T>>>, ValueQuery>;
-
-    /// MAP ( coldkey ) --> lock_id
-    #[pallet::storage]
-    pub type NetworkRegistrationLockId<T: Config> = StorageValue<_, u32, ValueQuery>;
-
-    /// Escrow-backed queue entries. Absence denotes a pre-upgrade balance lock.
-    /// Keep the existing queue encoding unchanged so pending registrations remain decodable.
-    #[pallet::storage]
-    pub type NetworkRegistrationEscrow<T: Config> =
-        StorageMap<_, Identity, u32, (AccountIdOf<T>, TaoBalance), OptionQuery>;
+    // Silt: the dissolution queue (`DissolveCleanupQueue`, `CurrentDissolveCleanupStatus`) and
+    // the deferred registration queue (`NetworkRegistrationQueue`, `NetworkRegistrationLockId`,
+    // `NetworkRegistrationEscrow`) are removed. Subnets are permanent and unlimited, so a
+    // registration never waits for a slot.
 
     // =======================================
     // ==== VotingPower Storage  ====
@@ -3055,15 +2945,13 @@ pub mod pallet {
     pub type CommitRevealWeightsVersion<T> =
         StorageValue<_, u16, ValueQuery, DefaultCommitRevealWeightsVersion<T>>;
 
-    /// ITEM( NetworkRegistrationStartBlock )
+    /// ITEM( SubnetRegistrationStartBlock ) First block at which subnets may be registered (the
+    /// consensus-switch height). Set at genesis; 0 on dev chains.
     #[pallet::storage]
-    pub type NetworkRegistrationStartBlock<T> =
-        StorageValue<_, u64, ValueQuery, DefaultNetworkRegistrationStartBlock<T>>;
+    pub type SubnetRegistrationStartBlock<T> =
+        StorageValue<_, u64, ValueQuery, DefaultSubnetRegistrationStartBlock<T>>;
 
-    /// ITEM( TaoInRefundDeploymentBlock )
-    #[pallet::storage]
-    pub type TaoInRefundDeploymentBlock<T> =
-        StorageValue<_, u64, ValueQuery, DefaultTaoInRefundDeploymentBlock>;
+    // Silt: phase-2 `TaoInRefundDeploymentBlock` (pool refund on dissolution) removed.
 
     /// MAP ( netuid ) --> minimum required number of non-immortal & non-immune UIDs
     #[pallet::storage]
@@ -3102,7 +2990,7 @@ pub mod pallet {
 
     /// ITEM (Rate limit for subnet emission weight vector updates: once per default
     /// 360-block tempo, keyed per subnet. Root is exempt; a subnet's first call is always
-    /// allowed, and dissolution clears the key so a reused netuid starts fresh.)
+    /// allowed.)
     #[pallet::type_value]
     pub fn DefaultSubnetEmissionWeightsRateLimit<T: Config>() -> u64 {
         prod_or_fast!(360, 1)
@@ -3444,6 +3332,9 @@ pub mod pallet {
         pub balances_issuance: TaoBalance,
         /// The delay before a subnet can call start
         pub start_call_delay: Option<u64>,
+        /// Silt: first block at which subnets may be registered (the consensus-switch
+        /// height). 0 opens registration immediately (dev and local chains).
+        pub subnet_registration_start_block: u64,
     }
 
     impl<T: Config> Default for GenesisConfig<T> {
@@ -3452,6 +3343,7 @@ pub mod pallet {
                 stakes: Default::default(),
                 balances_issuance: TaoBalance::ZERO,
                 start_call_delay: None,
+                subnet_registration_start_block: 0,
             }
         }
     }
@@ -3513,47 +3405,6 @@ use sp_std::vec;
 #[allow(unused)]
 use sp_std::vec::Vec;
 use subtensor_macros::freeze_struct;
-
-#[derive(Clone)]
-pub struct TaoBalanceReserve<T: Config>(PhantomData<T>);
-
-impl<T: Config> TokenReserve<TaoBalance> for TaoBalanceReserve<T> {
-    #![deny(clippy::expect_used)]
-    fn reserve(netuid: NetUid) -> TaoBalance {
-        SubnetTAO::<T>::get(netuid)
-    }
-
-    fn increase_provided(netuid: NetUid, tao: TaoBalance) {
-        Pallet::<T>::increase_provided_tao_reserve(netuid, tao);
-    }
-
-    fn decrease_provided(netuid: NetUid, tao: TaoBalance) {
-        Pallet::<T>::decrease_provided_tao_reserve(netuid, tao);
-    }
-}
-
-#[derive(Clone)]
-pub struct AlphaBalanceReserve<T: Config>(PhantomData<T>);
-
-impl<T: Config> TokenReserve<AlphaBalance> for AlphaBalanceReserve<T> {
-    #![deny(clippy::expect_used)]
-    fn reserve(netuid: NetUid) -> AlphaBalance {
-        SubnetAlphaIn::<T>::get(netuid)
-    }
-
-    fn increase_provided(netuid: NetUid, alpha: AlphaBalance) {
-        Pallet::<T>::increase_provided_alpha_reserve(netuid, alpha);
-    }
-
-    fn decrease_provided(netuid: NetUid, alpha: AlphaBalance) {
-        Pallet::<T>::decrease_provided_alpha_reserve(netuid, alpha);
-    }
-}
-
-pub type GetAlphaForTao<T> =
-    subtensor_swap_interface::GetAlphaForTao<TaoBalanceReserve<T>, AlphaBalanceReserve<T>>;
-pub type GetTaoForAlpha<T> =
-    subtensor_swap_interface::GetTaoForAlpha<AlphaBalanceReserve<T>, TaoBalanceReserve<T>>;
 
 impl<T: Config + pallet_balances::Config<Balance = TaoBalance>>
     subtensor_runtime_common::SubnetInfo<T::AccountId> for Pallet<T>
@@ -3696,8 +3547,6 @@ impl<T> ProxyInterface<T> for () {
 
 /// Interface for purging commitment state when subnets or neurons are removed.
 pub trait CommitmentsInterface<AccountId> {
-    fn purge_netuid(netuid: NetUid, weight_meter: &mut WeightMeter) -> bool;
-
     fn purge_neuron(netuid: NetUid, account: &AccountId);
 
     fn swap_neuron(netuid: NetUid, old_hotkey: &AccountId, new_hotkey: &AccountId);

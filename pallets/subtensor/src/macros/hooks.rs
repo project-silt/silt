@@ -74,8 +74,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_populate_owned_hotkeys::migrate_populate_owned::<T>())
                 // Migrate Commit-Reval 2.0
                 .saturating_add(migrations::migrate_commit_reveal_v2::migrate_commit_reveal_2::<T>())
-                // Migrate to RAO
-                .saturating_add(migrations::migrate_rao::migrate_rao::<T>())
 				// Fix the IsNetworkMember map to be consistent with other storage maps
 				.saturating_add(migrations::migrate_fix_is_network_member::migrate_fix_is_network_member::<T>())
 				.saturating_add(migrations::migrate_subnet_volume::migrate_subnet_volume::<T>())
@@ -128,16 +126,8 @@ mod hooks {
                 .saturating_add(migrations::migrate_remove_add_stake_burn_rate_limit::migrate_remove_add_stake_burn_rate_limit::<T>())
                 // Migrate remove network modality
                 .saturating_add(migrations::migrate_remove_network_modality::migrate_remove_network_modality::<T>())
-                // Migrate Immunity Period
-                .saturating_add(migrations::migrate_network_immunity_period::migrate_network_immunity_period::<T>())
-                // Migrate Subnet Limit
-                .saturating_add(migrations::migrate_subnet_limit_to_default::migrate_subnet_limit_to_default::<T>())
-                // Migrate Lock Reduction Interval
-                .saturating_add(migrations::migrate_network_lock_reduction_interval::migrate_network_lock_reduction_interval::<T>())
-                // Migrate subnet locked balances
-                .saturating_add(migrations::migrate_subnet_locked::migrate_restore_subnet_locked::<T>())
-                // Migrate subnet burn cost to 2500
-                .saturating_add(migrations::migrate_network_lock_cost_2500::migrate_network_lock_cost_2500::<T>())
+                // Silt: network immunity, subnet limit, lock reduction, subnet-locked and
+                // lock-cost-2500 migrations removed: subnets are permanent and registration burns.
                 // Cleanup child/parent keys
                 .saturating_add(migrations::migrate_fix_childkeys::migrate_fix_childkeys::<T>())
                 // Migrate AutoStakeDestinationColdkeys
@@ -150,8 +140,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_init_tao_flow::migrate_init_tao_flow::<T>())
                 // Migrate pending emissions
                 .saturating_add(migrations::migrate_pending_emissions::migrate_pending_emissions::<T>())
-                // Reset unactive subnets
-                .saturating_add(migrations::migrate_reset_unactive_sn::migrate_reset_unactive_sn::<T>())
                 // Remove old identity map entries(Identities, SubnetIdentities, SubnetIdentitiesV2)
                 .saturating_add(migrations::migrate_remove_old_identity_maps::migrate_remove_old_identity_maps::<T>())
                 // Remove unknown neuron axon, certificate prom
@@ -164,8 +152,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_clear_deprecated_registration_maps::migrate_clear_deprecated_registration_maps::<T>())
                 // Migrate fix bad hk swap
                 .saturating_add(migrations::migrate_fix_bad_hk_swap::migrate_fix_bad_hk_swap::<T>())
-                // Mint missing SubnetTAO and SubnetLocked into subnet accounts to make TotalIssuance match in balances and subtensor
-                .saturating_add(migrations::migrate_subnet_balances::migrate_subnet_balances::<T>())
                 // Remove deprecated conviction lock storage.
                 .saturating_add(migrations::migrate_remove_deprecated_conviction_maps::migrate_remove_deprecated_conviction_maps::<T>())
                 // Reset testnet conviction lock storage before deploying the current design.
@@ -174,13 +160,8 @@ mod hooks {
                 .saturating_add(migrations::migrate_dynamic_tempo::migrate_dynamic_tempo::<T>())
                 // Populate locking reverse map.
                 .saturating_add(migrations::migrate_populate_locking_coldkeys::migrate_populate_locking_coldkeys::<T>())
-                // Capture the runtime-upgrade block for TAO-in refund cutover.
-                .saturating_add(migrations::migrate_tao_in_refund_deployment_block::migrate_tao_in_refund_deployment_block::<T>())
                 // Fix lock state left behind by subnet-scoped hotkey swaps.
                 .saturating_add(migrations::migrate_fix_subnet_hotkey_lock_swaps::migrate_fix_subnet_hotkey_lock_swaps::<T>())
-                // Fold deprecated SubnetTaoProvided / SubnetAlphaInProvided residuals into the
-                // main AMM reserves (issue #2793). Guarded by HasMigrationRun, so it only runs once.
-                .saturating_add(migrations::migrate_cleanup_swap_v3::migrate_cleanup_swap_v3::<T>())
                 // Remove orphan SubnetIdentitiesV3 entries left for recycled netuids.
                 .saturating_add(migrations::migrate_clear_orphan_subnet_identities_v3::migrate_clear_orphan_subnet_identities_v3::<T>())
                 // Backfill ColdkeyCollateralHotkeys from standing MinerCollateral rows.
@@ -215,8 +196,9 @@ mod hooks {
                 .saturating_add(migrations::migrate_cleanup_staking_hotkeys::kickoff_staking_hotkeys_cleanup::<T>());
             // Silt: root-only migrations (create root network, fix root subnet TAO, fix root
             // TAO/alpha-in, tune root registration, fix root pot shortfall) removed.
-            // The TotalStake resync
-            // (`migrate_resync_total_stake`, issue #3156), the share-pool reconciliation,
+            // Silt: phase-2 pool migrations (RAO pool seeding, subnet balances, swap v3
+            // cleanup, unactive-subnet pool reset, TAO-in refund block, TotalStake resync,
+            // total-issuance init) removed with the pools. The share-pool reconciliation
             // and the subnet lifecycle backfill run from the runtime `Migrations` tuple instead
             // of this hook, so try-runtime validates their pre/post-upgrade invariants against
             // real network state.
@@ -231,27 +213,14 @@ mod hooks {
                 CKBurn::<T>::get() == 0,
                 "CKBurn is nonzero: childkey dividend payouts must conserve alpha before enabling burn"
             );
-            // Disabled: https://github.com/RaoFoundation/subtensor/pull/1166
-            // Self::check_total_stake()?;
             migrations::migrate_subnet_state::subnet_state::try_state::<T>()
         }
 
         fn on_idle(_block: BlockNumberFor<T>, limit: Weight) -> Weight {
-            let status_weight = T::DbWeight::get().reads(2);
+            // Silt: subnets are permanent, so there is no dissolution cleanup and no deferred
+            // registration queue to drain here.
+            let mut weight = T::DbWeight::get().reads(1);
             let alpha_in_progress = migrations::migrate_alpha_v2::in_progress::<T>();
-
-            // Alpha conversion retains ownership of positions until its accounting sweep
-            // finishes; queued dissolutions resume on the first subsequent idle block.
-            let mut weight = if alpha_in_progress {
-                status_weight
-            } else {
-                Self::remove_data_for_dissolved_networks(limit.saturating_sub(status_weight))
-                    .saturating_add(status_weight)
-            };
-
-            if weight.all_lt(limit) {
-                weight.saturating_accrue(Self::process_network_registration_queue());
-            }
 
             if weight.all_lt(limit) {
                 let mut meter = WeightMeter::with_limit(limit.saturating_sub(weight));
@@ -268,7 +237,7 @@ mod hooks {
             }
 
             // Storage GC consumes only otherwise-unused block weight, so normal extrinsics
-            // and dissolution work retain priority.
+            // retain priority.
             if weight.all_lt(limit) {
                 weight.saturating_accrue(
                     migrations::migrate_total_alpha_staked::continue_total_alpha_staked::<T>(

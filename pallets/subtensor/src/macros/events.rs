@@ -11,8 +11,6 @@ mod events {
     pub enum Event<T: Config> {
         /// a new network is added.
         NetworkAdded(NetUid, u16),
-        /// a network is removed.
-        NetworkRemoved(NetUid),
         /// stake has been transferred from the a coldkey account onto the hotkey staking account.
         StakeAdded(
             T::AccountId,
@@ -147,21 +145,17 @@ mod events {
         StakeThresholdSet(u64),
         /// setting the adjustment alpha on a subnet.
         AdjustmentAlphaSet(NetUid, u64),
+        // Silt: `NetworkRemoved`, `NetworkRateLimitSet`, `NetworkImmunityPeriodSet`,
+        // `NetworkMinLockCostSet`, `SubnetLimitSet`, `DissolveNetworkScheduled`,
+        // `DissolveNetworkScheduleDurationSet`, `NetworkDissolveCleanupCompleted` and
+        // `NetworkRegistrationQueued` removed: subnets are permanent and registration burns.
         /// the faucet it called on the test net.
         Faucet(T::AccountId, u64),
         /// the subnet owner cut is set.
         SubnetOwnerCutSet(u16),
-        /// the network creation rate limit is set.
-        NetworkRateLimitSet(u64),
-        /// the network immunity period is set.
-        NetworkImmunityPeriodSet(u64),
         /// the start call delay is set.
         StartCallDelaySet(u64),
-        /// the network minimum locking cost is set.
-        NetworkMinLockCostSet(TaoBalance),
-        /// the maximum number of subnets is set
-        SubnetLimitSet(u16),
-        /// the lock cost reduction is set
+        /// Silt: the subnet registration burn decay interval is set.
         NetworkLockCostReductionIntervalSet(u64),
         /// the take for a delegate is decreased.
         TakeDecreased(T::AccountId, T::AccountId, PerU16),
@@ -234,21 +228,10 @@ mod events {
         SubnetIdentitySet(NetUid),
         /// The identity of a subnet has been removed
         SubnetIdentityRemoved(NetUid),
-        /// A dissolve network extrinsic scheduled.
-        DissolveNetworkScheduled {
-            /// The account ID schedule the dissolve network extrinsic
-            account: T::AccountId,
-            /// network ID will be dissolved
-            netuid: NetUid,
-            /// extrinsic execution block number
-            execution_block: BlockNumberFor<T>,
-        },
         /// The coldkey swap announcement delay has been set.
         ColdkeySwapAnnouncementDelaySet(BlockNumberFor<T>),
         /// The coldkey swap reannouncement delay has been set.
         ColdkeySwapReannouncementDelaySet(BlockNumberFor<T>),
-        /// The duration of dissolve network has been set
-        DissolveNetworkScheduleDurationSet(BlockNumberFor<T>),
         /// Commit-reveal v3 weights have been successfully committed.
         ///
         /// * **who**: The account ID of the user committing the weights.
@@ -467,24 +450,7 @@ mod events {
             alpha: u64,
         },
 
-        /// "Add stake and burn" event: alpha token was purchased and burned.
-        AddStakeBurn {
-            /// The subnet ID
-            netuid: NetUid,
-            /// hotky account ID
-            hotkey: T::AccountId,
-            /// Tao provided
-            amount: TaoBalance,
-            /// Alpha burned
-            alpha: AlphaBalance,
-        },
-
-        /// data for a dissolved network has been cleaned up.
-        NetworkDissolveCleanupCompleted {
-            /// The subnet ID
-            netuid: NetUid,
-        },
-
+        // Silt: phase-2 `AddStakeBurn` event removed with `add_stake_burn`.
         /// A coldkey swap announcement has been cleared.
         ColdkeySwapCleared {
             /// The account ID of the coldkey that cleared the announcement.
@@ -613,24 +579,6 @@ mod events {
             netuid: NetUid,
             /// Whether this coldkey's locks are now perpetual.
             enabled: bool,
-        },
-
-        /// A network registration cost has been queued.
-        NetworkRegistrationQueued {
-            /// The network registration information.
-            coldkey: T::AccountId,
-            /// The hotkey that registered the network.
-            hotkey: T::AccountId,
-            /// The mechanism that registered the network.
-            mechid: u16,
-            /// The identity that registered the network.
-            identity: Option<SubnetIdentityOfV3>,
-            /// The lock amount that registered the network.
-            lock_amount: TaoBalance,
-            /// The median subnet alpha price that registered the network.
-            median_subnet_alpha_price: U64F64,
-            /// The block at which the network was registered.
-            registration_block: u64,
         },
 
         /// A coldkey's reject locked alpha account flag was updated.
@@ -959,6 +907,40 @@ mod events {
             coldkey: T::AccountId,
             /// Hotkey released.
             hotkey: T::AccountId,
+        },
+        /// Silt: free alpha was staked to a hotkey (by `stake_alpha`, or alpha bought on the
+        /// order book that was staked by default).
+        AlphaStaked {
+            /// Coldkey that owns the stake.
+            coldkey: T::AccountId,
+            /// Hotkey staked to.
+            hotkey: T::AccountId,
+            /// Subnet.
+            netuid: NetUid,
+            /// Alpha staked.
+            amount: AlphaBalance,
+        },
+        /// Silt: stake was moved to free alpha.
+        AlphaUnstaked {
+            /// Coldkey that owns the alpha.
+            coldkey: T::AccountId,
+            /// Hotkey unstaked from.
+            hotkey: T::AccountId,
+            /// Subnet.
+            netuid: NetUid,
+            /// Alpha unstaked.
+            amount: AlphaBalance,
+        },
+        /// Silt: free alpha was transferred between coldkeys.
+        AlphaTransferred {
+            /// Sender.
+            from: T::AccountId,
+            /// Receiver.
+            to: T::AccountId,
+            /// Subnet.
+            netuid: NetUid,
+            /// Alpha transferred.
+            amount: AlphaBalance,
         },
     }
 }

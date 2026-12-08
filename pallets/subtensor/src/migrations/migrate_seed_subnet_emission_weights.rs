@@ -3,7 +3,7 @@ use frame_support::{IterableStorageMap, traits::Get, weights::Weight};
 use log;
 use scale_info::prelude::string::String;
 use sp_std::vec::Vec;
-use subtensor_runtime_common::{AlphaBalance, NetUid};
+use subtensor_runtime_common::NetUid;
 
 /// `HasMigrationRun` key for this migration.
 pub const MIGRATION_NAME: &[u8] = b"seed_subnet_emission_weights_v1";
@@ -13,16 +13,10 @@ pub const MIGRATION_NAME: &[u8] = b"seed_subnet_emission_weights_v1";
 ///
 /// * owner slot = legacy `SubnetOwnerCut` scaled to u64 parts when `OwnerCutEnabled`, else 0;
 /// * validator slot = half of the remainder (the old 50/50 split);
-/// * miner slot = whatever is left, absorbing the rounding ulp;
-/// * accrued owner cut = `alpha_issuance × legacy SubnetOwnerCut`, the exact deduction the
-///   legacy lock refund applied before this upgrade, so dissolution pays no more than it
-///   would have;
+/// * miner slot = whatever is left, absorbing the rounding ulp.
 ///
-/// Subnets that are already dissolving (out of `NetworksAdded`, still in
-/// `DissolveCleanupQueue`) are paid their lock refund later from the cleanup queue, so the
-/// ones whose refund is still pending get their accrued owner cut seeded too; otherwise the
-/// refund would read an empty entry. Nothing else is seeded for them: the rest of the
-/// vector state would only be orphaned by cleanup.
+/// Silt: subnets are permanent and registration burns SILT, so there is no lock refund and
+/// no accrued owner cut to seed.
 pub fn migrate_seed_subnet_emission_weights<T: Config>() -> Weight {
     let mig_name: Vec<u8> = MIGRATION_NAME.to_vec();
     let mig_name_str = String::from_utf8_lossy(&mig_name);
@@ -50,62 +44,19 @@ pub fn migrate_seed_subnet_emission_weights<T: Config>() -> Weight {
         total_weight = total_weight.saturating_add(T::DbWeight::get().reads(2));
 
         SubnetEmissionWeights::<T>::insert(netuid, Pallet::<T>::emission_weights_to_vec(weights));
-        SubnetOwnerCutAccrued::<T>::insert(
-            netuid,
-            legacy_owner_cut_accrued::<T>(netuid, legacy_owner_cut),
-        );
-        total_weight = total_weight.saturating_add(T::DbWeight::get().reads(2));
-        total_weight = total_weight.saturating_add(T::DbWeight::get().writes(3));
+        total_weight = total_weight.saturating_add(T::DbWeight::get().writes(1));
         seeded = seeded.saturating_add(1);
     }
-
-    let (dissolving, dissolving_weight) = seed_dissolving_subnets::<T>(legacy_owner_cut);
-    total_weight = total_weight.saturating_add(dissolving_weight);
 
     HasMigrationRun::<T>::insert(&mig_name, true);
     total_weight = total_weight.saturating_add(T::DbWeight::get().writes(1));
 
     log::info!(
         target: "runtime",
-        "Migration '{mig_name_str}' completed: seeded {seeded} subnets, {dissolving} dissolving subnets with a pending lock refund"
+        "Migration '{mig_name_str}' completed: seeded {seeded} subnets"
     );
 
     total_weight
-}
-
-/// Netuids in the dissolve cleanup queue whose owner lock refund has not been paid yet.
-/// The subnet under cleanup is still in the queue; its phase decides, every other queued
-/// subnet has not started cleanup at all.
-pub fn dissolving_with_refund_pending<T: Config>() -> Vec<NetUid> {
-    let current = CurrentDissolveCleanupStatus::<T>::get();
-    DissolveCleanupQueue::<T>::get()
-        .into_iter()
-        .filter(|netuid| !netuid.is_root())
-        .filter(|netuid| match &current {
-            Some(status) if status.netuid == *netuid => status.phase.lock_refund_pending(),
-            _ => true,
-        })
-        .collect()
-}
-
-/// Seed `SubnetOwnerCutAccrued` for dissolving subnets that still owe a lock refund and
-/// have no entry yet. Returns `(count, weight)`.
-fn seed_dissolving_subnets<T: Config>(legacy_owner_cut: u16) -> (u32, Weight) {
-    let mut weight = T::DbWeight::get().reads(2);
-    let mut count: u32 = 0;
-    for netuid in dissolving_with_refund_pending::<T>() {
-        weight = weight.saturating_add(T::DbWeight::get().reads(1));
-        if SubnetOwnerCutAccrued::<T>::contains_key(netuid) {
-            continue;
-        }
-        SubnetOwnerCutAccrued::<T>::insert(
-            netuid,
-            Pallet::<T>::legacy_owner_cut_accrued(netuid, legacy_owner_cut),
-        );
-        weight = weight.saturating_add(T::DbWeight::get().reads_writes(2, 1));
-        count = count.saturating_add(1);
-    }
-    (count, weight)
 }
 
 /// The vector a subnet receives, given the legacy global owner cut.
@@ -116,11 +67,6 @@ pub fn seed_for<T: Config>(netuid: NetUid, legacy_owner_cut: u16) -> EmissionWei
         0
     };
     Pallet::<T>::emission_weights_with_owner(owner)
-}
-
-/// The owner α the legacy lock refund would have deducted before this upgrade.
-pub fn legacy_owner_cut_accrued<T: Config>(netuid: NetUid, legacy_owner_cut: u16) -> AlphaBalance {
-    Pallet::<T>::legacy_owner_cut_accrued(netuid, legacy_owner_cut)
 }
 
 /// [`OnRuntimeUpgrade`] wrapper for [`migrate_seed_subnet_emission_weights`], registered in
@@ -141,17 +87,10 @@ pub mod seed_subnet_emission_weights {
     use sp_runtime::TryRuntimeError;
 
     /// State carried from `pre_upgrade` to `post_upgrade`: whether the migration had
-    /// already run, the legacy owner cut, `(netuid, owner_cut_enabled,
-    /// legacy_accrued_owner_alpha)` per live non-root subnet, and
-    /// `(netuid, had_accrued_entry, legacy_accrued_owner_alpha)` per dissolving subnet
-    /// whose lock refund is still pending.
+    /// already run, the legacy owner cut, and `(netuid, owner_cut_enabled)` per live
+    /// non-root subnet.
     #[cfg(feature = "try-runtime")]
-    type PreUpgradeState = (
-        bool,
-        u16,
-        Vec<(NetUid, bool, AlphaBalance)>,
-        Vec<(NetUid, bool, AlphaBalance)>,
-    );
+    type PreUpgradeState = (bool, u16, Vec<(NetUid, bool)>);
 
     pub struct Migration<T: Config>(PhantomData<T>);
 
@@ -164,70 +103,32 @@ pub mod seed_subnet_emission_weights {
         fn pre_upgrade() -> Result<Vec<u8>, TryRuntimeError> {
             let already_run = HasMigrationRun::<T>::get(MIGRATION_NAME.to_vec());
             let legacy_owner_cut = Pallet::<T>::get_subnet_owner_cut();
-            let subnets: Vec<(NetUid, bool, AlphaBalance)> =
+            let subnets: Vec<(NetUid, bool)> =
                 <NetworksAdded<T> as IterableStorageMap<NetUid, bool>>::iter()
                     .map(|(netuid, _)| netuid)
                     .filter(|n| !n.is_root())
-                    .map(|netuid| {
-                        (
-                            netuid,
-                            OwnerCutEnabled::<T>::get(netuid),
-                            legacy_owner_cut_accrued::<T>(netuid, legacy_owner_cut),
-                        )
-                    })
-                    .collect();
-            let dissolving: Vec<(NetUid, bool, AlphaBalance)> =
-                dissolving_with_refund_pending::<T>()
-                    .into_iter()
-                    .map(|netuid| {
-                        (
-                            netuid,
-                            SubnetOwnerCutAccrued::<T>::contains_key(netuid),
-                            legacy_owner_cut_accrued::<T>(netuid, legacy_owner_cut),
-                        )
-                    })
+                    .map(|netuid| (netuid, OwnerCutEnabled::<T>::get(netuid)))
                     .collect();
             log::info!(
                 target: "runtime",
-                "seed_subnet_emission_weights pre_upgrade: {} live subnets, {} dissolving subnets with a pending lock refund",
-                subnets.len(),
-                dissolving.len()
+                "seed_subnet_emission_weights pre_upgrade: {} live subnets",
+                subnets.len()
             );
-            Ok((already_run, legacy_owner_cut, subnets, dissolving).encode())
+            Ok((already_run, legacy_owner_cut, subnets).encode())
         }
 
         #[cfg(feature = "try-runtime")]
         fn post_upgrade(state: Vec<u8>) -> Result<(), TryRuntimeError> {
-            let (already_run, legacy_owner_cut, subnets, dissolving): PreUpgradeState =
+            let (already_run, legacy_owner_cut, subnets): PreUpgradeState =
                 Decode::decode(&mut &state[..]).map_err(|_| "pre_upgrade state must decode")?;
             ensure!(
                 HasMigrationRun::<T>::get(MIGRATION_NAME.to_vec()),
                 "the migration must be stamped"
             );
-            // Holds whether or not the migration ran in this upgrade: no subnet that still
-            // owes a lock refund may be without an accrued owner-cut entry.
-            for netuid in dissolving_with_refund_pending::<T>() {
-                ensure!(
-                    SubnetOwnerCutAccrued::<T>::contains_key(netuid),
-                    "a dissolving subnet with a pending lock refund must have an accrued owner cut entry"
-                );
-            }
             if already_run {
                 return Ok(());
             }
-            for (netuid, had_entry, legacy_accrued) in dissolving {
-                if !had_entry {
-                    ensure!(
-                        SubnetOwnerCutAccrued::<T>::get(netuid) == legacy_accrued,
-                        "a dissolving subnet must seed its accrued owner cut to the legacy refund deduction"
-                    );
-                }
-                ensure!(
-                    !SubnetEmissionWeights::<T>::contains_key(netuid),
-                    "dissolving subnets must not receive an emission weight vector"
-                );
-            }
-            for (netuid, owner_cut_enabled, legacy_accrued) in subnets {
+            for (netuid, owner_cut_enabled) in subnets {
                 let weights = Pallet::<T>::get_subnet_emission_weights(netuid);
                 let total: u128 = weights.iter().map(|w| *w as u128).sum();
                 ensure!(
@@ -253,10 +154,6 @@ pub mod seed_subnet_emission_weights {
                     Pallet::<T>::get_subnet_burn_emission(netuid) == 0
                         && Pallet::<T>::get_subnet_recycle_emission(netuid) == 0,
                     "burn and recycle slots must seed to zero"
-                );
-                ensure!(
-                    SubnetOwnerCutAccrued::<T>::get(netuid) == legacy_accrued,
-                    "accrued owner cut must seed to the legacy refund deduction"
                 );
             }
             Ok(())

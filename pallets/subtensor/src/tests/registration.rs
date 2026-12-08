@@ -7,92 +7,12 @@ use sp_core::{H256, U256};
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, NetUidStorageIndex, Token};
 
-use super::mock;
 use super::mock::*;
 use crate::{AxonInfoOf, Error};
 
 /********************************************
     subscribing::subscribe() tests
 *********************************************/
-
-#[test]
-fn test_registration_collateral_swap_requires_full_charge() {
-    for use_register_limit in [false, true] {
-        for deep_pool in [false, true] {
-            new_test_ext(1).execute_with(|| {
-                let netuid = NetUid::from(1);
-                let coldkey = U256::from(667);
-                let hotkey = U256::from(668);
-                add_network(netuid, 13, 0);
-                SubnetMechanism::<Test>::insert(netuid, 1);
-                let reserve = if deep_pool {
-                    10_000_000_000_000u64
-                } else {
-                    100_000_000_000u64
-                };
-                mock::setup_reserves(netuid, reserve.into(), reserve.into());
-                let charge = TaoBalance::from(20_000_000_000u64);
-                SubtensorModule::set_burn(netuid, charge);
-                CollateralLockShare::<Test>::insert(netuid, u16::MAX / 2);
-                add_balance_to_coldkey_account(&coldkey, 100_000_000_000u64.into());
-                // Pre-existing association makes assert_noop cover all payment
-                // and registration storage, independently of account creation.
-                assert_ok!(SubtensorModule::create_account_if_non_existent(
-                    &coldkey, &hotkey
-                ));
-                let register = || {
-                    if use_register_limit {
-                        SubtensorModule::register_limit(
-                            RuntimeOrigin::signed(coldkey),
-                            netuid,
-                            hotkey,
-                            charge.to_u64(),
-                        )
-                    } else {
-                        SubtensorModule::burned_register(
-                            RuntimeOrigin::signed(coldkey),
-                            netuid,
-                            hotkey,
-                        )
-                    }
-                };
-
-                if !deep_pool {
-                    assert_noop!(register(), Error::<Test>::SlippageTooHigh);
-                    assert!(!Uids::<Test>::contains_key(netuid, hotkey));
-                    assert_eq!(SubtensorModule::get_burn(netuid), charge);
-                    assert_eq!(
-                        SubtensorModule::get_miner_collateral_locked(netuid, &hotkey, &coldkey),
-                        AlphaBalance::ZERO
-                    );
-                } else {
-                    let balance_before = SubtensorModule::get_coldkey_balance(&coldkey);
-                    let (alpha, _) = mock::swap_tao_to_alpha(netuid, charge);
-                    let topup = SubtensorModule::get_collateral_topup_tao(
-                        netuid, &hotkey, &coldkey, charge,
-                    );
-                    let expected_lock = AlphaBalance::from(
-                        u128::from(alpha.to_u64())
-                            .saturating_mul(u128::from(topup.to_u64()))
-                            .checked_div(u128::from(charge.to_u64()))
-                            .unwrap() as u64,
-                    );
-                    assert_ok!(register());
-                    assert_eq!(
-                        SubtensorModule::get_coldkey_balance(&coldkey),
-                        balance_before.saturating_sub(charge)
-                    );
-                    assert!(Uids::<Test>::contains_key(netuid, hotkey));
-                    assert_eq!(
-                        SubtensorModule::get_miner_collateral_locked(netuid, &hotkey, &coldkey),
-                        expected_lock
-                    );
-                    assert!(expected_lock > AlphaBalance::ZERO);
-                }
-            });
-        }
-    }
-}
 
 #[test]
 fn test_init_new_network_registration_defaults() {
@@ -122,7 +42,6 @@ fn test_registration_ok() {
         let tempo: u16 = 13;
 
         add_network(netuid, tempo, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Make burn small and stable for this test.
         let burn = 1_000_u64;
@@ -158,8 +77,8 @@ fn test_registration_ok() {
             AlphaBalance::ZERO
         );
 
-        // TAO inflow recorded
-        assert_eq!(SubnetTaoFlow::<Test>::get(netuid), burn as i64);
+        // Silt: the burn is not a pool inflow, so no SILT flow is recorded.
+        assert_eq!(SubnetTaoFlow::<Test>::get(netuid), 0);
     });
 }
 
@@ -234,8 +153,6 @@ fn test_registration_not_enough_balance() {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
 
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
-
         // burn cost is 10_000, but coldkey only has 9_999.
         SubtensorModule::set_burn(netuid, 10_000u64.into());
 
@@ -261,7 +178,6 @@ fn test_registration_non_associated_coldkey() {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
 
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         SubtensorModule::set_burn(netuid, 1_000u64.into());
 
         let hotkey = U256::from(1);
@@ -291,7 +207,6 @@ fn test_registration_without_neuron_slot_doesnt_burn() {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
 
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         SubtensorModule::set_burn(netuid, 1_000u64.into());
 
         let hotkey = U256::from(1);
@@ -323,7 +238,6 @@ fn test_registration_already_active_hotkey_error() {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
 
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         SubtensorModule::set_burn(netuid, 1_000u64.into());
 
         let coldkey = U256::from(667);
@@ -360,7 +274,6 @@ fn test_burn_decay() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Make behavior deterministic for this test:
         // - very slow decay
@@ -396,7 +309,6 @@ fn test_burn_halves_every_half_life() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         BurnHalfLife::<Test>::insert(netuid, 2);
         BurnIncreaseMult::<Test>::insert(netuid, U64F64::from_num(1));
@@ -418,7 +330,6 @@ fn test_burn_min_and_max_clamps_prevent_zero_stuck_and_cap_bump() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Half-life every block; multiplier 2.
         BurnHalfLife::<Test>::insert(netuid, 1);
@@ -466,7 +377,6 @@ fn test_registration_increases_recycled_rao_per_subnet() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         BurnHalfLife::<Test>::insert(netuid, 1); // allow 1 reg / block
         BurnIncreaseMult::<Test>::insert(netuid, U64F64::from_num(1)); // keep burn stable aside from halving
@@ -506,7 +416,6 @@ fn test_registration_get_uid_to_prune_all_in_immunity_period() {
         System::set_block_number(0);
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Neutralize safety floor and owner-immortality for deterministic selection
         SubtensorModule::set_min_non_immune_uids(netuid, 0);
@@ -541,7 +450,6 @@ fn test_registration_get_uid_to_prune_none_in_immunity_period() {
         System::set_block_number(0);
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Neutralize safety floor and owner-immortality for deterministic selection
         SubtensorModule::set_min_non_immune_uids(netuid, 0);
@@ -668,7 +576,6 @@ fn test_registration_get_neuron_metadata() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         SubtensorModule::set_burn(netuid, 1_000u64.into());
 
         let hotkey = U256::from(1);
@@ -701,9 +608,6 @@ fn test_last_update_correctness() {
         add_network(netuid, tempo, 0);
         SubtensorModule::set_burn(netuid, burn_cost.into());
 
-        let reserve: u64 = 1_000_000_000_000;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
-
         // Simulate existing neurons
         let existing_neurons = 3;
         SubnetworkN::<Test>::insert(netuid, existing_neurons);
@@ -734,7 +638,6 @@ fn test_registration_pruning_1() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(5);
         add_network(netuid, 10_000, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         ImmuneOwnerUidsLimit::<Test>::insert(netuid, 0);
 
@@ -815,7 +718,6 @@ fn test_bump_registration_price_after_registration_applies_multiplier_immediatel
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         BurnIncreaseMult::<Test>::insert(netuid, U64F64::from_num(3));
         SubtensorModule::set_min_burn(netuid, TaoBalance::from(0u64));
@@ -833,7 +735,6 @@ fn test_update_registration_prices_for_networks_runs_on_next_block_step() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
 
         // Gentle decay so the one-block result is deterministic.
         // Use neutral min/max clamps so this test isolates decay + counter reset.
@@ -1313,7 +1214,6 @@ fn test_burned_register_immediately_bumps_price_many_multipliers_and_same_block_
     new_test_ext(1).execute_with(|| {
         // Keep reserves large so swap mechanics are never the limiting factor
         // in this burn-price-path test.
-        let reserve: u64 = 1_000_000_000_000_000;
 
         let cases: [Case; 12] = [
             Case {
@@ -1420,7 +1320,6 @@ fn test_burned_register_immediately_bumps_price_many_multipliers_and_same_block_
             let seeded_interval: u16 = case.netuid.saturating_mul(11).saturating_add(7);
 
             add_network(netuid, 13, 0);
-            mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
             // Disable decay entirely so this test isolates the immediate
             // per-registration bump path.
@@ -2215,7 +2114,6 @@ fn pow_and_burn_have_independent_demand_and_shared_decay_parameters() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         SubtensorModule::set_network_pow_registration_allowed(netuid, true);
         SubtensorModule::set_max_registrations_per_block(netuid, 10);
         SubtensorModule::set_min_burn(netuid, 1u64.into());

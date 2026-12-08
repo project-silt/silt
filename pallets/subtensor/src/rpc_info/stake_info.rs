@@ -4,7 +4,6 @@ use codec::Compact;
 use frame_support::pallet_prelude::{Decode, Encode};
 use sp_std::collections::btree_map::BTreeMap;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
-use subtensor_swap_interface::SwapHandler;
 
 use super::*;
 
@@ -190,22 +189,8 @@ impl<T: Config> Pallet<T> {
                 let availability: BTreeMap<NetUid, StakeAvailability> = netuids
                     .iter()
                     .filter_map(|netuid| {
-                        let dissolving = matches!(
-                            SubnetState::<T>::get(*netuid),
-                            Some(
-                                SubnetLifecycleState::PendingDissolution
-                                    | SubnetLifecycleState::Dissolving
-                            )
-                        );
-                        let (total, locked, available) = if dissolving {
-                            let total =
-                                Self::get_reported_total_coldkey_alpha_on_subnet(&coldkey, *netuid);
-                            let locked =
-                                core::cmp::min(Self::get_current_locked(&coldkey, *netuid), total);
-                            (total, locked, AlphaBalance::ZERO)
-                        } else {
-                            Self::stake_availability(&coldkey, *netuid)
-                        };
+                        let (total, locked, available) =
+                            Self::stake_availability(&coldkey, *netuid);
                         // Nothing staked and no active lock — skip this subnet.
                         if total.is_zero() && locked.is_zero() {
                             None
@@ -234,11 +219,9 @@ impl<T: Config> Pallet<T> {
         _destination_coldkey_account: T::AccountId,
         amount: u64,
     ) -> u64 {
-        if destination == origin {
-            0_u64
-        } else {
-            let netuid = destination.or(origin).map(|v| v.1).unwrap_or_default();
-            T::SwapInterface::approx_fee_amount(netuid.into(), TaoBalance::from(amount)).to_u64()
-        }
+        // Silt: phase-2 there is no pool, so staking moves carry no swap fee. Kept for
+        // runtime-API compatibility.
+        let _ = (origin, destination, amount);
+        0_u64
     }
 }

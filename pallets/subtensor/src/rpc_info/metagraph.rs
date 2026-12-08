@@ -726,13 +726,13 @@ impl<T: Config> Pallet<T> {
             blocks_since_last_step: blocks_since_last_step.into(), // blocks since last epoch.
 
             // Subnet emission terms
-            subnet_emission: 0.into(),                        // DEPRECATED
-            alpha_in: SubnetAlphaIn::<T>::get(netuid).into(), // amount of alpha in reserve
+            subnet_emission: 0.into(),           // DEPRECATED
+            alpha_in: AlphaBalance::ZERO.into(), // Silt: phase-2 no pool
             alpha_out: SubnetAlphaOut::<T>::get(netuid).into(), // amount of alpha outstanding
-            tao_in: SubnetTAO::<T>::get(netuid).into(),       // amount of tao injected per block
+            tao_in: TaoBalance::ZERO.into(),     // Silt: phase-2 no pool
             alpha_out_emission: SubnetAlphaOutEmission::<T>::get(netuid).into(), // amount injected in alpha reserves per block
-            alpha_in_emission: SubnetAlphaInEmission::<T>::get(netuid).into(), // amount injected outstanding per block
-            tao_in_emission: SubnetTaoInEmission::<T>::get(netuid).into(), // amount of tao injected per block
+            alpha_in_emission: AlphaBalance::ZERO.into(), // Silt: phase-2 no pool
+            tao_in_emission: TaoBalance::ZERO.into(),     // Silt: phase-2 no pool
             pending_alpha_emission: PendingValidatorEmission::<T>::get(netuid)
                 .saturating_add(PendingServerEmission::<T>::get(netuid))
                 .into(), // pending alpha to be distributed
@@ -1011,7 +1011,7 @@ impl<T: Config> Pallet<T> {
             },
             Some(SelectiveMetagraphIndex::AlphaIn) => SelectiveMetagraph {
                 netuid: netuid.into(),
-                alpha_in: Some(SubnetAlphaIn::<T>::get(netuid).into()),
+                alpha_in: Some(AlphaBalance::ZERO.into()), // Silt: phase-2 no pool
                 ..Default::default()
             },
             Some(SelectiveMetagraphIndex::AlphaOut) => SelectiveMetagraph {
@@ -1021,7 +1021,7 @@ impl<T: Config> Pallet<T> {
             },
             Some(SelectiveMetagraphIndex::TaoIn) => SelectiveMetagraph {
                 netuid: netuid.into(),
-                tao_in: Some(SubnetTAO::<T>::get(netuid).into()),
+                tao_in: Some(TaoBalance::ZERO.into()), // Silt: phase-2 no pool
                 ..Default::default()
             },
             Some(SelectiveMetagraphIndex::AlphaOutEmission) => SelectiveMetagraph {
@@ -1031,12 +1031,12 @@ impl<T: Config> Pallet<T> {
             },
             Some(SelectiveMetagraphIndex::AlphaInEmission) => SelectiveMetagraph {
                 netuid: netuid.into(),
-                alpha_in_emission: Some(SubnetAlphaInEmission::<T>::get(netuid).into()),
+                alpha_in_emission: Some(AlphaBalance::ZERO.into()), // Silt: phase-2 no pool
                 ..Default::default()
             },
             Some(SelectiveMetagraphIndex::TaoInEmission) => SelectiveMetagraph {
                 netuid: netuid.into(),
-                tao_in_emission: Some(SubnetTaoInEmission::<T>::get(netuid).into()),
+                tao_in_emission: Some(TaoBalance::ZERO.into()), // Silt: phase-2 no pool
                 ..Default::default()
             },
             Some(SelectiveMetagraphIndex::PendingAlphaEmission) => SelectiveMetagraph {

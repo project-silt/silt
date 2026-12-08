@@ -1,34 +1,10 @@
 use super::*;
-use crate::subnets::dissolution::DissolveCleanupPhase;
 use frame_support::PalletId;
 use pallet_alpha_assets::AlphaAssetsInterface;
-use safe_math::FixedExt;
 use sp_core::Get;
-use sp_runtime::{SaturatedConversion, traits::AccountIdConversion};
+use sp_runtime::traits::AccountIdConversion;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{NetUid, TaoBalance};
-
-/// Data structure for a pending network registration in the execution queue.
-#[crate::freeze_struct("c47fe93995c89025")]
-#[derive(Encode, Decode, Default, TypeInfo, Clone, PartialEq, Eq, Debug)]
-pub struct NetworkRegistrationInfo<AccountId> {
-    /// The account that registered the network.
-    pub coldkey: AccountId,
-    /// The account that registered the network.
-    pub hotkey: AccountId,
-    /// The mechanism that registered the network.
-    pub mechid: u16,
-    /// The identity that registered the network.
-    pub identity: Option<SubnetIdentityOfV3>,
-    /// The lock amount that registered the network.
-    pub lock_amount: TaoBalance,
-    /// The median subnet alpha price that registered the network.
-    pub median_subnet_alpha_price: U64F64,
-    /// The block at which the network was registered.
-    pub registration_block: u64,
-    /// The lock id that registered the network.
-    pub lock_id: u32,
-}
 
 impl<T: Config> Pallet<T> {
     /// Returns true if the subnetwork exists.
@@ -46,9 +22,8 @@ impl<T: Config> Pallet<T> {
     ///
     ///
     /// This iterates through all the networks and returns a list of netuids.
-    /// Only keys with `added == true` are returned — leftover `false` entries
-    /// (old dissolve paths that wrote the flag instead of removing the key)
-    /// must not inflate subnet counts or claim-fee quotes.
+    /// Only keys with `added == true` are returned. Leftover `false` entries from upstream
+    /// history must not inflate subnet counts or claim-fee quotes.
     ///
     /// # Returns
     /// * `Vec<NetUid>`: Netuids of all existing subnets.
@@ -74,52 +49,9 @@ impl<T: Config> Pallet<T> {
 
     /// Returns whether a hotkey's stake should still be reported on a subnet.
     ///
-    /// A pending dissolution remains fully visible. Once settlement is active, the cleanup
-    /// cursor is the atomic reporting boundary: every coldkey under one hotkey is paid as a
-    /// single prefix, so stake is hidden after that hotkey becomes the last completed key.
-    pub fn is_hotkey_stake_reportable(netuid: NetUid, hotkey: &T::AccountId) -> bool {
-        match SubnetState::<T>::get(netuid) {
-            Some(SubnetLifecycleState::Registered | SubnetLifecycleState::Started) => true,
-            Some(SubnetLifecycleState::PendingDissolution) => true,
-            Some(SubnetLifecycleState::Dissolving) => {
-                let Some(status) = CurrentDissolveCleanupStatus::<T>::get()
-                    .filter(|status| status.netuid == netuid)
-                else {
-                    // Prefer continuity if lifecycle bookkeeping is temporarily inconsistent.
-                    return true;
-                };
-
-                match status.phase {
-                    DissolveCleanupPhase::AlphaInOutStakesGetTotalAlphaValue => true,
-                    DissolveCleanupPhase::AlphaInOutStakesSettleStakes => {
-                        let Some(last_key) = status.last_key else {
-                            return true;
-                        };
-                        TotalHotkeyAlpha::<T>::hashed_key_for(hotkey, netuid) > last_key
-                    }
-                    DissolveCleanupPhase::AlphaInOutStakesAlpha
-                    | DissolveCleanupPhase::AlphaInOutStakesHotkeyTotals
-                    | DissolveCleanupPhase::AlphaInOutStakesLocks
-                    | DissolveCleanupPhase::AlphaInOutStakesDecayingLocks
-                    | DissolveCleanupPhase::AlphaInOutStakes
-                    | DissolveCleanupPhase::ProtocolLiquidity
-                    | DissolveCleanupPhase::PurgeNetuid
-                    | DissolveCleanupPhase::NetworkIsNetworkMember
-                    | DissolveCleanupPhase::NetworkParameters
-                    | DissolveCleanupPhase::NetworkMapParameters
-                    | DissolveCleanupPhase::NetworkChildkeyTake
-                    | DissolveCleanupPhase::NetworkChildkeys
-                    | DissolveCleanupPhase::NetworkParentkeys
-                    | DissolveCleanupPhase::NetworkLastHotkeyEmissionOnNetuid
-                    | DissolveCleanupPhase::NetworkTotalHotkeyAlphaLastEpoch
-                    | DissolveCleanupPhase::NetworkTransactionKeyLastBlock
-                    | DissolveCleanupPhase::NetworkLock
-                    | DissolveCleanupPhase::NetworkDecayingLock
-                    | DissolveCleanupPhase::NetworkAlphaAssetCounters => false,
-                }
-            }
-            None => false,
-        }
+    /// Silt: subnets are permanent, so stake is reported for every existing subnet.
+    pub fn is_hotkey_stake_reportable(netuid: NetUid, _hotkey: &T::AccountId) -> bool {
+        SubnetState::<T>::contains_key(netuid)
     }
 
     /// Returns the mechanism id for a subnet.
@@ -147,23 +79,12 @@ impl<T: Config> Pallet<T> {
     pub fn get_next_netuid() -> NetUid {
         let mut next_netuid = NetUid::from(1); // do not allow creation of root
         let netuids = Self::get_all_subnet_netuids();
-        let netuids_in_cleanup: Vec<NetUid> = DissolveCleanupQueue::<T>::get()
-            .iter()
-            .map(|netuid| NetUid::from(netuid.inner()))
-            .collect();
         loop {
-            if !netuids.contains(&next_netuid) && !netuids_in_cleanup.contains(&next_netuid) {
+            if !netuids.contains(&next_netuid) {
                 break next_netuid;
             }
             next_netuid = next_netuid.next();
         }
-    }
-
-    /// Sets the network rate limit and emit the `NetworkRateLimitSet` event
-    ///
-    pub fn set_network_rate_limit(limit: u64) {
-        NetworkRateLimit::<T>::set(limit);
-        Self::deposit_event(Event::NetworkRateLimitSet(limit));
     }
 
     /// Checks if registrations are allowed for a given subnet.
@@ -187,6 +108,10 @@ impl<T: Config> Pallet<T> {
 
     /// Facilitates user registration of a new subnetwork.
     ///
+    /// Silt: subnets are permanent and unlimited. Registration burns SILT (see
+    /// [`Self::get_network_burn_cost`]); nothing is locked and nothing is ever refunded. It
+    /// opens at `SubnetRegistrationStartBlock` and has no cooldown.
+    ///
     /// # Arguments
     /// * **`origin`** – `T::RuntimeOrigin` &nbsp;Must be **signed** by the coldkey.
     /// * **`hotkey`** – `&T::AccountId` &nbsp;First neuron of the new subnet.
@@ -196,15 +121,12 @@ impl<T: Config> Pallet<T> {
     /// # Events
     /// * `NetworkAdded(netuid, mechid)` – always.
     /// * `SubnetIdentitySet(netuid)`   – when a custom identity is supplied.
-    /// * `NetworkRemoved(netuid)`      – when a subnet is pruned to make room.
     ///
     /// # Errors
     /// * `NonAssociatedColdKey`            – `hotkey` already belongs to another coldkey.
     /// * `MechanismDoesNotExist`           – unsupported `mechid`.
-    /// * `NetworkTxRateLimitExceeded`      – caller hit the register-network rate limit.
-    /// * `SubnetLimitReached`              – limit hit **and** no eligible subnet to prune.
-    /// * `CannotAffordLockCost`            – caller lacks the lock cost.
-    /// * `BalanceWithdrawalError`          – failed to lock balance.
+    /// * `SubnetRegistrationNotOpen`       – before `SubnetRegistrationStartBlock`.
+    /// * `CannotAffordLockCost`            – caller cannot pay the burn.
     /// * `InvalidIdentity`                 – supplied `identity` failed validation.
     ///
     #[frame_support::transactional]
@@ -232,17 +154,10 @@ impl<T: Config> Pallet<T> {
         // --- 3. Ensure the mechanism is Dynamic.
         ensure!(mechid == 1, Error::<T>::MechanismDoesNotExist);
 
-        let current_block = Self::get_current_block_as_u64();
-
+        // --- 4. Registration opens at the consensus-switch height.
         ensure!(
-            current_block >= NetworkRegistrationStartBlock::<T>::get(),
-            Error::<T>::SubNetRegistrationDisabled
-        );
-
-        // --- 4. Rate limit for network registrations.
-        ensure!(
-            TransactionType::RegisterNetwork.passes_rate_limit::<T>(&coldkey),
-            Error::<T>::NetworkTxRateLimitExceeded
+            Self::get_current_block_as_u64() >= SubnetRegistrationStartBlock::<T>::get(),
+            Error::<T>::SubnetRegistrationNotOpen
         );
 
         if let Some(identity_value) = identity.clone() {
@@ -252,88 +167,22 @@ impl<T: Config> Pallet<T> {
             );
         }
 
-        // --- 5. Check if we need to prune a subnet (if at SubnetLimit).
-        //         But do not prune yet; we only do it after all checks pass.
-        let subnet_limit = Self::get_max_subnets();
-        let current_count: u16 = NetworksAdded::<T>::iter()
-            .filter(|(netuid, added)| *added && *netuid != NetUid::ROOT)
-            .count() as u16;
-
-        let cleanup_queue_len = DissolveCleanupQueue::<T>::get().len();
-        let registration_queue_len = NetworkRegistrationQueue::<T>::get().len();
-
-        let mut prune_netuid: Option<NetUid> = None;
-        let mut wait_to_cleanup = false;
-
-        if current_count.saturating_add(cleanup_queue_len.saturated_into::<u16>()) >= subnet_limit {
-            // no netuid available now, but enough netuids in the cleanup queue
-            // unnecessary to prune now, we need to wait to cleanup
-            if cleanup_queue_len > registration_queue_len {
-                wait_to_cleanup = true;
-            } else if let Some(netuid) = Self::get_network_to_prune() {
-                prune_netuid = Some(netuid);
-            } else {
-                return Err(Error::<T>::SubnetLimitReached.into());
-            }
-        }
-
-        // --- 6. Calculate and lock the required tokens.
-        let lock_amount = Self::get_network_lock_cost();
-        log::debug!("network lock_amount: {lock_amount:?}");
+        // --- 5. Price the burn and check the caller can pay it.
+        let burn_amount = Self::get_network_burn_cost();
+        log::debug!("network burn_amount: {burn_amount:?}");
         ensure!(
-            Self::can_remove_balance_from_coldkey_account(&coldkey, lock_amount.into()),
+            burn_amount <= Self::get_keep_alive_balance(&coldkey),
             Error::<T>::CannotAffordLockCost
         );
 
-        // --- 7. If we reach the limit and need prune a subnet, do it now.
-        if let Some(prune_netuid) = prune_netuid {
-            Self::do_dissolve_network(prune_netuid)?;
-        }
-
-        // can't get a netuid to register, so queue the registration
-        if wait_to_cleanup || prune_netuid.is_some() {
-            let lock_id = NetworkRegistrationLockId::<T>::get();
-            ensure!(lock_id != u32::MAX, Error::<T>::LockIdOverFlow);
-
-            Self::escrow_network_registration_cost(&coldkey, lock_amount, lock_id)?;
-            Self::create_account_if_non_existent(&coldkey, hotkey)?;
-            NetworkRegistrationLockId::<T>::set(lock_id.saturating_add(1));
-
-            let median_subnet_alpha_price = Self::get_median_subnet_alpha_price();
-            let info = NetworkRegistrationInfo::<T::AccountId> {
-                coldkey: coldkey.clone(),
-                hotkey: hotkey.clone(),
-                mechid,
-                identity: identity.clone(),
-                lock_amount,
-                median_subnet_alpha_price,
-                registration_block: current_block,
-                lock_id,
-            };
-            NetworkRegistrationQueue::<T>::mutate(|queue| queue.push(info));
-            Self::set_network_last_lock(lock_amount);
-            Self::set_network_last_lock_block(current_block);
-            Self::deposit_event(Event::NetworkRegistrationQueued {
-                coldkey: coldkey.clone(),
-                hotkey: hotkey.clone(),
-                mechid,
-                identity,
-                lock_amount,
-                median_subnet_alpha_price,
-                registration_block: current_block,
-            });
-            return Ok(());
-        }
-
-        // --- 8. Set the new network state.
+        // --- 6. Set the new network state.
         Self::set_new_network_state(
             &coldkey,
             hotkey,
             mechid,
             identity,
-            lock_amount,
+            burn_amount,
             Self::get_median_subnet_alpha_price(),
-            None,
         )
         .map(|_| ())
         .map_err(|e| e.error)
@@ -345,45 +194,29 @@ impl<T: Config> Pallet<T> {
         hotkey: &T::AccountId,
         mechid: u16,
         identity: Option<SubnetIdentityOfV3>,
-        lock_amount: TaoBalance,
+        burn_amount: TaoBalance,
         median_subnet_alpha_price: U64F64,
-        lock_id: Option<u32>,
     ) -> DispatchResultWithPostInfo {
         let db_weight = T::DbWeight::get();
         let mut weight = Weight::from_parts(0, 0);
 
-        // --- 1. Determine netuid to register.
+        // --- 1. Burn the registration cost first, so a failed burn writes nothing. It
+        // leaves issuance; nobody receives it.
+        Self::recycle_tao(coldkey, burn_amount)?;
+        weight.saturating_accrue(db_weight.reads(2));
+        weight.saturating_accrue(db_weight.writes(3));
+        log::debug!("burned for subnet registration: {burn_amount:?}");
+
+        // --- 2. Determine netuid to register. Subnets are unlimited.
         let current_block = Self::get_current_block_as_u64();
         weight.saturating_accrue(db_weight.reads(1));
 
-        let subnet_limit = Self::get_max_subnets();
-        weight.saturating_accrue(db_weight.reads(1));
+        let networks_added_reads: u64 = NetworksAdded::<T>::iter().count() as u64;
+        // `get_next_netuid` scans `NetworksAdded`.
+        weight.saturating_accrue(db_weight.reads(networks_added_reads.saturating_add(1)));
+        let netuid_to_register = Self::get_next_netuid();
 
-        let mut networks_added_reads: u64 = 0;
-        let mut current_count: u16 = 0;
-        for (netuid, added) in NetworksAdded::<T>::iter() {
-            networks_added_reads = networks_added_reads.saturating_add(1);
-            if added && netuid != NetUid::ROOT {
-                current_count = current_count.saturating_add(1);
-            }
-        }
-        weight.saturating_accrue(db_weight.reads(networks_added_reads));
-
-        let cleanup_queue_len: u16 = DissolveCleanupQueue::<T>::get().len() as u16;
-        weight.saturating_accrue(db_weight.reads(1));
-
-        let netuid_to_register = if current_count.saturating_add(cleanup_queue_len) >= subnet_limit
-        {
-            return Err(Error::<T>::SubnetLimitReached.into());
-        } else {
-            // `get_next_netuid` scans `NetworksAdded` and `DissolveCleanupQueue` again.
-            weight.saturating_accrue(db_weight.reads(networks_added_reads.saturating_add(1)));
-            Self::get_next_netuid()
-        };
-
-        // A netuid identifies a new alpha asset generation after reuse. Clear any
-        // legacy counters defensively before creating that generation; normal
-        // dissolution cleanup performs the same reset after its last recycle.
+        // Clear any legacy counters defensively before creating the alpha asset.
         T::AlphaAssets::clear_alpha_counters(netuid_to_register);
         weight.saturating_accrue(db_weight.writes(3));
 
@@ -397,21 +230,10 @@ impl<T: Config> Pallet<T> {
         weight.saturating_accrue(db_weight.writes(15));
         log::debug!("init_new_network: {netuid_to_register:?}");
 
-        let actual_tao_lock_amount =
-            Self::pay_network_registration_cost(coldkey, netuid_to_register, lock_amount, lock_id)?;
-        // `get_subnet_account_id` + coldkey/subnet balance transfer.
-        weight.saturating_accrue(db_weight.reads(4));
-        weight.saturating_accrue(db_weight.writes(3));
-        log::debug!("actual_tao_lock_amount: {actual_tao_lock_amount:?}");
-
-        // --- 3. Set the lock amount for use to determine pricing.
-        // Deferred registrations update pricing when they are queued.
-        if lock_id.is_none() {
-            Self::set_network_last_lock(actual_tao_lock_amount);
-            Self::set_network_last_lock_block(current_block);
-            weight.saturating_accrue(db_weight.reads(1));
-            weight.saturating_accrue(db_weight.writes(2));
-        }
+        // --- 3. Record the burn and block for pricing the next registration.
+        Self::set_network_last_burn(burn_amount);
+        Self::set_network_last_registered_block(current_block);
+        weight.saturating_accrue(db_weight.writes(2));
 
         // --- 4. Add the caller to the neuron set.
         let hotkey_is_new = !Self::hotkey_account_exists(hotkey);
@@ -446,50 +268,15 @@ impl<T: Config> Pallet<T> {
         weight.saturating_accrue(db_weight.reads(networks_added_reads.max(1)));
         weight.saturating_accrue(db_weight.writes(1));
 
-        // Keep the locked TAO in the pool instead of recycling the excess.
-        // Size the pool alpha reserve from the total TAO reserve at that same price.
-        // Never book a configured floor as liquidity that was not paid. In
-        // particular, the floor can change while a registration is queued.
-        let total_pool_tao = actual_tao_lock_amount;
-
-        let total_pool_alpha: AlphaBalance = U64F64::saturating_from_num(total_pool_tao.to_u64())
-            .safe_div(median_subnet_alpha_price)
-            .saturating_floor()
-            .saturating_to_num::<u64>()
-            .into();
-
-        // // With the full lock retained in the reserve, this will normally be zero.
-        let tao_recycled_for_registration = actual_tao_lock_amount.saturating_sub(total_pool_tao);
-
-        // Core pool + ownership
-        SubnetTAO::<T>::insert(netuid_to_register, total_pool_tao);
-        SubnetAlphaIn::<T>::insert(netuid_to_register, total_pool_alpha);
+        // Silt: no pool and no lock. Subnet alpha starts at zero.
         SubnetGammaPrice::<T>::insert(netuid_to_register, median_subnet_alpha_price);
         SubnetOwner::<T>::insert(netuid_to_register, coldkey.clone());
         Self::set_subnet_owner_hotkey(netuid_to_register, hotkey)?;
-        SubnetLocked::<T>::insert(netuid_to_register, actual_tao_lock_amount);
         SubnetAlphaOut::<T>::insert(netuid_to_register, AlphaBalance::ZERO);
         SubnetVolume::<T>::insert(netuid_to_register, 0u128);
-        RAORecycledForRegistration::<T>::insert(netuid_to_register, tao_recycled_for_registration);
+        RAORecycledForRegistration::<T>::insert(netuid_to_register, TaoBalance::ZERO);
         weight.saturating_accrue(db_weight.reads(2));
-        weight.saturating_accrue(db_weight.writes(9));
-
-        if tao_recycled_for_registration > TaoBalance::ZERO
-            && let Some(subnet_account_id) = Self::get_subnet_account_id(netuid_to_register)
-        {
-            // The subnet account ID is guaranteed to have adequate balance for this
-            // recycle because of transfer operation earlier. No need to check this result.
-            let _ = Self::recycle_tao(&subnet_account_id, tao_recycled_for_registration);
-            weight.saturating_accrue(db_weight.reads(2));
-            weight.saturating_accrue(db_weight.writes(1));
-        }
-
-        if total_pool_tao > TaoBalance::ZERO {
-            // Record in TotalStake the initial TAO in the pool.
-            Self::increase_total_stake(total_pool_tao);
-            weight.saturating_accrue(db_weight.reads(1));
-            weight.saturating_accrue(db_weight.writes(1));
-        }
+        weight.saturating_accrue(db_weight.writes(6));
 
         // --- 8. Add the identity if it exists
         if let Some(identity_value) = identity {
@@ -500,21 +287,18 @@ impl<T: Config> Pallet<T> {
 
         // Silt: root validators are no longer auto-parented to new subnet owners.
 
-        // --- 10. Pool-side TAO emission share starts enabled.
-        // `init_new_network` already writes `true` (and clears any leftover `false`
-        // from a prior dissolve on a reused netuid). Re-assert here so registration
-        // does not depend on that call remaining the last writer. Existing subnets
-        // that root already disabled are untouched — this path only runs for new
-        // registrations. Owner `start_call` / `StartCallDelay` still gate epoch
-        // activation and subtoken trading; root can still flip this flag off.
+        // --- 9. Subnet emission starts enabled. `init_new_network` already writes `true`;
+        // re-assert here so registration does not depend on that call remaining the last
+        // writer. Owner `start_call` / `StartCallDelay` still gate epoch activation and
+        // subtoken trading; root can still flip this flag off.
         SubnetEmissionEnabled::<T>::insert(netuid_to_register, true);
         weight.saturating_accrue(db_weight.writes(1));
 
-        // --- 11. Emit the NetworkAdded event.
+        // --- 10. Emit the NetworkAdded event.
         log::info!("NetworkAdded( netuid:{netuid_to_register:?}, mechanism:{mechid:?} )");
         Self::deposit_event(Event::NetworkAdded(netuid_to_register, mechid));
 
-        // --- 12. Return success.
+        // --- 11. Return success.
         Ok(Some(weight).into())
     }
 
@@ -552,10 +336,8 @@ impl<T: Config> Pallet<T> {
         Self::set_yuma3_enabled(netuid, true);
         Self::set_burn(netuid, DefaultNeuronBurnCost::<T>::get());
 
-        // New / reused netuids start with pool-side TAO emission enabled so a
-        // prior dissolve cannot leave `SubnetEmissionEnabled = false` on the id.
-        // `set_new_network_state` re-asserts `true` after this; root may still
-        // disable via `sudo_set_subnet_emission_enabled`.
+        // New subnets start with emission enabled. `set_new_network_state` re-asserts
+        // `true` after this; root may still disable via `sudo_set_subnet_emission_enabled`.
         SubnetEmissionEnabled::<T>::insert(netuid, true);
 
         // Make network parameters explicit.
@@ -704,10 +486,7 @@ impl<T: Config> Pallet<T> {
     }
 
     pub fn get_subnet_account_id(netuid: NetUid) -> Option<T::AccountId> {
-        if NetworksAdded::<T>::contains_key(netuid)
-            || netuid == NetUid::ROOT
-            || DissolveCleanupQueue::<T>::get().contains(&netuid)
-        {
+        if NetworksAdded::<T>::contains_key(netuid) || netuid == NetUid::ROOT {
             Some(T::SubtensorPalletId::get().into_sub_account_truncating(u16::from(netuid)))
         } else {
             None

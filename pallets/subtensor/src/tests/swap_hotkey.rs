@@ -11,7 +11,6 @@ use sp_core::{Get, H256, U256};
 use sp_runtime::{PerU16, SaturatedConversion};
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, MechId, NetUidStorageIndex, TaoBalance};
-use subtensor_swap_interface::{SwapEngine, SwapHandler};
 
 use super::mock;
 use super::mock::*;
@@ -119,7 +118,7 @@ fn gifted_stake_and_repeated_subnet_swaps_cannot_grow_the_victims_list() {
         }
         // Full dust exits prune every renamed entry immediately.
         for hotkey in hotkeys {
-            assert_ok!(SubtensorModule::remove_stake(
+            assert_ok!(unstake_and_sell(
                 RuntimeOrigin::signed(victim),
                 hotkey,
                 netuid,
@@ -170,7 +169,7 @@ fn subnet_swap_respects_split_caps_and_opt_out_without_touching_other_subnets() 
                 if length < 256 {
                     assert_ok!(SubtensorModule::move_stake(RuntimeOrigin::signed(staker), old, new, netuid, netuid, 1_000_000_000.into()));
                 } else {
-                    assert_ok!(SubtensorModule::remove_stake(RuntimeOrigin::signed(staker), old, netuid, 1_000_000_000.into()));
+                    assert_ok!(unstake_and_sell(RuntimeOrigin::signed(staker), old, netuid, 1_000_000_000.into()));
                 }
             }
         });
@@ -412,7 +411,6 @@ fn test_swap_total_hotkey_stake() {
         remove_owner_registration_stake(netuid);
 
         let reserve = u64::from(amount) * 100;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
         // Give it some $$$ in his coldkey balance
         add_balance_to_coldkey_account(&coldkey, amount);
@@ -420,7 +418,7 @@ fn test_swap_total_hotkey_stake() {
         // Add stake
         let (expected_alpha, _) = mock::swap_tao_to_alpha(netuid, amount);
         assert!(!expected_alpha.is_zero());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             old_hotkey,
             netuid,
@@ -472,9 +470,8 @@ fn test_all_subnets_keep_stake_preserves_ownership_and_withdrawal() {
             let netuid = add_dynamic_network(&old_hotkey, &coldkey);
             remove_owner_registration_stake(netuid);
             let reserve = u64::from(amount) * 100;
-            mock::setup_reserves(netuid, reserve.into(), reserve.into());
             add_balance_to_coldkey_account(&coldkey, amount);
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(coldkey),
                 old_hotkey,
                 netuid,
@@ -521,7 +518,7 @@ fn test_all_subnets_keep_stake_preserves_ownership_and_withdrawal() {
             assert!(TotalHotkeyAlpha::<Test>::get(new_hotkey, netuid).is_zero());
 
             let balance_before = SubtensorModule::get_coldkey_balance(&coldkey);
-            assert_ok!(SubtensorModule::do_unstake_all(
+            assert_ok!(unstake_all_for_test(
                 RuntimeOrigin::signed(coldkey),
                 old_hotkey
             ));
@@ -870,13 +867,13 @@ fn test_swap_hotkey_with_multiple_coldkeys() {
         add_balance_to_coldkey_account(&coldkey1, stake + ExistentialDeposit::get());
         add_balance_to_coldkey_account(&coldkey2, stake + ExistentialDeposit::get());
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey1),
             old_hotkey,
             netuid,
             stake
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey2),
             old_hotkey,
             netuid,
@@ -964,13 +961,13 @@ fn test_swap_staking_hotkeys_multiple_coldkeys() {
         SubtensorModule::create_account_if_non_existent(&coldkey1, &old_hotkey);
         add_balance_to_coldkey_account(&coldkey1, stake + ExistentialDeposit::get());
         add_balance_to_coldkey_account(&coldkey2, stake + ExistentialDeposit::get());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey1),
             old_hotkey,
             netuid,
             stake
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey2),
             old_hotkey,
             netuid,
@@ -1051,15 +1048,13 @@ fn test_swap_hotkey_with_multiple_coldkeys_and_subnets() {
         register_ok_neuron(netuid2, old_hotkey, coldkey1, 1234);
 
         let reserve = u64::from(stake) * 100;
-        mock::setup_reserves(netuid1, reserve.into(), reserve.into());
-        mock::setup_reserves(netuid2, reserve.into(), reserve.into());
 
         // Add balance to both coldkeys
         add_balance_to_coldkey_account(&coldkey1, stake + 1_000.into());
         add_balance_to_coldkey_account(&coldkey2, stake + 1_000.into());
 
         // Stake with coldkey1
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey1),
             old_hotkey,
             netuid1,
@@ -1067,7 +1062,7 @@ fn test_swap_hotkey_with_multiple_coldkeys_and_subnets() {
         ));
 
         // Stake with coldkey2 also
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey2),
             old_hotkey,
             netuid2,
@@ -2228,7 +2223,7 @@ fn delegated_alpha_destination_has_recovery_window_after_deregistration() {
         register_ok_neuron(netuid, hotkey_a, owner, 0);
         add_balance_to_coldkey_account(&owner, 1_000_000_000_000_u64.into());
         add_balance_to_coldkey_account(&delegator, stake + ExistentialDeposit::get());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(delegator),
             hotkey_a,
             netuid,
@@ -2287,7 +2282,7 @@ fn delegated_alpha_destination_has_recovery_window_after_deregistration() {
 
         // The guard is owner-swap-only: the delegator can withdraw during recovery.
         let withdrawal = AlphaBalance::from(u64::from(delegated_alpha) / 2);
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(delegator),
             hotkey_b,
             netuid,

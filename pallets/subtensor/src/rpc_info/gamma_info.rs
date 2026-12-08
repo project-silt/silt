@@ -1,9 +1,7 @@
 //! Gamma reads for `GammaRuntimeApi`.
 
 use frame_support::pallet_prelude::{Decode, Encode};
-use frame_support::storage::{TransactionOutcome, with_transaction};
 use subtensor_runtime_common::{AlphaBalance, GammaBalance, NetUid, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::*;
 
@@ -76,24 +74,13 @@ impl<T: Config> Pallet<T> {
             .collect()
     }
 
-    /// The alpha burned, TAO value and gamma `mint_gamma` would mint for `amount` now, or the
-    /// error that stops it.
+    /// Silt: phase-2 `mint_gamma` (buying alpha with SILT through the pool) is removed, so
+    /// this quote always fails. Kept for runtime-API compatibility.
     pub fn sim_mint_gamma(
-        netuid: NetUid,
-        amount: TaoBalance,
+        _netuid: NetUid,
+        _amount: TaoBalance,
     ) -> Result<(AlphaBalance, TaoBalance, GammaBalance), DispatchError> {
-        with_transaction(|| {
-            TransactionOutcome::Rollback((|| {
-                Self::ensure_gamma_mintable(netuid)?;
-                Self::ensure_add_stake_input_within_swap_limit(netuid, amount)?;
-                let mark = Self::gamma_mark(netuid);
-                let swap =
-                    Self::swap_tao_for_alpha(netuid, amount, T::SwapInterface::max_price(), false)?;
-                let alpha = swap.amount_paid_out;
-                let (value, gamma) = Self::gamma_for_alpha(alpha, mark)?;
-                Ok::<_, DispatchError>((alpha, value, gamma))
-            })())
-        })
+        Err(Error::<T>::NoAlphaPool.into())
     }
 
     /// `alpha_amount` and the TAO value and gamma of burning it now, or the error that stops

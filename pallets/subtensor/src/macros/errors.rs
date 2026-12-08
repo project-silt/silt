@@ -238,9 +238,7 @@ mod errors {
         RevealPeriodTooSmall,
         /// Generic error for out-of-range parameter value
         InvalidValue,
-        /// Subnet limit reached & there is no eligible subnet to prune
-        SubnetLimitReached,
-        /// Insufficient funds to meet the subnet lock cost
+        /// Insufficient funds to pay the subnet registration burn
         CannotAffordLockCost,
         /// Same auto stake hotkey already set
         SameAutoStakeHotkeyAlreadySet,
@@ -260,8 +258,6 @@ mod errors {
         Deprecated,
         /// Subnet buyback exceeded the operation rate limit
         SubnetBuybackRateLimitExceeded,
-        /// Network already in dissolved queue
-        NetworkDissolveAlreadyQueued,
         /// "Add stake and burn" exceeded the operation rate limit
         AddStakeBurnRateLimitExceeded,
         /// A coldkey swap has been announced for this account.
@@ -286,8 +282,6 @@ mod errors {
         CannotUseSystemAccount,
         /// Trying to unlock more than locked
         UnlockAmountTooHigh,
-        /// Waiting for dissolved subnet cleanup.
-        WaitingForDissolvedSubnetCleanup,
         /// The supplied tempo is outside the allowed range.
         TempoOutOfBounds,
         /// The supplied activity-cutoff factor is outside the allowed range.
@@ -304,8 +298,6 @@ mod errors {
         DynamicTempoBlockedByCommitReveal,
         /// The destination coldkey rejects incoming locked alpha.
         AccountRejectsLockedAlpha,
-        /// The coldkey has already registered too many subnets
-        LockIdOverFlow,
         /// Need to wait more blocks to do the start call.
         StartCallNotReady,
         /// The caller does not have enough Alpha stake for the operation.
@@ -415,5 +407,16 @@ mod errors {
         TooManyWeightsForNullMechanism,
         /// The hotkey still has stake, a registration, a relationship or a position.
         HotkeyStillInUse,
+        /// Silt: the coldkey holds less free alpha on the subnet than requested.
+        NotEnoughFreeAlpha,
+        /// Silt: stake can only move within one subnet; moving alpha to another subnet is a
+        /// trade on the order book.
+        CrossSubnetStakeMoveDisabled,
+        /// Silt: the coldkey's free stake on the hotkey does not cover the collateral to lock.
+        NotEnoughStakeForCollateral,
+        /// Silt: the operation priced through a liquidity pool, and there are no pools.
+        NoAlphaPool,
+        /// Silt: subnet registration is not open yet (before `SubnetRegistrationStartBlock`).
+        SubnetRegistrationNotOpen,
     }
 }

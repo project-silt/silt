@@ -76,7 +76,6 @@ impl VotingPowerTestFixture {
     /// Setup reserves and add balance with custom amount
     #[allow(clippy::arithmetic_side_effects)]
     fn setup_for_staking_with_amount(&self, amount: u64) {
-        mock::setup_reserves(self.netuid, (amount * 100).into(), (amount * 100).into());
         add_balance_to_coldkey_account(&self.coldkey, (amount * 10).into());
     }
 
@@ -90,7 +89,7 @@ impl VotingPowerTestFixture {
 
     /// Add stake from coldkey to hotkey
     fn add_stake(&self, amount: u64) {
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(self.coldkey),
             self.hotkey,
             self.netuid,
@@ -432,11 +431,6 @@ fn test_only_validators_get_voting_power() {
 
         let netuid = add_dynamic_network(&validator_hotkey, &coldkey);
 
-        mock::setup_reserves(
-            netuid,
-            (DEFAULT_STAKE_AMOUNT * 100).into(),
-            (DEFAULT_STAKE_AMOUNT * 100).into(),
-        );
         add_balance_to_coldkey_account(&coldkey, (DEFAULT_STAKE_AMOUNT * 20).into());
 
         // Register miner
@@ -449,13 +443,13 @@ fn test_only_validators_get_voting_power() {
         ));
 
         // Add stake to both
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             validator_hotkey,
             netuid,
             DEFAULT_STAKE_AMOUNT.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             miner_hotkey,
             netuid,

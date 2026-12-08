@@ -1,14 +1,12 @@
 #![allow(clippy::arithmetic_side_effects, clippy::unwrap_used)]
 
 use frame_support::traits::ExtendedDispatchable;
-use frame_support::weights::Weight;
 use frame_support::{BoundedVec, assert_noop, assert_ok};
 use sp_core::U256;
 use sp_runtime::DispatchResult;
 use sp_std::collections::btree_map::BTreeMap;
 use substrate_fixed::types::{U64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, GammaBalance, NetUid, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::mock::*;
 use crate::rpc_info::subnet_info::SubnetEmissionWeightsInfoV2;
@@ -25,16 +23,17 @@ const COLDKEY: u64 = 3;
 const HOTKEY: u64 = 4;
 const SERVICE: u64 = 7_000;
 
-/// Gives `netuid` a pool of `tao` TAO and `alpha` alpha, enables gamma network-wide and on
-/// it, feeds `PRICE`, steps a block and settles its gamma price at spot.
+/// Gives `netuid` an order-book price of `tao / alpha` SILT per alpha (Silt: there are no
+/// pools), enables gamma network-wide and on it, feeds `PRICE`, steps a block and settles
+/// its gamma price at spot.
 fn enable_gamma(netuid: NetUid, tao: u64, alpha: u64) {
+    set_mock_alpha_price(netuid, U64F64::from_num(tao) / U64F64::from_num(alpha));
     for hotkey in [HOTKEY, HOTKEY + 1, HOTKEY + 2, HOTKEY + 2_000] {
         assert_ok!(SubtensorModule::set_hotkey_owner(
             &U256::from(COLDKEY),
             &U256::from(hotkey),
         ));
     }
-    setup_reserves(netuid, tao.into(), alpha.into());
     GammaEnabled::<Test>::put(true);
     SubnetGammaEnabled::<Test>::insert(netuid, true);
     TaoUsdPriceOracle::<Test>::put(U256::from(ORACLE));
@@ -43,7 +42,7 @@ fn enable_gamma(netuid: NetUid, tao: u64, alpha: u64) {
         PRICE
     ));
     step_block(1);
-    let spot = <Test as Config>::SwapInterface::current_alpha_price(netuid);
+    let spot = current_alpha_price(netuid);
     SubnetGammaPrice::<Test>::insert(netuid, spot);
 }
 
@@ -76,6 +75,40 @@ fn assert_gamma_invariants(netuid: NetUid) {
     assert_eq!(listed, deposits.len());
 }
 
+/// Silt: stands in for the removed `mint_gamma` call: buy `tao` worth of alpha on the mock
+/// order book (price 1), stake it to `hotkey` and mint with that stake.
+fn mint_gamma_for_test(
+    origin: RuntimeOrigin,
+    hotkey: U256,
+    netuid: NetUid,
+    tao: TaoBalance,
+    min_amount_out: GammaBalance,
+    daily_spend_cap: Option<GammaBalance>,
+) -> DispatchResult {
+    let coldkey = frame_system::ensure_signed(origin.clone())?;
+    frame_support::storage::with_storage_layer(|| {
+        // Buy with a hotkey the signer owns: the target itself when owned, otherwise a
+        // per-coldkey staking hotkey (the removed call could fund any target).
+        let source = if SubtensorModule::coldkey_owns_hotkey(&coldkey, &hotkey) {
+            hotkey
+        } else {
+            let source = coldkey.saturating_add(U256::from(7_000_000u64));
+            SubtensorModule::create_account_if_non_existent(&coldkey, &source)?;
+            source
+        };
+        let alpha = stake_into_subnet_for_test(&source, &coldkey, netuid, tao)?;
+        SubtensorModule::mint_gamma_with_stake(
+            origin,
+            source,
+            hotkey,
+            netuid,
+            alpha,
+            min_amount_out,
+            daily_spend_cap,
+        )
+    })
+}
+
 pub(super) fn mint(netuid: NetUid, coldkey: u64, hotkey: u64, tao: u64) -> GammaBalance {
     if !Owner::<Test>::contains_key(U256::from(hotkey)) {
         assert_ok!(SubtensorModule::set_hotkey_owner(
@@ -83,14 +116,24 @@ pub(super) fn mint(netuid: NetUid, coldkey: u64, hotkey: u64, tao: u64) -> Gamma
             &U256::from(hotkey),
         ));
     }
+    // Silt: `mint_gamma` (SILT through the pool) was removed. Buy `tao` worth of alpha on
+    // the mock order book, stake it and mint with stake.
     add_balance_to_coldkey_account(&U256::from(coldkey), (tao + TAO).into());
-    let before = GammaDeposits::<Test>::get(netuid, U256::from(hotkey))
-        .map_or(GammaBalance::ZERO, |deposit| deposit.balance);
-    assert_ok!(SubtensorModule::mint_gamma(
-        RuntimeOrigin::signed(U256::from(coldkey)),
-        U256::from(hotkey),
+    let alpha = stake_into_subnet_for_test(
+        &U256::from(hotkey),
+        &U256::from(coldkey),
         netuid,
         tao.into(),
+    )
+    .unwrap();
+    let before = GammaDeposits::<Test>::get(netuid, U256::from(hotkey))
+        .map_or(GammaBalance::ZERO, |deposit| deposit.balance);
+    assert_ok!(SubtensorModule::mint_gamma_with_stake(
+        RuntimeOrigin::signed(U256::from(coldkey)),
+        U256::from(hotkey),
+        U256::from(hotkey),
+        netuid,
+        alpha,
         GammaBalance::ZERO,
         None,
     ));
@@ -323,7 +366,7 @@ fn gamma_price_falls_to_spot_and_rises_at_the_fast_rate() {
         let disabled = add_dynamic_network(&U256::from(10), &U256::from(11));
         let far = add_dynamic_network(&U256::from(12), &U256::from(13));
         let unset = add_dynamic_network(&U256::from(14), &U256::from(15));
-        let spot = |netuid| <Test as Config>::SwapInterface::current_alpha_price(netuid);
+        let spot = |netuid| current_alpha_price(netuid);
         let price = SubnetGammaPrice::<Test>::get;
         let alpha = U64F64::from_num(core::f64::consts::LN_2)
             / U64F64::from_num(BASKET_FAST_EMA_HALF_LIFE_BLOCKS);
@@ -366,7 +409,7 @@ fn opening_a_gamma_deposit_allows_owned_and_unassociated_hotkeys() {
                 let gamma = mint(netuid, funder, funding_hotkey, TAO);
                 let signed = || RuntimeOrigin::signed(U256::from(funder));
                 add_balance_to_coldkey_account(&U256::from(funder), (10 * TAO).into());
-                assert_ok!(SubtensorModule::add_stake(
+                assert_ok!(buy_and_stake(
                     signed(),
                     U256::from(OWNER_HOTKEY),
                     netuid,
@@ -378,7 +421,7 @@ fn opening_a_gamma_deposit_allows_owned_and_unassociated_hotkeys() {
                 assert!(staking_owner.is_none_or(|owner| owner == U256::from(funder)));
                 match opening_path {
                     0 => {
-                        assert_ok!(SubtensorModule::mint_gamma(
+                        assert_ok!(mint_gamma_for_test(
                             signed(),
                             hotkey,
                             netuid,
@@ -473,7 +516,7 @@ fn gamma_deposit_opening_respects_existing_hotkey_ownership() {
                 let gamma = mint(netuid, funder, funding_hotkey, TAO);
                 let signed = || RuntimeOrigin::signed(U256::from(funder));
                 add_balance_to_coldkey_account(&U256::from(funder), (10 * TAO).into());
-                assert_ok!(SubtensorModule::add_stake(
+                assert_ok!(buy_and_stake(
                     signed(),
                     U256::from(OWNER_HOTKEY),
                     netuid,
@@ -483,7 +526,7 @@ fn gamma_deposit_opening_respects_existing_hotkey_ownership() {
                 let owner = Owner::<Test>::try_get(hotkey).ok();
                 let before_balance = SubtensorModule::get_coldkey_balance(&U256::from(funder));
                 let open = || match opening_path {
-                    0 => SubtensorModule::mint_gamma(
+                    0 => mint_gamma_for_test(
                         signed(),
                         hotkey,
                         netuid,
@@ -518,7 +561,7 @@ fn gamma_deposit_opening_respects_existing_hotkey_ownership() {
                     );
                     // Rejection must leave the owner's slot available for legitimate funding.
                     add_balance_to_coldkey_account(&owner, (2 * TAO).into());
-                    assert_ok!(SubtensorModule::mint_gamma(
+                    assert_ok!(mint_gamma_for_test(
                         RuntimeOrigin::signed(owner),
                         hotkey,
                         netuid,
@@ -548,7 +591,7 @@ fn mint_gamma_values_at_the_lower_of_gamma_price_and_spot() {
             let netuid = gamma_subnet();
             let (coldkey, hotkey) = (U256::from(COLDKEY), U256::from(OWNER_HOTKEY));
             add_balance_to_coldkey_account(&coldkey, (11 * TAO).into());
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(coldkey),
                 hotkey,
                 netuid,
@@ -560,7 +603,7 @@ fn mint_gamma_values_at_the_lower_of_gamma_price_and_spot() {
             let alpha = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                 &hotkey, &coldkey, netuid,
             );
-            let mark = price.min(<Test as Config>::SwapInterface::current_alpha_price(netuid));
+            let mark = price.min(current_alpha_price(netuid));
             let value = (mark * U64F64::from_num(alpha.to_u64())).to_num::<u64>();
             let gamma = (u128::from(value) * u128::from(PRICE) / u128::from(TAO)) as u64;
 
@@ -602,7 +645,7 @@ fn mint_gamma_values_alpha_at_the_pre_trade_gamma_price() {
 
         // Stake 10,000 TAO, then mint with 1,000 TAO in the same block.
         add_balance_to_coldkey_account(&coldkey, (11_001 * TAO).into());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             U256::from(OWNER_HOTKEY),
             netuid,
@@ -620,58 +663,6 @@ fn mint_gamma_values_alpha_at_the_pre_trade_gamma_price() {
 }
 
 #[test]
-fn mints_ignore_a_spot_rise_held_across_a_block() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = add_dynamic_network(&U256::from(OWNER_HOTKEY), &U256::from(OWNER_COLDKEY));
-        enable_gamma(netuid, 10_000 * TAO, 1_000_000 * TAO);
-        let (coldkey, staker, hotkey) = (
-            U256::from(COLDKEY),
-            U256::from(COLDKEY + 1),
-            U256::from(OWNER_HOTKEY),
-        );
-        add_balance_to_coldkey_account(&coldkey, (1_001 * TAO).into());
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(coldkey),
-            hotkey,
-            netuid,
-            (1_000 * TAO).into()
-        ));
-        step_block(1);
-        let stake =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        let quote = || {
-            SubtensorModule::sim_mint_gamma_with_stake(netuid, stake)
-                .unwrap()
-                .2
-        };
-        let before = quote().to_u64();
-
-        // Raise spot and hold it into the next block.
-        add_balance_to_coldkey_account(&staker, (10_001 * TAO).into());
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(staker),
-            hotkey,
-            netuid,
-            (10_000 * TAO).into()
-        ));
-        step_block(1);
-        assert!(u128::from(quote().to_u64()) * 100 <= u128::from(before) * 101);
-
-        // Sold back, a mint with TAO values at the spot it buys from.
-        let stake =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &staker, netuid);
-        assert_ok!(SubtensorModule::remove_stake(
-            RuntimeOrigin::signed(staker),
-            hotkey,
-            netuid,
-            stake
-        ));
-        let (_, value, _) = SubtensorModule::sim_mint_gamma(netuid, (1_000 * TAO).into()).unwrap();
-        assert!(value.to_u64() < 1_000 * TAO);
-    });
-}
-
-#[test]
 fn mint_gamma_with_stake_ignores_an_in_block_spot_rise() {
     let value = |raised: bool| {
         new_test_ext(1).execute_with(|| {
@@ -680,21 +671,18 @@ fn mint_gamma_with_stake_ignores_an_in_block_spot_rise() {
             let (coldkey, hotkey) = (U256::from(COLDKEY), U256::from(OWNER_HOTKEY));
             // A position about as deep as the pool, held until the gamma price settles.
             add_balance_to_coldkey_account(&coldkey, (10_001 * TAO).into());
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(coldkey),
                 hotkey,
                 netuid,
                 (10_000 * TAO).into()
             ));
             step_block(1);
-            SubnetGammaPrice::<Test>::insert(
-                netuid,
-                <Test as Config>::SwapInterface::current_alpha_price(netuid),
-            );
+            SubnetGammaPrice::<Test>::insert(netuid, current_alpha_price(netuid));
             if raised {
                 let staker = U256::from(77);
                 add_balance_to_coldkey_account(&staker, (200_001 * TAO).into());
-                assert_ok!(SubtensorModule::add_stake(
+                assert_ok!(buy_and_stake(
                     RuntimeOrigin::signed(staker),
                     hotkey,
                     netuid,
@@ -722,72 +710,13 @@ fn mint_gamma_with_stake_ignores_an_in_block_spot_rise() {
 }
 
 #[test]
-fn mint_gamma_matches_add_stake_burn_totals() {
-    let run = |mint_gamma: bool| {
-        new_test_ext(1).execute_with(|| {
-            let netuid = gamma_subnet();
-            let coldkey = U256::from(COLDKEY);
-            add_balance_to_coldkey_account(&coldkey, (101 * TAO).into());
-            let author = U256::from(MOCK_BLOCK_BUILDER);
-            let author_before = SubtensorModule::get_coldkey_balance(&author);
-            let flow_before = SubnetTaoFlow::<Test>::get(netuid);
-            System::reset_events();
-            if mint_gamma {
-                assert_ok!(SubtensorModule::mint_gamma(
-                    RuntimeOrigin::signed(coldkey),
-                    U256::from(HOTKEY),
-                    netuid,
-                    (100 * TAO).into(),
-                    GammaBalance::ZERO,
-                    None,
-                ));
-                assert!(StakingHotkeys::<Test>::get(coldkey).is_empty());
-                assert_eq!(
-                    SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                        &U256::from(OWNER_HOTKEY),
-                        &coldkey,
-                        netuid
-                    ),
-                    AlphaBalance::ZERO
-                );
-                assert!(!System::events().iter().any(|record| matches!(
-                    record.event,
-                    RuntimeEvent::SubtensorModule(Event::StakeAdded(..) | Event::AlphaBurned(..))
-                )));
-                assert_gamma_invariants(netuid);
-            } else {
-                assert_ok!(SubtensorModule::add_stake_burn(
-                    RuntimeOrigin::signed(coldkey),
-                    U256::from(OWNER_HOTKEY),
-                    netuid,
-                    (100 * TAO).into(),
-                    None,
-                ));
-            }
-            (
-                SubnetTAO::<Test>::get(netuid),
-                SubnetAlphaIn::<Test>::get(netuid),
-                SubnetAlphaOut::<Test>::get(netuid),
-                TotalStake::<Test>::get(),
-                SubnetVolume::<Test>::get(netuid),
-                pallet_alpha_assets::AlphaBurned::<Test>::get(netuid),
-                SubnetTaoFlow::<Test>::get(netuid) - flow_before,
-                SubtensorModule::get_coldkey_balance(&author) - author_before,
-                SubtensorModule::get_coldkey_balance(&coldkey),
-            )
-        })
-    };
-    assert_eq!(run(true), run(false));
-}
-
-#[test]
 fn mint_gamma_with_stake_burns_as_burn_alpha() {
     let run = |mint_gamma: bool| {
         new_test_ext(1).execute_with(|| {
             let netuid = gamma_subnet();
             let (coldkey, hotkey) = (U256::from(COLDKEY), U256::from(OWNER_HOTKEY));
             add_balance_to_coldkey_account(&coldkey, (11 * TAO).into());
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(coldkey),
                 hotkey,
                 netuid,
@@ -835,10 +764,7 @@ fn mint_gamma_with_stake_burns_as_burn_alpha() {
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                     &hotkey, &coldkey, netuid,
                 ),
-                SubnetTAO::<Test>::get(netuid),
-                SubnetAlphaIn::<Test>::get(netuid),
                 SubnetAlphaOut::<Test>::get(netuid),
-                TotalStake::<Test>::get(),
                 pallet_alpha_assets::AlphaBurned::<Test>::get(netuid),
             )
         })
@@ -883,7 +809,7 @@ fn mint_gamma_opens_and_tops_up_deposits() {
         // Another coldkey cannot mint to the hotkey.
         add_balance_to_coldkey_account(&U256::from(COLDKEY + 100), (2 * TAO).into());
         assert_noop!(
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 RuntimeOrigin::signed(U256::from(COLDKEY + 100)),
                 hotkey,
                 netuid,
@@ -904,7 +830,7 @@ fn mint_gamma_opens_and_tops_up_deposits() {
         );
         add_balance_to_coldkey_account(&coldkey, (2 * TAO).into());
         assert_noop!(
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 RuntimeOrigin::signed(coldkey),
                 U256::from(HOTKEY + 2_000),
                 netuid,
@@ -925,7 +851,7 @@ fn a_mint_names_a_new_deposits_terms_and_must_match_an_existing_ones() {
         let coldkey = U256::from(COLDKEY);
         add_balance_to_coldkey_account(&coldkey, (10 * TAO).into());
         let mint_naming = |hotkey: u64, daily_spend_cap: Option<u64>| {
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 RuntimeOrigin::signed(coldkey),
                 U256::from(hotkey),
                 netuid,
@@ -960,7 +886,7 @@ fn a_mint_names_a_new_deposits_terms_and_must_match_an_existing_ones() {
         );
 
         // A mint with stake follows the same rule.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             U256::from(OWNER_HOTKEY),
             netuid,
@@ -998,7 +924,7 @@ fn mint_gamma_credits_at_least_the_minimum() {
         let netuid = gamma_subnet();
         let (coldkey, hotkey) = (U256::from(COLDKEY), U256::from(OWNER_HOTKEY));
         add_balance_to_coldkey_account(&coldkey, (2 * TAO).into());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -1043,14 +969,14 @@ fn mint_gamma_refusals() {
         let netuid = gamma_subnet();
         let coldkey = U256::from(COLDKEY);
         add_balance_to_coldkey_account(&coldkey, (12 * TAO).into());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             U256::from(OWNER_HOTKEY),
             netuid,
             TAO.into()
         ));
         let mint = |netuid: NetUid, amount: u64, min_amount_out: u64| {
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 RuntimeOrigin::signed(coldkey),
                 U256::from(HOTKEY),
                 netuid,
@@ -1109,12 +1035,7 @@ fn mint_gamma_refusals() {
             mint(netuid, 100 * TAO, 0),
             Error::<Test>::NotEnoughBalanceToStake
         );
-        let over_limit = SubnetTAO::<Test>::get(netuid).to_u64() * 1_000 + 1;
-        add_balance_to_coldkey_account(&coldkey, over_limit.into());
-        assert_noop!(
-            mint(netuid, over_limit, 0),
-            Error::<Test>::InsufficientLiquidity
-        );
+        // Silt: no pool, so there is no liquidity limit to refuse a mint over.
         assert_noop!(
             mint(NetUid::from(99), TAO, 0),
             Error::<Test>::SubnetNotExists
@@ -1126,7 +1047,7 @@ fn mint_gamma_refusals() {
             &U256::from(foreign),
         ));
         add_balance_to_coldkey_account(&U256::from(OWNER_COLDKEY), (2 * TAO).into());
-        assert_ok!(SubtensorModule::mint_gamma(
+        assert_ok!(mint_gamma_for_test(
             RuntimeOrigin::signed(U256::from(OWNER_COLDKEY)),
             U256::from(foreign),
             netuid,
@@ -1135,7 +1056,7 @@ fn mint_gamma_refusals() {
             None,
         ));
         assert_noop!(
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 RuntimeOrigin::signed(coldkey),
                 U256::from(foreign),
                 netuid,
@@ -1693,7 +1614,7 @@ fn gamma_events_reconstruct_deposits() {
             GammaBalance::MAX
         ));
         add_balance_to_coldkey_account(&coldkey, (2 * TAO).into());
-        assert_ok!(SubtensorModule::mint_gamma(
+        assert_ok!(mint_gamma_for_test(
             signed(),
             U256::from(HOTKEY + 1),
             netuid,
@@ -1806,10 +1727,11 @@ fn announced_coldkey_swap_blocks_its_gamma_calls_but_not_its_hotkeys_spends() {
 
         announce(coldkey);
         for call in [
-            SubtensorCall::mint_gamma {
-                hotkey: U256::from(HOTKEY),
+            SubtensorCall::mint_gamma_with_stake {
+                origin_hotkey: U256::from(HOTKEY),
+                destination_hotkey: U256::from(HOTKEY),
                 netuid,
-                amount: TAO.into(),
+                alpha_amount: TAO.into(),
                 min_amount_out: GammaBalance::ZERO,
                 daily_spend_cap: None,
             },
@@ -2037,7 +1959,7 @@ fn daily_spend_cap_is_zero_or_at_least_the_minimum() {
         let coldkey = || RuntimeOrigin::signed(U256::from(COLDKEY));
         add_balance_to_coldkey_account(&U256::from(COLDKEY), (2 * TAO).into());
         assert_noop!(
-            SubtensorModule::mint_gamma(
+            mint_gamma_for_test(
                 coldkey(),
                 U256::from(HOTKEY),
                 netuid,
@@ -2749,88 +2671,6 @@ fn gamma_runtime_api_reads_deposits() {
     });
 }
 
-#[test]
-fn sim_mint_gamma_equals_mint_gamma() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = gamma_subnet();
-        let coldkey = U256::from(COLDKEY);
-        add_balance_to_coldkey_account(&coldkey, (12 * TAO).into());
-
-        let root = sp_io::storage::root(sp_runtime::StateVersion::V1);
-        let simulated = SubtensorModule::sim_mint_gamma(netuid, (10 * TAO).into()).unwrap();
-        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), root);
-        assert_ok!(SubtensorModule::mint_gamma(
-            RuntimeOrigin::signed(coldkey),
-            U256::from(HOTKEY),
-            netuid,
-            (10 * TAO).into(),
-            GammaBalance::ZERO,
-            None,
-        ));
-        let (alpha, value, gamma) = simulated;
-        System::assert_has_event(
-            Event::GammaMinted {
-                netuid,
-                coldkey,
-                hotkey: U256::from(HOTKEY),
-                daily_spend_cap: None,
-                tao: (10 * TAO).into(),
-                alpha,
-                value,
-                gamma,
-            }
-            .into(),
-        );
-
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(coldkey),
-            U256::from(OWNER_HOTKEY),
-            netuid,
-            TAO.into()
-        ));
-        let stake = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &U256::from(OWNER_HOTKEY),
-            &coldkey,
-            netuid,
-        );
-        let simulated = SubtensorModule::sim_mint_gamma_with_stake(netuid, stake).unwrap();
-        assert_ok!(SubtensorModule::mint_gamma_with_stake(
-            RuntimeOrigin::signed(coldkey),
-            U256::from(OWNER_HOTKEY),
-            U256::from(HOTKEY),
-            netuid,
-            stake,
-            GammaBalance::ZERO,
-            None,
-        ));
-        let (alpha, value, gamma) = simulated;
-        System::assert_has_event(
-            Event::GammaMinted {
-                netuid,
-                coldkey,
-                hotkey: U256::from(HOTKEY),
-                daily_spend_cap: None,
-                tao: TaoBalance::ZERO,
-                alpha,
-                value,
-                gamma,
-            }
-            .into(),
-        );
-
-        SubnetGammaEnabled::<Test>::insert(netuid, false);
-        let disabled = Err(Error::<Test>::GammaDisabled.into());
-        assert_eq!(
-            SubtensorModule::sim_mint_gamma(netuid, TAO.into()),
-            disabled
-        );
-        assert_eq!(
-            SubtensorModule::sim_mint_gamma_with_stake(netuid, stake),
-            disabled
-        );
-    });
-}
-
 // ---------------------------------------------------------------------------
 // Gamma emission
 // ---------------------------------------------------------------------------
@@ -2846,9 +2686,8 @@ fn gamma_emission_subnets() -> (NetUid, NetUid) {
         &U256::from(SOURCE_OWNER_HOTKEY),
         &U256::from(SOURCE_OWNER_COLDKEY),
     );
-    setup_reserves(source, (1_000 * TAO).into(), (1_000 * TAO).into());
     for netuid in [source, target] {
-        let spot = <Test as Config>::SwapInterface::current_alpha_price(netuid);
+        let spot = current_alpha_price(netuid);
         SubnetFastMovingPrice::<Test>::insert(netuid, spot);
     }
     SubnetGammaEmissionWhitelisted::<Test>::insert(target, true);
@@ -3035,8 +2874,9 @@ fn gamma_emission_accrues_each_block_and_mints_at_the_epoch() {
         assert_eq!(deposit.coldkey, U256::from(SOURCE_OWNER_COLDKEY));
         assert_eq!(deposit.balance, gamma);
         assert_eq!(SubtensorModule::gamma_cap(&deposit), None);
-        // About one alpha at a price of one TAO and 400 dollars per TAO, less slippage and fees.
-        assert!(gamma.to_u64() > 390 * GAMMA && gamma.to_u64() < 400 * GAMMA);
+        // About one alpha at a price of one SILT and 400 dollars per SILT (Silt: sold at the
+        // oracle price, so no pool slippage).
+        assert!(gamma.to_u64() > 390 * GAMMA && gamma.to_u64() <= 400 * GAMMA);
         assert_gamma_invariants(target);
     });
 }
@@ -3054,7 +2894,7 @@ fn gamma_emission_source() -> (NetUid, NetUid) {
 /// Converts `alpha` of pending gamma emission of `source` and returns the gamma it minted.
 fn convert_gamma_emission(source: NetUid, alpha: u64) -> GammaBalance {
     for netuid in [source, gamma_emission_target(source)] {
-        let spot = <Test as Config>::SwapInterface::current_alpha_price(netuid);
+        let spot = current_alpha_price(netuid);
         SubnetFastMovingPrice::<Test>::insert(netuid, spot);
     }
     PendingGammaEmission::<Test>::insert(source, AlphaBalance::from(alpha));
@@ -3284,17 +3124,7 @@ fn gamma_emission_waits_while_a_price_is_past_its_bound_or_stale() {
             );
             assert!(GammaDeposits::<Test>::get(target, U256::from(SOURCE_OWNER_HOTKEY)).is_none());
         };
-        let fast = |netuid: NetUid| SubnetFastMovingPrice::<Test>::get(netuid).unwrap();
-        let (source_fast, target_fast) = (fast(source), fast(target));
-
-        // The target's spot is more than 2% above its fast moving price.
-        SubnetFastMovingPrice::<Test>::insert(target, target_fast * U64F64::from_num(0.97));
-        waits();
-        SubnetFastMovingPrice::<Test>::insert(target, target_fast);
-        // The source's spot is more than 2% below its fast moving price.
-        SubnetFastMovingPrice::<Test>::insert(source, source_fast * U64F64::from_num(1.03));
-        waits();
-        SubnetFastMovingPrice::<Test>::insert(source, source_fast);
+        // Silt: there is no pool sale, so the fast-moving-price bounds on the sale are gone.
         // The subnet owner coldkey does not own the owner hotkey.
         SubnetOwner::<Test>::insert(source, U256::from(99));
         waits();
@@ -3313,31 +3143,6 @@ fn gamma_emission_waits_while_a_price_is_past_its_bound_or_stale() {
         ));
         SubtensorModule::mint_gamma_emission(source);
         assert!(UnconvertedGammaEmission::<Test>::get(source, target).is_zero());
-    });
-}
-
-#[test]
-fn gamma_emission_sells_within_the_swap_input_limit() {
-    new_test_ext(1).execute_with(|| {
-        let (source, target) = gamma_emission_subnets();
-        assert_ok!(set_split(
-            source,
-            split_with_gamma(target, MAX_GAMMA_EMISSION)
-        ));
-        // The target's pool takes far more than the source's pool takes in one swap.
-        setup_reserves(target, (1_000_000 * TAO).into(), (1_000_000 * TAO).into());
-        setup_reserves(source, TAO.into(), TAO.into());
-        let unconverted = AlphaBalance::from(2_000 * TAO);
-        UnconvertedGammaEmission::<Test>::insert(source, target, unconverted);
-        SubtensorModule::mint_gamma_emission(source);
-
-        let (alpha_sold, gamma) = gamma_emission_minted().unwrap();
-        assert!(!alpha_sold.is_zero());
-        assert_eq!(
-            UnconvertedGammaEmission::<Test>::get(source, target),
-            unconverted - alpha_sold
-        );
-        assert_eq!(deposit(target, SOURCE_OWNER_HOTKEY).balance, gamma);
     });
 }
 
@@ -3378,19 +3183,7 @@ fn gamma_shares_leaving_the_split_return_to_miners() {
         SubtensorModule::remove_gamma_emission_target(target);
         assert!(!SubnetGammaEmissionWhitelisted::<Test>::get(target));
         returned(before);
-
-        // The target is dissolved.
-        SubnetGammaEmissionWhitelisted::<Test>::insert(target, true);
-        let before = set_with_pending();
-        assert_ok!(SubtensorModule::do_dissolve_network(target));
-        for _ in 0..100 {
-            if DissolveCleanupQueue::<Test>::get().is_empty() {
-                break;
-            }
-            SubtensorModule::remove_data_for_dissolved_networks(Weight::MAX);
-        }
-        assert!(DissolveCleanupQueue::<Test>::get().is_empty());
-        returned(before);
+        // Silt: subnets are permanent, so a target is never dissolved.
     });
 }
 
@@ -3434,271 +3227,5 @@ fn removing_a_gamma_target_leaves_the_other_shares() {
             AlphaBalance::from(3 * TAO)
         );
         assert!(PendingGammaEmission::<Test>::get(source).is_zero());
-    });
-}
-
-/// Every `GammaEmissionMinted` as `(alpha_sold, tao, gamma)`.
-fn gamma_emission_mints() -> Vec<(AlphaBalance, TaoBalance, GammaBalance)> {
-    System::events()
-        .into_iter()
-        .filter_map(|record| match record.event {
-            RuntimeEvent::SubtensorModule(Event::GammaEmissionMinted {
-                alpha_sold,
-                tao,
-                gamma,
-                ..
-            }) => Some((alpha_sold, tao, gamma)),
-            _ => None,
-        })
-        .collect()
-}
-
-fn subnet_account(netuid: NetUid) -> U256 {
-    SubtensorModule::get_subnet_account_id(netuid).unwrap()
-}
-
-fn balance(who: U256) -> u64 {
-    SubtensorModule::get_coldkey_balance(&who).to_u64()
-}
-
-fn spot_rao(netuid: NetUid) -> u64 {
-    (<Test as Config>::SwapInterface::current_alpha_price(netuid)
-        * U64F64::from_num(1_000_000_000u64))
-    .to_num()
-}
-
-/// The TAO held by the two subnet accounts and the block author, which a conversion only moves
-/// between them.
-fn conversion_tao(source: NetUid, target: NetUid) -> u64 {
-    balance(subnet_account(source))
-        + balance(subnet_account(target))
-        + balance(U256::from(MOCK_BLOCK_BUILDER))
-}
-
-/// Everything a conversion from `source` to `target` changes.
-fn conversion_state(source: NetUid, target: NetUid) -> impl PartialEq + core::fmt::Debug {
-    (
-        [source, target].map(|netuid| {
-            (
-                SubnetTAO::<Test>::get(netuid),
-                SubnetAlphaIn::<Test>::get(netuid),
-                SubnetAlphaOut::<Test>::get(netuid),
-                balance(subnet_account(netuid)),
-            )
-        }),
-        balance(U256::from(MOCK_BLOCK_BUILDER)),
-        (TotalIssuance::<Test>::get(), TotalStake::<Test>::get()),
-        GammaDeposits::<Test>::get(target, U256::from(SOURCE_OWNER_HOTKEY)),
-        (
-            PendingGammaEmission::<Test>::get(source),
-            UnconvertedGammaEmission::<Test>::get(source, target),
-        ),
-        System::events().len(),
-    )
-}
-
-/// A source with `alpha` allotted to its share of `target` and nothing converted yet.
-fn allotted_gamma_emission(alpha: u64) -> (NetUid, NetUid) {
-    let (source, target) = gamma_emission_subnets();
-    assert_ok!(set_split(
-        source,
-        split_with_gamma(target, MAX_GAMMA_EMISSION)
-    ));
-    PendingGammaEmission::<Test>::insert(source, AlphaBalance::from(alpha));
-    SubtensorModule::allot_gamma_emission(source, &SubnetGammaEmission::<Test>::get(source));
-    assert_eq!(
-        UnconvertedGammaEmission::<Test>::get(source, target),
-        AlphaBalance::from(alpha)
-    );
-    (source, target)
-}
-
-fn convert(source: NetUid, target: NetUid) -> DispatchResult {
-    frame_support::storage::with_storage_layer(|| {
-        SubtensorModule::mint_gamma_emission_share(source, target)
-    })
-}
-
-/// The TAO the conversion's sale returns and its fee to the block author out of the source's
-/// account, read from a conversion that is rolled back.
-fn sale_of_conversion(source: NetUid, target: NetUid) -> (u64, u64) {
-    let author = U256::from(MOCK_BLOCK_BUILDER);
-    let before = (balance(subnet_account(source)), balance(author));
-    let mut sale = (0, 0);
-    let _ = frame_support::storage::with_storage_layer(|| -> DispatchResult {
-        SubtensorModule::mint_gamma_emission_share(source, target)?;
-        let (_, tao, _) = gamma_emission_mints().pop().unwrap();
-        let paid = before.0 - balance(subnet_account(source));
-        sale = (tao.to_u64(), paid - tao.to_u64());
-        Err(DispatchError::Other("rolled back"))
-    });
-    assert!(sale.0 > 0);
-    sale
-}
-
-fn set_balance(who: U256, amount: u64) {
-    assert_ok!(Balances::force_set_balance(
-        RuntimeOrigin::root(),
-        who,
-        amount.into()
-    ));
-}
-
-fn existential_deposit() -> u64 {
-    <Balances as frame_support::traits::fungible::Inspect<U256>>::minimum_balance().to_u64()
-}
-
-#[test]
-fn gamma_emission_purchase_ceiling_boundary() {
-    new_test_ext(1).execute_with(|| {
-        let (source, target) = allotted_gamma_emission(TAO);
-        let spot = spot_rao(target);
-        let ceiling = |fast: U64F64| {
-            SubnetFastMovingPrice::<Test>::insert(target, fast);
-            SubtensorModule::gamma_emission_price_limits(target)
-                .unwrap()
-                .1
-                .to_u64()
-        };
-        // The fast moving price whose ceiling, 2% above it, is exactly `rao`.
-        let fast_for = |rao: u64| {
-            let mut fast = U64F64::from_num(rao) / U64F64::from_num(1_020_000_000u64);
-            while ceiling(fast) < rao {
-                fast += U64F64::from_num(0.000_000_000_01);
-            }
-            assert_eq!(ceiling(fast), rao);
-            fast
-        };
-        // A ceiling at or below spot leaves the target's pool no room, one rao above it room
-        // for less than the smallest mint, and from there the conversion stays under it.
-        let refused: DispatchError =
-            pallet_subtensor_swap::Error::<Test>::PriceLimitExceeded.into();
-        let too_low: DispatchError = Error::<Test>::AmountTooLow.into();
-        for (offset, expected) in [
-            (-1i64, Err(refused)),
-            (0, Err(refused)),
-            (1, Err(too_low)),
-            (1_000, Ok(())),
-            (1_000_000, Ok(())),
-        ] {
-            let rao = spot.saturating_add_signed(offset);
-            SubnetFastMovingPrice::<Test>::insert(target, fast_for(rao));
-            let before = conversion_state(source, target);
-            let tao = conversion_tao(source, target);
-            assert_eq!(convert(source, target), expected);
-            if expected.is_err() {
-                assert_eq!(conversion_state(source, target), before);
-            } else {
-                assert!(spot_rao(target) <= rao);
-            }
-            assert_eq!(conversion_tao(source, target), tao);
-        }
-    });
-}
-
-#[test]
-fn gamma_emission_converts_only_what_keeps_the_target_under_its_ceiling() {
-    new_test_ext(1).execute_with(|| {
-        let allotted = 500 * TAO;
-        let (source, target) = allotted_gamma_emission(allotted);
-        let ceiling = SubtensorModule::gamma_emission_price_limits(target)
-            .unwrap()
-            .1
-            .to_u64();
-        let floor = SubtensorModule::gamma_emission_price_limits(source)
-            .unwrap()
-            .0
-            .to_u64();
-        let tao = conversion_tao(source, target);
-        SubtensorModule::mint_gamma_emission(source);
-
-        let mints = gamma_emission_mints();
-        let &[(alpha_sold, _, gamma)] = mints.as_slice() else {
-            panic!("one conversion");
-        };
-        assert!(!alpha_sold.is_zero() && alpha_sold.to_u64() < allotted);
-        assert_eq!(
-            UnconvertedGammaEmission::<Test>::get(source, target),
-            AlphaBalance::from(allotted) - alpha_sold
-        );
-        assert!(spot_rao(target) <= ceiling);
-        assert!(spot_rao(source) >= floor);
-        assert_eq!(deposit(target, SOURCE_OWNER_HOTKEY).balance, gamma);
-        assert_eq!(conversion_tao(source, target), tao);
-    });
-}
-
-#[test]
-fn gamma_emission_rolls_back_when_the_purchase_fails_after_the_sale() {
-    new_test_ext(1).execute_with(|| {
-        let (source, target) = allotted_gamma_emission(TAO);
-        // The sale pays its fee and leaves the subnet's account nothing to buy with.
-        let (_, fee) = sale_of_conversion(source, target);
-        set_balance(subnet_account(source), existential_deposit() + fee);
-        let before = conversion_state(source, target);
-
-        assert_noop!(
-            convert(source, target),
-            Error::<Test>::InsufficientTaoBalance
-        );
-        SubtensorModule::mint_gamma_emission(source);
-        assert_eq!(conversion_state(source, target), before);
-        assert!(gamma_emission_mints().is_empty());
-    });
-}
-
-#[test]
-fn gamma_emission_rolls_back_when_the_purchase_takes_less_than_the_sale_returned() {
-    new_test_ext(1).execute_with(|| {
-        let (source, target) = allotted_gamma_emission(TAO);
-        // The subnet's account holds half of what the sale returns, so the purchase spends
-        // half. The conversion succeeds on this state with the account funded.
-        let (sale, fee) = sale_of_conversion(source, target);
-        set_balance(
-            subnet_account(source),
-            existential_deposit() + fee + sale / 2,
-        );
-        let before = conversion_state(source, target);
-
-        assert_noop!(convert(source, target), Error::<Test>::SlippageTooHigh);
-        SubtensorModule::mint_gamma_emission(source);
-        assert_eq!(conversion_state(source, target), before);
-        assert!(gamma_emission_mints().is_empty());
-    });
-}
-
-#[test]
-fn gamma_emission_converts_once_after_a_failed_conversion() {
-    new_test_ext(1).execute_with(|| {
-        let (source, target) = allotted_gamma_emission(TAO);
-        let funded = balance(subnet_account(source));
-        let (sale, fee) = sale_of_conversion(source, target);
-        set_balance(subnet_account(source), existential_deposit() + fee);
-        let before = conversion_state(source, target);
-        SubtensorModule::mint_gamma_emission(source);
-        assert_eq!(conversion_state(source, target), before);
-
-        set_balance(subnet_account(source), funded);
-        let tao = conversion_tao(source, target);
-        let author = balance(U256::from(MOCK_BLOCK_BUILDER));
-        SubtensorModule::mint_gamma_emission(source);
-        let converted = conversion_state(source, target);
-        let mints = gamma_emission_mints();
-        let &[(alpha_sold, bought, gamma)] = mints.as_slice() else {
-            panic!("one conversion");
-        };
-        assert_eq!(alpha_sold, AlphaBalance::from(TAO));
-        assert_eq!(bought, TaoBalance::from(sale));
-        assert!(UnconvertedGammaEmission::<Test>::get(source, target).is_zero());
-        assert_eq!(deposit(target, SOURCE_OWNER_HOTKEY).balance, gamma);
-        // The source's account paid the sale and its fee, and all of it is in the target's
-        // account or with the block author.
-        assert_eq!(balance(subnet_account(source)), funded - sale - fee);
-        assert_eq!(conversion_tao(source, target), tao);
-        assert!(balance(U256::from(MOCK_BLOCK_BUILDER)) - author >= fee);
-
-        // Nothing is left to convert again.
-        SubtensorModule::mint_gamma_emission(source);
-        assert_eq!(conversion_state(source, target), converted);
     });
 }

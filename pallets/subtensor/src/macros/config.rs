@@ -6,13 +6,15 @@ use frame_support::pallet_macros::pallet_section;
 #[pallet_section]
 mod config {
 
-    use crate::{CommitmentsInterface, GetAlphaForTao, GetTaoForAlpha};
+    use crate::CommitmentsInterface;
+    use crate::coinbase::tao::CreditOf;
     use frame_support::PalletId;
     use frame_support::traits::LockableCurrency;
+    use frame_support::traits::OnUnbalanced;
     use pallet_alpha_assets::AlphaAssetsInterface;
     use pallet_commitments::GetCommitments;
+    use silt_market_interface::AlphaPriceOracle;
     use subtensor_runtime_common::AuthorshipInfo;
-    use subtensor_swap_interface::{SwapEngine, SwapHandler};
 
     /// Configure the pallet by specifying the parameters and types on which it depends.
     #[pallet::config]
@@ -50,10 +52,13 @@ mod config {
         /// the preimage to store the call data.
         type Preimages: QueryPreimage<H = Self::Hashing> + StorePreimage;
 
-        /// Implementor of `SwapHandler` interface from `subtensor_swap_interface`
-        type SwapInterface: SwapHandler
-            + SwapEngine<GetAlphaForTao<Self>>
-            + SwapEngine<GetTaoForAlpha<Self>>;
+        /// Silt: the alpha price of each subnet, from the native order book. `()` prices
+        /// every subnet at 0 (no market).
+        type PriceOracle: AlphaPriceOracle;
+
+        /// Silt: receives each block's SILT emission credit. There are no pools to inject it
+        /// into. `()` drops the credit, so that SILT is never minted.
+        type SiltEmissionSink: OnUnbalanced<CreditOf<Self>>;
 
         /// Interface to allow interacting with the proxy pallet.
         type ProxyInterface: crate::ProxyInterface<Self::AccountId>;
@@ -224,21 +229,13 @@ mod config {
         /// Initial adjustment alpha on burn and pow.
         #[pallet::constant]
         type InitialAdjustmentAlpha: Get<u64>;
-        /// Initial network immunity period
-        #[pallet::constant]
-        type InitialNetworkImmunityPeriod: Get<u64>;
-        /// Initial network minimum burn cost
-        #[pallet::constant]
-        type InitialNetworkMinLockCost: Get<TaoBalance>;
         /// Initial network subnet cut.
         #[pallet::constant]
         type InitialSubnetOwnerCut: Get<u16>;
-        /// Initial lock reduction interval.
+        /// Silt: initial number of blocks over which the subnet registration burn decays
+        /// back to 1 SILT.
         #[pallet::constant]
-        type InitialNetworkLockReductionInterval: Get<u64>;
-        /// Initial network creation rate limit
-        #[pallet::constant]
-        type InitialNetworkRateLimit: Get<u64>;
+        type InitialNetworkBurnDecayInterval: Get<u64>;
         /// Cost of swapping a hotkey.
         #[pallet::constant]
         type KeySwapCost: Get<TaoBalance>;
@@ -260,9 +257,6 @@ mod config {
         /// Coldkey swap reannouncement delay.
         #[pallet::constant]
         type InitialColdkeySwapReannouncementDelay: Get<BlockNumberFor<Self>>;
-        /// Dissolve network schedule duration
-        #[pallet::constant]
-        type InitialDissolveNetworkScheduleDuration: Get<BlockNumberFor<Self>>;
         /// Initial EMA price halving period
         #[pallet::constant]
         type InitialEmaPriceHalvingPeriod: Get<u64>;

@@ -192,14 +192,14 @@ fn test_set_stake_threshold_failed() {
         // Check the signed extension function.
         assert_eq!(SubtensorModule::get_stake_threshold(), 20_000_000_000_000);
         assert!(!SubtensorModule::check_weights_min_stake(&hotkey, netuid));
-        assert_ok!(SubtensorModule::do_add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(hotkey),
             hotkey,
             netuid,
             19_000_000_000_000_u64.into()
         ));
         assert!(!SubtensorModule::check_weights_min_stake(&hotkey, netuid));
-        assert_ok!(SubtensorModule::do_add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(hotkey),
             hotkey,
             netuid,
@@ -220,7 +220,7 @@ fn test_set_stake_threshold_failed() {
             Err(Error::<Test>::NotEnoughStakeToSetWeights.into())
         );
         // Now passes
-        assert_ok!(SubtensorModule::do_add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(hotkey),
             hotkey,
             netuid,

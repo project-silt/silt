@@ -389,19 +389,7 @@ impl<T: Config> Pallet<T> {
     // ========================
     // === Token Management ===
     // ========================
-    pub fn set_subnet_locked_balance(netuid: NetUid, amount: TaoBalance) {
-        SubnetLocked::<T>::insert(netuid, amount);
-    }
-    pub fn get_subnet_locked_balance(netuid: NetUid) -> TaoBalance {
-        SubnetLocked::<T>::get(netuid)
-    }
-    pub fn get_total_subnet_locked() -> TaoBalance {
-        let mut total_subnet_locked: u64 = 0;
-        for (_, locked) in SubnetLocked::<T>::iter() {
-            total_subnet_locked.saturating_accrue(locked.into());
-        }
-        total_subnet_locked.into()
-    }
+    // Silt: subnet-locked balance helpers removed. Subnet registration burns SILT.
 
     pub fn set_recycle_or_burn(netuid: NetUid, recycle_or_burn: RecycleOrBurnEnum) {
         RecycleOrBurn::<T>::insert(netuid, recycle_or_burn);
@@ -929,21 +917,6 @@ impl<T: Config> Pallet<T> {
         Self::deposit_event(Event::ColdkeySwapReannouncementDelaySet(duration));
     }
 
-    /// Set the duration for dissolve network
-    ///
-    /// # Arguments
-    ///
-    /// * `duration`: The blocks for dissolve network execution.
-    ///
-    /// # Effects
-    ///
-    /// * Update the DissolveNetworkScheduleDuration storage.
-    /// * Emits a DissolveNetworkScheduleDurationSet evnet.
-    pub fn set_dissolve_network_schedule_duration(duration: BlockNumberFor<T>) {
-        DissolveNetworkScheduleDuration::<T>::set(duration);
-        Self::deposit_event(Event::DissolveNetworkScheduleDurationSet(duration));
-    }
-
     /// Set the owner hotkey for a subnet.
     ///
     /// # Arguments
@@ -1001,20 +974,7 @@ impl<T: Config> Pallet<T> {
         Ok(())
     }
 
-    /// Fetches the max number of subnet
-    ///
-    /// # Returns
-    /// * `u16`: The max number of subnet
-    ///
-    pub fn get_max_subnets() -> u16 {
-        SubnetLimit::<T>::get()
-    }
-
-    /// Sets the max number of subnet
-    pub fn set_max_subnets(limit: u16) {
-        SubnetLimit::<T>::put(limit);
-        Self::deposit_event(Event::SubnetLimitSet(limit));
-    }
+    // Silt: `get_max_subnets` / `set_max_subnets` removed. Subnets are unlimited.
 
     /// Sets TAO flow cutoff value (A)
     pub fn set_tao_flow_cutoff(flow_cutoff: I64F64) {

@@ -7,7 +7,6 @@ use approx::assert_abs_diff_eq;
 use frame_support::{assert_err, assert_noop, assert_ok};
 use substrate_fixed::types::{I64F64, I96F32};
 use subtensor_runtime_common::{AlphaBalance, NetUidStorageIndex, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use crate::{utils::rate_limiting::TransactionType, *};
 use sp_core::U256;
@@ -2373,13 +2372,10 @@ fn test_do_remove_stake_clears_pending_childkeys() {
         add_balance_to_coldkey_account(&coldkey, 10_000_000_000_000_u64.into());
         SubtokenEnabled::<Test>::insert(netuid, true);
 
-        let reserve = 1_000_000_000_000_000_u64;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
-
         // Set non-default value for childkey stake threshold
         StakeThreshold::<Test>::set(1_000_000_000_000);
 
-        assert_ok!(SubtensorModule::do_add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -2409,7 +2405,7 @@ fn test_do_remove_stake_clears_pending_childkeys() {
         assert!(pending_before.1 > 0);
 
         // Remove stake
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -2581,10 +2577,6 @@ fn test_revoke_child_no_min_stake_check() {
         add_network(netuid, 13, 0);
         register_ok_neuron(netuid, parent, coldkey, 0);
 
-        let reserve = 1_000_000_000_000_000_u64;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
-        mock::setup_reserves(NetUid::ROOT, reserve.into(), reserve.into());
-
         // Set minimum stake for setting children
         StakeThreshold::<Test>::put(1_000_000_000_000);
 
@@ -2653,9 +2645,6 @@ fn test_do_set_child_registration_disabled() {
         // Add network and register hotkey
         add_network(netuid, 13, 0);
         register_ok_neuron(netuid, parent, coldkey, 0);
-
-        let reserve = 1_000_000_000_000_000_u64;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
         // Set minimum stake for setting children
         StakeThreshold::<Test>::put(1_000_000_000_000);
@@ -2987,7 +2976,6 @@ fn test_childkey_take_drain() {
             // Add network, register hotkeys, and setup network parameters
             add_network(netuid, subnet_tempo, 0);
             SubtensorModule::set_ck_burn(0);
-            mock::setup_reserves(netuid, (stake * 10_000).into(), (stake * 10_000).into());
             register_ok_neuron(netuid, child_hotkey, child_coldkey, 0);
             register_ok_neuron(netuid, parent_hotkey, parent_coldkey, 1);
             register_ok_neuron(netuid, miner_hotkey, miner_coldkey, 1);
@@ -3028,13 +3016,13 @@ fn test_childkey_take_drain() {
             //   Stake from parent
             //   Stake from nominator to childkey
             //   Parent gives 50% of stake to childkey
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(parent_coldkey),
                 parent_hotkey,
                 netuid,
                 stake.into()
             ));
-            assert_ok!(SubtensorModule::add_stake(
+            assert_ok!(buy_and_stake(
                 RuntimeOrigin::signed(nominator),
                 child_hotkey,
                 netuid,
@@ -3111,8 +3099,6 @@ fn test_parent_child_chain_emission() {
         Tempo::<Test>::insert(netuid, 1);
 
         // Setup large LPs to prevent slippage
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000_000_000_000_u64));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000_000_000_000_u64));
 
         // Set owner cut to 0
         set_subnet_owner_cut_for_test(netuid, 0);
@@ -3141,14 +3127,9 @@ fn test_parent_child_chain_emission() {
         let stake_c = 50_000_000_000_u64;
         let total_tao: I96F32 = I96F32::from_num(stake_a + stake_b + stake_c);
         let total_alpha: I96F32 = I96F32::from_num(
-            SubtensorModule::swap_tao_for_alpha(
-                netuid,
-                total_tao.to_num::<u64>().into(),
-                <Test as Config>::SwapInterface::max_price(),
-                false,
-            )
-            .unwrap()
-            .amount_paid_out,
+            mock_swap_result(swap_tao_to_alpha(netuid, total_tao.to_num::<u64>().into()).0)
+                .unwrap()
+                .amount_paid_out,
         );
 
         // Set the stakes directly
@@ -3342,12 +3323,6 @@ fn test_parent_child_chain_epoch() {
         add_balance_to_coldkey_account(&coldkey_b, 1_000.into());
         add_balance_to_coldkey_account(&coldkey_c, 1_000.into());
 
-        mock::setup_reserves(
-            netuid,
-            1_000_000_000_000_u64.into(),
-            1_000_000_000_000_u64.into(),
-        );
-
         // Swap to alpha
         let total_tao = I96F32::from_num(300_000 + 100_000 + 50_000);
         let (total_alpha, _) = mock::swap_tao_to_alpha(netuid, total_tao.to_num::<u64>().into());
@@ -3469,11 +3444,6 @@ fn test_dividend_distribution_with_children() {
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
         SubtensorModule::set_ck_burn(0);
-        mock::setup_reserves(
-            netuid,
-            1_000_000_000_000_000_u64.into(),
-            1_000_000_000_000_000_u64.into(),
-        );
         // Set owner cut to 0
         set_subnet_owner_cut_for_test(netuid, 0);
 
@@ -3727,9 +3697,6 @@ fn test_dynamic_parent_child_relationships() {
         add_balance_to_coldkey_account(&coldkey_parent, (500_000 + 1_000).into());
         add_balance_to_coldkey_account(&coldkey_child1, (50_000 + 1_000).into());
         add_balance_to_coldkey_account(&coldkey_child2, (30_000 + 1_000).into());
-
-        let reserve = 1_000_000_000_000_u64;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
         // Swap to alpha
         let total_tao = I96F32::from_num(500_000 + 50_000 + 30_000);
@@ -3994,11 +3961,6 @@ fn test_dividend_distribution_with_children_same_coldkey_owner() {
         add_network(netuid, 1, 0);
         // Set SN owner cut to 0
         set_subnet_owner_cut_for_test(netuid, 0);
-        mock::setup_reserves(
-            netuid,
-            1_000_000_000_000_u64.into(),
-            1_000_000_000_000_u64.into(),
-        );
 
         // Define hotkeys and coldkeys
         let hotkey_a: U256 = U256::from(1);
@@ -4418,14 +4380,13 @@ fn childkey_threshold_fixture() -> ChildkeyThresholdFixture {
     register_ok_neuron(netuid, parent, coldkey, 0);
     register_ok_neuron(netuid, child, coldkey, 1);
     let reserve: u64 = 1_000_000 * TAO;
-    mock::setup_reserves(netuid, reserve.into(), reserve.into());
     // Back the reserve counter with real TAO so unstakes can be paid out.
     let subnet_account = SubtensorModule::get_subnet_account_id(netuid).unwrap();
     add_balance_to_coldkey_account(&subnet_account, TaoBalance::from(reserve));
 
     StakeThreshold::<Test>::put(1_000 * TAO);
     add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_300 * TAO));
-    assert_ok!(SubtensorModule::add_stake(
+    assert_ok!(buy_and_stake(
         RuntimeOrigin::signed(coldkey),
         parent,
         netuid,
@@ -4493,7 +4454,7 @@ fn test_pending_children_do_not_mature_after_parent_moves_stake_away() {
         assert!(!PendingChildKeys::<Test>::contains_key(f.netuid, f.parent));
 
         // Re-staking below the threshold does not arm the child either.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4516,7 +4477,7 @@ fn test_unstake_all_drops_pending_children() {
             vec![(u64::MAX, f.child)],
         ));
         step_block(1);
-        assert_ok!(SubtensorModule::unstake_all(
+        assert_ok!(unstake_all_for_test(
             RuntimeOrigin::signed(f.coldkey),
             f.parent
         ));
@@ -4559,7 +4520,7 @@ fn test_live_children_suspended_when_parent_falls_below_threshold() {
         );
 
         // A partial unstake that keeps the parent above the threshold changes nothing.
-        assert_ok!(SubtensorModule::remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4578,7 +4539,7 @@ fn test_live_children_suspended_when_parent_falls_below_threshold() {
         let remaining = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &f.parent, &f.coldkey, f.netuid,
         );
-        assert_ok!(SubtensorModule::remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4606,7 +4567,7 @@ fn test_live_children_suspended_when_parent_falls_below_threshold() {
         );
 
         // Below-threshold stake added to the parent stays with the parent, not the child.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4625,7 +4586,7 @@ fn test_live_children_suspended_when_parent_falls_below_threshold() {
 
         // Re-qualifying resumes the relation without a new schedule.
         add_balance_to_coldkey_account(&f.coldkey, TaoBalance::from(1_300 * TAO));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4723,7 +4684,7 @@ fn test_childkey_threshold_queue_only_holds_parents() {
     new_test_ext(1).execute_with(|| {
         let f = childkey_threshold_fixture();
         // Not a parent yet: a stake exit does not queue anything.
-        assert_ok!(SubtensorModule::remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4740,7 +4701,7 @@ fn test_childkey_threshold_queue_only_holds_parents() {
         wait_and_set_pending_children(f.netuid);
 
         // A parent that stays above the threshold is queued, checked, and keeps its children.
-        assert_ok!(SubtensorModule::remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(f.coldkey),
             f.parent,
             f.netuid,
@@ -4854,7 +4815,7 @@ fn test_childkey_suspension_leaves_other_parents_untouched() {
         assert_eq!(SubtensorModule::get_parents(&f.parent, f.netuid).len(), 3);
         assert_eq!(SubtensorModule::get_parents(&f.child, f.netuid).len(), 4);
 
-        assert_ok!(SubtensorModule::unstake_all(
+        assert_ok!(unstake_all_for_test(
             RuntimeOrigin::signed(f.coldkey),
             f.parent
         ));

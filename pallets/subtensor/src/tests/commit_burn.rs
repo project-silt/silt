@@ -66,7 +66,6 @@ fn paid_commit_keeps_the_registration_drain_ratio() {
         let hotkey = U256::from(11);
         let coldkey = U256::from(12);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
         let position = MinerCollateralState {
@@ -136,7 +135,6 @@ fn channel_commit_refunds_payment_weight_only_on_the_free_path() {
         let hotkey = U256::from(11);
         let coldkey = U256::from(12);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
 
@@ -181,7 +179,6 @@ fn channel_commit_is_free_by_default_and_does_not_replace_legacy() {
         let hotkey = U256::from(11);
         let coldkey = U256::from(12);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
         let before = Balances::free_balance(coldkey);
@@ -221,7 +218,6 @@ fn paid_commit_requires_owner_and_enforces_max_burn() {
         let coldkey = U256::from(12);
         let other = U256::from(13);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
         configure_burn(netuid, MechId::MAIN, 0, true);
@@ -272,7 +268,6 @@ fn paid_commit_charges_coldkey_and_bumps_price_with_sequence() {
         let hotkey = U256::from(11);
         let coldkey = U256::from(12);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
         configure_burn(netuid, MechId::MAIN, 0, true);
@@ -315,7 +310,6 @@ fn paid_commit_bumps_the_price_after_decay() {
         let hotkey = U256::from(11);
         let coldkey = U256::from(12);
         add_network(netuid, 100, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000u64));
         configure_burn(netuid, MechId::MAIN, 0, true);
@@ -519,38 +513,6 @@ fn removing_mechanism_clears_channels_delegates_and_their_burn_config() {
         SubtensorModule::update_mechanism_counts_if_needed(netuid, MechId::from(2));
         assert_eq!(MechWeightDelegate::<Test>::get((index, hotkey)), None);
         assert!(pallet_commitments::ChannelCommitmentOf::<Test>::get((index, hotkey, 7)).is_none());
-    });
-}
-
-#[test]
-fn dissolution_clears_delegates_from_already_retired_mechanisms() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        let hotkey = U256::from(55);
-        let delegate = U256::from(99);
-        MechanismCountCurrent::<Test>::insert(netuid, MechId::from(2));
-        let retired_index = SubtensorModule::get_mechanism_storage_index(netuid, MechId::from(1));
-        MechWeightDelegate::<Test>::insert((retired_index, hotkey), delegate);
-        MechWeightDelegateTargets::<Test>::insert((netuid, hotkey, MechId::from(1)), ());
-        SubtensorModule::update_mechanism_counts_if_needed(netuid, MechId::MAIN);
-        assert!(MechWeightDelegateRetirementQueue::<Test>::contains_key(
-            netuid,
-            MechId::from(1)
-        ));
-        let mut meter = frame_support::weights::WeightMeter::new();
-        assert!(SubtensorModule::remove_network_map_parameters(
-            netuid, &mut meter
-        ));
-        assert_eq!(
-            MechWeightDelegate::<Test>::get((retired_index, hotkey)),
-            None
-        );
-        assert!(MechWeightDelegate::<Test>::iter().next().is_none());
-        assert!(
-            MechWeightDelegateRetirementQueue::<Test>::iter()
-                .next()
-                .is_none()
-        );
     });
 }
 

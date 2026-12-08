@@ -3,7 +3,6 @@
 use frame_support::{assert_noop, assert_ok};
 use sp_core::U256;
 use substrate_fixed::types::U64F64;
-use subtensor_swap_interface::SwapHandler;
 
 use super::mock::*;
 use crate::staking::lock::LockState;
@@ -23,15 +22,7 @@ fn test_coldkey_swap_records_lineage() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&c0, &hotkey);
         add_balance_to_coldkey_account(&c0, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &c0,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &c0, netuid, stake_amount.into()).unwrap();
 
         assert_ok!(SubtensorModule::do_swap_coldkey(&c0, &c1));
 
@@ -57,15 +48,7 @@ fn test_coldkey_swap_lineage_chain_and_tip() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&c0, &hotkey);
         add_balance_to_coldkey_account(&c0, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &c0,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &c0, netuid, stake_amount.into()).unwrap();
 
         assert_ok!(SubtensorModule::do_swap_coldkey(&c0, &c1));
         assert_ok!(SubtensorModule::do_swap_coldkey(&c1, &c2));
@@ -111,15 +94,7 @@ fn test_coldkey_lineage_reverse_swap_does_not_cycle() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&c0, &hotkey);
         add_balance_to_coldkey_account(&c0, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &c0,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &c0, netuid, stake_amount.into()).unwrap();
 
         assert_ok!(SubtensorModule::do_swap_coldkey(&c0, &c1));
         assert_eq!(ColdkeySuccessor::<Test>::get(c0), Some(c1));
@@ -158,15 +133,7 @@ fn test_merge_into_used_destination_preserves_destination_lineage() {
             &victim_hot
         ));
         add_balance_to_coldkey_account(&victim, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &victim_hot,
-            &victim,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&victim_hot, &victim, netuid, stake_amount.into()).unwrap();
         SubtensorModule::set_accept_locked_alpha(&victim, true);
         assert!(SubtensorModule::coldkey_already_in_use(&victim));
 
@@ -232,15 +199,7 @@ fn test_coldkey_lineage_rolls_back_with_failed_swap() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&c0, &hotkey);
         add_balance_to_coldkey_account(&c0, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &c0,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &c0, netuid, stake_amount.into()).unwrap();
 
         SubtensorModule::insert_lock_state(
             &c1,

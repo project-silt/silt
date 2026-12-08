@@ -109,23 +109,8 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
         let origin = || RuntimeOrigin::signed(coldkey);
         let cases: Vec<(DispatchResultWithPostInfo, Weight)> = vec![
             (
-                SubtensorModule::remove_stake(origin(), hotkey, ghost_netuid, oversize),
-                <Test as Config>::WeightInfo::remove_stake(),
-            ),
-            (
-                SubtensorModule::remove_stake_limit(
-                    origin(),
-                    hotkey,
-                    ghost_netuid,
-                    oversize,
-                    TaoBalance::from(1_u64),
-                    false,
-                ),
-                <Test as Config>::WeightInfo::remove_stake_limit(),
-            ),
-            (
-                SubtensorModule::remove_stake_full_limit(origin(), hotkey, ghost_netuid, None),
-                <Test as Config>::WeightInfo::remove_stake_full_limit(),
+                SubtensorModule::unstake_alpha(origin(), hotkey, ghost_netuid, oversize),
+                <Test as Config>::WeightInfo::unstake_alpha(),
             ),
             (
                 SubtensorModule::move_stake(
@@ -139,19 +124,6 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
                 <Test as Config>::WeightInfo::move_stake(),
             ),
             (
-                SubtensorModule::move_stake_limit(
-                    origin(),
-                    hotkey,
-                    other_hotkey,
-                    netuid,
-                    netuid,
-                    oversize,
-                    TaoBalance::ZERO,
-                    false,
-                ),
-                <Test as Config>::WeightInfo::move_stake_limit(),
-            ),
-            (
                 SubtensorModule::transfer_stake_and_hotkey(
                     origin(),
                     U256::from(4),
@@ -162,22 +134,6 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
                     oversize,
                 ),
                 <Test as Config>::WeightInfo::transfer_stake_and_hotkey(),
-            ),
-            (
-                SubtensorModule::swap_stake(origin(), hotkey, netuid, netuid, oversize),
-                <Test as Config>::WeightInfo::swap_stake(),
-            ),
-            (
-                SubtensorModule::swap_stake_limit(
-                    origin(),
-                    hotkey,
-                    netuid,
-                    netuid,
-                    oversize,
-                    TaoBalance::ZERO,
-                    false,
-                ),
-                <Test as Config>::WeightInfo::swap_stake_limit(),
             ),
         ];
         for (result, base) in cases {

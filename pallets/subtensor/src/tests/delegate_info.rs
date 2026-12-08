@@ -123,7 +123,7 @@ fn test_get_delegated() {
                     continue;
                 };
                 add_balance_to_coldkey_account(delegatee, (*amount + 500_000).into());
-                assert_ok!(SubtensorModule::add_stake(
+                assert_ok!(buy_and_stake(
                     RuntimeOrigin::signed(*delegatee),
                     *delegate,
                     *netuid,
