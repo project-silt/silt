@@ -79,8 +79,9 @@ jobs:
         shell: bash
         run: |
           cd out
-          ./silt-wallet 2>&1 | head -c 120; echo
-          if [ "$RUNNER_OS" = macOS ]; then lipo -archs silt-wallet; otool -L silt-wallet; shasum -a 256 * | tee SHA256SUMS; else file silt-wallet || true; sha256sum * | tee SHA256SUMS; fi
+          # silt-wallet with no command prints its usage and exits 1; only check that it runs.
+          (./silt-wallet 2>&1 || true) | head -c 120; echo
+          if [ "$RUNNER_OS" = macOS ]; then lipo -archs silt-wallet; otool -L silt-wallet; shasum -a 256 * | tee SHA256SUMS; else sha256sum * | tee SHA256SUMS; fi
 
       - uses: actions/upload-artifact@v4
         with:
