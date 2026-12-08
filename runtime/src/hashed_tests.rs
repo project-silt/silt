@@ -483,17 +483,28 @@ fn recipient_checks_preserve_restricted_proxy_permissions_and_atomicity() {
                 proxy_type,
                 0
             ));
-            pallet_subtensor::NetworksAdded::<Runtime>::insert(NetUid::ROOT, true);
-            pallet_subtensor::SubtokenEnabled::<Runtime>::insert(NetUid::ROOT, true);
+            // Silt: stake free alpha on a subnet (there is no SILT-to-stake call).
+            let netuid = NetUid::from(1);
+            pallet_subtensor::NetworksAdded::<Runtime>::insert(netuid, true);
+            pallet_subtensor::SubtokenEnabled::<Runtime>::insert(netuid, true);
             pallet_subtensor::Owner::<Runtime>::insert(account(), account());
+            let amount: u64 =
+                subtensor_runtime_common::Token::to_u64(&pallet_subtensor::DefaultMinStake::<
+                    Runtime,
+                >::get());
+            pallet_subtensor::FreeAlpha::<Runtime>::insert(
+                &real,
+                netuid,
+                subtensor_runtime_common::AlphaBalance::from(amount * 10),
+            );
             let guard =
                 RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::check_registered {
                     descriptor: descriptor().into(),
                 });
-            let stake = RuntimeCall::SubtensorModule(pallet_subtensor::Call::add_stake {
+            let stake = RuntimeCall::SubtensorModule(pallet_subtensor::Call::stake_alpha {
                 hotkey: account(),
-                netuid: NetUid::ROOT,
-                amount_staked: TaoBalance::new(1_000_000_000),
+                netuid,
+                amount: amount.into(),
             });
             let batch = |calls| RuntimeCall::Utility(pallet_utility::Call::batch_all { calls });
             let dispatch = |call| {
@@ -513,7 +524,7 @@ fn recipient_checks_preserve_restricted_proxy_permissions_and_atomicity() {
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                     &account(),
                     &real,
-                    NetUid::ROOT
+                    netuid
                 ) > 0.into()
             );
             let balance = Balances::free_balance(&real);

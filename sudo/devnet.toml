@@ -20,27 +20,7 @@ value = "11796"
 setter = "AdminUtils.sudo_set_tx_rate_limit"
 value = "1000"
 
-# Storage: SubtensorModule.NetworkRateLimit
-[network_rate_limit]
-setter = "AdminUtils.sudo_set_network_rate_limit"
-value = "0"
-
-# Storage: SubtensorModule.NetworkImmunityPeriod
-[network_immunity_period]
-setter = "AdminUtils.sudo_set_network_immunity_period"
-value = "864000"
-
-# Storage: SubtensorModule.NetworkMinLockCost
-[network_min_lock_cost]
-setter = "AdminUtils.sudo_set_network_min_lock_cost"
-value = "1000000000"
-
-# Storage: SubtensorModule.SubnetLimit
-[subnet_limit]
-setter = "AdminUtils.sudo_set_subnet_limit"
-value = "128"
-
-# Storage: SubtensorModule.NetworkLockReductionInterval
+# Storage: SubtensorModule.NetworkBurnDecayInterval
 [lock_reduction_interval]
 setter = "AdminUtils.sudo_set_lock_reduction_interval"
 value = "100"
@@ -59,11 +39,6 @@ value = "216000"
 [min_delegate_take]
 setter = "AdminUtils.sudo_set_min_delegate_take"
 value = "0"
-
-# Storage: SubtensorModule.DissolveNetworkScheduleDuration
-[dissolve_network_schedule_duration]
-setter = "AdminUtils.sudo_set_dissolve_network_schedule_duration"
-value = "36000"
 
 # Storage: EvmChainId.ChainId
 [evm_chain_id]

@@ -152,5 +152,9 @@ fn localnet_genesis(
         "sudo": {
             "key": Some(get_account_id_from_seed::<sr25519::Public>("Alice"))
         },
+        // Silt: subnet registration is open from genesis on local chains.
+        "subtensorModule": {
+            "subnetRegistrationStartBlock": 0,
+        },
     })
 }

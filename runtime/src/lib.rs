@@ -8,8 +8,6 @@
 #[cfg(feature = "std")]
 include!(concat!(env!("OUT_DIR"), "/wasm_binary.rs"));
 
-use core::num::NonZeroU64;
-
 pub mod check_mortality;
 pub mod check_nonce;
 pub mod check_nonzero_sender;
@@ -55,10 +53,8 @@ use pallet_subtensor::rpc_info::{
 };
 use pallet_subtensor::{CommitmentsInterface, ProxyInterface};
 use pallet_subtensor_proxy as pallet_proxy;
-use pallet_subtensor_swap_runtime_api::{SimSwapResult, SubnetPrice};
 use pallet_subtensor_utility as pallet_utility;
 use runtime_common::prod_or_fast;
-use safe_math::FixedExt;
 use sp_api::impl_runtime_apis;
 use sp_consensus_aura::sr25519::AuthorityId as AuraId;
 use sp_consensus_babe::BabeConfiguration;
@@ -80,7 +76,6 @@ use sp_version::RuntimeVersion;
 use stp_shield::ShieldedTransaction;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, AuthorshipInfo, TaoBalance, time::*, *};
-use subtensor_swap_interface::{Order, SwapHandler};
 
 // A few exports that help ease life for downstream crates.
 pub use frame_support::{
@@ -662,14 +657,6 @@ impl ProxyInterface<AccountId> for Proxier {
 pub struct CommitmentsI;
 
 impl CommitmentsInterface<AccountId> for CommitmentsI {
-    fn purge_netuid(
-        netuid: NetUid,
-        weight_meter: &mut frame_support::weights::WeightMeter,
-    ) -> bool {
-        pallet_commitments::Pallet::<Runtime>::purge_channel_netuid(netuid, weight_meter)
-            && pallet_commitments::Pallet::<Runtime>::purge_netuid(netuid, weight_meter)
-    }
-
     fn purge_neuron(netuid: NetUid, account: &AccountId) {
         pallet_commitments::Pallet::<Runtime>::purge_neuron(netuid, account);
         pallet_commitments::Pallet::<Runtime>::purge_channel_neuron(netuid, account);
@@ -895,12 +882,10 @@ parameter_types! {
     pub const SubtensorInitialTxChildKeyTakeRateLimit: u64 = INITIAL_CHILDKEY_TAKE_RATELIMIT;
     pub const SubtensorInitialRAORecycledForRegistration: TaoBalance = TaoBalance::ZERO; // 0 rao
     pub const SubtensorInitialRequiredStakePercentage: u64 = 1; // 1 percent of total stake
-    pub const SubtensorInitialNetworkImmunity: u64 = 1_296_000;
     pub const SubtensorInitialMinAllowedUids: u16 = 64;
-    pub const SubtensorInitialMinLockCost: TaoBalance = TaoBalance::new(1_000_000_000_000_u64); // 1000 TAO
     pub const SubtensorInitialSubnetOwnerCut: u16 = 11_796; // 18 percent
-    pub const SubtensorInitialNetworkLockReductionInterval: u64 = 14 * 7200;
-    pub const SubtensorInitialNetworkRateLimit: u64 = 7200;
+    // Silt: blocks over which the subnet registration burn decays back to 1 SILT.
+    pub const SubtensorInitialNetworkBurnDecayInterval: u64 = 14 * 7200;
     pub const SubtensorInitialKeySwapCost: TaoBalance = TaoBalance::new(100_000_000); // 0.1 TAO
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -908,7 +893,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: BlockNumber = prod_or_fast!(5 * 24 * 60 * 60 / 12, 50); // 5 days
     pub const InitialColdkeySwapReannouncementDelay: BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 10); // 1 day
-    pub const InitialDissolveNetworkScheduleDuration: BlockNumber = 5 * 24 * 60 * 60 / 12; // 5 days
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     // 0 days
     pub const InitialStartCallDelay: u64 = 0;
@@ -973,11 +957,8 @@ impl pallet_subtensor::Config for Runtime {
     type InitialTxChildKeyTakeRateLimit = SubtensorInitialTxChildKeyTakeRateLimit;
     type InitialMaxChildKeyTake = SubtensorInitialMaxChildKeyTake;
     type InitialRAORecycledForRegistration = SubtensorInitialRAORecycledForRegistration;
-    type InitialNetworkImmunityPeriod = SubtensorInitialNetworkImmunity;
-    type InitialNetworkMinLockCost = SubtensorInitialMinLockCost;
-    type InitialNetworkLockReductionInterval = SubtensorInitialNetworkLockReductionInterval;
+    type InitialNetworkBurnDecayInterval = SubtensorInitialNetworkBurnDecayInterval;
     type InitialSubnetOwnerCut = SubtensorInitialSubnetOwnerCut;
-    type InitialNetworkRateLimit = SubtensorInitialNetworkRateLimit;
     type KeySwapCost = SubtensorInitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -986,10 +967,14 @@ impl pallet_subtensor::Config for Runtime {
     type Preimages = Preimage;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type SwapInterface = Swap;
+    // Silt: phase-2 has no pools. The order-book pallet (phase 2B) provides the price oracle;
+    // until then every subnet is priced at 0.
+    type PriceOracle = ();
+    // Silt: SILT emission never goes to subnets. `()` drops the credit, so it is not minted;
+    // the emission phase points this at block producers and the finality committee.
+    type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = SubtensorInitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = Proxier;
@@ -1005,40 +990,7 @@ impl pallet_subtensor::Config for Runtime {
     type LegacyAlphaCompatibility = ConstBool<false>;
 }
 
-parameter_types! {
-    pub const SwapProtocolId: PalletId = PalletId(*b"ten/swap");
-    pub const SwapMaxFeeRate: u16 = 10000; // 15.26%
-    pub const SwapMinimumLiquidity: u64 = 1_000;
-    pub const SwapMinimumReserve: NonZeroU64 = unsafe { NonZeroU64::new_unchecked(1_000_000) };
-}
-
-impl pallet_subtensor_swap::Config for Runtime {
-    type SubnetInfo = SubtensorModule;
-    type BalanceOps = SubtensorModule;
-    type ProtocolId = SwapProtocolId;
-    type TaoReserve = pallet_subtensor::TaoBalanceReserve<Self>;
-    type AlphaReserve = pallet_subtensor::AlphaBalanceReserve<Self>;
-    type MaxFeeRate = SwapMaxFeeRate;
-    type MinimumLiquidity = SwapMinimumLiquidity;
-    type MinimumReserve = SwapMinimumReserve;
-    type WeightInfo = pallet_subtensor_swap::weights::SubstrateWeight<Runtime>;
-    #[cfg(feature = "runtime-benchmarks")]
-    type BenchmarkHelper = SwapBenchmarkHelper;
-}
-
-#[cfg(feature = "runtime-benchmarks")]
-pub struct SwapBenchmarkHelper;
-
-#[cfg(feature = "runtime-benchmarks")]
-impl pallet_subtensor_swap::BenchmarkHelper<AccountId> for SwapBenchmarkHelper {
-    fn setup_subnet(netuid: subtensor_runtime_common::NetUid) {
-        pallet_subtensor::NetworksAdded::<Runtime>::insert(netuid, true);
-        pallet_subtensor::SubtokenEnabled::<Runtime>::insert(netuid, true);
-    }
-    fn register_hotkey(hotkey: &AccountId, coldkey: &AccountId) {
-        pallet_subtensor::Owner::<Runtime>::insert(hotkey, coldkey);
-    }
-}
+// Silt: phase-2 `pallet_subtensor_swap` (Swap, index 28) removed with the pools.
 
 use crate::sudo_wrapper::SudoTransactionExtension;
 use crate::transaction_payment_wrapper::ChargeTransactionPaymentWrapper;
@@ -1218,7 +1170,7 @@ construct_runtime!(
 
         Drand: pallet_drand = 26,
         // Silt: pallet_crowdloan (Crowdloan) was 27
-        Swap: pallet_subtensor_swap = 28,
+        // Silt: pallet_subtensor_swap (Swap) was 28 (phase 2: no pools)
         Contracts: pallet_contracts = 29,
         MevShield: pallet_shield = 30,
         AlphaAssets: pallet_alpha_assets = 31,
@@ -1262,16 +1214,8 @@ type Migrations = (
     // Rebuild historically missing associations in bounded idle batches, after
     // alpha conversion and the destructive storage/index cleanups finish.
     pallet_subtensor::migrations::migrate_restore_staking_hotkeys::Migration<Runtime>,
-    // Leave this migration in the runtime, so every runtime upgrade tiny rounding errors (fractions of fractions
-    // of a cent) are cleaned up. These tiny rounding errors occur due to floating point coversion.
-    pallet_subtensor::migrations::migrate_init_total_issuance::initialise_total_issuance::Migration<
-        Runtime,
-    >,
-    // Set TotalStake to the sum of SubnetTAO over live subnets (issue #3156). One-shot,
-    // guarded by HasMigrationRun; try-runtime checks the sum and that issuance is untouched.
-    pallet_subtensor::migrations::migrate_resync_total_stake::resync_total_stake::Migration<
-        Runtime,
-    >,
+    // Silt: phase-2 `initialise_total_issuance` and `resync_total_stake` (pool TotalStake)
+    // migrations removed with the pools.
     // Rewrite the denominator of the share pools identified by the production scan to the
     // sum of their live shares, so every member is quoted exactly its fraction. One-shot,
     // guarded by HasMigrationRun; try-runtime checks each target pool before and after.
@@ -1284,24 +1228,16 @@ type Migrations = (
     pallet_subtensor::migrations::migrate_reconcile_share_pools::reconcile_share_pools_v2::Migration<
         Runtime,
     >,
-    // Spec 468: TotalStake drifted 26.516982241 TAO below the sum of live SubnetTAO when
-    // subnet 108 dissolved on finney (block 9111229; the conversion of fund holdings
-    // subtracted it twice, fixed in `convert_basket_holding_to_root`). Second one-shot
-    // resync under its own HasMigrationRun marker; try-runtime checks the sum and that
-    // issuance is untouched.
-    pallet_subtensor::migrations::migrate_resync_total_stake::resync_total_stake_v2::Migration<
-        Runtime,
-    >,
     // Spec 480 (etao): seed every subnet's emission weight vector
-    // `[burn, recycle, owner, validator, miner]` and its accrued owner cut from the legacy
+    // `[burn, recycle, owner, validator, miner]` from the legacy
     // `SubnetOwnerCut` / `OwnerCutEnabled` state so the first post-upgrade block pays
     // what the last pre-upgrade block did. One-shot, stamped in HasMigrationRun;
     // try-runtime checks every seeded vector.
     pallet_subtensor::migrations::migrate_seed_subnet_emission_weights::seed_subnet_emission_weights::Migration<
         Runtime,
     >,
-    // Spec 484: backfill the reporting-only lifecycle map from the active subnet set and
-    // dissolution queue before the first post-upgrade idle block can advance cleanup.
+    // Spec 484: backfill the reporting-only lifecycle map from the active subnet set
+    // (Silt: subnets are permanent, so there is no dissolution queue).
     // try-runtime compares the complete result with a pre-upgrade snapshot and checks the
     // one-shot marker.
     pallet_subtensor::migrations::migrate_subnet_state::subnet_state::Migration<Runtime>,
@@ -1344,7 +1280,6 @@ mod benches {
         [pallet_admin_utils, AdminUtils]
         [pallet_subtensor, SubtensorModule]
         [pallet_drand, Drand]
-        [pallet_subtensor_swap, Swap]
         [pallet_shield, MevShield]
         [pallet_subtensor_proxy, Proxy]
         [pallet_subtensor_utility, Utility]
@@ -1384,7 +1319,8 @@ fn generate_genesis_json() -> Vec<u8> {
       },
       "subtensorModule": {
         "balancesIssuance": 0,
-        "stakes": []
+        "stakes": [],
+        "subnetRegistrationStartBlock": 0
       }
     }"#;
 
@@ -1837,7 +1773,8 @@ impl_runtime_apis! {
             SubtensorModule::get_selective_metagraph(netuid, metagraph_indexes)
         }
         fn get_subnet_to_prune() -> Option<NetUid> {
-        pallet_subtensor::Pallet::<Runtime>::get_network_to_prune()
+            // Silt: phase-2 subnets are permanent and never pruned.
+            None
         }
 
         fn get_coldkey_auto_stake_hotkey(coldkey: AccountId32, netuid: NetUid) -> Option<AccountId32> {
@@ -1910,7 +1847,7 @@ impl_runtime_apis! {
     #[api_version(2)]
     impl subtensor_custom_rpc_runtime_api::SubnetRegistrationRuntimeApi<Block> for Runtime {
         fn get_network_registration_cost() -> TaoBalance {
-            SubtensorModule::get_network_lock_cost()
+            SubtensorModule::get_network_burn_cost()
         }
         fn get_commit_burn(netuid: NetUid, mecid: MechId, channel: u8) -> Option<pallet_commitments::CommitBurnParameters> {
             SubtensorModule::get_commit_burn(netuid, mecid, channel)
@@ -2008,85 +1945,8 @@ impl_runtime_apis! {
         }
     }
 
-    impl pallet_subtensor_swap_runtime_api::SwapRuntimeApi<Block> for Runtime {
-        fn current_alpha_price(netuid: NetUid) -> u64 {
-            pallet_subtensor_swap::Pallet::<Runtime>::current_price(netuid.into())
-                .saturating_mul(U64F64::from_num(1_000_000_000))
-                .saturating_to_num()
-        }
-
-        fn current_alpha_price_all() -> Vec<SubnetPrice> {
-            pallet_subtensor::Pallet::<Runtime>::get_all_reportable_subnet_netuids()
-                .into_iter()
-                .map(|netuid| {
-                    SubnetPrice {
-                        netuid,
-                        price: Self::current_alpha_price(netuid),
-                    }
-                })
-                .collect()
-        }
-
-        fn sim_swap_tao_for_alpha(netuid: NetUid, tao: TaoBalance) -> SimSwapResult {
-            let price = pallet_subtensor_swap::Pallet::<Runtime>::current_price(netuid.into());
-            let tao_u64: u64 = tao.into();
-            let no_slippage_alpha = U64F64::saturating_from_num(tao_u64).safe_div(price).saturating_to_num::<u64>();
-            let order = pallet_subtensor::GetAlphaForTao::<Runtime>::with_amount(tao);
-            // fee_to_block_author is included in sr.fee_paid, so it is absent in this calculation
-            pallet_subtensor_swap::Pallet::<Runtime>::sim_swap(
-                netuid.into(),
-                order,
-            )
-            .map_or_else(
-                |_| SimSwapResult {
-                    tao_amount:   0.into(),
-                    alpha_amount: 0.into(),
-                    tao_fee:      0.into(),
-                    alpha_fee:    0.into(),
-                    tao_slippage: 0.into(),
-                    alpha_slippage: 0.into(),
-                },
-                |sr| SimSwapResult {
-                    tao_amount:   sr.amount_paid_in.into(),
-                    alpha_amount: sr.amount_paid_out.into(),
-                    tao_fee:      sr.fee_paid.into(),
-                    alpha_fee:    0.into(),
-                    tao_slippage: 0.into(),
-                    alpha_slippage: no_slippage_alpha.saturating_sub(sr.amount_paid_out.into()).into(),
-                },
-            )
-        }
-
-        fn sim_swap_alpha_for_tao(netuid: NetUid, alpha: AlphaBalance) -> SimSwapResult {
-            let price = pallet_subtensor_swap::Pallet::<Runtime>::current_price(netuid.into());
-            let alpha_u64: u64 = alpha.into();
-            let no_slippage_tao = U64F64::saturating_from_num(alpha_u64).saturating_mul(price).saturating_to_num::<u64>();
-            let order = pallet_subtensor::GetTaoForAlpha::<Runtime>::with_amount(alpha);
-            // fee_to_block_author is included in sr.fee_paid, so it is absent in this calculation
-            pallet_subtensor_swap::Pallet::<Runtime>::sim_swap(
-                netuid.into(),
-                order,
-            )
-            .map_or_else(
-                |_| SimSwapResult {
-                    tao_amount:   0.into(),
-                    alpha_amount: 0.into(),
-                    tao_fee:      0.into(),
-                    alpha_fee:    0.into(),
-                    tao_slippage: 0.into(),
-                    alpha_slippage: 0.into(),
-                },
-                |sr| SimSwapResult {
-                    tao_amount:   sr.amount_paid_out.into(),
-                    alpha_amount: sr.amount_paid_in.into(),
-                    tao_fee:      0.into(),
-                    alpha_fee:    sr.fee_paid.into(),
-                    tao_slippage: no_slippage_tao.saturating_sub(sr.amount_paid_out.into()).into(),
-                    alpha_slippage: 0.into(),
-                },
-            )
-        }
-    }
+    // Silt: phase-2 `SwapRuntimeApi` removed with the swap pallet. Prices come from the
+    // order book's runtime API (phase 2B).
 
     impl stp_shield::ShieldApi<Block> for Runtime {
         fn try_decode_shielded_tx(uxt: <Block as BlockT>::Extrinsic) -> Option<ShieldedTransaction> {

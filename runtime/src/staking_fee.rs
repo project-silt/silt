@@ -37,16 +37,11 @@ pub fn fee_weight_cap_459(call: &RuntimeCall) -> Option<Weight> {
             }
             SubtensorCall::swap_coldkey { .. } => 27_790_000_000,
             SubtensorCall::swap_coldkey_announced { .. } => 26_760_000_000,
-            SubtensorCall::unstake_all { .. } => 225_000_000,
-            SubtensorCall::remove_stake { .. } => 2_409_000_000,
-            SubtensorCall::remove_stake_limit { .. } => 2_472_000_000,
-            SubtensorCall::remove_stake_full_limit { .. } => 2_500_000_000,
+            // Silt: phase-2 caps for the removed pool-priced stake calls (unstake_all,
+            // remove_stake*, move_stake_limit, swap_stake*) are dropped with the calls.
             SubtensorCall::move_stake { .. } => 1_370_000_000,
-            SubtensorCall::move_stake_limit { .. } => 4_194_000_000,
             SubtensorCall::transfer_stake { .. } => 1_427_000_000,
             SubtensorCall::transfer_stake_and_hotkey { .. } => 1_506_000_000,
-            SubtensorCall::swap_stake { .. } => 4_073_000_000,
-            SubtensorCall::swap_stake_limit { .. } => 4_169_000_000,
             SubtensorCall::burn_alpha { .. } => 912_000_000,
             SubtensorCall::recycle_alpha { .. } => 1_133_000_000,
             SubtensorCall::set_min_collateral { .. } => 281_000_000,
@@ -62,30 +57,13 @@ pub fn fee_weight_cap_459(call: &RuntimeCall) -> Option<Weight> {
 fn staking_walks(call: &RuntimeCall) -> u64 {
     match call {
         RuntimeCall::SubtensorModule(
-            SubtensorCall::remove_stake { .. }
-            | SubtensorCall::remove_stake_limit { .. }
-            | SubtensorCall::remove_stake_full_limit { .. }
+            SubtensorCall::unstake_alpha { .. }
             | SubtensorCall::move_stake { .. }
-            | SubtensorCall::move_stake_limit { .. }
             | SubtensorCall::transfer_stake { .. }
-            | SubtensorCall::transfer_stake_and_hotkey { .. }
-            | SubtensorCall::swap_stake { .. }
-            | SubtensorCall::swap_stake_limit { .. },
+            | SubtensorCall::transfer_stake_and_hotkey { .. },
         ) => 1,
-        RuntimeCall::SubtensorModule(SubtensorCall::unstake_all { .. }) => {
-            // Match unstake_all_worst_case_work exactly, including small networks.
-            u64::from(pallet_subtensor::TotalNetworks::<Runtime>::get())
-                .min(u64::from(pallet_subtensor::MAX_UNSTAKE_ALL_LEGS))
-        }
         _ => 0,
     }
-}
-
-fn is_bulk_unstake(call: &RuntimeCall) -> bool {
-    matches!(
-        call,
-        RuntimeCall::SubtensorModule(SubtensorCall::unstake_all { .. })
-    )
 }
 
 fn staking_scan_discount(call: &RuntimeCall) -> Weight {
@@ -179,15 +157,10 @@ impl FeeWeightDiscount<RuntimeCall> for Runtime {
         })
     }
 
-    fn fee_discount_overhead(call: &RuntimeCall) -> Weight {
-        // One TotalNetworks read in validation and another in preparation. The
-        // declaration already prices the scan itself at the full execution cap.
-        // The 459 caps are pure arithmetic on the declared weights.
-        if leaves(call).into_iter().any(is_bulk_unstake) {
-            <Runtime as frame_system::Config>::DbWeight::get().reads(2)
-        } else {
-            Weight::zero()
-        }
+    fn fee_discount_overhead(_call: &RuntimeCall) -> Weight {
+        // Silt: phase-2 removed `unstake_all`, the only call whose discount read storage
+        // (`TotalNetworks`). The remaining discounts are pure arithmetic.
+        Weight::zero()
     }
 
     fn fee_refund_discount(call: &RuntimeCall) -> Weight {
@@ -245,9 +218,7 @@ pub fn query_info(
 mod tests {
     use super::*;
     use crate::transaction_payment_wrapper::ChargeTransactionPaymentWrapper;
-    use crate::{
-        Balances, BuildStorage, RuntimeGenesisConfig, RuntimeOrigin, SubtensorModule, System,
-    };
+    use crate::{Balances, BuildStorage, RuntimeGenesisConfig, RuntimeOrigin, System};
     use frame_support::{
         assert_ok,
         dispatch::{GetDispatchInfo, Pays, PostDispatchInfo},
@@ -275,11 +246,11 @@ mod tests {
         ext
     }
 
-    fn remove_stake() -> RuntimeCall {
-        RuntimeCall::SubtensorModule(SubtensorCall::remove_stake {
+    fn unstake_alpha() -> RuntimeCall {
+        RuntimeCall::SubtensorModule(SubtensorCall::unstake_alpha {
             hotkey: AccountId::from([2_u8; 32]),
             netuid: NetUid::from(1),
-            amount_unstaked: AlphaBalance::new(1_000_000),
+            amount: AlphaBalance::new(1_000_000),
         })
     }
 
@@ -296,8 +267,8 @@ mod tests {
         }
     }
 
-    fn remove_base() -> Weight {
-        <Runtime as pallet_subtensor::Config>::WeightInfo::remove_stake().saturating_add(
+    fn unstake_base() -> Weight {
+        <Runtime as pallet_subtensor::Config>::WeightInfo::unstake_alpha().saturating_add(
             <Runtime as pallet_subtensor::Config>::WeightInfo::check_coldkey_swap_extension(),
         )
     }
@@ -420,12 +391,12 @@ mod tests {
     #[test]
     fn fee_estimate_prices_four_keys_and_reports_full_execution_weight() {
         new_test_ext().execute_with(|| {
-            let call = remove_stake();
+            let call = unstake_alpha();
             let info = call.get_dispatch_info();
             assert_eq!(pallet_subtensor::MAX_STAKING_HOTKEYS, 256);
-            assert_eq!(info.call_weight, remove_base().saturating_add(scan(256)));
+            assert_eq!(info.call_weight, unstake_base().saturating_add(scan(256)));
             let expected_info = DispatchInfo {
-                call_weight: capped(&call, remove_base().saturating_add(scan(4))),
+                call_weight: capped(&call, unstake_base().saturating_add(scan(4))),
                 ..info
             };
             assert_eq!(
@@ -454,7 +425,7 @@ mod tests {
     fn payment_caps_fees_without_refunding_execution_weight_or_tips() {
         for keys in [1_u64, 4, 256] {
             new_test_ext().execute_with(|| {
-                let call = remove_stake();
+                let call = unstake_alpha();
                 let tip = Balance::new(1_000_000);
                 let payment = ChargeTransactionPaymentWrapper::<Runtime>::new(tip);
                 let info = DispatchInfo {
@@ -462,11 +433,11 @@ mod tests {
                     ..call.get_dispatch_info()
                 };
                 let expected_info = DispatchInfo {
-                    call_weight: capped(&call, remove_base().saturating_add(scan(keys.min(4)))),
+                    call_weight: capped(&call, unstake_base().saturating_add(scan(keys.min(4)))),
                     ..info
                 };
                 let before = Balances::free_balance(signer());
-                let execution_weight = remove_base().saturating_add(scan(keys));
+                let execution_weight = unstake_base().saturating_add(scan(keys));
                 let post = payment
                     .test_run(
                         RuntimeOrigin::signed(signer()),
@@ -499,7 +470,7 @@ mod tests {
     #[test]
     fn failed_calls_still_pay_only_the_discounted_declaration() {
         new_test_ext().execute_with(|| {
-            let call = remove_stake();
+            let call = unstake_alpha();
             let info = call.get_dispatch_info();
             let expected = query_info(&call, &info, 100, false).partial_fee;
             let before = Balances::free_balance(signer());
@@ -522,7 +493,7 @@ mod tests {
     #[test]
     fn zero_fee_post_dispatch_is_preserved() {
         new_test_ext().execute_with(|| {
-            let call = remove_stake();
+            let call = unstake_alpha();
             let info = call.get_dispatch_info();
             let before = Balances::free_balance(signer());
             assert_ok!(
@@ -545,7 +516,7 @@ mod tests {
     #[test]
     fn nested_batches_and_proxies_receive_each_inner_discount() {
         new_test_ext().execute_with(|| {
-            let inner = remove_stake();
+            let inner = unstake_alpha();
             let one = discount(&inner);
             let call = RuntimeCall::Proxy(ProxyCall::proxy {
                 real: signer().into(),
@@ -567,29 +538,6 @@ mod tests {
                 weight: Weight::from_parts(1, 0),
             });
             assert_eq!(discount(&overridden), Weight::zero());
-        });
-    }
-
-    #[test]
-    fn bulk_discount_matches_the_declared_network_envelope() {
-        new_test_ext().execute_with(|| {
-            let call =
-                RuntimeCall::SubtensorModule(SubtensorCall::unstake_all { hotkey: signer() });
-            let per_walk = scan(256).saturating_sub(scan(4));
-            for networks in [0_u16, 1, 2, 16, 100] {
-                pallet_subtensor::TotalNetworks::<Runtime>::put(networks);
-                let legs = u64::from(networks).min(16);
-                let declared = call.get_dispatch_info().call_weight;
-                let fee_weight = capped(&call, declared.saturating_sub(per_walk.saturating_mul(legs)));
-                assert_eq!(discount(&call), declared.saturating_sub(fee_weight));
-                assert!(fee_weight.ref_time() <= 225_000_000, "unstake_all bills at most its 459 weight");
-                assert_eq!(
-                    call.get_dispatch_info().call_weight,
-                    SubtensorModule::unstake_all_declared_weight_for(&signer()).saturating_add(
-                        <Runtime as pallet_subtensor::Config>::WeightInfo::check_coldkey_swap_extension(),
-                    )
-                );
-            }
         });
     }
 
@@ -631,7 +579,6 @@ mod tests {
                 hotkey: other,
                 min_locked: AlphaBalance::new(1),
             }),
-            remove_stake(),
         ]
     }
 
@@ -682,7 +629,7 @@ mod tests {
     #[test]
     fn safe_and_protected_derivatives_preserve_leaf_fee_discounts() {
         new_test_ext().execute_with(|| {
-            let inner = remove_stake();
+            let inner = unstake_alpha();
             let expected = discount(&inner);
             assert!(expected.ref_time() > 0);
             for wrapped in [
@@ -705,13 +652,13 @@ mod tests {
     }
 
     #[test]
-    fn add_stake_and_unrelated_fees_are_unchanged() {
+    fn stake_alpha_and_unrelated_fees_are_unchanged() {
         new_test_ext().execute_with(|| {
             let calls = [
-                RuntimeCall::SubtensorModule(SubtensorCall::add_stake {
+                RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha {
                     hotkey: signer(),
                     netuid: NetUid::from(1),
-                    amount_staked: Balance::new(1_000_000),
+                    amount: AlphaBalance::new(1_000_000),
                 }),
                 RuntimeCall::System(frame_system::Call::remark { remark: vec![] }),
             ];
