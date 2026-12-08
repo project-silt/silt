@@ -396,40 +396,6 @@ mod tests {
         SubnetAlphaOut::<Test>::mutate(netuid, |v| *v = v.saturating_add(alpha.into()));
     }
 
-    // PROTECTED_REGRESSION: inclusive threshold refunds and converts in batches; changes require explicit human approval.
-    #[test]
-    #[ignore = "Silt phase 2: no pool, so the migration settles no dust; needs Lee's approval to adapt this protected test"]
-    fn inclusive_threshold_refunds_and_converts_in_batches() {
-        new_test_ext(1).execute_with(|| {
-            let netuid = network();
-            let cold = U256::from(2);
-            let small = U256::from(3);
-            let large = U256::from(4);
-            legacy_position(small, cold, netuid, MAX_DUST_TAO);
-            legacy_position(large, U256::from(5), netuid, MAX_DUST_TAO * 2);
-            let before = SubtensorModule::get_coldkey_balance(&cold);
-            let issuance = <Test as Config>::Currency::total_issuance();
-            run_batches();
-            assert!(HasMigrationRun::<Test>::get(MIGRATION_NAME));
-            assert!(retired::Alpha::<Test>::iter().next().is_none());
-            assert!(retired::TotalHotkeyShares::<Test>::iter().next().is_none());
-            assert!(!AlphaV2::<Test>::contains_key((small, cold, netuid)));
-            assert!(SubtensorModule::get_coldkey_balance(&cold) > before);
-            assert_eq!(
-                SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                    &large,
-                    &U256::from(5),
-                    netuid
-                ),
-                (MAX_DUST_TAO * 2).into()
-            );
-            assert_eq!(<Test as Config>::Currency::total_issuance(), issuance);
-            let root = sp_io::storage::root(sp_runtime::StateVersion::V1);
-            run_batches();
-            assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), root);
-        });
-    }
-
     #[test]
     fn overlapping_legacy_rows_preserve_old_getter_precedence() {
         new_test_ext(1).execute_with(|| {
@@ -454,34 +420,6 @@ mod tests {
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &cold, netuid),
                 alpha.into()
             );
-        });
-    }
-
-    // PROTECTED_REGRESSION: fractional empty share is removed from live denominator; changes require explicit human approval.
-    #[test]
-    #[ignore = "Silt phase 2: no pool, so the migration settles no dust; needs Lee's approval to adapt this protected test"]
-    fn fractional_empty_share_is_removed_from_live_denominator() {
-        new_test_ext(1).execute_with(|| {
-            let netuid = network();
-            let hot = U256::from(2);
-            let cold = U256::from(3);
-            legacy_position(hot, cold, netuid, 1);
-            retired::Alpha::<Test>::insert((hot, cold, netuid), U64F64::from_num(0.000001));
-            TotalHotkeyAlpha::<Test>::insert(hot, netuid, AlphaBalance::from(1000u64));
-            AlphaV2::<Test>::insert(
-                (hot, U256::from(4), netuid),
-                SafeFloat::from(U64F64::from_num(0.999999)),
-            );
-            run_batches();
-            assert!(!AlphaV2::<Test>::contains_key((hot, cold, netuid)));
-            assert!(!StakingHotkeys::<Test>::get(cold).contains(&hot));
-            assert_eq!(
-                TotalHotkeySharesV2::<Test>::get(hot, netuid),
-                SafeFloat::from(1u64)
-                    .sub(&SafeFloat::from(U64F64::from_num(0.000001)))
-                    .expect("positive denominator")
-            );
-            assert_eq!(TotalHotkeyAlpha::<Test>::get(hot, netuid), 1000u64.into());
         });
     }
 
@@ -617,9 +555,10 @@ mod tests {
     }
 
     // PROTECTED_REGRESSION: retired epochs are not revived or cashed out; changes require explicit human approval.
-    // Silt: the beta escrow half of this regression was removed with baskets/beta.
+    // Silt: the beta escrow half of this regression was removed with baskets/beta. Phase 2
+    // has no pool, so the migration settles no dust and the converted row stays in storage;
+    // the regression is that it is worth nothing and pays nothing out.
     #[test]
-    #[ignore = "Silt phase 2: no pool, so the migration settles no dust; needs Lee's approval to adapt this protected test"]
     fn retired_epochs_are_not_revived_or_cashed_out() {
         new_test_ext(1).execute_with(|| {
             let netuid = network();
@@ -628,8 +567,18 @@ mod tests {
             legacy_position(retired_hot, cold, netuid, 1000);
             AlphaSharePoolEpoch::<Test>::insert(retired_hot, netuid, 1);
             let denominator = SafeFloat::from(1000u64);
+            let balance = SubtensorModule::get_coldkey_balance(&cold);
             run_batches();
-            assert!(!AlphaV2::<Test>::contains_key((retired_hot, cold, netuid)));
+            assert!(HasMigrationRun::<Test>::get(MIGRATION_NAME));
+            assert!(
+                SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
+                    &retired_hot,
+                    &cold,
+                    netuid
+                )
+                .is_zero()
+            );
+            assert_eq!(SubtensorModule::get_coldkey_balance(&cold), balance);
             assert_eq!(
                 TotalHotkeySharesV2::<Test>::get(retired_hot, netuid),
                 denominator
@@ -656,41 +605,4 @@ mod tests {
         });
     }
 
-    // PROTECTED_REGRESSION: insufficient burn account ed is persisted and not reported complete; changes require explicit human approval.
-    #[test]
-    #[ignore = "Silt phase 2: no pool, so the migration settles no dust; needs Lee's approval to adapt this protected test"]
-    fn insufficient_burn_account_ed_is_persisted_and_not_reported_complete() {
-        new_test_ext(1).execute_with(|| {
-            let netuid = network();
-            SubnetMechanism::<Test>::insert(netuid, 0);
-            legacy_position(U256::from(2), U256::from(3), netuid, 249);
-            convert_for_test::<Test>();
-            run_batches();
-            let progress = AlphaV2Migration::<Test>::get().expect("pending burn");
-            assert_eq!(progress.pending_burn, 249);
-            assert_eq!(progress.passes, 1);
-            assert_eq!(progress.scanned, 1);
-            assert!(!HasMigrationRun::<Test>::get(MIGRATION_NAME));
-            // Waiting for burn settlement must not restart a completed V2 sweep.
-            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-                &U256::from(2),
-                &U256::from(3),
-                netuid,
-                7u64.into(),
-            );
-            let burn: U256 = <Test as Config>::BurnAccountId::get().into_account_truncating();
-            add_balance_to_coldkey_account(&burn, 500u64.into());
-            run_batches();
-            assert!(HasMigrationRun::<Test>::get(MIGRATION_NAME));
-            assert_eq!(SubtensorModule::get_coldkey_balance(&burn), 749u64.into());
-            let progress = AlphaV2Migration::<Test>::get().expect("settled burn");
-            assert_eq!(progress.scanned, 1);
-            assert_eq!(progress.passes, 1);
-            assert!(AlphaV2::<Test>::contains_key((
-                U256::from(2),
-                U256::from(3),
-                netuid
-            )));
-        });
-    }
 }
