@@ -254,8 +254,6 @@ mod errors {
         TrimmingWouldExceedMaxImmunePercentage,
         /// Violating the rules of Childkey-Parentkey consistency
         ChildParentInconsistency,
-        /// Invalid value of root claim threshold
-        InvalidRootClaimThreshold,
         /// The maximum allowed UIDs times mechanism count should not exceed 256.
         TooManyUIDsPerMechanism,
         /// Voting power tracking is not enabled for this subnet.
@@ -325,33 +323,6 @@ mod errors {
         /// with miner collateral on the subnet
         /// ([`crate::MAX_COLDKEY_COLLATERAL_HOTKEYS`]).
         ColdkeyCollateralPositionsFull,
-        /// Retired (kept for SCALE index stability): direct basket deposits into a fund
-        /// with no holdings are held as the fund's root (TAO cash) slot instead of
-        /// erroring.
-        BasketHasNoWeights,
-        /// The `migrate_seed_beta_basket_v2` seed has not completed. Basket deposits, claims,
-        /// coldkey / root-touching hotkey swaps, and root stake add/remove/transfer/swap are
-        /// paused until it finishes so snapshotted conversion cannot desync from live stake
-        /// (`Σ owed == BasketShares`).
-        BetaBasketSeedInProgress,
-        /// Retired (kept for SCALE index stability): the `set_root_weights` extrinsic and
-        /// its network-wide gate were removed. Funds have no target vector; dividends
-        /// accumulate in place and composition changes only through `swap_basket`.
-        RootWeightSettingDisabled,
-        /// A root claim would process more root hotkeys and basket rows than the
-        /// admission envelope. Use
-        /// `claim_root_with_hotkey` per validator so admission weight matches
-        /// the holdings actually walked. A `claim_root_with_hotkey` also fails with this
-        /// error when a `swap_basket` buy or a hotkey swap gave the same fund a new row
-        /// earlier in the same transaction; send the claim in a later transaction.
-        RootClaimTooHeavy,
-        /// Retired (kept for SCALE index stability on the 463 testnet/devnet runtime):
-        /// `set_root_weights` concentration cap. The live guard is
-        /// [`Error::BasketConcentrationCapExceeded`].
-        RootWeightCapExceeded,
-        /// A queued root-dividend deposit could not be settled. Operations which change
-        /// the hotkey's root claimant base must retry after the deposit becomes executable.
-        BasketDepositPending,
         /// A per-subnet weight batch is empty or has more items than there are networks.
         InvalidBatchLength,
         /// The destination coldkey already stakes through the maximum number of hotkeys
@@ -362,34 +333,6 @@ mod errors {
         /// The coldkey stakes through more hotkeys, holds more stake positions, or with the destination
         /// holds more gamma deposits, than a coldkey swap can move in one call. Consolidate first.
         ColdkeySwapTooHeavy,
-        /// A `swap_basket` buy would leave the destination holding above
-        /// [`crate::BasketConcentrationCap`] of fund NAV (holdings marked at realizable
-        /// value). With the cap at 1/16 a traded fund must spread across at least 16
-        /// holdings. Not enforced while the chain has fewer subnets than the cap demands.
-        BasketConcentrationCapExceeded,
-        /// `swap_basket` is disabled network-wide ([`crate::BasketTradingEnabled`] is false).
-        BasketTradingDisabled,
-        /// Basket trading is frozen for this validator hotkey by governance
-        /// ([`crate::BasketTradingFrozen`]).
-        BasketTradingFrozen,
-        /// The trade would push more TAO through the fund than its turnover bucket holds
-        /// ([`crate::BasketDailyTurnoverCap`] of fund NAV, refilling over
-        /// [`crate::BasketTradeRefillBlocks`]). Wait for the bucket to refill or trade
-        /// a smaller amount.
-        BasketTurnoverBudgetExceeded,
-        /// `swap_basket` origin and destination are the same subnet.
-        BasketSameSubnet,
-        /// The trade would leave the fund holding more of the destination subnet than
-        /// [`crate::BasketLiquidityCap`] allows as a share of that subnet's alpha reserve.
-        /// Trade a smaller amount or pick a deeper pool.
-        BasketLiquidityCapExceeded,
-        /// The `swap_basket` buy leg credited less than the caller's `min_amount_out`
-        /// (destination alpha, or TAO when the destination is root). The trade rolled
-        /// back. Re-quote and retry, or lower the floor.
-        BasketMinOutNotMet,
-        /// A `swap_basket_many` call contained no trade legs. Submit at least one leg;
-        /// the bounded call argument enforces the maximum at decode time.
-        BasketSwapBatchEmpty,
         /// Ciphertext exceeds the selected consensus mode's payload limit.
         CommitPayloadTooLarge,
         /// The subnet's shared Null timelock queue has reached its byte or count budget.
