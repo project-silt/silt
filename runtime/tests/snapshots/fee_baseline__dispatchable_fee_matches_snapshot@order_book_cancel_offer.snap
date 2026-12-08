@@ -1,0 +1,6 @@
+---
+source: runtime/tests/fee_baseline.rs
+description: order_book_cancel_offer
+expression: fee
+---
+302089

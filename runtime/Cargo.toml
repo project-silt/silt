@@ -33,6 +33,8 @@ pallet-balances = { workspace = true }
 pallet-subtensor = { workspace = true }
 substrate-fixed = { workspace = true }
 silt-market-interface = { workspace = true }
+pallet-silt-orderbook = { workspace = true }
+silt-orderbook-runtime-api = { workspace = true }
 subtensor-transaction-fee = { workspace = true }
 frame-support = { workspace = true }
 pallet-grandpa = { workspace = true }
@@ -239,6 +241,8 @@ std = [
 	"sp-consensus-slots/std",
 	"substrate-fixed/std",
 	"silt-market-interface/std",
+	"pallet-silt-orderbook/std",
+	"silt-orderbook-runtime-api/std",
 	"pallet-contracts/std",
 	"subtensor-chain-extensions/std",
 	"pallet-shield/std",
@@ -287,6 +291,7 @@ runtime-benchmarks = [
 	"subtensor-runtime-common/runtime-benchmarks",
 	"subtensor-chain-extensions/runtime-benchmarks",
 	"silt-market-interface/runtime-benchmarks",
+	"pallet-silt-orderbook/runtime-benchmarks",
 ]
 try-runtime = [
 	"pallet-hashed-accounts/try-runtime",
@@ -324,6 +329,7 @@ try-runtime = [
 	"pallet-offences/try-runtime",
 
 	"pallet-drand/try-runtime",
+	"pallet-silt-orderbook/try-runtime",
 	"runtime-common/try-runtime",
 	"pallet-aura/try-runtime",
 	"pallet-shield/try-runtime",

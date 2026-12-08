@@ -1,0 +1,6 @@
+---
+source: runtime/tests/fee_baseline.rs
+description: order_book_place_offer
+expression: fee
+---
+18424589
