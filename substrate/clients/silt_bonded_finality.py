@@ -48,7 +48,7 @@ def verify(chain, anchor, height, address=None):
     if address:
         from silt_cli_status import decode_bonded_status
         account = local(chain.wallet, "decode-address", address)["account"]
-        rotated = version["specVersion"] == 45
+        rotated = version["specVersion"] in (45, 46)
         keys = local(chain.wallet, "scp-rotation-account-keys" if rotated else "scp-bonded-account-keys", account)
         rows = local(chain.wallet, "verify-scp-rotation-account-state" if rotated else "verify-scp-bonded-account-state", tip, account, data={
             "header": chain.call("chain_getHeader", tip), "state": chain.call("state_getReadProof", keys, tip)})

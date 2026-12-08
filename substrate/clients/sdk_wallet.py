@@ -56,11 +56,11 @@ def supports_runtime(runtime, minimum=10):
 
 def supports_bonded_reads(version):
     return (isinstance(version, dict) and version.get("specName") == "silt-scp-lab"
-            and version.get("specVersion") in (43, 44, 45) and version.get("transactionVersion") == 1)
+            and version.get("specVersion") in (43, 44, 45, 46) and version.get("transactionVersion") == 1)
 
 
 def supports_bonded_payment(version, action):
-    if not supports_bonded_reads(version) or version["specVersion"] != 45:
+    if not supports_bonded_reads(version) or version["specVersion"] not in (45, 46):
         return False
     if set(action) == {"Transfer"}:
         return True
