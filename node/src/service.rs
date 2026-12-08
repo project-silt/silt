@@ -139,12 +139,15 @@ pub fn new_partial(
     }
 
     let genesis = client.info().genesis_hash;
+    // Read at the best block: a restarted node with a pruned database no longer has the
+    // genesis state (these values never change after genesis).
+    let at = client.info().best_hash;
     let api = client.runtime_api();
     let slot_duration_ms = api
-        .slot_duration(genesis)
+        .slot_duration(at)
         .map_err(|e| ServiceError::Other(format!("SiltConsensusApi missing in the runtime: {e}")))?;
     let round_period_ms = api
-        .finality_config(genesis)
+        .finality_config(at)
         .map(|c| c.round_period_ms)
         .unwrap_or(30_000);
     let doppelganger_window = Duration::from_millis(
