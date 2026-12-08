@@ -364,13 +364,10 @@ impl<T: Config> Pallet<T> {
         let burned_share: TaoBalance = registration_cost.saturating_sub(collateral_requirement);
         let collateral_topup: TaoBalance =
             Self::get_collateral_topup_tao(netuid, hotkey, coldkey, registration_cost);
-        let total_charge: TaoBalance = burned_share.saturating_add(collateral_topup);
 
-        // `transfer_tao_to_subnet` uses Preservation::Preserve and silently
-        // clips to keep-alive balance. Reject that partial fill up front
-        // (same guard as `do_add_collateral`).
+        // Silt: only the burned share is paid in SILT; collateral is locked from stake.
         ensure!(
-            Self::get_keep_alive_balance(coldkey) >= total_charge.into(),
+            Self::get_keep_alive_balance(coldkey) >= burned_share.into(),
             Error::<T>::NotEnoughBalanceToStake
         );
 

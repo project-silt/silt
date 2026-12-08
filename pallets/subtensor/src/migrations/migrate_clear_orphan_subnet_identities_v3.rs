@@ -15,7 +15,7 @@ use subtensor_runtime_common::NetUid;
 /// pre-existing entry, and the historical `migrate_subnet_identities_to_v3`
 /// migration copied V2 entries unconditionally.
 ///
-/// This mirrors the identity-clear in `do_dissolve_network` as a one-shot
+/// This is the identity-clear of the (removed) subnet dissolution as a one-shot
 /// upgrade migration: orphan entries are removed and a `SubnetIdentityRemoved`
 /// event is emitted for each; identities of live subnets are untouched.
 pub fn migrate_clear_orphan_subnet_identities_v3<T: Config>() -> Weight {

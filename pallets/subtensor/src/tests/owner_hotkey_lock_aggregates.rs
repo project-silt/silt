@@ -11,18 +11,12 @@ use frame_support::{assert_ok, weights::Weight};
 use sp_core::U256;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::mock::*;
 use crate::*;
 
 fn setup(coldkey: U256, hotkey: U256, stake_tao: u64, perpetual: bool) -> NetUid {
     let netuid = add_dynamic_network(&U256::from(1002), &U256::from(1001));
-    setup_reserves(
-        netuid,
-        (stake_tao * 1_000_000).into(),
-        (stake_tao * 10_000_000).into(),
-    );
     stake_on(coldkey, hotkey, netuid, stake_tao);
     if perpetual {
         DecayingLock::<Test>::insert(coldkey, netuid, false);
@@ -38,15 +32,7 @@ fn stake_on(coldkey: U256, hotkey: U256, netuid: NetUid, stake_tao: u64) {
     ));
     let amount: TaoBalance = stake_tao.into();
     add_balance_to_coldkey_account(&coldkey, amount);
-    SubtensorModule::stake_into_subnet(
-        &hotkey,
-        &coldkey,
-        netuid,
-        amount,
-        <Test as Config>::SwapInterface::max_price(),
-        false,
-    )
-    .unwrap();
+    stake_into_subnet_for_test(&hotkey, &coldkey, netuid, amount).unwrap();
 }
 
 fn mass(lock: Option<crate::staking::lock::LockState>) -> u64 {

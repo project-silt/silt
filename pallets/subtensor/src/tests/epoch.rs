@@ -14,7 +14,6 @@ use rand::{RngExt, SeedableRng, distr::Uniform, rngs::StdRng, seq::SliceRandom};
 use sp_core::{Get, U256};
 use substrate_fixed::types::I32F32;
 use subtensor_runtime_common::{AlphaBalance, MechId, NetUidStorageIndex, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::mock::*;
 use crate::epoch::math::{fixed, u16_proportion_to_fixed};
@@ -566,12 +565,12 @@ fn test_1_graph() {
         SubtensorModule::set_max_allowed_uids(netuid, 1);
         add_balance_to_coldkey_account(
             &coldkey,
-            stake_amount + ExistentialDeposit::get() + SubtensorModule::get_network_min_lock(),
+            stake_amount + ExistentialDeposit::get() + TaoBalance::from(crate::NETWORK_BURN_FLOOR),
         );
         register_ok_neuron(netuid, hotkey, coldkey, 1);
         SubtensorModule::set_weights_set_rate_limit(netuid, 0);
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -1026,7 +1025,7 @@ fn test_bonds() {
 		for key in 0..n as u64 {
 			add_balance_to_coldkey_account(
                 &U256::from(key),
-                max_stake + ExistentialDeposit::get() + SubtensorModule::get_network_min_lock()
+                max_stake + ExistentialDeposit::get() + TaoBalance::from(crate::NETWORK_BURN_FLOOR)
             );
 			let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number( netuid, block_number, key * 1_000_000, &U256::from(key));
 			assert_ok!(SubtensorModule::register(<<Test as frame_system::Config>::RuntimeOrigin>::signed(U256::from(key)), netuid, block_number, nonce, work, U256::from(key), U256::from(key)));
@@ -1318,11 +1317,8 @@ fn test_set_alpha_disabled() {
         // Enable Liquid Alpha and setup
         SubtensorModule::set_liquid_alpha_enabled(netuid, true);
         add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_000_u64.into());
-        let fee = <Test as pallet::Config>::SwapInterface::approx_fee_amount(
-            netuid.into(),
-            DefaultMinStake::<Test>::get(),
-        );
-        assert_ok!(SubtensorModule::add_stake(
+        let fee = TaoBalance::ZERO;
+        assert_ok!(buy_and_stake(
             signer.clone(),
             hotkey,
             netuid,
@@ -1370,7 +1366,7 @@ fn test_active_stake() {
         for key in 0..n as u64 {
             add_balance_to_coldkey_account(
                 &U256::from(key),
-                stake + ExistentialDeposit::get() + SubtensorModule::get_network_min_lock(),
+                stake + ExistentialDeposit::get() + TaoBalance::from(crate::NETWORK_BURN_FLOOR),
             );
             let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
                 netuid,
@@ -1593,7 +1589,7 @@ fn test_outdated_weights() {
                 &U256::from(key),
                 stake
                     + ExistentialDeposit::get()
-                    + (SubtensorModule::get_network_min_lock() * 2.into()),
+                    + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
             );
             let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
                 netuid,
@@ -1686,7 +1682,7 @@ fn test_outdated_weights() {
             &U256::from(new_key),
             stake
                 + ExistentialDeposit::get()
-                + (SubtensorModule::get_network_min_lock() * 2.into()),
+                + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
         );
         let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
             netuid,
@@ -1789,7 +1785,8 @@ fn test_zero_weights() {
         for key in 0..n as u64 {
             add_balance_to_coldkey_account(
                 &U256::from(key),
-                ExistentialDeposit::get() + (SubtensorModule::get_network_min_lock() * 2.into()),
+                ExistentialDeposit::get()
+                    + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
             );
             let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
                 netuid,
@@ -1902,7 +1899,8 @@ fn test_zero_weights() {
             // register a new key while at max capacity, which means the least emission uid will be deregistered
             add_balance_to_coldkey_account(
                 &U256::from(new_key),
-                ExistentialDeposit::get() + (SubtensorModule::get_network_min_lock() * 2.into()),
+                ExistentialDeposit::get()
+                    + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
             );
             let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
                 netuid,
@@ -2004,7 +2002,7 @@ fn test_deregistered_miner_bonds() {
                 &U256::from(key),
                 stake
                     + ExistentialDeposit::get()
-                    + (SubtensorModule::get_network_min_lock() * 2.into()),
+                    + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
             );
             let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
                 netuid,
@@ -2088,7 +2086,7 @@ fn test_deregistered_miner_bonds() {
             &U256::from(new_key),
             stake
                 + ExistentialDeposit::get()
-                + (SubtensorModule::get_network_min_lock() * 2.into()),
+                + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
         );
         let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
             netuid,
@@ -2208,7 +2206,7 @@ fn test_validator_permits() {
                             &U256::from(key),
                             stake[key as usize]
                                 + ExistentialDeposit::get()
-                                + SubtensorModule::get_network_min_lock(),
+                                + TaoBalance::from(crate::NETWORK_BURN_FLOOR),
                         );
                         let (nonce, work): (u64, Vec<u8>) =
                             SubtensorModule::create_work_for_block_number(
@@ -2349,12 +2347,9 @@ fn test_get_set_alpha() {
         assert_ok!(SubtensorModule::register_network(signer.clone(), hotkey));
         SubtokenEnabled::<Test>::insert(netuid, true);
 
-        let fee = <Test as pallet::Config>::SwapInterface::approx_fee_amount(
-            netuid.into(),
-            DefaultMinStake::<Test>::get(),
-        );
+        let fee = TaoBalance::ZERO;
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             signer.clone(),
             hotkey,
             netuid,
@@ -2766,7 +2761,7 @@ fn setup_yuma_3_scenario(netuid: NetUid, n: u16, sparse: bool, max_stake: u64, s
             &U256::from(key),
             TaoBalance::from(max_stake)
                 + ExistentialDeposit::get()
-                + SubtensorModule::get_network_min_lock(),
+                + TaoBalance::from(crate::NETWORK_BURN_FLOOR),
         );
         let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number(
             netuid,
@@ -4210,12 +4205,12 @@ fn test_last_update_size_mismatch() {
             &coldkey,
             TaoBalance::from(stake_amount)
                 + ExistentialDeposit::get()
-                + (SubtensorModule::get_network_min_lock() * 2.into()),
+                + (TaoBalance::from(crate::NETWORK_BURN_FLOOR) * 2.into()),
         );
         register_ok_neuron(netuid, hotkey, coldkey, 1);
         SubtensorModule::set_weights_set_rate_limit(netuid, 0);
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,

@@ -166,15 +166,14 @@ mod tests {
 
     fn register_hotkey(netuid: NetUid, hotkey: U256, coldkey: U256) {
         add_network(netuid, 1, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
     }
 
     fn add_stake_call() -> RuntimeCall {
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake {
+        RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha {
             hotkey: U256::from(1),
             netuid: 1u16.into(),
-            amount_staked: 1_000u64.into(),
+            amount: 1_000u64.into(),
         })
     }
 

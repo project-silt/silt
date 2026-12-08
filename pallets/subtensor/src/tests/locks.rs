@@ -13,7 +13,6 @@ use safe_math::FixedExt;
 use sp_core::U256;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUidStorageIndex, ProxyType, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::mock::*;
 use crate::staking::lock::{ConvictionModel, LockState};
@@ -33,25 +32,12 @@ fn setup_subnet_with_stake(
     let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
 
     let amount: TaoBalance = (stake_tao).into();
-    setup_reserves(
-        netuid,
-        (stake_tao * 1_000_000).into(),
-        (stake_tao * 10_000_000).into(),
-    );
 
     assert_ok!(SubtensorModule::create_account_if_non_existent(
         &coldkey, &hotkey
     ));
     add_balance_to_coldkey_account(&coldkey, amount);
-    SubtensorModule::stake_into_subnet(
-        &hotkey,
-        &coldkey,
-        netuid,
-        amount,
-        <Test as Config>::SwapInterface::max_price(),
-        false,
-    )
-    .unwrap();
+    stake_into_subnet_for_test(&hotkey, &coldkey, netuid, amount).unwrap();
     DecayingLock::<Test>::insert(coldkey, netuid, false);
 
     netuid
@@ -514,10 +500,10 @@ fn lock_proxy_executes_the_complete_lock_lifecycle_and_nothing_else() {
             RuntimeOrigin::signed(delegate),
             coldkey,
             Some(ProxyType::Lock),
-            Box::new(RuntimeCall::SubtensorModule(crate::Call::remove_stake {
+            Box::new(RuntimeCall::SubtensorModule(crate::Call::unstake_alpha {
                 hotkey: origin_hotkey,
                 netuid,
-                amount_unstaked: 1u64.into(),
+                amount: 1u64.into(),
             })),
         ));
         assert_eq!(
@@ -607,13 +593,11 @@ fn test_mixed_perpetual_and_decaying_non_owner_locks_same_hotkey_update_aggregat
             &hotkey
         ));
         add_balance_to_coldkey_account(&decaying_coldkey, 100_000_000_000u64.into());
-        SubtensorModule::stake_into_subnet(
+        stake_into_subnet_for_test(
             &hotkey,
             &decaying_coldkey,
             netuid,
             100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
         )
         .unwrap();
 
@@ -2118,7 +2102,7 @@ fn test_unstake_allowed_when_no_lock() {
         let alpha = get_alpha(&hotkey, &coldkey, netuid);
         assert!(alpha > AlphaBalance::ZERO);
 
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -2148,7 +2132,7 @@ fn test_unstake_allowed_up_to_available() {
         let available_alpha: u64 = (alpha.to_u64()) / 2;
         // Need to step a block to pass rate limiter
         step_block(1);
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -2185,7 +2169,7 @@ fn test_unstake_rolls_forward_existing_lock() {
             now,
         );
 
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid,
@@ -2218,11 +2202,6 @@ fn test_unstake_roll_forward_collects_decaying_lock_dust_from_hotkey_aggregate()
         let hotkey_2 = U256::from(3002);
         let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
 
-        setup_reserves(
-            netuid,
-            (STAKE_TAO_RAO * 1_000).into(),
-            (STAKE_TAO_RAO * 10_000).into(),
-        );
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey_1, &hotkey_1
         ));
@@ -2232,15 +2211,7 @@ fn test_unstake_roll_forward_collects_decaying_lock_dust_from_hotkey_aggregate()
 
         for coldkey in [coldkey_1, coldkey_2] {
             add_balance_to_coldkey_account(&coldkey, STAKE_TAO_RAO.into());
-            SubtensorModule::stake_into_subnet(
-                &hotkey_1,
-                &coldkey,
-                netuid,
-                STAKE_TAO_RAO.into(),
-                <Test as Config>::SwapInterface::max_price(),
-                false,
-            )
-            .unwrap();
+            stake_into_subnet_for_test(&hotkey_1, &coldkey, netuid, STAKE_TAO_RAO.into()).unwrap();
         }
 
         let lock_block = SubtensorModule::get_current_block_as_u64();
@@ -2275,7 +2246,7 @@ fn test_unstake_roll_forward_collects_decaying_lock_dust_from_hotkey_aggregate()
             now,
         );
 
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey_1),
             hotkey_1,
             netuid,
@@ -2300,7 +2271,7 @@ fn test_unstake_roll_forward_collects_decaying_lock_dust_from_hotkey_aggregate()
             .locked_mass
         );
 
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey_2),
             hotkey_1,
             netuid,
@@ -2332,18 +2303,15 @@ fn test_unstake_blocked_by_lock() {
 
         let total = SubtensorModule::total_coldkey_alpha_on_subnet(&coldkey, netuid);
         // Lock the entire amount
-        assert_ok!(SubtensorModule::do_lock_stake(&coldkey, netuid, &hotkey, total));
+        assert_ok!(SubtensorModule::do_lock_stake(
+            &coldkey, netuid, &hotkey, total
+        ));
 
         step_block(1);
 
         let alpha = get_alpha(&hotkey, &coldkey, netuid);
         assert_noop!(
-            SubtensorModule::do_remove_stake(
-                RuntimeOrigin::signed(coldkey),
-                hotkey,
-                netuid,
-                alpha,
-            ),
+            unstake_and_sell(RuntimeOrigin::signed(coldkey), hotkey, netuid, alpha,),
             Error::<Test>::StakeUnavailable
         );
     });
@@ -2704,44 +2672,6 @@ fn test_do_transfer_stake_and_hotkey_locked_requires_destination_match_receiver_
 }
 
 #[test]
-fn test_move_stake_cross_subnet_blocked_by_lock() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        let netuid_a = setup_subnet_with_stake(coldkey, hotkey, 100_000_000_000);
-
-        let subnet_owner2_ck = U256::from(2001);
-        let subnet_owner2_hk = U256::from(2002);
-        let netuid_b = add_dynamic_network(&subnet_owner2_hk, &subnet_owner2_ck);
-        setup_reserves(
-            netuid_b,
-            (100_000_000_000u64 * 1_000_000).into(),
-            (100_000_000_000u64 * 10_000_000).into(),
-        );
-
-        let total = SubtensorModule::total_coldkey_alpha_on_subnet(&coldkey, netuid_a);
-        assert_ok!(SubtensorModule::do_lock_stake(
-            &coldkey, netuid_a, &hotkey, total
-        ));
-
-        step_block(1);
-
-        let alpha = get_alpha(&hotkey, &coldkey, netuid_a);
-        assert_noop!(
-            SubtensorModule::do_move_stake(
-                RuntimeOrigin::signed(coldkey),
-                hotkey,
-                hotkey,
-                netuid_a,
-                netuid_b,
-                alpha,
-            ),
-            Error::<Test>::StakeUnavailable
-        );
-    });
-}
-
-#[test]
 fn test_do_transfer_stake_rejects_locked_alpha_to_flagged_destination() {
     new_test_ext(1).execute_with(|| {
         let coldkey_sender = U256::from(1);
@@ -2896,24 +2826,12 @@ fn test_lock_on_multiple_subnets() {
         let subnet_owner2_ck = U256::from(2001);
         let subnet_owner2_hk = U256::from(2002);
         let netuid_b = add_dynamic_network(&subnet_owner2_hk, &subnet_owner2_ck);
-        setup_reserves(
-            netuid_b,
-            (100_000_000_000u64 * 1_000_000).into(),
-            (100_000_000_000u64 * 10_000_000).into(),
-        );
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey, &hotkey_b
         ));
         add_balance_to_coldkey_account(&coldkey, 100_000_000_000u64.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey_b,
-            &coldkey,
-            netuid_b,
-            100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey_b, &coldkey, netuid_b, 100_000_000_000u64.into())
+            .unwrap();
         DecayingLock::<Test>::insert(coldkey, netuid_b, false);
 
         // Lock on subnet A to hotkey_a
@@ -2964,30 +2882,17 @@ fn test_unstake_one_subnet_does_not_affect_other() {
         let subnet_owner2_ck = U256::from(2001);
         let subnet_owner2_hk = U256::from(2002);
         let netuid_b = add_dynamic_network(&subnet_owner2_hk, &subnet_owner2_ck);
-        setup_reserves(
-            netuid_b,
-            (100_000_000_000u64 * 1_000_000).into(),
-            (100_000_000_000u64 * 10_000_000).into(),
-        );
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey, &hotkey
         ));
         add_balance_to_coldkey_account(&coldkey, 100_000_000_000u64.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &coldkey,
-            netuid_b,
-            100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &coldkey, netuid_b, 100_000_000_000u64.into()).unwrap();
 
         step_block(1);
 
         // Unstake from subnet B — should succeed (no lock there)
         let alpha_b = get_alpha(&hotkey, &coldkey, netuid_b);
-        assert_ok!(SubtensorModule::do_remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey),
             hotkey,
             netuid_b,
@@ -3046,15 +2951,7 @@ fn test_hotkey_conviction_multiple_lockers() {
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey2, &hotkey
         ));
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &coldkey2,
-            netuid,
-            50_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &coldkey2, netuid, 50_000_000_000u64.into()).unwrap();
 
         assert_ok!(SubtensorModule::do_lock_stake(
             &coldkey1,
@@ -3099,13 +2996,11 @@ fn test_mixed_perpetual_owner_and_decaying_non_owner_locks_roll_forward() {
             &owner_coldkey,
             &owner_hotkey
         ));
-        SubtensorModule::stake_into_subnet(
+        stake_into_subnet_for_test(
             &owner_hotkey,
             &owner_coldkey,
             netuid,
             100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
         )
         .unwrap();
 
@@ -3168,13 +3063,11 @@ fn test_total_conviction_equals_sum_of_participating_aggregate_convictions() {
             &owner_coldkey,
             &owner_hotkey
         ));
-        SubtensorModule::stake_into_subnet(
+        stake_into_subnet_for_test(
             &owner_hotkey,
             &owner_coldkey,
             netuid,
             100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
         )
         .unwrap();
 
@@ -3227,15 +3120,8 @@ fn test_total_conviction_equals_sum_of_individual_lock_convictions_for_many_lock
             assert_ok!(SubtensorModule::create_account_if_non_existent(
                 &coldkey, &hotkey
             ));
-            SubtensorModule::stake_into_subnet(
-                &hotkey,
-                &coldkey,
-                netuid,
-                50_000_000_000u64.into(),
-                <Test as Config>::SwapInterface::max_price(),
-                false,
-            )
-            .unwrap();
+            stake_into_subnet_for_test(&hotkey, &coldkey, netuid, 50_000_000_000u64.into())
+                .unwrap();
             lockers.push((coldkey, hotkey));
         }
 
@@ -3305,15 +3191,7 @@ fn test_subnet_king_highest_conviction_wins() {
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey2, &hotkey_b
         ));
-        SubtensorModule::stake_into_subnet(
-            &hotkey_b,
-            &coldkey2,
-            netuid,
-            50_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey_b, &coldkey2, netuid, 50_000_000_000u64.into()).unwrap();
 
         // coldkey1 locks more to hotkey_a
         assert_ok!(SubtensorModule::do_lock_stake(
@@ -3364,14 +3242,13 @@ fn test_change_subnet_owner_if_needed_reassigns_to_subnet_king() {
             &king_hotkey
         ));
 
-        // Make the subnet old enough. Of 10_000 alpha out, 2_000 is protocol-owned and
-        // 1_000 is burned, so eligible alpha is 7_000. 18% of that is 1_260, so 1_400
-        // conviction on the king hotkey alone clears the takeover threshold.
+        // Make the subnet old enough. Of 8_000 alpha out, 1_000 is burned, so eligible
+        // alpha is 7_000 (Silt: there is no protocol-owned pool alpha). 18% of that is
+        // 1_260, so 1_400 conviction on the king hotkey alone clears the takeover threshold.
         let now = crate::staking::lock::ONE_YEAR + 1;
         System::set_block_number(now);
         NetworkRegisteredAt::<Test>::insert(netuid, 1);
-        SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(10_000u64));
-        SubnetProtocolAlpha::<Test>::insert(netuid, AlphaBalance::from(2_000u64));
+        SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(8_000u64));
         pallet_alpha_assets::AlphaBurned::<Test>::insert(netuid, AlphaBalance::from(1_000u64));
 
         // Seed matching individual and aggregate lock rows for the future king.
@@ -3428,19 +3305,20 @@ fn test_run_coinbase_reassigns_subnet_owner_by_conviction_on_epoch() {
         let now = crate::staking::lock::ONE_YEAR + 1;
         System::set_block_number(now);
         NetworkRegisteredAt::<Test>::insert(netuid, 1);
-        // eligible alpha is 10_000; 18% of that is 1_800, so 2_000 on the king hotkey
-        // clears the takeover threshold.
+        // Silt: this block's alpha emission (1 alpha, to participants) counts as eligible
+        // alpha, so eligible alpha is about 1_000_010_000; 18% of that is about 180_001_800,
+        // so 200_000_000 on the king hotkey clears the takeover threshold.
         SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(10_000u64));
         SubtensorModule::set_tempo_unchecked(netuid, 1);
         LastEpochBlock::<Test>::insert(netuid, now.saturating_sub(1));
         PendingEpochAt::<Test>::insert(netuid, 0);
 
-        let locked_mass = AlphaBalance::from(2_000u64);
+        let locked_mass = AlphaBalance::from(200_000_000u64);
         Lock::<Test>::insert(
             (new_owner_coldkey, netuid, king_hotkey),
             LockState {
                 locked_mass,
-                conviction: U64F64::from_num(2_000),
+                conviction: U64F64::from_num(200_000_000),
                 last_update: now,
             },
         );
@@ -3449,7 +3327,7 @@ fn test_run_coinbase_reassigns_subnet_owner_by_conviction_on_epoch() {
             king_hotkey,
             LockState {
                 locked_mass,
-                conviction: U64F64::from_num(2_000),
+                conviction: U64F64::from_num(200_000_000),
                 last_update: now,
             },
         );
@@ -4064,8 +3942,8 @@ fn test_change_subnet_owner_if_needed_ignores_other_lockers_conviction() {
     });
 }
 
-/// The gate denominator is eligible alpha (`SubnetAlphaOut - SubnetProtocolAlpha -
-/// AlphaBurned`), not raw alpha out. Shrinking eligible alpha lets the same conviction
+/// The gate denominator is eligible alpha (`SubnetAlphaOut - AlphaBurned`; Silt: no
+/// protocol-owned pool alpha), not raw alpha out. Shrinking eligible alpha lets the same conviction
 /// clear the bar.
 #[test]
 fn test_change_subnet_owner_if_needed_uses_eligible_alpha_denominator() {
@@ -4088,8 +3966,7 @@ fn test_change_subnet_owner_if_needed_uses_eligible_alpha_denominator() {
             let now = crate::staking::lock::ONE_YEAR + 1;
             System::set_block_number(now);
             NetworkRegisteredAt::<Test>::insert(netuid, 1);
-            SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(10_000u64));
-            SubnetProtocolAlpha::<Test>::insert(netuid, AlphaBalance::from(protocol));
+            SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(10_000u64 - protocol));
             pallet_alpha_assets::AlphaBurned::<Test>::insert(netuid, AlphaBalance::from(burned));
 
             let locked_mass = AlphaBalance::from(1_000u64);
@@ -4240,15 +4117,7 @@ fn test_reduce_lock_two_coldkeys() {
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &coldkey2, &hotkey
         ));
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &coldkey2,
-            netuid,
-            100_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &coldkey2, netuid, 100_000_000_000u64.into()).unwrap();
         DecayingLock::<Test>::insert(coldkey2, netuid, false);
 
         // Mock a non-zero conviction for both coldkeys
@@ -4425,12 +4294,7 @@ fn test_coldkey_swap_lock_blocks_unstake() {
         let alpha = get_alpha(&hotkey, &new_coldkey, netuid);
         assert!(alpha > AlphaBalance::ZERO);
         assert_noop!(
-            SubtensorModule::do_remove_stake(
-                RuntimeOrigin::signed(new_coldkey),
-                hotkey,
-                netuid,
-                alpha,
-            ),
+            unstake_and_sell(RuntimeOrigin::signed(new_coldkey), hotkey, netuid, alpha,),
             Error::<Test>::StakeUnavailable
         );
     });
@@ -4848,19 +4712,16 @@ fn test_recycle_alpha_checks_lock() {
         let netuid = setup_subnet_with_stake(coldkey, hotkey, 100_000_000_000);
 
         let total = SubtensorModule::total_coldkey_alpha_on_subnet(&coldkey, netuid);
-        assert_ok!(SubtensorModule::do_lock_stake(&coldkey, netuid, &hotkey, total));
+        assert_ok!(SubtensorModule::do_lock_stake(
+            &coldkey, netuid, &hotkey, total
+        ));
 
         step_block(1);
 
         // Unstake should be blocked
         let alpha = get_alpha(&hotkey, &coldkey, netuid);
         assert_noop!(
-            SubtensorModule::do_remove_stake(
-                RuntimeOrigin::signed(coldkey),
-                hotkey,
-                netuid,
-                alpha,
-            ),
+            unstake_and_sell(RuntimeOrigin::signed(coldkey), hotkey, netuid, alpha,),
             Error::<Test>::StakeUnavailable
         );
 
@@ -4921,70 +4782,6 @@ fn test_burn_alpha_checks_lock() {
 // GROUP 15: Subnet dissolution
 // =========================================================================
 
-#[test]
-fn test_subnet_dissolution_orphans_locks() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        let netuid = setup_subnet_with_stake(coldkey, hotkey, 100_000_000_000);
-
-        assert_ok!(SubtensorModule::do_lock_stake(
-            &coldkey,
-            netuid,
-            &hotkey,
-            5000u64.into(),
-        ));
-        assert!(Lock::<Test>::get((coldkey, netuid, hotkey)).is_some());
-
-        // Dissolve the subnet
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-        run_block_idle();
-
-        // All Alpha entries are gone
-        assert_eq!(
-            SubtensorModule::total_coldkey_alpha_on_subnet(&coldkey, netuid),
-            AlphaBalance::ZERO
-        );
-
-        // Lock entries are not orphaned
-        let lock = Lock::<Test>::get((coldkey, netuid, hotkey));
-        assert!(lock.is_none());
-
-        // Hotkey lock is also removed
-        let hotkey_lock = HotkeyLock::<Test>::get(netuid, hotkey);
-        assert!(hotkey_lock.is_none());
-    });
-}
-
-#[test]
-fn test_subnet_dissolution_and_netuid_reuse() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey_old = U256::from(2);
-        let netuid = setup_subnet_with_stake(coldkey, hotkey_old, 100_000_000_000);
-
-        // Lock on the old subnet
-        assert_ok!(SubtensorModule::do_lock_stake(
-            &coldkey,
-            netuid,
-            &hotkey_old,
-            5000u64.into(),
-        ));
-
-        // Dissolve old subnet
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-        run_block_idle();
-
-        // No stale lock from old subnet remains
-        let stale_lock = Lock::<Test>::get((coldkey, netuid, hotkey_old));
-        assert!(stale_lock.is_none());
-
-        // No stale hotkey lock remains
-        let stale_hotkey_lock = HotkeyLock::<Test>::get(netuid, hotkey_old);
-        assert!(stale_hotkey_lock.is_none());
-    });
-}
-
 // =========================================================================
 // GROUP 16: Clear small nomination checks lock
 // =========================================================================
@@ -5003,15 +4800,8 @@ fn test_clear_small_nomination_checks_lock() {
             &nominator,
             &owner_hotkey
         ));
-        SubtensorModule::stake_into_subnet(
-            &owner_hotkey,
-            &nominator,
-            netuid,
-            50_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&owner_hotkey, &nominator, netuid, 50_000_000_000u64.into())
+            .unwrap();
 
         let nominator_alpha = get_alpha(&owner_hotkey, &nominator, netuid);
         assert!(nominator_alpha > AlphaBalance::ZERO);
@@ -5072,24 +4862,8 @@ fn test_clear_small_nomination_reduces_only_tiny_amount_from_lock_state() {
         add_balance_to_coldkey_account(&nominator, large_tao + tiny_tao);
 
         // Create one large nomination and one tiny nomination on the same subnet.
-        SubtensorModule::stake_into_subnet(
-            &hotkey_large,
-            &nominator,
-            netuid,
-            large_tao,
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
-        SubtensorModule::stake_into_subnet(
-            &hotkey_tiny,
-            &nominator,
-            netuid,
-            tiny_tao,
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey_large, &nominator, netuid, large_tao).unwrap();
+        stake_into_subnet_for_test(&hotkey_tiny, &nominator, netuid, tiny_tao).unwrap();
         DecayingLock::<Test>::insert(nominator, netuid, false);
 
         let large_alpha_before = get_alpha(&hotkey_large, &nominator, netuid);
@@ -5218,7 +4992,6 @@ fn test_epoch_distribution_auto_locks_owner_cut() {
 
         SubtensorModule::set_tempo_unchecked(netuid, subnet_tempo);
         SubtensorModule::set_ck_burn(0);
-        setup_reserves(netuid, (stake * 10_000).into(), (stake * 10_000).into());
 
         register_ok_neuron(netuid, validator_hotkey, validator_coldkey, 0);
         register_ok_neuron(netuid, miner_hotkey, miner_coldkey, 1);
@@ -5228,7 +5001,7 @@ fn test_epoch_distribution_auto_locks_owner_cut() {
             TaoBalance::from(stake) + ExistentialDeposit::get(),
         );
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(validator_coldkey),
             validator_hotkey,
             netuid,
@@ -5482,15 +5255,8 @@ fn test_moving_partial_lock() {
 
         // Add coldkey2 stake
         add_balance_to_coldkey_account(&coldkey2, 100_000_000_000u64.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey_origin,
-            &coldkey2,
-            netuid,
-            50_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey_origin, &coldkey2, netuid, 50_000_000_000u64.into())
+            .unwrap();
         DecayingLock::<Test>::insert(coldkey2, netuid, false);
 
         let lock_amount = 5000u64.into();
@@ -5566,15 +5332,8 @@ fn test_moving_partial_lock_same_owners() {
             &coldkey1,
             &hotkey_destination
         ));
-        SubtensorModule::stake_into_subnet(
-            &hotkey_origin,
-            &coldkey2,
-            netuid,
-            50_000_000_000u64.into(),
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey_origin, &coldkey2, netuid, 50_000_000_000u64.into())
+            .unwrap();
         DecayingLock::<Test>::insert(coldkey2, netuid, false);
 
         let lock_amount = 5000u64.into();

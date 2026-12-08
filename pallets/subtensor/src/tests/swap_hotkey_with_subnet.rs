@@ -87,7 +87,7 @@ fn test_swap_total_hotkey_stake() {
         add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_u64.into());
 
         // Add stake
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey),
             old_hotkey,
             netuid,
@@ -480,13 +480,13 @@ fn test_swap_hotkey_with_multiple_coldkeys() {
         add_balance_to_coldkey_account(&coldkey1, 1_000_000_000_000_u64.into());
         add_balance_to_coldkey_account(&coldkey2, 1_000_000_000_000_u64.into());
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey1),
             old_hotkey,
             netuid,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey2),
             old_hotkey,
             netuid,
@@ -593,13 +593,13 @@ fn test_swap_staking_hotkeys_multiple_coldkeys() {
 
         SubtensorModule::create_account_if_non_existent(&coldkey1, &old_hotkey);
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey1),
             old_hotkey,
             netuid,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey2),
             old_hotkey,
             netuid,
@@ -687,7 +687,7 @@ fn test_swap_hotkey_with_multiple_coldkeys_and_subnets() {
         add_balance_to_coldkey_account(&coldkey2, 1_000_000_000_000_u64.into());
 
         // Stake with coldkey1
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey1),
             old_hotkey,
             netuid1,
@@ -695,7 +695,7 @@ fn test_swap_hotkey_with_multiple_coldkeys_and_subnets() {
         ));
 
         // Stake with coldkey2 also
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey2),
             old_hotkey,
             netuid2,
@@ -2482,7 +2482,7 @@ fn test_swap_hotkey_with_existing_stake() {
         add_balance_to_coldkey_account(&staker2, 10_000_000_000_u64.into());
 
         // Stake with staker1 coldkey on old_hotkey
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(staker1),
             old_hotkey,
             netuid,
@@ -2490,7 +2490,7 @@ fn test_swap_hotkey_with_existing_stake() {
         ));
 
         // Stake with staker2 coldkey on old_hotkey
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(staker2),
             old_hotkey,
             netuid,
@@ -2498,7 +2498,7 @@ fn test_swap_hotkey_with_existing_stake() {
         ));
 
         // Stake with staker1 coldkey on new_hotkey
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(staker1),
             new_hotkey,
             netuid,
@@ -2506,7 +2506,7 @@ fn test_swap_hotkey_with_existing_stake() {
         ));
 
         // Stake with staker2 coldkey on new_hotkey
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(staker2),
             new_hotkey,
             netuid,
@@ -2641,8 +2641,6 @@ fn test_revert_hotkey_swap_with_revert_stake_the_same() {
         ));
 
         // Setup
-        super::mock::setup_reserves(netuid_1, (stake_ck4 * 100).into(), (stake_ck4 * 100).into());
-        super::mock::setup_reserves(netuid_2, (stake_ck4 * 100).into(), (stake_ck4 * 100).into());
 
         add_network(netuid_1, tempo, 0);
         add_network(netuid_2, tempo, 0);
@@ -2734,7 +2732,7 @@ fn test_revert_hotkey_swap_with_revert_stake_the_same() {
 
         assert_eq!(Owner::<Test>::get(hk1), coldkey);
 
-        SubtensorModule::do_add_stake(
+        buy_and_stake(
             RawOrigin::Signed(random_coldkey).into(),
             hk1,
             netuid_1,

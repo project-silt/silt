@@ -8,8 +8,6 @@ use sp_core::U256;
 use std::collections::BTreeSet;
 use subtensor_runtime_common::{AlphaBalance, TaoBalance};
 
-use super::mock;
-
 /***************************
   pub fn do_start_call() tests
 *****************************/
@@ -23,7 +21,6 @@ fn test_do_start_call_ok() {
 
         add_network_without_emission_block(netuid, tempo, 0);
         assert_eq!(FirstEmissionBlockNumber::<Test>::get(netuid), None);
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
 
         // account 0 is the default owner for any subnet
         assert_eq!(SubnetOwner::<Test>::get(netuid), coldkey_account_id);
@@ -69,7 +66,6 @@ fn test_do_start_call_fail_not_owner() {
         //add network
         SubtensorModule::set_burn(netuid, burn_cost);
         add_network_without_emission_block(netuid, tempo, 0);
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
         // Give it some $$$ in his coldkey balance
         add_balance_to_coldkey_account(&coldkey_account_id, 10000.into());
 
@@ -99,7 +95,6 @@ fn test_do_start_call_can_start_now() {
         //add network
         SubtensorModule::set_burn(netuid, burn_cost);
         add_network_without_emission_block(netuid, tempo, 0);
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
         // Give it some $$$ in his coldkey balance
         add_balance_to_coldkey_account(&coldkey_account_id, 10000.into());
 
@@ -126,7 +121,6 @@ fn test_do_start_call_fail_for_set_again() {
         // Create the network first. Network init helpers may overwrite defaults.
         add_network_without_emission_block(netuid, tempo, 0);
         assert_eq!(FirstEmissionBlockNumber::<Test>::get(netuid), None);
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
 
         // Set burn AFTER network creation so it is not overwritten.
         SubtensorModule::set_burn(netuid, burn_cost);
@@ -176,7 +170,6 @@ fn test_do_start_call_ok_with_same_block_number_after_coinbase() {
 
         add_network_without_emission_block(netuid, tempo, 0);
         assert_eq!(FirstEmissionBlockNumber::<Test>::get(netuid), None);
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
 
         assert_eq!(SubnetOwner::<Test>::get(netuid), coldkey_account_id);
 
@@ -208,7 +201,7 @@ fn test_register_network_min_burn_at_default() {
     new_test_ext(1).execute_with(|| {
         let sn_owner_coldkey = U256::from(0);
         let sn_owner_hotkey = U256::from(1);
-        let cost = SubtensorModule::get_network_lock_cost();
+        let cost = SubtensorModule::get_network_burn_cost();
 
         // Give coldkey enough for lock
         add_balance_to_coldkey_account(&sn_owner_coldkey, ExistentialDeposit::get() + cost.into());
@@ -243,7 +236,7 @@ fn test_register_network_starts_with_subnet_emission_enabled() {
     new_test_ext(1).execute_with(|| {
         let sn_owner_coldkey = U256::from(0);
         let sn_owner_hotkey = U256::from(1);
-        let cost = SubtensorModule::get_network_lock_cost();
+        let cost = SubtensorModule::get_network_burn_cost();
         add_balance_to_coldkey_account(&sn_owner_coldkey, ExistentialDeposit::get() + cost.into());
 
         // Pre-existing subnet left disabled by root must stay disabled.
@@ -275,11 +268,10 @@ fn test_register_network_starts_with_subnet_emission_enabled() {
 #[test]
 fn test_register_network_use_symbol_for_subnet_if_available() {
     new_test_ext(1).execute_with(|| {
-        SubtensorModule::set_max_subnets(SYMBOLS.len() as u16);
         for i in 0..(SYMBOLS.len() - 1) {
             let coldkey = U256::from(1_000_000 + i);
             let hotkey = U256::from(2_000_000 + i);
-            let cost = SubtensorModule::get_network_lock_cost();
+            let cost = SubtensorModule::get_network_burn_cost();
             add_balance_to_coldkey_account(&coldkey, ExistentialDeposit::get() + cost.into());
 
             assert_ok!(SubtensorModule::register_network(
@@ -301,7 +293,7 @@ fn test_register_network_use_symbol_for_subnet_if_available() {
             assert!(!NetworkPowRegistrationAllowed::<Test>::get(netuid));
 
             // Reduce lock cost to avoid exponential cost growth
-            NetworkLastLockCost::<Test>::set(1_000.into());
+            NetworkLastBurnCost::<Test>::set(1_000.into());
         }
     });
 }
@@ -313,7 +305,7 @@ fn test_register_network_use_next_available_symbol_if_symbol_for_subnet_is_taken
         for i in 0..50 {
             let coldkey = U256::from(1_000_000 + i);
             let hotkey = U256::from(2_000_000 + i);
-            let cost = SubtensorModule::get_network_lock_cost();
+            let cost = SubtensorModule::get_network_burn_cost();
             add_balance_to_coldkey_account(&coldkey, ExistentialDeposit::get() + cost.into());
 
             assert_ok!(SubtensorModule::register_network(
@@ -335,7 +327,7 @@ fn test_register_network_use_next_available_symbol_if_symbol_for_subnet_is_taken
             assert!(!NetworkPowRegistrationAllowed::<Test>::get(netuid));
 
             // Reduce lock cost to avoid exponential cost growth
-            NetworkLastLockCost::<Test>::set(1_000.into());
+            NetworkLastBurnCost::<Test>::set(1_000.into());
         }
 
         // Swap some of the network symbol for the network 25 to network 51 symbol (not registered yet)
@@ -344,7 +336,7 @@ fn test_register_network_use_next_available_symbol_if_symbol_for_subnet_is_taken
         // Register a new network
         let coldkey = U256::from(1_000_000 + 50);
         let hotkey = U256::from(2_000_000 + 50);
-        let cost = SubtensorModule::get_network_lock_cost();
+        let cost = SubtensorModule::get_network_burn_cost();
         add_balance_to_coldkey_account(&coldkey, ExistentialDeposit::get() + cost.into());
 
         assert_ok!(SubtensorModule::register_network(
@@ -368,11 +360,10 @@ fn test_register_network_use_next_available_symbol_if_symbol_for_subnet_is_taken
 fn test_register_network_use_default_symbol_if_all_symbols_are_taken() {
     new_test_ext(1).execute_with(|| {
         // Register networks until we have exhausted all symbols
-        SubtensorModule::set_max_subnets(SYMBOLS.len() as u16);
         for i in 0..(SYMBOLS.len() - 1) {
             let coldkey = U256::from(1_000_000 + i);
             let hotkey = U256::from(2_000_000 + i);
-            let cost = SubtensorModule::get_network_lock_cost();
+            let cost = SubtensorModule::get_network_burn_cost();
             add_balance_to_coldkey_account(&coldkey, ExistentialDeposit::get() + cost.into());
 
             assert_ok!(SubtensorModule::register_network(
@@ -381,13 +372,13 @@ fn test_register_network_use_default_symbol_if_all_symbols_are_taken() {
             ));
 
             // Reduce lock cost to avoid exponential cost growth
-            NetworkLastLockCost::<Test>::set(1_000.into());
+            NetworkLastBurnCost::<Test>::set(1_000.into());
         }
 
         // Register a new network
         let coldkey = U256::from(1_000_000 + 50);
         let hotkey = U256::from(2_000_000 + 50);
-        let cost = SubtensorModule::get_network_lock_cost();
+        let cost = SubtensorModule::get_network_burn_cost();
         add_balance_to_coldkey_account(&coldkey, ExistentialDeposit::get() + cost.into());
 
         assert_ok!(SubtensorModule::register_network(
@@ -449,8 +440,6 @@ fn test_subtoken_enable_reject_trading_before_enable() {
 
         let stake_bal = AlphaBalance::from(10_000_000_000_u64); // 10 Alpha
 
-        let limit_price = TaoBalance::from(1_000_000_000_u64); // not important
-
         add_network_disable_subtoken(netuid, 10, 0);
         add_network_disable_subtoken(netuid2, 10, 0);
 
@@ -458,8 +447,6 @@ fn test_subtoken_enable_reject_trading_before_enable() {
         assert!(!SubtokenEnabled::<Test>::get(netuid2));
 
         // Set liq high enough to not trigger other errors
-        SubnetTAO::<Test>::set(netuid, TaoBalance::from(20_000_000_000_u64));
-        SubnetAlphaIn::<Test>::set(netuid, AlphaBalance::from(20_000_000_000_u64));
 
         // Register so staking *could* work
         register_ok_neuron(netuid, hotkey_account_id, coldkey_account_id, 0);
@@ -479,7 +466,7 @@ fn test_subtoken_enable_reject_trading_before_enable() {
 
         // all trading extrinsic should be rejected.
         assert_noop!(
-            SubtensorModule::add_stake(
+            buy_and_stake(
                 RuntimeOrigin::signed(coldkey_account_id),
                 hotkey_account_id,
                 netuid,
@@ -488,24 +475,35 @@ fn test_subtoken_enable_reject_trading_before_enable() {
             Error::<Test>::SubtokenDisabled
         );
 
+        // Silt: the free-alpha calls are trading calls too.
+        SubtensorModule::increase_free_alpha(&coldkey_account_id, netuid, amount.into());
         assert_noop!(
-            SubtensorModule::add_stake_limit(
+            SubtensorModule::stake_alpha(
                 RuntimeOrigin::signed(coldkey_account_id),
                 hotkey_account_id,
                 netuid,
-                amount.into(),
-                limit_price,
-                false
+                amount.into()
             ),
             Error::<Test>::SubtokenDisabled
         );
-
-        // For unstake_all the result is Ok, but the
-        // operation is not performed.
-        assert_ok!(SubtensorModule::unstake_all(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id
-        ));
+        crate::assert_noop_ignore_postinfo!(
+            SubtensorModule::unstake_alpha(
+                RuntimeOrigin::signed(coldkey_account_id),
+                hotkey_account_id,
+                netuid,
+                amount.into()
+            ),
+            Error::<Test>::SubtokenDisabled
+        );
+        assert_noop!(
+            SubtensorModule::transfer_alpha(
+                RuntimeOrigin::signed(coldkey_account_id),
+                hotkey_account_2_id,
+                netuid,
+                amount.into()
+            ),
+            Error::<Test>::SubtokenDisabled
+        );
         // Check that the stake is still the same
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -516,18 +514,8 @@ fn test_subtoken_enable_reject_trading_before_enable() {
             stake_bal
         );
 
-        SubtensorModule::remove_stake_limit(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
-            netuid,
-            amount.into(),
-            limit_price,
-            false,
-        )
-        .unwrap();
-
         crate::assert_noop_ignore_postinfo!(
-            SubtensorModule::remove_stake(
+            unstake_and_sell(
                 RuntimeOrigin::signed(coldkey_account_id),
                 hotkey_account_id,
                 netuid,
@@ -562,7 +550,7 @@ fn test_subtoken_enable_reject_trading_before_enable() {
                 hotkey_account_id,
                 hotkey_account_2_id,
                 netuid,
-                netuid2,
+                netuid,
                 amount.into(),
             ),
             Error::<Test>::SubtokenDisabled
@@ -574,18 +562,7 @@ fn test_subtoken_enable_reject_trading_before_enable() {
                 hotkey_account_id,
                 hotkey_account_2_id,
                 netuid,
-                netuid2,
-                amount.into(),
-            ),
-            Error::<Test>::SubtokenDisabled
-        );
-
-        crate::assert_noop_ignore_postinfo!(
-            SubtensorModule::swap_stake(
-                RuntimeOrigin::signed(coldkey_account_id),
-                hotkey_account_id,
                 netuid,
-                netuid2,
                 amount.into(),
             ),
             Error::<Test>::SubtokenDisabled
@@ -611,8 +588,6 @@ fn test_subtoken_enable_trading_ok_with_enable() {
         add_network(netuid2, 10, 0);
 
         let reserve = stake_amount.to_u64() * 1000;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
-        mock::setup_reserves(netuid2, reserve.into(), reserve.into());
         SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(reserve));
         SubnetAlphaOut::<Test>::insert(netuid2, AlphaBalance::from(reserve));
 
@@ -625,35 +600,35 @@ fn test_subtoken_enable_trading_ok_with_enable() {
         add_balance_to_coldkey_account(&coldkey_account_id, stake_amount * 10.into());
 
         // all trading extrinsic should be possible now that subtoken is enabled.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
             netuid,
             stake_amount
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
             netuid2,
             stake_amount
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_2_id,
             netuid,
             stake_amount
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_2_id,
             netuid2,
             stake_amount
         ));
 
-        assert_ok!(SubtensorModule::remove_stake(
+        assert_ok!(unstake_and_sell(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
             netuid,
@@ -679,7 +654,7 @@ fn test_subtoken_enable_trading_ok_with_enable() {
             hotkey_account_id,
             hotkey_account_2_id,
             netuid,
-            netuid2,
+            netuid,
             unstake_amount,
         ));
 
@@ -688,21 +663,22 @@ fn test_subtoken_enable_trading_ok_with_enable() {
             hotkey_account_id,
             hotkey_account_2_id,
             netuid,
-            netuid2,
-            unstake_amount,
-        ));
-
-        assert_ok!(SubtensorModule::swap_stake(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
             netuid,
-            netuid2,
             unstake_amount,
         ));
 
-        assert_ok!(SubtensorModule::unstake_all(
+        // Silt: the free-alpha calls work once the subtoken is enabled.
+        assert_ok!(SubtensorModule::unstake_alpha(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
+            netuid2,
+            unstake_amount,
+        ));
+        assert_ok!(SubtensorModule::transfer_alpha(
+            RuntimeOrigin::signed(coldkey_account_id),
+            hotkey_account_2_id,
+            netuid2,
+            unstake_amount,
         ));
     });
 }
@@ -725,8 +701,6 @@ fn test_subtoken_enable_ok_for_burn_register_before_enable() {
         add_network_disable_subtoken(netuid2, 10, 0);
 
         // Ensure reserves exist for swap/burn path.
-        mock::setup_reserves(netuid, 1_000_000_000.into(), 1_000_000_000.into());
-        mock::setup_reserves(netuid2, 1_000_000_000.into(), 1_000_000_000.into());
 
         // Set burn AFTER network creation for BOTH networks.
         SubtensorModule::set_burn(netuid, burn_cost);
@@ -937,43 +911,11 @@ fn test_cannot_register_system_hotkey() {
 }
 
 #[test]
-fn test_burned_register_increases_subnet_tao_flow() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        let coldkey = U256::from(77);
-        let hotkey = U256::from(88);
-
-        add_network(netuid, 13, 0);
-        mock::setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
-
-        let burn = 1_000u64;
-        SubtensorModule::set_burn(netuid, burn.into());
-        let flow_before = SubnetTaoFlow::<Test>::get(netuid);
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            ExistentialDeposit::get() + burn.into() + 10u64.into(),
-        );
-
-        assert_ok!(SubtensorModule::burned_register(
-            <<Test as Config>::RuntimeOrigin>::signed(coldkey),
-            netuid,
-            hotkey
-        ));
-
-        assert_eq!(
-            SubnetTaoFlow::<Test>::get(netuid),
-            flow_before + burn as i64
-        );
-    });
-}
-
-#[test]
 fn test_register_network_gives_owner_no_initial_alpha_distribution() {
     new_test_ext(1).execute_with(|| {
         let owner_coldkey = U256::from(5001);
         let owner_hotkey = U256::from(5002);
-        let lock_cost = SubtensorModule::get_network_lock_cost();
+        let lock_cost = SubtensorModule::get_network_burn_cost();
         let netuids_before = SubtensorModule::get_all_subnet_netuids();
 
         add_balance_to_coldkey_account(

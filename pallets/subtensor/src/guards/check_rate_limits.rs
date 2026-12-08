@@ -1,6 +1,6 @@
 use super::{CallOf, DispatchableOriginOf, applicable_call};
 use crate::weights::WeightInfo;
-use crate::{Call, Config, Error, Pallet, TransactionType};
+use crate::{Call, Config, Error, Pallet};
 use codec::Encode;
 use frame_support::{
     dispatch::{DispatchErrorWithPostInfo, DispatchExtension, DispatchInfo, PostDispatchInfo},
@@ -135,11 +135,7 @@ impl<T: Config> CheckRateLimits<T> {
                     Error::<T>::SettingWeightsTooFast,
                 )
             }
-            Call::register_network { .. }
-                if !TransactionType::RegisterNetwork.passes_rate_limit::<T>(who) =>
-            {
-                Err(Error::<T>::NetworkTxRateLimitExceeded)
-            }
+            // Silt: subnet registration has no cooldown.
             _ => Ok(()),
         }
     }
@@ -238,7 +234,7 @@ mod tests {
     };
     use frame_system::Call as SystemCall;
     use sp_core::U256;
-    use sp_runtime::{DispatchError, Saturating};
+    use sp_runtime::DispatchError;
     use subtensor_runtime_common::{MechId, NetUid, TaoBalance};
 
     fn dispatch_with_ext(call: RuntimeCall, origin: RuntimeOrigin) -> DispatchResultWithPostInfo {
@@ -253,7 +249,6 @@ mod tests {
 
     fn register_neuron(netuid: NetUid, hotkey: U256, coldkey: U256) {
         add_network(netuid, 1, 0);
-        setup_reserves(netuid, DEFAULT_RESERVE.into(), DEFAULT_RESERVE.into());
         register_ok_neuron(netuid, hotkey, coldkey, 0);
     }
 
@@ -275,10 +270,10 @@ mod tests {
     }
 
     fn add_stake_call() -> RuntimeCall {
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake {
+        RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha {
             hotkey: U256::from(1),
             netuid: 1u16.into(),
-            amount_staked: 1_000u64.into(),
+            amount: 1_000u64.into(),
         })
     }
 
@@ -405,38 +400,19 @@ mod tests {
     }
 
     #[test]
-    fn over_rate_network_registration_is_blocked() {
+    fn back_to_back_network_registrations_dispatch() {
         new_test_ext(0).execute_with(|| {
-            crate::NetworkRateLimit::<Test>::put(50_u64);
             System::set_block_number(200_u64);
-            SubtensorModule::set_network_last_lock_block(170);
             let coldkey = U256::from(70);
+            fund(coldkey, TaoBalance::from(10_000_000_000_u64));
 
-            assert_eq!(
-                err(dispatch_with_ext(
-                    register_network_call(U256::from(71)),
-                    RuntimeOrigin::signed(coldkey)
-                )),
-                Error::<Test>::NetworkTxRateLimitExceeded.into()
-            );
-        });
-    }
-
-    #[test]
-    fn network_registration_after_rate_limit_dispatches() {
-        new_test_ext(0).execute_with(|| {
-            crate::NetworkRateLimit::<Test>::put(50_u64);
-            System::set_block_number(200_u64);
-            SubtensorModule::set_network_last_lock_block(100);
-            let coldkey = U256::from(70);
-            fund(
-                coldkey,
-                SubtensorModule::get_network_lock_cost()
-                    .saturating_add(crate::tests::mock::ExistentialDeposit::get()),
-            );
-
+            // Silt: no registration cooldown, so the same block takes a second subnet.
             assert_ok!(dispatch_with_ext(
                 register_network_call(U256::from(71)),
+                RuntimeOrigin::signed(coldkey)
+            ));
+            assert_ok!(dispatch_with_ext(
+                register_network_call(U256::from(72)),
                 RuntimeOrigin::signed(coldkey)
             ));
         });

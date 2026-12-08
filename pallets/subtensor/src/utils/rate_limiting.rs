@@ -26,7 +26,7 @@ impl TransactionType {
         match self {
             Self::SetChildren => 150, // 30 minutes
             Self::SetChildkeyTake => TxChildkeyTakeRateLimit::<T>::get(),
-            Self::RegisterNetwork => NetworkRateLimit::<T>::get(),
+            // Silt: subnet registration has no cooldown (`RegisterNetwork` falls through to 0).
             Self::MechanismCountUpdate => MechanismCountSetRateLimit::<T>::get(),
             Self::MechanismEmission => MechanismEmissionRateLimit::<T>::get(),
             Self::MaxUidsTrimming => MaxUidsTrimmingRateLimit::<T>::get(),
@@ -86,7 +86,7 @@ impl TransactionType {
     /// Get the block number of the last transaction for a specific key, and transaction type
     pub fn last_block<T: Config>(&self, key: &T::AccountId) -> u64 {
         match self {
-            Self::RegisterNetwork => Pallet::<T>::get_network_last_lock_block(),
+            Self::RegisterNetwork => Pallet::<T>::get_network_last_registered_block(),
             _ => self.last_block_on_subnet::<T>(key, NetUid::ROOT),
         }
     }
@@ -95,7 +95,7 @@ impl TransactionType {
     /// type
     pub fn last_block_on_subnet<T: Config>(&self, hotkey: &T::AccountId, netuid: NetUid) -> u64 {
         match self {
-            Self::RegisterNetwork => Pallet::<T>::get_network_last_lock_block(),
+            Self::RegisterNetwork => Pallet::<T>::get_network_last_registered_block(),
             Self::SetSNOwnerHotkey => {
                 Pallet::<T>::get_rate_limited_last_block(&RateLimitKey::SetSNOwnerHotkey(netuid))
             }
@@ -118,7 +118,7 @@ impl TransactionType {
         block: u64,
     ) {
         match self {
-            Self::RegisterNetwork => Pallet::<T>::set_network_last_lock_block(block),
+            Self::RegisterNetwork => Pallet::<T>::set_network_last_registered_block(block),
             Self::SetSNOwnerHotkey => Pallet::<T>::set_rate_limited_last_block(
                 &RateLimitKey::SetSNOwnerHotkey(netuid),
                 block,

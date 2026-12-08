@@ -56,12 +56,12 @@ impl<T: Config> Pallet<T> {
             last_step: last_step.into(),
             blocks_since_last_step: blocks_since_last_step.into(),
             emission: 0.into(),
-            alpha_in: SubnetAlphaIn::<T>::get(netuid).into(),
+            alpha_in: AlphaBalance::ZERO.into(), // Silt: phase-2 no pool
             alpha_out: SubnetAlphaOut::<T>::get(netuid).into(),
-            tao_in: SubnetTAO::<T>::get(netuid).into(),
+            tao_in: TaoBalance::ZERO.into(), // Silt: phase-2 no pool
             alpha_out_emission: SubnetAlphaOutEmission::<T>::get(netuid).into(),
-            alpha_in_emission: SubnetAlphaInEmission::<T>::get(netuid).into(),
-            tao_in_emission: SubnetTaoInEmission::<T>::get(netuid).into(),
+            alpha_in_emission: AlphaBalance::ZERO.into(), // Silt: phase-2 no pool
+            tao_in_emission: TaoBalance::ZERO.into(),     // Silt: phase-2 no pool
             pending_alpha_emission: PendingValidatorEmission::<T>::get(netuid)
                 .saturating_add(PendingServerEmission::<T>::get(netuid))
                 .into(),

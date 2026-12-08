@@ -5,9 +5,7 @@ use approx::assert_abs_diff_eq;
 use frame_support::{assert_noop, assert_ok, traits::Currency};
 use share_pool::SafeFloat;
 use sp_core::U256;
-use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::{AlphaBalance, Token};
-use subtensor_swap_interface::SwapHandler;
 
 #[test]
 fn test_recycle_success() {
@@ -554,10 +552,6 @@ fn test_recycle_precision() {
 
         let netuid = add_dynamic_network(&hotkey, &coldkey);
         let stake = 200_000_u64;
-        let tao_reserve = TaoBalance::from(1_000_000_000_u64);
-        let alpha_reserve = AlphaBalance::from(1_000_000_000_u64);
-        SubnetAlphaIn::<Test>::insert(netuid, alpha_reserve);
-        SubnetTAO::<Test>::insert(netuid, tao_reserve);
 
         Balances::make_free_balance_be(&coldkey, 1_000_000_000.into());
         // sanity check
@@ -600,10 +594,6 @@ fn test_burn_precision() {
 
         let netuid = add_dynamic_network(&hotkey, &coldkey);
         let stake = 200_000_u64;
-        let tao_reserve = TaoBalance::from(1_000_000_000_u64);
-        let alpha_reserve = AlphaBalance::from(1_000_000_000_u64);
-        SubnetAlphaIn::<Test>::insert(netuid, alpha_reserve);
-        SubnetTAO::<Test>::insert(netuid, tao_reserve);
 
         Balances::make_free_balance_be(&coldkey, 1_000_000_000.into());
         // sanity check
@@ -634,243 +624,6 @@ fn test_burn_precision() {
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid),
             AlphaBalance::from(stake / 2)
-        );
-    });
-}
-
-#[test]
-fn test_add_stake_burn_success() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey_account_id = U256::from(533453);
-        let coldkey_account_id = U256::from(55453);
-        let amount = DefaultMinStake::<Test>::get().to_u64() * 10;
-
-        let netuid = add_dynamic_network(&hotkey_account_id, &coldkey_account_id);
-        remove_owner_registration_stake(netuid);
-
-        mock::setup_reserves(
-            netuid,
-            (amount * 1_000_000).into(),
-            (amount * 10_000_000).into(),
-        );
-
-        add_balance_to_coldkey_account(&coldkey_account_id, amount.into());
-
-        // Check we have zero staked before transfer
-        assert_eq!(
-            SubtensorModule::get_total_stake_for_hotkey(&hotkey_account_id),
-            TaoBalance::ZERO
-        );
-
-        // Execute add_stake_burn - this stakes TAO to get Alpha, then burns the Alpha
-        assert_ok!(SubtensorModule::add_stake_burn(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
-            netuid,
-            amount.into(),
-            None,
-        ));
-
-        // After "add stake and burn", hotkey should have zero stake since alpha is burned immediately
-        assert_eq!(
-            SubtensorModule::get_total_stake_for_hotkey(&hotkey_account_id),
-            TaoBalance::ZERO
-        );
-
-        // We spent TAO
-        assert_abs_diff_eq!(
-            SubtensorModule::get_coldkey_balance(&coldkey_account_id),
-            0u64.into(),
-            epsilon = 1u64.into()
-        );
-
-        // Verify AlphaBurned event was emitted
-        assert!(System::events().iter().any(|e| {
-            matches!(
-                &e.event,
-                RuntimeEvent::SubtensorModule(Event::AlphaBurned(..))
-            )
-        }));
-
-        // Verify AddStakeBurn event was emitted
-        assert!(System::events().iter().any(|e| {
-            matches!(
-                &e.event,
-                RuntimeEvent::SubtensorModule(Event::AddStakeBurn { .. })
-            )
-        }));
-    });
-}
-
-#[test]
-fn test_add_stake_burn_with_limit_success() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey_account_id = U256::from(533453);
-        let coldkey_account_id = U256::from(55453);
-        let amount: u64 = 100_000_000_000; // 100 TAO - moderate amount
-
-        // Add network
-        let netuid = add_dynamic_network(&hotkey_account_id, &coldkey_account_id);
-        remove_owner_registration_stake(netuid);
-
-        // Setup reserves with large liquidity to minimize slippage
-        let tao_reserve = TaoBalance::from(1_000_000_000_000_u64); // 1000 TAO
-        let alpha_in = AlphaBalance::from(1_000_000_000_000_u64); // 1000 Alpha
-        mock::setup_reserves(netuid, tao_reserve, alpha_in);
-
-        // Verify current price is 1.0
-        let current_price =
-            <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid.into());
-        assert_eq!(current_price, U96F32::from_num(1.0));
-
-        // Give coldkey sufficient balance
-        add_balance_to_coldkey_account(&coldkey_account_id, amount.into());
-
-        let initial_balance = SubtensorModule::get_coldkey_balance(&coldkey_account_id);
-
-        // Setup limit price at 2.0 TAO per Alpha
-        // With 100 TAO into 1000/1000 pool, price moves from 1.0 to ~1.21
-        let limit_price = TaoBalance::from(2_000_000_000); // 2.0 TAO per Alpha
-
-        // Execute add_stake_burn with limit
-        assert_ok!(SubtensorModule::add_stake_burn(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
-            netuid,
-            amount.into(),
-            Some(limit_price),
-        ));
-
-        // After "add stake and burn", hotkey should have zero stake since alpha is burned immediately
-        assert_eq!(
-            SubtensorModule::get_total_stake_for_hotkey(&hotkey_account_id),
-            TaoBalance::ZERO
-        );
-
-        // TAO should have been spent
-        let final_balance = SubtensorModule::get_coldkey_balance(&coldkey_account_id);
-        assert!(
-            final_balance < initial_balance,
-            "TAO should have been spent"
-        );
-
-        // Final price should be between initial (1.0) and limit (2.0)
-        let final_price =
-            <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid.into());
-        assert!(
-            final_price.to_num::<f64>() >= 1.0 && final_price.to_num::<f64>() <= 2.0,
-            "Final price {} should be between 1.0 and 2.0",
-            final_price.to_num::<f64>()
-        );
-
-        // Verify AlphaBurned event was emitted
-        assert!(System::events().iter().any(|e| {
-            matches!(
-                &e.event,
-                RuntimeEvent::SubtensorModule(Event::AlphaBurned(..))
-            )
-        }));
-    });
-}
-
-#[test]
-fn test_add_stake_burn_non_owner_succeeds() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey_account_id = U256::from(1);
-        let coldkey_account_id = U256::from(2);
-        let non_owner_coldkey = U256::from(3);
-        let amount = DefaultMinStake::<Test>::get().to_u64() * 10;
-
-        // Add network with coldkey_account_id as owner
-        let netuid = add_dynamic_network(&hotkey_account_id, &coldkey_account_id);
-
-        mock::setup_reserves(
-            netuid,
-            (amount * 1_000_000).into(),
-            (amount * 10_000_000).into(),
-        );
-
-        // Give non-owner some balance
-        add_balance_to_coldkey_account(&non_owner_coldkey, amount.into());
-
-        // Any signed origin can atomically stake and burn.
-        assert_ok!(SubtensorModule::add_stake_burn(
-            RuntimeOrigin::signed(non_owner_coldkey),
-            hotkey_account_id,
-            netuid,
-            amount.into(),
-            None,
-        ));
-
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey_account_id,
-                &non_owner_coldkey,
-                netuid
-            ),
-            AlphaBalance::ZERO
-        );
-
-        assert!(System::events().iter().any(|e| {
-            matches!(
-                &e.event,
-                RuntimeEvent::SubtensorModule(Event::AddStakeBurn { .. })
-            )
-        }));
-    });
-}
-
-#[test]
-fn test_add_stake_burn_nonexistent_subnet_fails() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey_account_id = U256::from(1);
-        let coldkey_account_id = U256::from(2);
-        let amount = DefaultMinStake::<Test>::get().to_u64() * 10;
-
-        // Give some balance
-        add_balance_to_coldkey_account(&coldkey_account_id, amount.into());
-
-        // Try to call add_stake_burn on non-existent subnet
-        let nonexistent_netuid = NetUid::from(999);
-        assert_noop!(
-            SubtensorModule::add_stake_burn(
-                RuntimeOrigin::signed(coldkey_account_id),
-                hotkey_account_id,
-                nonexistent_netuid,
-                amount.into(),
-                None,
-            ),
-            Error::<Test>::SubnetNotExists
-        );
-    });
-}
-
-#[test]
-fn test_add_stake_burn_insufficient_balance_fails() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey_account_id = U256::from(1);
-        let coldkey_account_id = U256::from(2);
-        let amount = DefaultMinStake::<Test>::get().to_u64() * 10;
-
-        // Add network
-        let netuid = add_dynamic_network(&hotkey_account_id, &coldkey_account_id);
-
-        mock::setup_reserves(
-            netuid,
-            (amount * 1_000_000).into(),
-            (amount * 10_000_000).into(),
-        );
-
-        // Try to call add_stake_burn without sufficient balance
-        assert_noop!(
-            SubtensorModule::add_stake_burn(
-                RuntimeOrigin::signed(coldkey_account_id),
-                hotkey_account_id,
-                netuid,
-                amount.into(),
-                None,
-            ),
-            Error::<Test>::NotEnoughBalanceToStake
         );
     });
 }

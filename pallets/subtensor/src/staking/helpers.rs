@@ -3,10 +3,10 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use safe_math::*;
 use share_pool::SafeFloat;
+use silt_market_interface::AlphaPriceOracle;
 use sp_runtime::PerU16;
 use substrate_fixed::types::{U64F64, U96F32};
 use subtensor_runtime_common::{NetUid, TaoBalance};
-use subtensor_swap_interface::{Order, SwapHandler};
 
 use super::*;
 
@@ -23,24 +23,6 @@ impl<T: Config> Pallet<T> {
         Delegates::<T>::insert(hotkey, PerU16::from_parts(take));
     }
 
-    // Returns the total amount of stake in the staking table.
-    //
-    pub fn get_total_stake() -> TaoBalance {
-        TotalStake::<T>::get()
-    }
-
-    // Increases the total amount of stake by the passed amount.
-    //
-    pub fn increase_total_stake(increment: TaoBalance) {
-        TotalStake::<T>::put(Self::get_total_stake().saturating_add(increment));
-    }
-
-    // Decreases the total amount of stake by the passed amount.
-    //
-    pub fn decrease_total_stake(decrement: TaoBalance) {
-        TotalStake::<T>::put(Self::get_total_stake().saturating_sub(decrement));
-    }
-
     /// Returns the total amount of stake (in TAO) under a hotkey (delegative or otherwise)
     pub fn get_total_stake_for_hotkey(hotkey: &T::AccountId) -> TaoBalance {
         Self::get_all_subnet_netuids()
@@ -49,7 +31,7 @@ impl<T: Config> Pallet<T> {
                 let alpha = U64F64::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
                     hotkey, netuid,
                 ));
-                let alpha_price = T::SwapInterface::current_alpha_price(netuid.into());
+                let alpha_price = T::PriceOracle::alpha_price(netuid);
                 alpha.saturating_mul(alpha_price)
             })
             .sum::<U64F64>()
@@ -57,7 +39,8 @@ impl<T: Config> Pallet<T> {
             .into()
     }
 
-    // Returns the total amount of stake under a coldkey
+    // Returns the total amount of stake under a coldkey, valued in SILT at the order-book
+    // price (Silt: 0 for a subnet without a price).
     //
     pub fn get_total_stake_for_coldkey(coldkey: &T::AccountId) -> TaoBalance {
         let hotkeys = StakingHotkeys::<T>::get(coldkey);
@@ -66,20 +49,12 @@ impl<T: Config> Pallet<T> {
             .map(|hotkey| {
                 Self::alpha_iter_prefix((hotkey, coldkey))
                     .map(|(netuid, _)| {
-                        let alpha_stake = Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-                            hotkey, coldkey, netuid,
-                        );
-                        let order = GetTaoForAlpha::<T>::with_amount(alpha_stake);
-                        T::SwapInterface::sim_swap(netuid.into(), order)
-                            .map(|r| {
-                                let fee: u64 = U64F64::saturating_from_num(r.fee_paid)
-                                    .saturating_mul(T::SwapInterface::current_alpha_price(
-                                        netuid.into(),
-                                    ))
-                                    .saturating_to_num();
-                                r.amount_paid_out.to_u64().saturating_add(fee)
-                            })
-                            .unwrap_or_default()
+                        Self::alpha_value_in_tao(
+                            netuid,
+                            Self::get_stake_for_hotkey_and_coldkey_on_subnet(
+                                hotkey, coldkey, netuid,
+                            ),
+                        )
                     })
                     .sum::<u64>()
             })
@@ -87,7 +62,8 @@ impl<T: Config> Pallet<T> {
             .into()
     }
 
-    // Returns the total amount of stake under a coldkey on a subnet
+    // Returns the total amount of stake under a coldkey on a subnet, valued in SILT at the
+    // order-book price.
     //
     pub fn get_total_stake_for_coldkey_on_subnet(
         coldkey: &T::AccountId,
@@ -100,20 +76,12 @@ impl<T: Config> Pallet<T> {
                 Self::alpha_iter_prefix((hotkey, coldkey))
                     .map(|(netuid_on_storage, _)| {
                         if netuid_on_storage == netuid {
-                            let alpha_stake = Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-                                hotkey, coldkey, netuid,
-                            );
-                            let order = GetTaoForAlpha::<T>::with_amount(alpha_stake);
-                            T::SwapInterface::sim_swap(netuid.into(), order)
-                                .map(|r| {
-                                    let fee: u64 = U64F64::saturating_from_num(r.fee_paid)
-                                        .saturating_mul(T::SwapInterface::current_alpha_price(
-                                            netuid.into(),
-                                        ))
-                                        .saturating_to_num();
-                                    r.amount_paid_out.to_u64().saturating_add(fee)
-                                })
-                                .unwrap_or_default()
+                            Self::alpha_value_in_tao(
+                                netuid,
+                                Self::get_stake_for_hotkey_and_coldkey_on_subnet(
+                                    hotkey, coldkey, netuid,
+                                ),
+                            )
                         } else {
                             0
                         }
@@ -122,6 +90,13 @@ impl<T: Config> Pallet<T> {
             })
             .sum::<u64>()
             .into()
+    }
+
+    /// SILT value of `alpha` on `netuid` at the order-book price (floor).
+    pub fn alpha_value_in_tao(netuid: NetUid, alpha: AlphaBalance) -> u64 {
+        U64F64::saturating_from_num(alpha.to_u64())
+            .saturating_mul(T::PriceOracle::alpha_price(netuid))
+            .saturating_to_num::<u64>()
     }
 
     // Creates a cold - hot pairing account if the hotkey is not already an active account.
@@ -264,33 +239,19 @@ impl<T: Config> Pallet<T> {
                 Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid);
             let min_alpha_stake =
                 U64F64::saturating_from_num(Self::get_nominator_min_required_stake())
-                    .safe_div(T::SwapInterface::current_alpha_price(netuid))
+                    .safe_div(T::PriceOracle::alpha_price(netuid))
                     .saturating_to_num::<u64>();
             if alpha_stake > 0.into() && alpha_stake < min_alpha_stake.into() {
-                // Log the clearing of a small nomination
-                // Remove the stake from the nominator account. (this is a more forceful unstake operation which )
-                // Actually deletes the staking account.
-                // Do not apply any fees
-                if Self::unstake_from_subnet(
+                // Silt: there is no pool to sell into, so the small nomination is moved to
+                // the nominator's free alpha.
+                let removed = Self::decrease_stake_for_hotkey_and_coldkey_on_subnet(
                     hotkey,
-                    coldkey,
                     coldkey,
                     netuid,
                     alpha_stake,
-                    T::SwapInterface::min_price(),
-                    false,
-                )
-                .is_err()
-                {
-                    // Ignore errors if unstaking fails
-                    // Just clear small alpha
-                    let alpha =
-                        Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid);
-                    Self::decrease_stake_for_hotkey_and_coldkey_on_subnet(
-                        hotkey, coldkey, netuid, alpha,
-                    );
-                    Self::maybe_remove_staking_hotkey(hotkey, coldkey);
-                }
+                );
+                Self::increase_free_alpha(coldkey, netuid, removed);
+                Self::maybe_remove_staking_hotkey(hotkey, coldkey);
 
                 // Reduce lock (if exists) by the cleaned stake amount
                 Self::force_reduce_lock(coldkey, netuid, alpha_stake);

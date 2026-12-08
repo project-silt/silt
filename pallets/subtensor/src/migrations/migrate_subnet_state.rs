@@ -36,16 +36,7 @@ pub fn migrate_subnet_state<T: Config>() -> Weight {
         expected.insert(netuid, state);
     }
 
-    let queued = DissolveCleanupQueue::<T>::get();
-    weight.saturating_accrue(T::DbWeight::get().reads(1));
-    for netuid in queued {
-        expected.insert(netuid, SubnetLifecycleState::PendingDissolution);
-    }
-
-    if let Some(status) = CurrentDissolveCleanupStatus::<T>::get() {
-        expected.insert(status.netuid, SubnetLifecycleState::Dissolving);
-    }
-    weight.saturating_accrue(T::DbWeight::get().reads(1));
+    // Silt: subnets are permanent, so there is no dissolution queue to backfill.
 
     for (netuid, state) in &expected {
         SubnetState::<T>::insert(netuid, state);
@@ -97,12 +88,6 @@ pub mod subnet_state {
                 SubnetLifecycleState::Registered
             };
             expected.insert(netuid, state);
-        }
-        for netuid in DissolveCleanupQueue::<T>::get() {
-            expected.insert(netuid, SubnetLifecycleState::PendingDissolution);
-        }
-        if let Some(status) = CurrentDissolveCleanupStatus::<T>::get() {
-            expected.insert(status.netuid, SubnetLifecycleState::Dissolving);
         }
         expected
     }
@@ -161,10 +146,7 @@ pub mod subnet_state {
 #[cfg(all(test, feature = "try-runtime"))]
 mod try_runtime_tests {
     use super::*;
-    use crate::{
-        subnets::dissolution::DissolveCleanupStatus,
-        tests::mock::{Test, new_test_ext},
-    };
+    use crate::tests::mock::{Test, new_test_ext};
     use frame_support::traits::OnRuntimeUpgrade;
 
     type Migration = subnet_state::Migration<Test>;
@@ -174,16 +156,12 @@ mod try_runtime_tests {
     -> Result<(), sp_runtime::TryRuntimeError> {
         new_test_ext(1).execute_with(|| {
             let registered = NetUid::from(100);
-            let queued = NetUid::from(101);
-            let dissolving = NetUid::from(102);
             let extra = NetUid::from(103);
             let started = NetUid::from(104);
 
             NetworksAdded::<Test>::insert(registered, true);
             NetworksAdded::<Test>::insert(started, true);
             FirstEmissionBlockNumber::<Test>::insert(started, 10);
-            DissolveCleanupQueue::<Test>::set(vec![queued, dissolving]);
-            CurrentDissolveCleanupStatus::<Test>::set(Some(DissolveCleanupStatus::new(dissolving)));
 
             // Simulate the old runtime, which did not populate the reporting map.
             let existing: Vec<_> = SubnetState::<Test>::iter_keys().collect();
@@ -204,7 +182,7 @@ mod try_runtime_tests {
             );
             assert!(subnet_state::try_state::<Test>().is_err());
 
-            SubnetState::<Test>::insert(registered, SubnetLifecycleState::PendingDissolution);
+            SubnetState::<Test>::insert(registered, SubnetLifecycleState::Started);
             assert!(
                 Migration::post_upgrade(pre_upgrade.clone()).is_err(),
                 "an incorrectly classified lifecycle entry must fail validation"

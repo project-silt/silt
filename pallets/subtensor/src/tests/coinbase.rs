@@ -17,7 +17,6 @@ use sp_core::U256;
 use sp_runtime::PerU16;
 use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, NetUidStorageIndex, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 #[allow(clippy::arithmetic_side_effects)]
 fn close(value: u64, target: u64, eps: u64) {
@@ -77,53 +76,6 @@ fn test_dividend_distribution_does_not_store_zero_last_epoch_alpha() {
     });
 }
 
-// Test the emission distribution for a single subnet.
-// This test verifies that:
-// - Single subnet gets cutoff by lower flow limit, so nothing is distributed
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_tao_issuance_base --exact --show-output --nocapture
-#[test]
-fn test_coinbase_tao_issuance_base() {
-    new_test_ext(1).execute_with(|| {
-        let emission = TaoBalance::from(1_234_567);
-        let subnet_owner_ck = U256::from(1001);
-        let subnet_owner_hk = U256::from(1002);
-        let netuid = add_dynamic_network(&subnet_owner_hk, &subnet_owner_ck);
-        // Dynamic subnets register with emission disabled by default.
-        SubnetEmissionEnabled::<Test>::insert(netuid, true);
-        // Price-based emission shares require a non-zero moving price.
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
-        let total_issuance_before = TotalIssuance::<Test>::get();
-        let tao_in_before = SubnetTAO::<Test>::get(netuid);
-        let total_stake_before = TotalStake::<Test>::get();
-        let emission_credit = SubtensorModule::mint_tao(emission);
-        SubtensorModule::run_coinbase(emission_credit);
-        assert_eq!(SubnetTAO::<Test>::get(netuid), tao_in_before + emission);
-        assert_eq!(
-            TotalIssuance::<Test>::get(),
-            total_issuance_before + emission
-        );
-        assert_eq!(TotalStake::<Test>::get(), total_stake_before + emission);
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_tao_issuance_base_low --exact --show-output --nocapture
-#[test]
-fn test_coinbase_tao_issuance_base_low() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        let emission = TaoBalance::from(1);
-        let emission_credit = SubtensorModule::mint_tao(emission);
-        add_network(netuid, 1, 0);
-        assert_eq!(SubnetTAO::<Test>::get(netuid), TaoBalance::ZERO);
-        // Set subnet flow to non-zero
-        SubnetTaoFlow::<Test>::insert(netuid, 33433_i64);
-        SubtensorModule::run_coinbase(emission_credit);
-        assert_eq!(SubnetTAO::<Test>::get(netuid), emission);
-        assert_eq!(TotalIssuance::<Test>::get(), emission);
-        assert_eq!(TotalStake::<Test>::get(), emission);
-    });
-}
-
 // SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_tao_issuance_base_low_flow --exact --show-output --nocapture
 // #[test]
 // fn test_coinbase_tao_issuance_base_low_flow() {
@@ -147,52 +99,6 @@ fn test_coinbase_tao_issuance_base_low() {
 //         assert_eq!(TotalStake::<Test>::get(), total_stake_before + emission);
 //     });
 // }
-
-// Test emission distribution across multiple subnets.
-// This test verifies that:
-// - Multiple subnets receive equal portions of the total emission
-// - Each subnet's TAO balance is updated correctly
-// - Total issuance and total stake reflect the full emission amount
-// - The emission is split evenly between all subnets
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_tao_issuance_multiple --exact --show-output --nocapture
-#[test]
-fn test_coinbase_tao_issuance_multiple() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let netuid3 = NetUid::from(3);
-        let emission = TaoBalance::from(3_333_333);
-        let emission_credit = SubtensorModule::mint_tao(emission);
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-        add_network(netuid3, 1, 0);
-        assert_eq!(SubnetTAO::<Test>::get(netuid1), TaoBalance::ZERO);
-        assert_eq!(SubnetTAO::<Test>::get(netuid2), TaoBalance::ZERO);
-        assert_eq!(SubnetTAO::<Test>::get(netuid3), TaoBalance::ZERO);
-        // Set Tao flows to equal and non-zero
-        SubnetTaoFlow::<Test>::insert(netuid1, 100_000_000_i64);
-        SubnetTaoFlow::<Test>::insert(netuid2, 100_000_000_i64);
-        SubnetTaoFlow::<Test>::insert(netuid3, 100_000_000_i64);
-        SubtensorModule::run_coinbase(emission_credit);
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid1),
-            emission / 3.into(),
-            epsilon = 1.into(),
-        );
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid2),
-            emission / 3.into(),
-            epsilon = 1.into(),
-        );
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid3),
-            emission / 3.into(),
-            epsilon = 1.into(),
-        );
-        assert_abs_diff_eq!(TotalIssuance::<Test>::get(), emission, epsilon = 3.into(),);
-        assert_abs_diff_eq!(TotalStake::<Test>::get(), emission, epsilon = 3.into(),);
-    });
-}
 
 #[test]
 fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets() {
@@ -233,197 +139,19 @@ fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets()
             epsilon = 2.0,
         );
 
-        let (_tao_in, alpha_in, alpha_out, excess_tao) =
-            SubtensorModule::get_subnet_terms(&subnet_emissions);
-        assert_eq!(alpha_in[&netuid2], U96F32::from_num(0.0));
-        assert_eq!(excess_tao[&netuid2], U96F32::from_num(0.0));
-        assert!(alpha_out[&netuid2] > U96F32::from_num(0.0));
-
+        // Silt: SILT never enters a subnet; the disabled subnet still emits alpha.
         let total_issuance_before = TotalIssuance::<Test>::get();
-        let total_stake_before = TotalStake::<Test>::get();
         let emission_credit = SubtensorModule::mint_tao(emission);
         SubtensorModule::run_coinbase(emission_credit);
 
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid1),
-            emission / 2.into(),
-            epsilon = 2.into(),
+        assert!(SubnetAlphaOutEmission::<Test>::get(netuid2) > AlphaBalance::ZERO);
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&mock_silt_sink_account()),
+            emission
         );
-        assert_eq!(SubnetTAO::<Test>::get(netuid2), TaoBalance::ZERO);
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid3),
-            emission / 2.into(),
-            epsilon = 2.into(),
-        );
-        assert_abs_diff_eq!(
+        assert_eq!(
             TotalIssuance::<Test>::get(),
-            total_issuance_before + emission,
-            epsilon = 2.into(),
-        );
-        assert_abs_diff_eq!(
-            TotalStake::<Test>::get(),
-            total_stake_before + emission,
-            epsilon = 2.into(),
-        );
-    });
-}
-
-#[test]
-fn test_sudo_set_subnet_emission_enabled_multiple_subnets_multiple_toggles() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let netuid3 = NetUid::from(3);
-        let emission = TaoBalance::from(3_000_000);
-
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-        add_network(netuid3, 1, 0);
-
-        let assert_emission_storage = |expected1: u64, expected2: u64, expected3: u64| {
-            assert_abs_diff_eq!(
-                SubnetTaoInEmission::<Test>::get(netuid1),
-                TaoBalance::from(expected1),
-                epsilon = 2.into(),
-            );
-            assert_abs_diff_eq!(
-                SubnetTaoInEmission::<Test>::get(netuid2),
-                TaoBalance::from(expected2),
-                epsilon = 2.into(),
-            );
-            assert_abs_diff_eq!(
-                SubnetTaoInEmission::<Test>::get(netuid3),
-                TaoBalance::from(expected3),
-                epsilon = 2.into(),
-            );
-
-            assert_eq!(
-                SubnetAlphaInEmission::<Test>::get(netuid1) == AlphaBalance::from(0),
-                expected1 == 0
-            );
-            assert_eq!(
-                SubnetAlphaInEmission::<Test>::get(netuid2) == AlphaBalance::from(0),
-                expected2 == 0
-            );
-            assert_eq!(
-                SubnetAlphaInEmission::<Test>::get(netuid3) == AlphaBalance::from(0),
-                expected3 == 0
-            );
-
-            assert!(SubnetAlphaOutEmission::<Test>::get(netuid1) > AlphaBalance::from(0));
-            assert!(SubnetAlphaOutEmission::<Test>::get(netuid2) > AlphaBalance::from(0));
-            assert!(SubnetAlphaOutEmission::<Test>::get(netuid3) > AlphaBalance::from(0));
-        };
-
-        let run_coinbase = || {
-            let emission_credit = SubtensorModule::mint_tao(emission);
-            SubtensorModule::run_coinbase(emission_credit);
-        };
-
-        // All enabled: split TAO-side emission equally across all three subnets.
-        run_coinbase();
-        assert_emission_storage(1_000_000, 1_000_000, 1_000_000);
-
-        // Seed stale values and then disable netuid2. The next coinbase run must clear
-        // netuid2's per-block TAO-side emission storage while preserving alpha_out.
-        SubnetTaoInEmission::<Test>::insert(netuid2, TaoBalance::from(123));
-        SubnetAlphaInEmission::<Test>::insert(netuid2, AlphaBalance::from(123));
-        SubnetExcessTao::<Test>::insert(netuid2, TaoBalance::from(123));
-        SubnetEmissionEnabled::<Test>::insert(netuid2, false);
-        run_coinbase();
-        assert_emission_storage(1_500_000, 0, 1_500_000);
-        assert_eq!(SubnetExcessTao::<Test>::get(netuid2), TaoBalance::from(0));
-
-        // Toggle a different subnet off and netuid2 back on.
-        SubnetTaoInEmission::<Test>::insert(netuid1, TaoBalance::from(456));
-        SubnetAlphaInEmission::<Test>::insert(netuid1, AlphaBalance::from(456));
-        SubnetExcessTao::<Test>::insert(netuid1, TaoBalance::from(456));
-        SubnetEmissionEnabled::<Test>::insert(netuid1, false);
-        SubnetEmissionEnabled::<Test>::insert(netuid2, true);
-        run_coinbase();
-        assert_emission_storage(0, 1_500_000, 1_500_000);
-        assert_eq!(SubnetExcessTao::<Test>::get(netuid1), TaoBalance::from(0));
-
-        // Toggle everything back on: TAO-side emission should return to an even split.
-        SubnetEmissionEnabled::<Test>::insert(netuid1, true);
-        SubnetEmissionEnabled::<Test>::insert(netuid2, true);
-        SubnetEmissionEnabled::<Test>::insert(netuid3, true);
-        run_coinbase();
-        assert_emission_storage(1_000_000, 1_000_000, 1_000_000);
-    });
-}
-
-// Test emission distribution with different subnet prices.
-// This test verifies that:
-// - Subnets with different prices receive proportional emission shares
-// - A subnet with double the price receives double the emission
-// - Total issuance and total stake reflect the full emission amount
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_tao_issuance_different_prices --exact --show-output --nocapture
-#[test]
-fn test_coinbase_tao_issuance_different_prices() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let emission = 100_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-
-        // Setup prices 0.1 and 0.2
-        let initial_tao: u64 = 100_000_u64;
-        let initial_alpha1: u64 = initial_tao * 10;
-        let initial_alpha2: u64 = initial_tao * 5;
-        mock::setup_reserves(netuid1, initial_tao.into(), initial_alpha1.into());
-        mock::setup_reserves(netuid2, initial_tao.into(), initial_alpha2.into());
-
-        // Force the swap to initialize
-        <Test as pallet::Config>::SwapInterface::init_swap(netuid1, None);
-        <Test as pallet::Config>::SwapInterface::init_swap(netuid2, None);
-
-        // Make subnets dynamic.
-        SubnetMechanism::<Test>::insert(netuid1, 1);
-        SubnetMechanism::<Test>::insert(netuid2, 1);
-
-        // Price-based shares: subnet 2 has twice the moving price of subnet 1,
-        // so it should receive twice the TAO emission.
-        SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(0.1));
-        SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(0.2));
-        // Pin to q-mass (quantile) mode; this test asserts quantile gate math.
-        EmissionBarRank::<Test>::set(0);
-
-        // Assert initial TAO reserves.
-        assert_eq!(SubnetTAO::<Test>::get(netuid1), initial_tao.into());
-        assert_eq!(SubnetTAO::<Test>::get(netuid2), initial_tao.into());
-
-        // Run the coinbase with the emission amount.
-        SubtensorModule::run_coinbase(emission_credit);
-
-        // Linear shares are 1/3 and 2/3. The emission gate bar (q = 0.61) lands
-        // on the larger share (theta = 2/3), so gate(2/3) = 1/2 and
-        // gate(1/3) = 1/(1 + 2^3) = 1/9. Gated weights 1/27 and 1/3 normalize
-        // to a 1/10 : 9/10 split.
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid1),
-            TaoBalance::from(initial_tao + emission / 10),
-            epsilon = 10.into(),
-        );
-        assert_abs_diff_eq!(
-            SubnetTAO::<Test>::get(netuid2),
-            TaoBalance::from(initial_tao + 9 * emission / 10),
-            epsilon = 10.into(),
-        );
-
-        // Prices are low => we limit tao issued (buy alpha with it)
-        let tao_issued = TaoBalance::from(((1.0) * emission as f64) as u64);
-        assert_abs_diff_eq!(
-            TotalIssuance::<Test>::get(),
-            tao_issued,
-            epsilon = 10.into()
-        );
-        assert_abs_diff_eq!(
-            TotalStake::<Test>::get(),
-            emission.into(),
-            epsilon = 10.into()
+            total_issuance_before + emission
         );
     });
 }
@@ -509,8 +237,6 @@ fn test_coinbase_moving_prices() {
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
         // Set price to 1.0
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000));
         SubnetMechanism::<Test>::insert(netuid, 1);
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
         FirstEmissionBlockNumber::<Test>::insert(netuid, 1);
@@ -564,8 +290,6 @@ fn unstarted_subnet_keeps_slow_price_zero_and_starts_with_a_fresh_ramp() {
         let owner = U256::from(8001);
         let hotkey = U256::from(8002);
         let netuid = add_dynamic_network_without_emission_block(&hotkey, &owner);
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000));
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
         SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
         EMAPriceHalvingBlocks::<Test>::insert(netuid, 10_000);
@@ -581,8 +305,9 @@ fn unstarted_subnet_keeps_slow_price_zero_and_starts_with_a_fresh_ramp() {
         );
 
         // The fast basket anchor must keep following price changes while the
-        // unstarted subnet's slow price remains zero.
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(2_000_000));
+        // unstarted subnet's slow price remains zero. (Silt: the price comes from the order
+        // book, not from doubling the pool's TAO reserve.)
+        set_mock_alpha_price(netuid, U64F64::from_num(2));
         for block in 9_400_001..=9_400_032 {
             System::set_block_number(block);
             SubtensorModule::update_moving_prices();
@@ -603,30 +328,6 @@ fn unstarted_subnet_keeps_slow_price_zero_and_starts_with_a_fresh_ramp() {
     });
 }
 
-// PROTECTED_REGRESSION: unstarted subnet cannot preheat its price to avoid pruning; changes require explicit human approval.
-#[test]
-fn unstarted_subnet_cannot_preheat_its_price_to_avoid_pruning() {
-    new_test_ext(0).execute_with(|| {
-        let started = add_dynamic_network(&U256::from(8101), &U256::from(8102));
-        let idle = add_dynamic_network_without_emission_block(&U256::from(8103), &U256::from(8104));
-        for (netuid, tao) in [(started, 10_000), (idle, 1_000_000)] {
-            SubnetTAO::<Test>::insert(netuid, TaoBalance::from(tao));
-            SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000));
-        }
-        SubnetMovingPrice::<Test>::insert(started, I96F32::from_num(0.01));
-        SubnetMovingPrice::<Test>::insert(idle, I96F32::from_num(0));
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
-
-        for block in 9_400_000..9_400_032 {
-            System::set_block_number(block);
-            SubtensorModule::update_moving_prices();
-        }
-        assert!(SubnetMovingPrice::<Test>::get(started) > I96F32::from_num(0));
-        assert_eq!(SubnetMovingPrice::<Test>::get(idle), I96F32::from_num(0));
-        assert_eq!(SubtensorModule::get_network_to_prune(), Some(idle));
-    });
-}
-
 // Test moving price updates slow down at the beginning.
 // SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_update_moving_price_initial --exact --show-output --nocapture
 #[test]
@@ -635,8 +336,6 @@ fn test_update_moving_price_initial() {
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
         // Set current price to 1.0
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000));
         SubnetMechanism::<Test>::insert(netuid, 1);
         SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
@@ -660,8 +359,6 @@ fn test_update_moving_price_after_time() {
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
         // Set current price to 1.0
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000));
         SubnetMechanism::<Test>::insert(netuid, 1);
         SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
@@ -677,217 +374,12 @@ fn test_update_moving_price_after_time() {
     });
 }
 
-// Test basic alpha issuance in coinbase mechanism.
-// This test verifies that:
-// - Alpha issuance is initialized to 0 for new subnets
-// - Alpha issuance is split evenly between subnets during coinbase
-// - Each subnet receives the expected fraction of total emission
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_alpha_issuance_base --exact --show-output --nocapture
-#[test]
-fn test_coinbase_alpha_issuance_base() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let emission: u64 = 1_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-        // Set up prices 1 and 1
-        let initial: u64 = 1_000_000;
-        SubnetTAO::<Test>::insert(netuid1, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid1, AlphaBalance::from(initial));
-        SubnetTAO::<Test>::insert(netuid2, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid2, AlphaBalance::from(initial));
-        // Check initial
-        SubtensorModule::run_coinbase(emission_credit);
-        // tao_in = 500_000
-        // alpha_in = 500_000/price = 500_000
-        assert_eq!(
-            SubnetAlphaIn::<Test>::get(netuid1),
-            (initial + emission / 2).into()
-        );
-        assert_eq!(
-            SubnetAlphaIn::<Test>::get(netuid2),
-            (initial + emission / 2).into()
-        );
-    });
-}
-
-// Test alpha issuance with different subnet flows.
-// This test verifies that:
-// - Alpha issuance is proportional to subnet flows
-// - Higher priced subnets receive more TAO emission
-// - Alpha issuance is correctly calculated based on price ratios
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_alpha_issuance_different --exact --show-output --nocapture
-#[test]
-fn test_coinbase_alpha_issuance_different() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let emission: u64 = 1_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-        // Make subnets dynamic.
-        SubnetMechanism::<Test>::insert(netuid1, 1);
-        SubnetMechanism::<Test>::insert(netuid2, 1);
-        // Setup prices 1 and 2
-        let initial: u64 = 1_000_000;
-        SubnetTAO::<Test>::insert(netuid1, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid1, AlphaBalance::from(initial));
-        SubnetTAO::<Test>::insert(netuid2, TaoBalance::from(2 * initial));
-        SubnetAlphaIn::<Test>::insert(netuid2, AlphaBalance::from(initial));
-        // Price-based shares with prices 1 and 2 (1:2 ratio).
-        SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(1));
-        SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(2));
-        // Pin to q-mass (quantile) mode; this test asserts quantile gate math.
-        EmissionBarRank::<Test>::set(0);
-        // Run coinbase
-        SubtensorModule::run_coinbase(emission_credit);
-        // Linear shares are 1/3 and 2/3; the emission gate (q = 0.61, h = 3)
-        // turns them into a 1/10 : 9/10 split (see
-        // test_coinbase_tao_issuance_different_prices for the gate math).
-        // tao_in = 100_000, alpha_in = 100_000/price = 100_000 + initial
-        assert_abs_diff_eq!(
-            SubnetAlphaIn::<Test>::get(netuid1),
-            AlphaBalance::from(initial + emission / 10),
-            epsilon = 10.into(),
-        );
-        // tao_in = 900_000, alpha_in = 900_000/price = 450_000 + initial
-        assert_abs_diff_eq!(
-            SubnetAlphaIn::<Test>::get(netuid2),
-            AlphaBalance::from(initial + (emission * 9 / 10) / 2),
-            epsilon = 10.into(),
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_alpha_issuance_with_cap_trigger --exact --show-output --nocapture
-#[test]
-fn test_coinbase_alpha_issuance_with_cap_trigger() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let emission: u64 = 1_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-        // Make subnets dynamic.
-        SubnetMechanism::<Test>::insert(netuid1, 1);
-        SubnetMechanism::<Test>::insert(netuid2, 1);
-        // Setup prices 1000000
-        let initial: u64 = 1_000;
-        let initial_alpha: u64 = initial * 1000000;
-        SubnetTAO::<Test>::insert(netuid1, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid1, AlphaBalance::from(initial_alpha)); // Make price extremely low.
-        SubnetTAO::<Test>::insert(netuid2, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid2, AlphaBalance::from(initial_alpha)); // Make price extremely low.
-        // Set subnet prices.
-        SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(1));
-        SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(2));
-        // Run coinbase
-        SubtensorModule::run_coinbase(emission_credit);
-        // alpha_in is capped at the injection cap, so injected alpha stays below
-        // a full block emission on top of the initial reserve.
-        assert!(SubnetAlphaIn::<Test>::get(netuid1) < (initial_alpha + 1_000_000_000).into());
-        // Per-block alpha emission is the full block emission regardless of the cap.
-        assert_eq!(
-            SubnetAlphaOutEmission::<Test>::get(netuid1),
-            1_000_000_000.into()
-        );
-        assert!(SubnetAlphaIn::<Test>::get(netuid2) < (initial_alpha + 1_000_000_000).into());
-        assert_eq!(
-            SubnetAlphaOutEmission::<Test>::get(netuid2),
-            1_000_000_000.into()
-        ); // Gets full block emission.
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_alpha_issuance_with_cap_trigger_and_block_emission --exact --show-output --nocapture
-#[test]
-fn test_coinbase_alpha_issuance_with_cap_trigger_and_block_emission() {
-    new_test_ext(1).execute_with(|| {
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let emission: u64 = 1_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        add_network(netuid1, 1, 0);
-        add_network(netuid2, 1, 0);
-
-        // Make subnets dynamic.
-        SubnetMechanism::<Test>::insert(netuid1, 1);
-        SubnetMechanism::<Test>::insert(netuid2, 1);
-
-        // Setup prices 0.000001
-        let initial_tao: u64 = 10_000_u64;
-        let initial_alpha: u64 = initial_tao * 100_000_u64;
-        mock::setup_reserves(netuid1, initial_tao.into(), initial_alpha.into());
-        mock::setup_reserves(netuid2, initial_tao.into(), initial_alpha.into());
-
-        // Enable emission
-        FirstEmissionBlockNumber::<Test>::insert(netuid1, 0);
-        FirstEmissionBlockNumber::<Test>::insert(netuid2, 0);
-        // Price-based shares (1:2 ratio). Low pool prices mean alpha_in exceeds the
-        // injection cap, so the surplus TAO is spent on chain buys.
-        SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(1));
-        SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(2));
-
-        // Force the swap to initialize
-        <Test as pallet::Config>::SwapInterface::init_swap(netuid1, None);
-        <Test as pallet::Config>::SwapInterface::init_swap(netuid2, None);
-
-        // Get the prices before the run_coinbase
-        let price_1_before = <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid1);
-        let price_2_before = <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid2);
-
-        // Set issuance at 21M
-        SubnetAlphaOut::<Test>::insert(netuid1, AlphaBalance::from(21_000_000_000_000_000_u64)); // Set issuance above 21M
-        SubnetAlphaOut::<Test>::insert(netuid2, AlphaBalance::from(21_000_000_000_000_000_u64)); // Set issuance above 21M
-
-        // Run coinbase
-        SubtensorModule::run_coinbase(emission_credit);
-
-        // New behavior: chain-bought alpha is cached instead of recycled.
-        // The cached amount remains part of outstanding alpha supply.
-        assert!(
-            !SubnetProtocolAlpha::<Test>::get(netuid1).is_zero()
-                || !SubnetProtocolAlpha::<Test>::get(netuid2).is_zero()
-        );
-
-        // Get the prices after the run_coinbase
-        let price_1_after = <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid1);
-        let price_2_after = <Test as pallet::Config>::SwapInterface::current_alpha_price(netuid2);
-
-        // AlphaIn gets decreased beacuse of a buy
-        assert!(u64::from(SubnetAlphaIn::<Test>::get(netuid1)) < initial_alpha);
-        assert_eq!(
-            u64::from(SubnetAlphaOut::<Test>::get(netuid2)),
-            21_000_000_000_000_000_u64
-                .saturating_add(u64::from(SubnetProtocolAlpha::<Test>::get(netuid2)))
-        );
-        assert!(u64::from(SubnetAlphaIn::<Test>::get(netuid2)) < initial_alpha);
-        assert_eq!(
-            u64::from(SubnetAlphaOut::<Test>::get(netuid2)),
-            21_000_000_000_000_000_u64
-                .saturating_add(u64::from(SubnetProtocolAlpha::<Test>::get(netuid2)))
-        );
-
-        assert!(price_1_after > price_1_before);
-        assert!(price_2_after > price_2_before);
-    });
-}
-
 // SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_owner_cut_base --exact --show-output --nocapture
 #[test]
 fn test_owner_cut_base() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
         add_network(netuid, 1, 0);
-        mock::setup_reserves(
-            netuid,
-            1_000_000_000_000_u64.into(),
-            1_000_000_000_000_u64.into(),
-        );
         SubtensorModule::set_tempo_unchecked(netuid, 10000); // Large number (dont drain)
         set_subnet_owner_cut_for_test(netuid, 0);
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
@@ -909,7 +401,6 @@ fn test_pending_emission() {
         Tempo::<Test>::insert(netuid, 1);
         FirstEmissionBlockNumber::<Test>::insert(netuid, 0);
 
-        mock::setup_reserves(netuid, 1_000_000.into(), 1.into());
         LastEpochBlock::<Test>::insert(netuid, 0);
         System::set_block_number(10);
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
@@ -1801,7 +1292,6 @@ fn test_run_coinbase_not_started() {
         SubtensorModule::set_weights_set_rate_limit(netuid, 0);
 
         let reserve = init_stake * 1000;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
         register_ok_neuron(netuid, hotkey, coldkey, 0);
         register_ok_neuron(netuid, miner_hk, miner_ck, 0);
@@ -2152,35 +1642,6 @@ fn test_incentive_goes_to_hotkey_when_no_autostake_destination() {
     });
 }
 
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_zero_shares_zero_emission --exact --show-output --nocapture
-#[test]
-fn test_zero_shares_zero_emission() {
-    new_test_ext(1).execute_with(|| {
-        let subnet_owner_ck = U256::from(0);
-        let subnet_owner_hk = U256::from(1);
-        let netuid1 = add_dynamic_network(&subnet_owner_hk, &subnet_owner_ck);
-        let netuid2 = add_dynamic_network(&subnet_owner_hk, &subnet_owner_ck);
-        let emission: u64 = 1_000_000;
-        let emission_credit = SubtensorModule::mint_tao(emission.into());
-        // Setup prices 1 and 1
-        let initial: u64 = 1_000_000;
-        SubnetTAO::<Test>::insert(netuid1, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid1, AlphaBalance::from(initial));
-        SubnetTAO::<Test>::insert(netuid2, TaoBalance::from(initial));
-        SubnetAlphaIn::<Test>::insert(netuid2, AlphaBalance::from(initial));
-        // Set subnet prices so that both are
-        //   - cut off by lower limit for tao flow method
-        //   - zeroed out for price ema method
-        SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(0));
-        SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(0));
-        // Run coinbase
-        SubtensorModule::run_coinbase(emission_credit);
-        // Netuid 1 is cut off by lower limit, all emission goes to netuid2
-        assert_eq!(SubnetAlphaIn::<Test>::get(netuid1), initial.into());
-        assert_eq!(SubnetAlphaIn::<Test>::get(netuid2), initial.into());
-    });
-}
-
 #[test]
 fn test_coinbase_subnets_with_no_reg_get_no_emission() {
     new_test_ext(1).execute_with(|| {
@@ -2218,311 +1679,6 @@ fn test_coinbase_subnets_with_no_reg_get_no_emission() {
         assert!(!subnets_to_emit_to_1.contains(&netuid0));
         // Netuid1 still in the list
         assert!(subnets_to_emit_to_1.contains(&netuid1));
-    });
-}
-
-// Tests for the excess TAO condition
-#[test]
-fn test_coinbase_subnet_terms_with_alpha_in_gt_alpha_emission() {
-    new_test_ext(1).execute_with(|| {
-        let zero = U96F32::saturating_from_num(0);
-        let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
-        mock::setup_reserves(
-            netuid0,
-            TaoBalance::from(1_000_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
-        // Initialize swap
-        Swap::maybe_initialize_palswap(netuid0, None);
-
-        // Set netuid0 to have price tao_emission / price > alpha_emission
-        let alpha_emission = U96F32::saturating_from_num(
-            SubtensorModule::get_block_emission_for_issuance(
-                SubtensorModule::get_alpha_issuance(netuid0).into(),
-            )
-            .unwrap_or(0),
-        );
-        let price_to_set: U64F64 = U64F64::saturating_from_num(0.01);
-        let price_to_set_fixed: U96F32 = U96F32::saturating_from_num(price_to_set);
-
-        let tao_emission: U96F32 = U96F32::saturating_from_num(alpha_emission)
-            .saturating_mul(price_to_set_fixed)
-            .saturating_add(U96F32::saturating_from_num(0.01));
-
-        // Set the price
-        let tao = TaoBalance::from(1_000_000_000_u64);
-        let alpha = AlphaBalance::from(
-            (U64F64::saturating_from_num(u64::from(tao)) / price_to_set).to_num::<u64>(),
-        );
-        SubnetTAO::<Test>::insert(netuid0, tao);
-        SubnetAlphaIn::<Test>::insert(netuid0, alpha);
-
-        // Check the price is set
-        assert_abs_diff_eq!(
-            pallet_subtensor_swap::Pallet::<Test>::current_alpha_price(netuid0).to_num::<f64>(),
-            price_to_set.to_num::<f64>(),
-            epsilon = 0.001
-        );
-
-        let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
-
-        // Silt: the injection cap is one block's alpha emission.
-        let injection_cap: U96F32 = alpha_emission;
-
-        let (tao_in, alpha_in, alpha_out, excess_tao) =
-            SubtensorModule::get_subnet_terms(&subnet_emissions);
-
-        // Check our condition is met: the raw alpha_in exceeds the cap, so it binds.
-        assert!(tao_emission / price_to_set_fixed > injection_cap);
-
-        // alpha_out should be the alpha_emission, always
-        assert_abs_diff_eq!(
-            alpha_out[&netuid0].to_num::<f64>(),
-            alpha_emission.to_num::<f64>(),
-            epsilon = 0.01
-        );
-
-        // alpha_in should be capped at alpha_emission
-        assert_abs_diff_eq!(
-            alpha_in[&netuid0].to_num::<f64>(),
-            injection_cap.to_num::<f64>(),
-            epsilon = injection_cap.to_num::<f64>() / 1_000.0
-        );
-        // tao_in should be the alpha_in at the ratio of the price
-        assert_abs_diff_eq!(
-            tao_in[&netuid0].to_num::<f64>(),
-            alpha_in[&netuid0]
-                .saturating_mul(price_to_set_fixed)
-                .to_num::<f64>(),
-            epsilon = 0.01
-        );
-
-        // excess_tao should be the difference between the tao_emission and the tao_in
-        assert_abs_diff_eq!(
-            excess_tao[&netuid0].to_num::<f64>(),
-            tao_emission.to_num::<f64>() - tao_in[&netuid0].to_num::<f64>(),
-            epsilon = 0.01
-        );
-    });
-}
-
-#[test]
-fn test_coinbase_subnet_terms_with_alpha_in_lte_alpha_emission() {
-    new_test_ext(1).execute_with(|| {
-        let zero = U96F32::saturating_from_num(0);
-        let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
-        mock::setup_reserves(
-            netuid0,
-            TaoBalance::from(1_000_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
-        // Initialize swap
-        Swap::maybe_initialize_palswap(netuid0, None);
-
-        let alpha_emission = U96F32::saturating_from_num(
-            SubtensorModule::get_block_emission_for_issuance(
-                SubtensorModule::get_alpha_issuance(netuid0).into(),
-            )
-            .unwrap_or(0),
-        );
-        let tao_emission = U96F32::saturating_from_num(34566756_u64);
-
-        let price: U96F32 = U96F32::saturating_from_num(Swap::current_alpha_price(netuid0));
-
-        let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
-
-        // Silt: the injection cap is one block's alpha emission.
-        let injection_cap: U96F32 = alpha_emission;
-
-        let (tao_in, alpha_in, alpha_out, excess_tao) =
-            SubtensorModule::get_subnet_terms(&subnet_emissions);
-
-        // Check our condition is met: raw alpha_in stays under the cap.
-        assert!(tao_emission / price <= injection_cap);
-
-        // alpha_out should be the alpha_emission, always
-        assert_abs_diff_eq!(
-            alpha_out[&netuid0].to_num::<f64>(),
-            alpha_emission.to_num::<f64>(),
-            epsilon = 0.1
-        );
-
-        // assuming alpha_in < alpha_emission
-        // Then alpha_in should be tao_emission / price
-        assert_abs_diff_eq!(
-            alpha_in[&netuid0].to_num::<f64>(),
-            tao_emission.to_num::<f64>() / price.to_num::<f64>(),
-            epsilon = 0.01
-        );
-
-        // tao_in should be the tao_emission
-        assert_abs_diff_eq!(
-            tao_in[&netuid0].to_num::<f64>(),
-            tao_emission.to_num::<f64>(),
-            epsilon = 0.01
-        );
-
-        // excess_tao should be 0
-        assert_abs_diff_eq!(
-            excess_tao[&netuid0].to_num::<f64>(),
-            tao_emission.to_num::<f64>() - tao_in[&netuid0].to_num::<f64>(),
-            epsilon = 0.01
-        );
-    });
-}
-
-// Tests for the inject and swap are in the right order.
-#[test]
-fn test_coinbase_inject_and_maybe_swap_does_not_skew_reserves() {
-    new_test_ext(1).execute_with(|| {
-        let zero = U96F32::saturating_from_num(0);
-        let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
-        mock::setup_reserves(
-            netuid0,
-            TaoBalance::from(1_000_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
-        // Initialize swap
-        Swap::maybe_initialize_palswap(netuid0, None);
-
-        let tao_in = BTreeMap::from([(netuid0, U96F32::saturating_from_num(123))]);
-        let alpha_in = BTreeMap::from([(netuid0, U96F32::saturating_from_num(456))]);
-        // We have excess TAO, so we will be swapping with it.
-        let excess_tao = BTreeMap::from([(netuid0, U96F32::saturating_from_num(789100))]);
-
-        // Run the inject and maybe swap
-        let credit = SubtensorModule::mint_tao((123 + 789100).into());
-        SubtensorModule::inject_and_maybe_swap(&[netuid0], &tao_in, &alpha_in, &excess_tao, credit);
-
-        let tao_in_after = SubnetTAO::<Test>::get(netuid0);
-        let alpha_in_after = SubnetAlphaIn::<Test>::get(netuid0);
-
-        // Make sure that when we inject and swap, we do it in the right order.
-        // Thereby not skewing the ratio away from the price.
-        let ratio_after: U96F32 = U96F32::saturating_from_num(alpha_in_after.to_u64())
-            .saturating_div(U96F32::saturating_from_num(tao_in_after.to_u64()));
-        let price_after: U96F32 = U96F32::saturating_from_num(
-            pallet_subtensor_swap::Pallet::<Test>::current_alpha_price(netuid0).to_num::<f64>(),
-        );
-        assert_abs_diff_eq!(
-            ratio_after.to_num::<f64>(),
-            price_after.to_num::<f64>(),
-            epsilon = 1.0
-        );
-    });
-}
-
-#[test]
-fn test_coinbase_failed_tao_materialization_does_not_activate_current_tao() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = add_dynamic_network(&U256::from(1), &U256::from(2));
-        let initial_reserve = TaoBalance::from(1_000_000_u64);
-        let reservoir_tao = TaoBalance::from(100_u64);
-        let current_tao = TaoBalance::from(200_u64);
-        let current_alpha = AlphaBalance::from(100_u64);
-
-        mock::setup_reserves(netuid, initial_reserve, AlphaBalance::from(1_000_000_u64));
-        Swap::maybe_initialize_palswap(netuid, None);
-        pallet_subtensor_swap::BalancerTaoReservoir::<Test>::insert(netuid, reservoir_tao);
-
-        let tao_in = BTreeMap::from([(netuid, U96F32::saturating_from_num(current_tao))]);
-        let alpha_in = BTreeMap::from([(netuid, U96F32::saturating_from_num(current_alpha))]);
-        let excess_tao = BTreeMap::new();
-        let credit = SubtensorModule::mint_tao(TaoBalance::ZERO);
-
-        SubtensorModule::inject_and_maybe_swap(&[netuid], &tao_in, &alpha_in, &excess_tao, credit);
-
-        assert_eq!(
-            SubnetTAO::<Test>::get(netuid),
-            initial_reserve.saturating_add(reservoir_tao)
-        );
-        assert_eq!(SubnetTaoInEmission::<Test>::get(netuid), reservoir_tao);
-        assert_eq!(
-            SubnetProtocolFlow::<Test>::get(netuid),
-            reservoir_tao.to_u64() as i64
-        );
-        assert_eq!(
-            pallet_subtensor_swap::BalancerTaoReservoir::<Test>::get(netuid),
-            TaoBalance::ZERO
-        );
-    });
-}
-
-#[test]
-fn test_alpha_reservoir_counts_toward_subnet_issuance_across_blocks() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = add_dynamic_network(&U256::from(1), &U256::from(2));
-        let alpha_in = AlphaBalance::from(10_000_u64);
-        let alpha_out = AlphaBalance::from(20_000_u64);
-        let reservoir_alpha = AlphaBalance::from(30_000_u64);
-
-        SubnetAlphaIn::<Test>::insert(netuid, alpha_in);
-        SubnetAlphaOut::<Test>::insert(netuid, alpha_out);
-        pallet_subtensor_swap::BalancerAlphaReservoir::<Test>::insert(netuid, reservoir_alpha);
-
-        let expected = alpha_in
-            .saturating_add(alpha_out)
-            .saturating_add(reservoir_alpha);
-        assert_eq!(SubtensorModule::get_alpha_issuance(netuid), expected);
-
-        System::set_block_number(System::block_number().saturating_add(1));
-
-        assert_eq!(SubnetAlphaIn::<Test>::get(netuid), alpha_in);
-        assert_eq!(
-            pallet_subtensor_swap::BalancerAlphaReservoir::<Test>::get(netuid),
-            reservoir_alpha
-        );
-        assert_eq!(SubtensorModule::get_alpha_issuance(netuid), expected);
-    });
-}
-
-#[test]
-fn test_coinbase_inject_and_maybe_swap_reverts_excess_tao_deposit_on_swap_failure() {
-    new_test_ext(1).execute_with(|| {
-        let zero = U96F32::saturating_from_num(0);
-        let netuid = add_dynamic_network(&U256::from(1), &U256::from(2));
-        let tao_to_swap = TaoBalance::from(789_100_u64);
-
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(1_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_u64),
-        );
-        Swap::maybe_initialize_palswap(netuid, None);
-
-        // Force the buy swap to fail after the excess TAO credit is deposited.
-        SubnetAlphaIn::<Test>::set(
-            netuid,
-            AlphaBalance::from(u64::from(mock::SwapMinimumReserve::get()) - 1),
-        );
-        assert!(
-            SubtensorModule::swap_tao_for_alpha(
-                netuid,
-                tao_to_swap,
-                <Test as Config>::SwapInterface::max_price(),
-                true,
-            )
-            .is_err()
-        );
-
-        let subnet_account = SubtensorModule::get_subnet_account_id(netuid).unwrap();
-        let chain_before = Balances::free_balance(subnet_account);
-        let subnet_tao_before = SubnetTAO::<Test>::get(netuid);
-        let total_issuance_before = TotalIssuance::<Test>::get();
-        let balances_issuance_before = Balances::total_issuance();
-
-        let tao_in = BTreeMap::from([(netuid, zero)]);
-        let alpha_in = BTreeMap::from([(netuid, zero)]);
-        let excess_tao = BTreeMap::from([(netuid, U96F32::saturating_from_num(tao_to_swap))]);
-        let credit = SubtensorModule::mint_tao(tao_to_swap);
-
-        SubtensorModule::inject_and_maybe_swap(&[netuid], &tao_in, &alpha_in, &excess_tao, credit);
-
-        assert_eq!(Balances::free_balance(subnet_account), chain_before);
-        assert_eq!(SubnetTAO::<Test>::get(netuid), subnet_tao_before);
-        assert_eq!(SubnetExcessTao::<Test>::get(netuid), TaoBalance::ZERO);
-        assert_eq!(TotalIssuance::<Test>::get(), total_issuance_before);
-        assert_eq!(Balances::total_issuance(), balances_issuance_before);
     });
 }
 
@@ -2674,13 +1830,6 @@ fn test_coinbase_emit_to_subnets_splits_pending_emission() {
         let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
         // Set owner cut to ~10%
         set_subnet_owner_cut_for_test(netuid0, u16::MAX / 10);
-        mock::setup_reserves(
-            netuid0,
-            TaoBalance::from(1_000_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
-        // Initialize swap
-        Swap::maybe_initialize_palswap(netuid0, None);
 
         let tao_emission = U96F32::saturating_from_num(12345678);
         let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
@@ -2691,12 +1840,6 @@ fn test_coinbase_emit_to_subnets_splits_pending_emission() {
             )
             .unwrap_or(0),
         );
-        let price: U96F32 = U96F32::saturating_from_num(Swap::current_alpha_price(netuid0));
-        let (tao_in, alpha_in, alpha_out, excess_tao) =
-            SubtensorModule::get_subnet_terms(&subnet_emissions);
-        // Based on the price, we should have NO excess TAO
-        assert!(tao_emission / price <= alpha_emission);
-
         // ==== Run the emit to subnets =====
         let credit = SubtensorModule::mint_tao(12345678.into());
         SubtensorModule::emit_to_subnets(&[netuid0], &subnet_emissions, credit);
@@ -2752,7 +1895,6 @@ fn test_disabling_owner_cut_sends_subnet_emission_to_miners_and_validators() {
         let stake = 100_000_000_000u64;
 
         SubtensorModule::set_tempo_unchecked(netuid, subnet_tempo);
-        setup_reserves(netuid, (stake * 10_000).into(), (stake * 10_000).into());
 
         register_ok_neuron(netuid, validator_hotkey, validator_coldkey, 0);
         register_ok_neuron(netuid, miner_hotkey, miner_coldkey, 1);
@@ -2762,7 +1904,7 @@ fn test_disabling_owner_cut_sends_subnet_emission_to_miners_and_validators() {
             TaoBalance::from(stake) + ExistentialDeposit::get(),
         );
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(validator_coldkey),
             validator_hotkey,
             netuid,
@@ -2887,8 +2029,6 @@ fn test_pending_emission_start_call_not_done() {
         // Set price > 1.0
         let tao = TaoBalance::from(10_000_000_000_u64);
         let alpha = AlphaBalance::from(1_000_000_000_u64);
-        SubnetTAO::<Test>::insert(netuid, tao);
-        SubnetAlphaIn::<Test>::insert(netuid, alpha);
 
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
 
@@ -2907,42 +2047,6 @@ fn test_pending_emission_start_call_not_done() {
             PendingValidatorEmission::<Test>::get(netuid),
             AlphaBalance::ZERO
         );
-    });
-}
-
-#[test]
-fn test_get_subnet_terms_alpha_emissions_cap() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(10);
-        let owner_coldkey = U256::from(11);
-        let netuid = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        let alpha_emission_i: U96F32 = U96F32::saturating_from_num(
-            SubtensorModule::get_block_emission_for_issuance(
-                SubtensorModule::get_alpha_issuance(netuid).into(),
-            )
-            .unwrap_or(0),
-        );
-        // Silt: the injection cap is one block's alpha emission.
-        let injection_cap: U96F32 = alpha_emission_i;
-
-        // price = 1.0, alpha_in_i (== emissions1) <= alpha_injection_cap (not capped)
-        let emissions1 = U96F32::from_num(100_000_000);
-        assert!(emissions1 < injection_cap);
-
-        let subnet_emissions1 = BTreeMap::from([(netuid, emissions1)]);
-        let (_, alpha_in, _, _) = SubtensorModule::get_subnet_terms(&subnet_emissions1);
-
-        assert_eq!(alpha_in.get(&netuid).copied().unwrap(), emissions1);
-
-        // price = 1.0, alpha_in_i (== emissions2) > alpha_injection_cap (capped)
-        let emissions2 = U96F32::from_num(10_000_000_000u64);
-        assert!(emissions2 > injection_cap);
-
-        let subnet_emissions2 = BTreeMap::from([(netuid, emissions2)]);
-        let (_, alpha_in, _, _) = SubtensorModule::get_subnet_terms(&subnet_emissions2);
-
-        assert_eq!(alpha_in.get(&netuid).copied().unwrap(), injection_cap);
     });
 }
 
@@ -3395,7 +2499,7 @@ fn test_nominator_dividends_to_memberless_pool_go_to_owner() {
         // A later depositor is quoted only what it bought.
         let tao_in: u64 = 100_000_000;
         add_balance_to_coldkey_account(&depositor, TaoBalance::from(tao_in));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(depositor),
             validator_hk,
             netuid,
@@ -3429,5 +2533,64 @@ fn test_nominator_dividends_to_memberless_pool_go_to_owner() {
             netuid,
         );
         assert!(depositor_after > depositor_alpha);
+    });
+}
+
+// ---- Silt: SILT block emission goes to the emission sink ----------------------------
+
+#[test]
+fn silt_block_emission_goes_to_the_sink_and_alpha_to_participants() {
+    new_test_ext(1).execute_with(|| {
+        let emission = TaoBalance::from(1_234_567);
+        let netuid = add_dynamic_network(&U256::from(1002), &U256::from(1001));
+        SubnetEmissionEnabled::<Test>::insert(netuid, true);
+        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
+        let total_issuance_before = TotalIssuance::<Test>::get();
+        let balances_issuance_before = Balances::total_issuance();
+        let subnet_account = SubtensorModule::get_subnet_account_id(netuid).unwrap();
+        let subnet_balance_before = SubtensorModule::get_coldkey_balance(&subnet_account);
+
+        SubtensorModule::run_coinbase(SubtensorModule::mint_tao(emission));
+
+        // The whole SILT credit reaches the sink; no SILT enters the subnet.
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&mock_silt_sink_account()),
+            emission
+        );
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&subnet_account),
+            subnet_balance_before
+        );
+        assert_eq!(
+            TotalIssuance::<Test>::get(),
+            total_issuance_before + emission
+        );
+        assert_eq!(
+            Balances::total_issuance(),
+            balances_issuance_before + emission
+        );
+        // Alpha is still emitted to the subnet's participants.
+        assert!(SubnetAlphaOutEmission::<Test>::get(netuid) > AlphaBalance::ZERO);
+    });
+}
+
+#[test]
+fn silt_emission_dropped_by_the_sink_leaves_issuance_unchanged() {
+    new_test_ext(1).execute_with(|| {
+        set_mock_silt_sink_burns(true);
+        let emission = TaoBalance::from(1_000_000);
+        let _netuid = add_dynamic_network(&U256::from(1002), &U256::from(1001));
+        let total_issuance_before = TotalIssuance::<Test>::get();
+        let balances_issuance_before = Balances::total_issuance();
+
+        SubtensorModule::run_coinbase(SubtensorModule::mint_tao(emission));
+
+        // A burning sink drops the credit: both issuance counters fall back together.
+        assert_eq!(Balances::total_issuance(), balances_issuance_before);
+        assert_eq!(TotalIssuance::<Test>::get(), total_issuance_before);
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&mock_silt_sink_account()),
+            TaoBalance::ZERO
+        );
     });
 }

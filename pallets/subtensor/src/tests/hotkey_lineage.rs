@@ -454,39 +454,3 @@ fn test_reregister_clears_stale_successor_for_tip() {
         assert!(SubtensorModule::same_hotkey_lineage(netuid, &h1, &h2));
     });
 }
-
-#[test]
-fn test_dissolve_clears_hotkey_lineage_maps() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let h0 = U256::from(2);
-        let h1 = U256::from(3);
-
-        let netuid = add_dynamic_network(&h0, &coldkey);
-        add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_u64.into());
-
-        System::set_block_number(System::block_number() + HotkeySwapOnSubnetInterval::get() + 1);
-        assert_ok!(SubtensorModule::do_swap_hotkey(
-            RuntimeOrigin::signed(coldkey),
-            &h0,
-            &h1,
-            Some(netuid),
-            false,
-        ));
-        assert_eq!(HotkeySuccessor::<Test>::get(netuid, h0), Some(h1));
-        assert_eq!(HotkeyRoot::<Test>::get(netuid, h1), Some(h0));
-
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-        let mut guard = 0u32;
-        while CurrentDissolveCleanupStatus::<Test>::get().is_some()
-            || DissolveCleanupQueue::<Test>::get().contains(&netuid)
-        {
-            guard = guard.saturating_add(1);
-            assert!(guard < 256, "dissolve cleanup stalled (guard={guard})");
-            run_block_idle();
-        }
-
-        assert!(HotkeySuccessor::<Test>::get(netuid, h0).is_none());
-        assert!(HotkeyRoot::<Test>::get(netuid, h1).is_none());
-    });
-}

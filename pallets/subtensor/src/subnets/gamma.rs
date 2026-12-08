@@ -7,11 +7,10 @@
 //! hotkey: it is sent between coldkeys and deposited at a hotkey to be spent.
 
 use frame_support::storage::with_storage_layer;
-use safe_math::*;
+use silt_market_interface::AlphaPriceOracle;
 use sp_runtime::ArithmeticError;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, GammaBalance, NetUid, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
 
 use super::*;
 use crate::weights::WeightInfo;
@@ -194,7 +193,7 @@ impl<T: Config> Pallet<T> {
     /// The price a mint values alpha at, read before its trade: the lower of the gamma price and
     /// the spot price.
     pub(crate) fn gamma_mark(netuid: NetUid) -> U64F64 {
-        let spot: U64F64 = T::SwapInterface::current_alpha_price(netuid.into());
+        let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
         SubnetGammaPrice::<T>::get(netuid).min(spot)
     }
 
@@ -210,26 +209,6 @@ impl<T: Config> Pallet<T> {
         let gamma = Self::mul_div_u64(value, price, 1_000_000_000);
         ensure!(gamma >= crate::MIN_GAMMA_AMOUNT, Error::<T>::AmountTooLow);
         Ok((value.into(), gamma.into()))
-    }
-
-    /// Buys alpha with `amount` of the coldkey's TAO, as staking does without a stake
-    /// position, and burns it. Returns the TAO taken and the alpha burned.
-    fn buy_and_burn_alpha(
-        netuid: NetUid,
-        coldkey: &T::AccountId,
-        amount: TaoBalance,
-    ) -> Result<(TaoBalance, AlphaBalance), DispatchError> {
-        let tao_in = Self::transfer_tao_to_subnet(netuid, coldkey, amount)?;
-        let swap = Self::swap_tao_for_alpha(netuid, tao_in, T::SwapInterface::max_price(), false)?;
-        let alpha: AlphaBalance = swap.amount_paid_out;
-        Self::settle_tao_fee_to_author(netuid, swap.fee_to_block_author)?;
-        let refund = tao_in.saturating_sub(swap.amount_paid_in.saturating_add(swap.fee_paid));
-        if !refund.is_zero() {
-            Self::transfer_tao_from_subnet(netuid, coldkey, refund)?;
-        }
-        Self::record_tao_inflow(netuid, swap.amount_paid_in);
-        Self::burn_subnet_alpha(netuid, alpha);
-        Ok((tao_in.saturating_sub(refund), alpha))
     }
 
     /// Credits `gamma` to the coldkey's deposit at `hotkey`, which must have `daily_spend_cap`
@@ -278,29 +257,6 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// The AMM price limits of gamma emission trades on `netuid`: a sale floor
-    /// [`crate::GAMMA_EMISSION_MAX_SLIPPAGE_BPS`] below the higher of its fast moving and spot
-    /// prices, and a purchase ceiling as far above the lower.
-    pub(crate) fn gamma_emission_price_limits(
-        netuid: NetUid,
-    ) -> Result<(TaoBalance, TaoBalance), DispatchError> {
-        let fast = SubnetFastMovingPrice::<T>::get(netuid).ok_or(Error::<T>::SlippageTooHigh)?;
-        let spot: U64F64 = T::SwapInterface::current_alpha_price(netuid.into());
-        let limit = |price: U64F64, bps: u64| -> TaoBalance {
-            price
-                .saturating_mul(U64F64::saturating_from_num(bps))
-                .safe_div(U64F64::saturating_from_num(10_000u64))
-                .saturating_mul(U64F64::saturating_from_num(1_000_000_000u64))
-                .saturating_to_num::<u64>()
-                .into()
-        };
-        let bps = crate::GAMMA_EMISSION_MAX_SLIPPAGE_BPS;
-        Ok((
-            limit(fast.max(spot), 10_000u64.saturating_sub(bps)),
-            limit(fast.min(spot), 10_000u64.saturating_add(bps)),
-        ))
-    }
-
     /// Allots the subnet's pending gamma emission to `shares`, its gamma shares, in proportion
     /// to their size. The rounding remainder stays pending.
     pub(crate) fn allot_gamma_emission(netuid: NetUid, shares: &[(NetUid, u64)]) {
@@ -335,12 +291,15 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Sells the alpha allotted to the subnet's share of `target`, within the sale floor, the
-    /// swap input limit and as much as the target's pool takes within the purchase ceiling, buys
-    /// and burns the target's alpha with all of the TAO and credits the gamma to the subnet
-    /// owner's deposit at the subnet owner hotkey on the target. A deposit that this opens has
-    /// no daily spend cap, so the hotkey can spend the gamma at once. An existing deposit keeps
-    /// its cap, a pause included.
+    /// Converts the alpha allotted to the subnet's share of `target` into gamma on `target`
+    /// and credits it to the subnet owner's deposit at the subnet owner hotkey on the target.
+    /// A deposit that this opens has no daily spend cap, so the hotkey can spend the gamma at
+    /// once. An existing deposit keeps its cap, a pause included.
+    ///
+    /// Silt: there are no pools to sell the subnet's alpha into and buy the target's alpha
+    /// with, so the subnet's alpha is burned and valued at its own gamma mark (the lower of
+    /// its gamma price and order-book price). A subnet without a price mints nothing and
+    /// keeps its alpha for the next epoch.
     pub(crate) fn mint_gamma_emission_share(netuid: NetUid, target: NetUid) -> DispatchResult {
         let unconverted = UnconvertedGammaEmission::<T>::get(netuid, target);
         if unconverted.is_zero() {
@@ -351,75 +310,20 @@ impl<T: Config> Pallet<T> {
         // Paid like the owner cut; crediting fails while the owner coldkey does not own the hotkey.
         let coldkey = SubnetOwner::<T>::get(netuid);
         let hotkey = SubnetOwnerHotkey::<T>::get(netuid);
-        let (floor, _) = Self::gamma_emission_price_limits(netuid)?;
-        let (_, ceiling) = Self::gamma_emission_price_limits(target)?;
-        // A sale returns at most the spot price per alpha, so its TAO fits under the ceiling. The
-        // engine refuses a sale above its input limit.
-        let room = U64F64::saturating_from_num(Self::get_max_amount_add(target, ceiling)?)
-            .safe_div(T::SwapInterface::current_alpha_price(netuid.into()))
-            .saturating_to_num::<u64>()
-            .min(T::SwapInterface::max_swap_input::<GetTaoForAlpha<T>>(netuid).to_u64());
-        let mark = Self::gamma_mark(target);
-        let sale = Self::swap_alpha_for_tao(netuid, unconverted.min(room.into()), floor, false)?;
-        let alpha_sold = sale.amount_paid_in.saturating_add(sale.fee_paid);
-        let fee = Self::settle_alpha_fee_to_author(netuid, sale.fee_to_block_author)?;
-        Self::record_tao_outflow(netuid, sale.amount_paid_out.saturating_add(fee));
-        let account = Self::get_subnet_account_id(netuid).ok_or(Error::<T>::SubnetNotExists)?;
-        let (tao, alpha) = Self::buy_and_burn_alpha(target, &account, sale.amount_paid_out)?;
-        ensure!(tao == sale.amount_paid_out, Error::<T>::SlippageTooHigh);
-        let (value, gamma) = Self::gamma_for_alpha(alpha, mark)?;
+        let mark = Self::gamma_mark(netuid);
+        let (value, gamma) = Self::gamma_for_alpha(unconverted, mark)?;
         // Names no cap: a new deposit opens without one, and an existing deposit keeps its own.
         Self::credit_gamma(target, &coldkey, &hotkey, gamma, None)?;
-        let rest = unconverted.saturating_sub(alpha_sold);
-        if rest.is_zero() {
-            UnconvertedGammaEmission::<T>::remove(netuid, target);
-        } else {
-            UnconvertedGammaEmission::<T>::insert(netuid, target, rest);
-        }
+        Self::burn_subnet_alpha(netuid, unconverted);
+        UnconvertedGammaEmission::<T>::remove(netuid, target);
         Self::deposit_event(Event::GammaEmissionMinted {
             netuid,
             target,
             coldkey,
             hotkey,
-            alpha_sold,
-            tao,
-            alpha,
-            value,
-            gamma,
-        });
-        Ok(())
-    }
-
-    /// Buys alpha with `amount` TAO, burns it and credits its gamma to the signer's deposit
-    /// at `hotkey`, which must have `daily_spend_cap` when it is given, or opens with it.
-    pub fn do_mint_gamma(
-        origin: OriginFor<T>,
-        hotkey: T::AccountId,
-        netuid: NetUid,
-        amount: TaoBalance,
-        min_amount_out: GammaBalance,
-        daily_spend_cap: Option<GammaBalance>,
-    ) -> DispatchResult {
-        let coldkey = ensure_signed(origin)?;
-        Self::ensure_gamma_mintable(netuid)?;
-        ensure!(
-            Self::can_remove_balance_from_coldkey_account(&coldkey, amount),
-            Error::<T>::NotEnoughBalanceToStake
-        );
-        Self::ensure_add_stake_input_within_swap_limit(netuid, amount)?;
-        let mark = Self::gamma_mark(netuid);
-        let (tao, alpha) = Self::buy_and_burn_alpha(netuid, &coldkey, amount)?;
-        let (value, gamma) = Self::gamma_for_alpha(alpha, mark)?;
-        ensure!(gamma >= min_amount_out, Error::<T>::SlippageTooHigh);
-        let daily_spend_cap =
-            Self::credit_gamma(netuid, &coldkey, &hotkey, gamma, daily_spend_cap)?;
-        Self::deposit_event(Event::GammaMinted {
-            netuid,
-            coldkey,
-            hotkey,
-            daily_spend_cap,
-            tao,
-            alpha,
+            alpha_sold: unconverted,
+            tao: value,
+            alpha: unconverted,
             value,
             gamma,
         });

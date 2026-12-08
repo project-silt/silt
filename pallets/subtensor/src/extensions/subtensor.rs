@@ -628,11 +628,6 @@ mod tests {
             let coldkey = U256::from(2);
 
             add_network_disable_commit_reveal(netuid, 1, 0);
-            setup_reserves(
-                netuid,
-                1_000_000_000_000_u64.into(),
-                1_000_000_000_000_u64.into(),
-            );
             register_ok_neuron(netuid, hotkey, coldkey, 0);
             SubtensorModule::set_stake_threshold(0);
 
@@ -668,11 +663,6 @@ mod tests {
             let netuid = NetUid::from(1);
             let stranger = U256::from(777_777);
             add_network_disable_commit_reveal(netuid, 1, 0);
-            setup_reserves(
-                netuid,
-                1_000_000_000_000_u64.into(),
-                1_000_000_000_000_u64.into(),
-            );
             SubtensorModule::set_stake_threshold(0);
             assert_eq!(Balances::free_balance(stranger), 0.into());
 
@@ -971,11 +961,6 @@ mod tests {
                 CustomTransactionError::UidNotFound.into()
             );
 
-            setup_reserves(
-                netuid,
-                1_000_000_000_000_u64.into(),
-                1_000_000_000_000_u64.into(),
-            );
             register_ok_neuron(netuid, hotkey, coldkey, 0);
             assert_ok!(validate_signed(hotkey, &commitment_call()));
         });
@@ -989,11 +974,6 @@ mod tests {
             let coldkey = U256::from(2);
 
             add_network(netuid, 1, 0);
-            setup_reserves(
-                netuid,
-                1_000_000_000_000_u64.into(),
-                1_000_000_000_000_u64.into(),
-            );
             register_ok_neuron(netuid, hotkey, coldkey, 0);
             SubtensorModule::set_stake_threshold(0);
             SubtensorModule::set_weights_set_rate_limit(netuid, 100);
@@ -1031,11 +1011,6 @@ mod tests {
             let coldkey = U256::from(2);
 
             add_network(netuid, 1, 0);
-            setup_reserves(
-                netuid,
-                1_000_000_000_000_u64.into(),
-                1_000_000_000_000_u64.into(),
-            );
             register_ok_neuron(netuid, hotkey, coldkey, 0);
             SubtensorModule::set_stake_threshold(0);
             SubtensorModule::set_weights_set_rate_limit(netuid, 0);

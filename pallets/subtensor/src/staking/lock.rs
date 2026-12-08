@@ -1,6 +1,5 @@
 use super::*;
 use codec::{Decode, DecodeWithMemTracking, Encode};
-use frame_support::weights::WeightMeter;
 use pallet_alpha_assets::AlphaAssetsInterface;
 use safe_math::FixedExt;
 use scale_info::TypeInfo;
@@ -1096,7 +1095,7 @@ impl<T: Config> Pallet<T> {
     ///
     /// Ownership can change only after the subnet is at least [`ONE_YEAR`] old and the
     /// hotkey with the highest rolled aggregate conviction holds more than 18% of
-    /// `SubnetAlphaOut - SubnetProtocolAlpha - AlphaBurned` in conviction *by itself*.
+    /// `SubnetAlphaOut - AlphaBurned` in conviction *by itself*.
     /// If those gates pass, that hotkey becomes the subnet owner hotkey and its owning
     /// coldkey becomes the subnet owner coldkey. The new owner hotkey's conviction is
     /// then progressed to its current locked mass so the new owner starts with full
@@ -1109,12 +1108,11 @@ impl<T: Config> Pallet<T> {
     /// conviction closes that path. Coalitions are unaffected: backers lock to the
     /// challenger's hotkey, so their conviction lands in that hotkey's aggregate.
     pub fn change_subnet_owner_if_needed(netuid: NetUid) {
-        // Protocol-owned and burned alpha cannot support a challenger, so exclude both
-        // from the ownership threshold. Saturation keeps inconsistent accounting from
-        // wrapping the threshold to a very large value.
-        let eligible_alpha = SubnetAlphaOut::<T>::get(netuid)
-            .saturating_sub(SubnetProtocolAlpha::<T>::get(netuid))
-            .saturating_sub(T::AlphaAssets::alpha_burned(netuid));
+        // Burned alpha cannot support a challenger, so exclude it from the ownership
+        // threshold (Silt: there is no protocol-owned alpha). Saturation keeps inconsistent
+        // accounting from wrapping the threshold to a very large value.
+        let eligible_alpha =
+            SubnetAlphaOut::<T>::get(netuid).saturating_sub(T::AlphaAssets::alpha_burned(netuid));
         if eligible_alpha.is_zero() {
             return;
         }
@@ -1219,11 +1217,7 @@ impl<T: Config> Pallet<T> {
         let now = Self::get_current_block_as_u64();
         let unlock_rate = UnlockRate::<T>::get();
         let maturity_rate = MaturityRate::<T>::get();
-        let dissolving = Self::coldkey_swap_dissolving_subnets();
         for netuid in Self::get_all_subnet_netuids() {
-            if dissolving.contains(&netuid) {
-                continue;
-            }
             let Some(destination_decays) = DecayingLock::<T>::get(destination, netuid) else {
                 continue;
             };
@@ -1246,10 +1240,6 @@ impl<T: Config> Pallet<T> {
             }
         }
         Ok(())
-    }
-
-    fn coldkey_swap_dissolving_subnets() -> BTreeSet<NetUid> {
-        DissolveCleanupQueue::<T>::get().into_iter().collect()
     }
 
     fn ensure_no_active_locks_with_limit(
@@ -1326,11 +1316,10 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Transfers locks between coldkeys, except on subnets undergoing dissolution, when a
-    /// user swaps their coldkey and we want to preserve their locks.
+    /// Transfers locks between coldkeys when a user swaps their coldkey and we want to
+    /// preserve their locks.
     ///
     /// The hotkey and netuid remain the same, only the coldkey changes.
-    /// Dissolving subnet rows remain in place for their resumable cleanup.
     ///
     /// The new coldkey must have no active locks, so we can transfer the locks
     /// "as is" without rolling them forward and the
@@ -1354,15 +1343,9 @@ impl<T: Config> Pallet<T> {
         let maturity_rate = MaturityRate::<T>::get();
         let decaying_locks_to_transfer: Vec<(NetUid, bool)> =
             DecayingLock::<T>::iter_prefix(old_coldkey).collect();
-        let dissolving_netuids = Self::coldkey_swap_dissolving_subnets();
 
         // Gather locks for old coldkey
         for ((netuid, hotkey), lock) in Lock::<T>::iter_prefix((old_coldkey,)) {
-            // Dissolution owns these rows; its aggregate cleanup may already have run.
-            // Moving them would recreate conviction after that cleanup phase.
-            if dissolving_netuids.contains(&netuid) {
-                continue;
-            }
             locks_to_transfer.push((netuid, hotkey, lock));
         }
 
@@ -1422,9 +1405,6 @@ impl<T: Config> Pallet<T> {
 
         // On merge, an absent destination row still means decaying.
         for (netuid, _) in decaying_locks_to_transfer {
-            if dissolving_netuids.contains(&netuid) {
-                continue;
-            }
             let Some(decaying) = DecayingLock::<T>::take(old_coldkey, netuid) else {
                 continue;
             };
@@ -1975,59 +1955,5 @@ impl<T: Config> Pallet<T> {
         }
 
         Ok(())
-    }
-
-    /// Removes `Lock` entries for `netuid`, resuming from `LastKeptRawKey` when weight is limited.
-    pub fn remove_network_lock(
-        netuid: NetUid,
-        weight_meter: &mut WeightMeter,
-        last_key: Option<Vec<u8>>,
-    ) -> (bool, Option<Vec<u8>>) {
-        let iter = match last_key {
-            Some(key) => Lock::<T>::iter_from(key),
-            None => Lock::<T>::iter(),
-        };
-
-        let (read_all, last_item) = Self::remove_storage_entries_for_netuid(
-            weight_meter,
-            iter,
-            |((_, this_netuid, _), _)| *this_netuid == netuid,
-            |((coldkey, _this_netuid, hotkey), _)| (coldkey, hotkey),
-            |(coldkey, hotkey)| Lock::<T>::remove((coldkey.clone(), netuid, hotkey.clone())),
-            1,
-        );
-
-        (
-            read_all,
-            last_item.map(|((coldkey, _, hotkey), _)| {
-                Lock::<T>::hashed_key_for((&coldkey, netuid, &hotkey))
-            }),
-        )
-    }
-
-    /// Removes `DecayingLock` entries for `netuid`, resuming from `LastKeptRawKey` when weight is limited.
-    pub fn remove_network_decaying_lock(
-        netuid: NetUid,
-        weight_meter: &mut WeightMeter,
-        last_key: Option<Vec<u8>>,
-    ) -> (bool, Option<Vec<u8>>) {
-        let iter = match last_key {
-            Some(raw_key) => DecayingLock::<T>::iter_from(raw_key),
-            None => DecayingLock::<T>::iter(),
-        };
-
-        let (read_all, last_item) = Self::remove_storage_entries_for_netuid(
-            weight_meter,
-            iter,
-            |(_, nu, _)| *nu == netuid,
-            |(cold, nu, _)| (cold, nu),
-            |(cold, netuid)| DecayingLock::<T>::remove(cold, netuid),
-            1,
-        );
-
-        (
-            read_all,
-            last_item.map(|(cold, nu, _)| DecayingLock::<T>::hashed_key_for(&cold, nu)),
-        )
     }
 }

@@ -14,7 +14,7 @@ use crate::subnets::mechanism::{
     TOTAL_NULL_WEIGHT_BUDGET,
 };
 use crate::*;
-use codec::{Compact, Encode};
+use codec::Compact;
 use frame_benchmarking::v2::*;
 use frame_support::{
     assert_ok,
@@ -34,7 +34,6 @@ use substrate_fixed::types::{I96F32, U64F64};
 use subtensor_runtime_common::{
     AlphaBalance, GammaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance,
 };
-use subtensor_swap_interface::SwapHandler;
 
 mod helpers;
 
@@ -99,8 +98,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_max_registrations_per_block(netuid, 4096);
         Subtensor::<T>::set_target_registrations_per_interval(netuid, 4096);
         Subtensor::<T>::set_commit_reveal_weights_enabled(netuid, false);
-        SubnetTAO::<T>::insert(netuid, TaoBalance::from(1_000_000_000_000_u64));
-        SubnetAlphaIn::<T>::insert(netuid, AlphaBalance::from(1_000_000_000_000_000_u64));
         Subtensor::<T>::set_weights_set_rate_limit(netuid, 0);
 
         let mut seed: u32 = 1;
@@ -147,42 +144,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn add_stake() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-
-        let seed: u32 = 1;
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-        let total_stake = TaoBalance::from(1_000_000_000);
-        let amount = TaoBalance::from(60_000_000);
-
-        seed_swap_reserves::<T>(netuid);
-        add_balance_to_coldkey_account::<T>(&coldkey, total_stake.into());
-        add_lock::<T>(&coldkey, netuid);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hotkey.clone(),
-            netuid,
-            amount,
-        );
-    }
-
-    #[benchmark]
     fn serve_axon() {
         let netuid = NetUid::from(1);
         let caller: T::AccountId = whitelisted_caller();
@@ -200,7 +161,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &caller);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -240,7 +200,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &caller);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -273,11 +232,20 @@ mod pallet_benchmarks {
             "burned_register_existing_hot",
             "burned_register_existing_cold",
         );
-        // Worst case: collateral enabled, so the charge also stakes-and-locks the
-        // collateral share (AMM swap + share-pool + MinerCollateral write) rather
-        // than only burning.
+        // Worst case: collateral enabled, so the charge also locks the collateral share
+        // (share-pool + MinerCollateral write) rather than only burning. Silt: collateral is
+        // locked from stake the coldkey already holds on the hotkey.
         CollateralLockShare::<T>::insert(netuid, MaxCollateralLockShare::<T>::get());
         fund_for_registration::<T>(netuid, &coldkey);
+        assert_ok!(Subtensor::<T>::create_account_if_non_existent(
+            &coldkey, &hotkey
+        ));
+        seed_stake::<T>(
+            &coldkey,
+            &hotkey,
+            netuid,
+            AlphaBalance::from(1_000_000_000_000_u64),
+        );
 
         #[extrinsic_call]
         _(RawOrigin::Signed(coldkey.clone()), netuid, hotkey.clone());
@@ -315,7 +283,6 @@ mod pallet_benchmarks {
         let coldkey: T::AccountId = account("Test", 0, seed);
         let hotkey: T::AccountId = account("TestHotkey", 0, seed);
 
-        Subtensor::<T>::set_network_rate_limit(1);
         let amount: u64 = 100_000_000_000_000u64.saturating_mul(2);
         add_balance_to_coldkey_account::<T>(&coldkey, amount.into());
         let netuid = Subtensor::<T>::get_next_netuid();
@@ -327,65 +294,6 @@ mod pallet_benchmarks {
             SubnetState::<T>::get(netuid),
             Some(SubnetLifecycleState::Registered)
         );
-    }
-
-    /// Additional coverage for the custody path; retain reference-hardware
-    /// generation of the dispatch weight rather than inserting local numbers.
-    #[benchmark(extra)]
-    fn register_network_queued() {
-        let coldkey: T::AccountId = account("QueuedRegistration", 0, 1);
-        let hotkey: T::AccountId = account("QueuedHotkey", 0, 1);
-        let netuid = Subtensor::<T>::get_next_netuid();
-        let active = Subtensor::<T>::get_all_subnet_netuids()
-            .into_iter()
-            .filter(|n| *n != NetUid::ROOT)
-            .count() as u16;
-        SubnetLimit::<T>::put(active.saturating_add(1));
-        DissolveCleanupQueue::<T>::put(vec![netuid]);
-        Subtensor::<T>::set_network_rate_limit(0);
-        let cost = Subtensor::<T>::get_network_lock_cost();
-        add_balance_to_coldkey_account::<T>(&coldkey, cost.saturating_mul(3.into()));
-        let lock_id = NetworkRegistrationLockId::<T>::get();
-
-        #[extrinsic_call]
-        register_network(RawOrigin::Signed(coldkey.clone()), hotkey.clone());
-
-        assert_eq!(
-            NetworkRegistrationEscrow::<T>::get(lock_id),
-            Some((coldkey, cost))
-        );
-        assert_eq!(NetworkRegistrationQueue::<T>::get().len(), 1);
-    }
-
-    #[benchmark(extra)]
-    fn settle_network_registration_escrow() {
-        let coldkey: T::AccountId = account("QueuedRegistration", 0, 1);
-        let hotkey: T::AccountId = account("QueuedHotkey", 0, 1);
-        let netuid = Subtensor::<T>::get_next_netuid();
-        let active = Subtensor::<T>::get_all_subnet_netuids()
-            .into_iter()
-            .filter(|n| *n != NetUid::ROOT)
-            .count() as u16;
-        SubnetLimit::<T>::put(active.saturating_add(1));
-        DissolveCleanupQueue::<T>::put(vec![netuid]);
-        Subtensor::<T>::set_network_rate_limit(0);
-        let cost = Subtensor::<T>::get_network_lock_cost();
-        add_balance_to_coldkey_account::<T>(&coldkey, cost.saturating_mul(3.into()));
-        assert_ok!(Subtensor::<T>::do_register_network(
-            RawOrigin::Signed(coldkey).into(),
-            &hotkey,
-            1,
-            None
-        ));
-        DissolveCleanupQueue::<T>::kill();
-
-        #[block]
-        {
-            Subtensor::<T>::process_network_registration_queue();
-        }
-
-        assert!(NetworkRegistrationQueue::<T>::get().is_empty());
-        assert_eq!(SubnetLocked::<T>::get(netuid), cost);
     }
 
     #[benchmark]
@@ -413,7 +321,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -447,7 +354,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_difficulty(netuid, 1);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -508,7 +414,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -585,7 +490,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_network_registration_allowed(netuid, true);
         SubtokenEnabled::<T>::insert(netuid, true);
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &old_coldkey);
         Subtensor::<T>::set_difficulty(netuid, 1);
 
@@ -635,7 +539,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_difficulty(netuid, 1);
         SubtokenEnabled::<T>::insert(netuid, true);
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
 
         fund_for_registration::<T>(netuid, &old_coldkey);
 
@@ -768,7 +671,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -972,7 +874,6 @@ mod pallet_benchmarks {
             let netuid = NetUid::from(subnet_index);
             assert!(pallet_alpha_assets::AlphaBurned::<T>::get(netuid) > AlphaBalance::ZERO);
             assert!(pallet_alpha_assets::AlphaRecycled::<T>::get(netuid) > AlphaBalance::ZERO);
-            assert!(SubnetOwnerCutAccrued::<T>::get(netuid) > AlphaBalance::ZERO);
             // Gamma emission accrues on every subnet not due an epoch.
             assert!(subnet_index <= epochs || !PendingGammaEmission::<T>::get(netuid).is_zero());
         }
@@ -1069,7 +970,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_network_registration_allowed(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
         SubnetOwner::<T>::set(netuid, coldkey.clone());
 
@@ -1100,57 +1000,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn add_stake_limit() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-
-        let initial_balance = TaoBalance::from(900_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), initial_balance);
-        add_lock::<T>(&coldkey, netuid);
-
-        // Price = 0.01
-        let tao_reserve = TaoBalance::from(1_000_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_000_u64);
-        set_reserves::<T>(netuid, tao_reserve, alpha_in);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        // Read current price and set limit price 0.1% higher, which is certainly getting hit
-        // by swapping 100 TAO
-        let current_price = T::SwapInterface::current_alpha_price(netuid);
-        let limit = current_price
-            .saturating_mul(U64F64::saturating_from_num(1_001_000_000))
-            .saturating_to_num::<u64>()
-            .into();
-        let amount_to_be_staked = TaoBalance::from(100_000_000_000_u64);
-
-        // Allow partial (worst case)
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hotkey,
-            netuid,
-            amount_to_be_staked,
-            limit,
-            true,
-        );
-    }
-
-    #[benchmark]
     fn move_stake() {
         let coldkey: T::AccountId = whitelisted_caller();
         let origin: T::AccountId = account("A", 0, 1);
@@ -1173,17 +1022,12 @@ mod pallet_benchmarks {
             origin.clone()
         ));
 
-        set_reserves::<T>(netuid, deposit, AlphaBalance::from(deposit.to_u64()));
-        TotalStake::<T>::set(deposit);
-
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            origin.clone(),
+        seed_stake::<T>(
+            &coldkey,
+            &origin,
             netuid,
-            stake_tao,
-            TaoBalance::MAX,
-            false
-        ));
+            AlphaBalance::from(stake_tao.to_u64()),
+        );
 
         let alpha_to_move =
             Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&origin, &coldkey, netuid);
@@ -1206,259 +1050,82 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn remove_stake() {
+    fn stake_alpha() {
+        let coldkey: T::AccountId = whitelisted_caller();
+        let hotkey: T::AccountId = account("A", 0, 1);
         let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
 
-        Subtensor::<T>::increase_total_stake(1_000_000_000_000_u64.into());
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
+        Subtensor::<T>::init_new_network(netuid, 1);
         SubtokenEnabled::<T>::insert(netuid, true);
-
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-        assert_eq!(Subtensor::<T>::get_max_allowed_uids(netuid), 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-
-        // Price = 0.01
-        let tao_reserve = TaoBalance::from(1_000_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_000_u64);
-        set_reserves::<T>(netuid, tao_reserve, alpha_in);
-
-        // Registration now requires keep-alive coverage of the burn; fund
-        // above burn + ED rather than exactly the burn amount.
-        fund_for_registration::<T>(netuid, &coldkey);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
+        assert_ok!(Subtensor::<T>::create_account_if_non_existent(
+            &coldkey, &hotkey
         ));
-
-        let staked_amt = TaoBalance::from(100_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), staked_amt);
-
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
-            netuid,
-            staked_amt
-        ));
-
-        // Remove the complete relationship so the benchmark includes the
-        // StakingHotkeys cleanup path.
-        let amount_unstaked =
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
+        let amount = AlphaBalance::from(DefaultMinStake::<T>::get().to_u64() * 10);
+        SubnetAlphaOut::<T>::insert(netuid, amount);
+        Subtensor::<T>::increase_free_alpha(&coldkey, netuid, amount);
 
         #[extrinsic_call]
         _(
             RawOrigin::Signed(coldkey.clone()),
             hotkey.clone(),
             netuid,
-            amount_unstaked,
+            amount,
         );
 
-        assert!(!StakingHotkeys::<T>::contains_key(&coldkey));
+        assert_eq!(
+            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid),
+            amount
+        );
     }
 
     #[benchmark]
-    fn remove_stake_limit() {
+    fn unstake_alpha() {
+        let coldkey: T::AccountId = whitelisted_caller();
+        let hotkey: T::AccountId = account("A", 0, 1);
         let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
 
-        Subtensor::<T>::increase_total_stake(1_000_000_000_000_u64.into());
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
+        Subtensor::<T>::init_new_network(netuid, 1);
         SubtokenEnabled::<T>::insert(netuid, true);
-
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-        assert_eq!(Subtensor::<T>::get_max_allowed_uids(netuid), 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-
-        let tao_reserve = TaoBalance::from(1_000_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_000_u64);
-        set_reserves::<T>(netuid, tao_reserve, alpha_in);
-
-        // Registration now requires keep-alive coverage of the burn.
-        fund_for_registration::<T>(netuid, &coldkey);
+        assert_ok!(Subtensor::<T>::create_account_if_non_existent(
+            &coldkey, &hotkey
+        ));
+        let amount = AlphaBalance::from(DefaultMinStake::<T>::get().to_u64() * 10);
+        seed_stake::<T>(&coldkey, &hotkey, netuid, amount);
+        // Lock and collateral checks walk the signer's staking hotkeys.
         add_lock::<T>(&coldkey, netuid);
 
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        let staked_amt = TaoBalance::from(100_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), staked_amt);
-
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
-            netuid,
-            staked_amt
-        ));
-
-        // Remove the complete relationship so the benchmark includes the
-        // StakingHotkeys cleanup path. A permissive limit keeps this on the
-        // successful full-fill path.
-        let amount_unstaked =
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        let limit = T::SwapInterface::min_price();
-
         #[extrinsic_call]
         _(
             RawOrigin::Signed(coldkey.clone()),
             hotkey.clone(),
             netuid,
-            amount_unstaked,
-            limit,
-            true,
+            amount,
         );
 
-        assert!(!StakingHotkeys::<T>::contains_key(&coldkey));
+        assert_eq!(Subtensor::<T>::get_free_alpha(&coldkey, netuid), amount);
     }
 
     #[benchmark]
-    fn swap_stake_limit() {
-        let coldkey: T::AccountId = whitelisted_caller::<AccountIdOf<T>>();
-        let hot: T::AccountId = account("A", 0, 1);
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-        let allow: bool = true;
+    fn transfer_alpha() {
+        let coldkey: T::AccountId = whitelisted_caller();
+        let dest: T::AccountId = account("B", 0, 2);
+        let netuid = NetUid::from(1);
 
-        SubtokenEnabled::<T>::insert(netuid1, true);
-        Subtensor::<T>::init_new_network(netuid1, 1);
-        Subtensor::<T>::set_network_registration_allowed(netuid1, true);
-
-        SubtokenEnabled::<T>::insert(netuid2, true);
-        Subtensor::<T>::init_new_network(netuid2, 1);
-        Subtensor::<T>::set_network_registration_allowed(netuid2, true);
-
-        let tao_reserve = TaoBalance::from(150_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_u64);
-        set_reserves::<T>(netuid1, tao_reserve, alpha_in);
-        SubnetTAO::<T>::insert(netuid2, tao_reserve);
-
-        Subtensor::<T>::increase_total_stake(1_000_000_000_000_u64.into());
-
-        let amount = TaoBalance::from(900_000_000_000_u64);
-        let limit_stake = TaoBalance::from(6_000_000_000_u64);
-        let amount_to_be_staked = TaoBalance::from(440_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), amount);
-        add_lock::<T>(&coldkey, netuid1);
-        add_lock::<T>(&coldkey, netuid2);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid1,
-            hot.clone()
-        ));
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid2,
-            hot.clone()
-        ));
-
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hot.clone(),
-            netuid1,
-            amount_to_be_staked,
-            limit_stake,
-            allow
-        ));
-
-        // Swap the complete origin relationship so the benchmark includes
-        // its cleanup before the destination stake recreates it.
-        let amount_swapped =
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid1);
-        let limit_swap = TaoBalance::ZERO;
+        Subtensor::<T>::init_new_network(netuid, 1);
+        SubtokenEnabled::<T>::insert(netuid, true);
+        let amount = AlphaBalance::from(DefaultMinStake::<T>::get().to_u64() * 10);
+        SubnetAlphaOut::<T>::insert(netuid, amount);
+        Subtensor::<T>::increase_free_alpha(&coldkey, netuid, amount);
 
         #[extrinsic_call]
         _(
             RawOrigin::Signed(coldkey.clone()),
-            hot.clone(),
-            netuid1,
-            netuid2,
-            amount_swapped,
-            limit_swap,
-            allow,
+            dest.clone(),
+            netuid,
+            amount,
         );
 
-        assert!(
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid1,)
-                .is_zero()
-        );
-    }
-
-    #[benchmark]
-    fn move_stake_limit() {
-        let coldkey: T::AccountId = whitelisted_caller::<AccountIdOf<T>>();
-        let origin_hotkey: T::AccountId = account("A", 0, 1);
-        let destination_hotkey: T::AccountId = account("B", 0, 2);
-        let origin_netuid = NetUid::from(1);
-        let destination_netuid = NetUid::from(2);
-
-        for netuid in [origin_netuid, destination_netuid] {
-            SubtokenEnabled::<T>::insert(netuid, true);
-            Subtensor::<T>::init_new_network(netuid, 1);
-            Subtensor::<T>::set_network_registration_allowed(netuid, true);
-            add_lock::<T>(&coldkey, netuid);
-        }
-
-        let tao_reserve = TaoBalance::from(150_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_u64);
-        set_reserves::<T>(origin_netuid, tao_reserve, alpha_in);
-        SubnetTAO::<T>::insert(destination_netuid, tao_reserve);
-        Subtensor::<T>::increase_total_stake(1_000_000_000_000_u64.into());
-
-        let balance = TaoBalance::from(900_000_000_000_u64);
-        let stake_limit = TaoBalance::from(6_000_000_000_u64);
-        let move_limit = TaoBalance::from(1_000_000_000_u64);
-        let amount_to_stake = TaoBalance::from(440_000_000_000_u64);
-        let amount_to_move = AlphaBalance::from(30_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey, balance);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            origin_netuid,
-            origin_hotkey.clone()
-        ));
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            destination_netuid,
-            destination_hotkey.clone()
-        ));
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            origin_hotkey.clone(),
-            origin_netuid,
-            amount_to_stake,
-            stake_limit,
-            true,
-        ));
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey),
-            origin_hotkey,
-            destination_hotkey,
-            origin_netuid,
-            destination_netuid,
-            amount_to_move,
-            move_limit,
-            true,
-        );
+        assert_eq!(Subtensor::<T>::get_free_alpha(&dest, netuid), amount);
     }
 
     #[benchmark]
@@ -1484,17 +1151,12 @@ mod pallet_benchmarks {
             hot.clone()
         ));
 
-        set_reserves::<T>(netuid, deposit, AlphaBalance::from(deposit.to_u64()));
-        TotalStake::<T>::set(deposit);
-
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hot.clone(),
+        seed_stake::<T>(
+            &coldkey,
+            &hot,
             netuid,
-            stake_tao,
-            TaoBalance::MAX,
-            false
-        ));
+            AlphaBalance::from(stake_tao.to_u64()),
+        );
 
         let alpha_to_transfer =
             Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid);
@@ -1539,17 +1201,12 @@ mod pallet_benchmarks {
             hot.clone()
         ));
 
-        set_reserves::<T>(netuid, deposit, AlphaBalance::from(deposit.to_u64()));
-        TotalStake::<T>::set(deposit);
-
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hot.clone(),
+        seed_stake::<T>(
+            &coldkey,
+            &hot,
             netuid,
-            stake_tao,
-            TaoBalance::MAX,
-            false
-        ));
+            AlphaBalance::from(stake_tao.to_u64()),
+        );
 
         let alpha_to_transfer =
             Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid);
@@ -1597,15 +1254,13 @@ mod pallet_benchmarks {
             hot.clone()
         ));
 
-        set_reserves::<T>(netuid, deposit, AlphaBalance::from(deposit.to_u64()));
-        TotalStake::<T>::set(deposit);
         // Moving price ≈ 1 so shortfall alpha maps 1:1 into TAO for the buy.
         SubnetMovingPrice::<T>::insert(netuid, I96F32::from_num(1));
 
-        // Worst case: free stake covers only part of the target (lock-from-stake
-        // + buy shortfall), and an existing entry must be merged.
+        // Worst case: an existing entry must be merged. Silt: there is no pool to buy a
+        // shortfall from, so free stake covers the whole target.
         let already_locked = AlphaBalance::from(1_000u64);
-        let free_partial = AlphaBalance::from(collateral_alpha.to_u64() / 2);
+        let free_partial = collateral_alpha;
         Subtensor::<T>::increase_stake_for_hotkey_and_coldkey_on_subnet(
             &hot,
             &coldkey,
@@ -1626,9 +1281,8 @@ mod pallet_benchmarks {
             let _ = hotkeys.try_push(hot.clone());
         });
 
-        // Bound at max so the measured path still exercises the buy leg;
-        // production callers pass spot × (1 + tolerance).
-        let limit_price = T::SwapInterface::max_price();
+        // Silt: the limit is unused (the shortfall is no longer bought through a pool).
+        let limit_price = TaoBalance::MAX;
 
         #[extrinsic_call]
         _(
@@ -1660,65 +1314,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn swap_stake() {
-        let coldkey: T::AccountId = whitelisted_caller();
-        let hot: T::AccountId = account("A", 0, 9);
-        let netuid1 = NetUid::from(1);
-        let netuid2 = NetUid::from(2);
-
-        SubtokenEnabled::<T>::insert(netuid1, true);
-        Subtensor::<T>::init_new_network(netuid1, 1);
-        Subtensor::<T>::set_network_registration_allowed(netuid1, true);
-
-        SubtokenEnabled::<T>::insert(netuid2, true);
-        Subtensor::<T>::init_new_network(netuid2, 1);
-        Subtensor::<T>::set_network_registration_allowed(netuid2, true);
-
-        let reg_fee = Subtensor::<T>::get_burn(netuid1);
-        let stake_tao = DefaultMinStake::<T>::get().saturating_mul(10.into());
-        let deposit = reg_fee.saturating_mul(2.into()).saturating_add(stake_tao);
-        add_balance_to_coldkey_account::<T>(&coldkey, deposit.into());
-        add_lock::<T>(&coldkey, netuid1);
-        add_lock::<T>(&coldkey, netuid2);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid1,
-            hot.clone()
-        ));
-
-        set_reserves::<T>(netuid1, deposit, AlphaBalance::from(deposit.to_u64()));
-        set_reserves::<T>(netuid2, deposit, AlphaBalance::from(deposit.to_u64()));
-        TotalStake::<T>::set(deposit);
-
-        assert_ok!(Subtensor::<T>::add_stake_limit(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hot.clone(),
-            netuid1,
-            stake_tao,
-            TaoBalance::MAX,
-            false
-        ));
-
-        let alpha_to_swap =
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid1);
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hot.clone(),
-            netuid1,
-            netuid2,
-            alpha_to_swap,
-        );
-
-        assert!(
-            Subtensor::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &coldkey, netuid1,)
-                .is_zero()
-        );
-    }
-
-    #[benchmark]
     fn batch_commit_weights() {
         let hotkey: T::AccountId = whitelisted_caller();
         let netuid = NetUid::from(1);
@@ -1732,7 +1327,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_weights_set_rate_limit(netuid, 0);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &hotkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -1776,7 +1370,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_weights_set_rate_limit(netuid, 0);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &hotkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -1832,7 +1425,6 @@ mod pallet_benchmarks {
         let identity: Option<SubnetIdentityOfV3> = None;
 
         Subtensor::<T>::set_network_registration_allowed(1.into(), true);
-        Subtensor::<T>::set_network_rate_limit(1);
         let amount: u64 = 9_999_999_999_999;
         add_balance_to_coldkey_account::<T>(&coldkey, amount.into());
         let netuid = Subtensor::<T>::get_next_netuid();
@@ -1868,7 +1460,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &caller);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -1910,7 +1501,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_network_registration_allowed(netuid, true);
         SubtokenEnabled::<T>::insert(netuid, true);
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
 
         let deposit: u64 = 1_000_000_000u64.saturating_mul(2);
         add_balance_to_coldkey_account::<T>(&coldkey, deposit.into());
@@ -1986,7 +1576,6 @@ mod pallet_benchmarks {
             Subtensor::<T>::init_new_network(netuid, 1);
             Subtensor::<T>::set_max_allowed_uids(netuid, 1);
             SubtokenEnabled::<T>::insert(netuid, true);
-            seed_swap_reserves::<T>(netuid);
             SubnetAlphaOut::<T>::insert(netuid, subnet_alpha);
             Subtensor::<T>::append_neuron(netuid, &old, 0);
             WeightCommits::<T>::insert(
@@ -2052,77 +1641,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn unstake_all() {
-        let coldkey: T::AccountId = whitelisted_caller();
-        let hotkey: T::AccountId = account("A", 0, 14);
-        let _ = Subtensor::<T>::create_account_if_non_existent(&coldkey, &hotkey);
-
-        #[extrinsic_call]
-        _(RawOrigin::Signed(coldkey.clone()), hotkey);
-    }
-
-    #[benchmark]
-    fn remove_stake_full_limit() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
-
-        Subtensor::<T>::increase_total_stake(1_000_000_000_000_u64.into());
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        SubtokenEnabled::<T>::insert(netuid, true);
-
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-        assert_eq!(Subtensor::<T>::get_max_allowed_uids(netuid), 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-
-        let tao_reserve = TaoBalance::from(1_000_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_000_u64);
-        set_reserves::<T>(netuid, tao_reserve, alpha_in);
-
-        // Registration now requires keep-alive coverage of the burn.
-        fund_for_registration::<T>(netuid, &coldkey);
-        add_lock::<T>(&coldkey, netuid);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        // Read current price and set limit price 50% lower, which is not getting hit
-        // by swapping 1 TAO
-        let current_price = T::SwapInterface::current_alpha_price(netuid);
-        let limit = current_price
-            .saturating_mul(U64F64::saturating_from_num(500_000_000))
-            .saturating_to_num::<u64>()
-            .into();
-        let staked_amt = TaoBalance::from(1_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), staked_amt);
-
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
-            netuid,
-            staked_amt
-        ));
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hotkey.clone(),
-            netuid,
-            Some(limit),
-        );
-
-        assert!(!StakingHotkeys::<T>::contains_key(&coldkey));
-    }
-
-    #[benchmark]
     fn update_symbol() {
         let coldkey: T::AccountId = whitelisted_caller();
         let netuid = NetUid::from(1);
@@ -2151,7 +1669,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &hotkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -2213,49 +1730,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn add_stake_burn() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-
-        SubnetOwner::<T>::set(netuid, coldkey.clone());
-
-        let balance_update = TaoBalance::from(900_000_000_000_u64);
-        let limit = TaoBalance::from(6_000_000_000_u64);
-        let amount = TaoBalance::from(44_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), balance_update);
-        add_lock::<T>(&coldkey, netuid);
-
-        let tao_reserve = TaoBalance::from(150_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_u64);
-        set_reserves::<T>(netuid, tao_reserve, alpha_in);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hotkey,
-            netuid,
-            amount,
-            Some(limit),
-        );
-    }
-
-    #[benchmark]
     fn set_pending_childkey_cooldown() {
         let cooldown: u64 = 7200;
 
@@ -2282,7 +1756,6 @@ mod pallet_benchmarks {
         let total_stake = TaoBalance::from(1_000_000_000);
         let amount = AlphaBalance::from(60_000_000);
 
-        seed_swap_reserves::<T>(netuid);
         let burn = Subtensor::<T>::get_burn(netuid);
         add_balance_to_coldkey_account::<T>(
             &coldkey,
@@ -2298,12 +1771,12 @@ mod pallet_benchmarks {
             hotkey.clone()
         ));
 
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
+        seed_stake::<T>(
+            &coldkey,
+            &hotkey,
             netuid,
-            total_stake
-        ));
+            AlphaBalance::from(total_stake.to_u64()),
+        );
 
         #[extrinsic_call]
         _(
@@ -2332,7 +1805,6 @@ mod pallet_benchmarks {
         let total_stake = TaoBalance::from(1_000_000_000);
         let amount = AlphaBalance::from(60_000_000);
 
-        seed_swap_reserves::<T>(netuid);
         let burn = Subtensor::<T>::get_burn(netuid);
         add_balance_to_coldkey_account::<T>(
             &coldkey,
@@ -2354,12 +1826,12 @@ mod pallet_benchmarks {
             hotkey_dest.clone()
         ));
 
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
+        seed_stake::<T>(
+            &coldkey,
+            &hotkey,
             netuid,
-            total_stake
-        ));
+            AlphaBalance::from(total_stake.to_u64()),
+        );
 
         assert_ok!(Subtensor::<T>::do_lock_stake(
             &coldkey, netuid, &hotkey, amount,
@@ -2631,11 +2103,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_stake_threshold(0);
         Subtensor::<T>::set_commit_reveal_weights_enabled(netuid, true);
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        set_reserves::<T>(
-            netuid,
-            TaoBalance::from(1_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
 
         let reveal_period = core::cmp::max(MIN_COMMIT_REVEAL_PEROIDS, 1_u64);
         assert_ok!(Subtensor::<T>::set_reveal_period(netuid, reveal_period));
@@ -2984,7 +2451,6 @@ mod pallet_benchmarks {
         SubtokenEnabled::<T>::insert(netuid, true);
 
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &hotkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -3032,7 +2498,6 @@ mod pallet_benchmarks {
             SubtokenEnabled::<T>::insert(netuid, true);
             Subtensor::<T>::set_network_registration_allowed(netuid, true);
             Burn::<T>::insert(netuid, benchmark_registration_burn());
-            seed_swap_reserves::<T>(netuid);
             fund_for_registration::<T>(netuid, &coldkey);
 
             assert_ok!(Subtensor::<T>::burned_register(
@@ -3126,37 +2591,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn dissolve_network() {
-        let netuid = NetUid::from(1);
-        let (_hotkey, coldkey, _uids, _weights) =
-            setup_worst_case_registered_subnet::<T>("dissolve", netuid, 4096);
-        SubnetOwner::<T>::insert(netuid, coldkey.clone());
-
-        #[extrinsic_call]
-        _(RawOrigin::Root, coldkey.clone(), netuid);
-
-        assert_eq!(
-            SubnetState::<T>::get(netuid),
-            Some(SubnetLifecycleState::PendingDissolution)
-        );
-    }
-
-    #[benchmark]
-    fn root_dissolve_network() {
-        let netuid = NetUid::from(1);
-        let (_hotkey, _coldkey, _uids, _weights) =
-            setup_worst_case_registered_subnet::<T>("root_dissolve", netuid, 4096);
-
-        #[extrinsic_call]
-        _(RawOrigin::Root, netuid);
-
-        assert_eq!(
-            SubnetState::<T>::get(netuid),
-            Some(SubnetLifecycleState::PendingDissolution)
-        );
-    }
-
-    #[benchmark]
     fn set_children(c: Linear<1, 5>) {
         let netuid = NetUid::from(1);
         let coldkey: T::AccountId = account("children_cold", 0, 1);
@@ -3167,7 +2601,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_network_registration_allowed(netuid, true);
         SubtokenEnabled::<T>::insert(netuid, true);
         Burn::<T>::insert(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -3247,6 +2680,15 @@ mod pallet_benchmarks {
         // Match `burned_register`: measure the collateral-enabled payment path.
         CollateralLockShare::<T>::insert(netuid, MaxCollateralLockShare::<T>::get());
         fund_for_registration::<T>(netuid, &coldkey);
+        assert_ok!(Subtensor::<T>::create_account_if_non_existent(
+            &coldkey, &hotkey
+        ));
+        seed_stake::<T>(
+            &coldkey,
+            &hotkey,
+            netuid,
+            AlphaBalance::from(1_000_000_000_000_u64),
+        );
 
         #[extrinsic_call]
         _(RawOrigin::Signed(coldkey.clone()), netuid, hotkey, u64::MAX);
@@ -3262,7 +2704,6 @@ mod pallet_benchmarks {
         Subtensor::<T>::set_network_registration_allowed(netuid, true);
         SubtokenEnabled::<T>::insert(netuid, true);
         Burn::<T>::insert(netuid, benchmark_registration_burn());
-        seed_swap_reserves::<T>(netuid);
         fund_for_registration::<T>(netuid, &coldkey);
 
         assert_ok!(Subtensor::<T>::burned_register(
@@ -3330,31 +2771,6 @@ mod pallet_benchmarks {
             TaoUsdPrice::<T>::get().map(|state| state.feed),
             Some(450_000_000_000)
         );
-    }
-
-    #[benchmark]
-    fn mint_gamma() {
-        let netuid = NetUid::from(1);
-        setup_gamma_subnet::<T>(netuid);
-        let coldkey: T::AccountId = account("gamma_cold", 0, 1);
-        let hotkey: T::AccountId = account("gamma_new", 0, 1);
-        assert_ok!(Subtensor::<T>::create_account_if_non_existent(
-            &coldkey, &hotkey
-        ));
-        seed_gamma_deposits::<T>(netuid, &coldkey, 0, MAX_GAMMA_DEPOSITS - 1, 1, None);
-        add_balance_to_coldkey_account::<T>(&coldkey, TaoBalance::from(100_000_000_000_u64));
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            hotkey.clone(),
-            netuid,
-            TaoBalance::from(10_000_000_000_u64),
-            GammaBalance::ZERO,
-            None,
-        );
-
-        assert!(GammaDeposits::<T>::contains_key(netuid, &hotkey));
     }
 
     #[benchmark]

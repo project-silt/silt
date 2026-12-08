@@ -1,11 +1,10 @@
 use super::*;
 use crate::coinbase::tao::CreditOf;
 use alloc::collections::{BTreeMap, BTreeSet};
-use frame_support::traits::Imbalance;
+use frame_support::traits::{Imbalance, OnUnbalanced, fungible::Inspect};
 use safe_math::*;
 use substrate_fixed::types::U96F32;
-use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
-use subtensor_swap_interface::SwapHandler;
+use subtensor_runtime_common::{AlphaBalance, NetUid, Token};
 
 // Distribute dividends to each hotkey
 macro_rules! asfloat {
@@ -83,220 +82,56 @@ impl<T: Config> Pallet<T> {
             })
     }
 
-    pub fn inject_and_maybe_swap(
-        subnets_to_emit_to: &[NetUid],
-        tao_in: &BTreeMap<NetUid, U96F32>,
-        alpha_in: &BTreeMap<NetUid, U96F32>,
-        excess_tao: &BTreeMap<NetUid, U96F32>,
-        credit: CreditOf<T>,
-    ) {
-        let mut remaining_credit = credit;
-        for netuid_i in subnets_to_emit_to.iter() {
-            let maybe_subnet_account_id = Self::get_subnet_account_id(*netuid_i);
-            if let Some(subnet_account_id) = maybe_subnet_account_id {
-                let tao_in_i: TaoBalance =
-                    tou64!(*tao_in.get(netuid_i).unwrap_or(&asfloat!(0))).into();
-                let alpha_in_i: AlphaBalance =
-                    tou64!(*alpha_in.get(netuid_i).unwrap_or(&asfloat!(0))).into();
-                let tao_to_swap_with: TaoBalance =
-                    tou64!(excess_tao.get(netuid_i).unwrap_or(&asfloat!(0))).into();
-
-                // Clear per-block pool-side emission counters up front so a subnet
-                // disabled this block does not display stale values from an earlier block.
-                SubnetExcessTao::<T>::insert(*netuid_i, TaoBalance::ZERO);
-                SubnetTaoInEmission::<T>::insert(*netuid_i, TaoBalance::ZERO);
-
-                if tao_to_swap_with > TaoBalance::ZERO {
-                    // Turn excess_tao portion of credit into TaoBalance on subnet account
-                    match Self::spend_tao(&subnet_account_id, remaining_credit, tao_to_swap_with) {
-                        Ok(remainder) => {
-                            remaining_credit = remainder;
-
-                            let buy_swap_result = Self::swap_tao_for_alpha(
-                                *netuid_i,
-                                tao_to_swap_with,
-                                T::SwapInterface::max_price(),
-                                true,
-                            );
-                            match buy_swap_result {
-                                Ok(buy_swap_result_ok) => {
-                                    let bought_alpha: AlphaBalance =
-                                        buy_swap_result_ok.amount_paid_out.into();
-                                    SubnetProtocolAlpha::<T>::mutate(*netuid_i, |total| {
-                                        *total = total.saturating_add(bought_alpha);
-                                    });
-
-                                    // Record actual excess TAO that entered pool.
-                                    let actual_excess: TaoBalance =
-                                        buy_swap_result_ok.amount_paid_in;
-                                    SubnetExcessTao::<T>::insert(*netuid_i, actual_excess);
-                                    Self::record_protocol_inflow(*netuid_i, actual_excess);
-                                }
-                                Err(error) => {
-                                    match Self::withdraw_tao_as_credit(
-                                        &subnet_account_id,
-                                        tao_to_swap_with,
-                                    ) {
-                                        Ok(refund_credit) => {
-                                            remaining_credit =
-                                                remaining_credit.merge(refund_credit);
-                                        }
-                                        Err(withdraw_error) => {
-                                            log::error!(
-                                                "Failed to revert excess TAO deposit after swap failure: netuid_i = {netuid_i:?}, tao_to_swap_with = {tao_to_swap_with:?}, swap_error = {error:?}, withdraw_error = {withdraw_error:?}"
-                                            );
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Err(remainder) => {
-                            remaining_credit = remainder;
-                            let remaining_balance = remaining_credit.peek();
-                            log::error!(
-                                "Failed to spend credit: tao_to_swap_with = {tao_to_swap_with:?}, netuid_i = {netuid_i:?}, remaining_balance = {remaining_balance:?}"
-                            );
-                        }
-                    }
-                }
-
-                // Materialize this block's TAO before updating balancer reservoir
-                // state. If spending fails, do not let the swap pallet consume
-                // reservoir state as if this block's TAO arrived.
-                let materialized_tao_delta = if tao_in_i.is_zero() {
-                    TaoBalance::ZERO
-                } else {
-                    match Self::spend_tao(&subnet_account_id, remaining_credit, tao_in_i) {
-                        Ok(remainder) => {
-                            remaining_credit = remainder;
-                            tao_in_i
-                        }
-                        Err(remainder) => {
-                            remaining_credit = remainder;
-                            let remaining_balance = remaining_credit.peek();
-                            log::error!(
-                                "Failed to spend credit: tao_delta = {tao_in_i:?}, netuid_i = {netuid_i:?}, remaining_balance = {remaining_balance:?}"
-                            );
-                            TaoBalance::ZERO
-                        }
-                    }
-                };
-
-                // Decide which current/reservoir liquidity can become price-active
-                // without pushing balancer weights out of range. Only already
-                // materialized current TAO is offered to the swap pallet.
-                let (price_active_tao, price_active_alpha) =
-                    T::SwapInterface::adjust_protocol_liquidity(
-                        *netuid_i,
-                        materialized_tao_delta,
-                        alpha_in_i,
-                    );
-
-                // Materialize this block's alpha emission, then add only the
-                // price-active portion to the pool reserve. The price-active
-                // portion may include alpha that was materialized in an earlier
-                // block and held in the reservoir.
-                let _ = Self::mint_alpha(*netuid_i, alpha_in_i);
-                SubnetAlphaInEmission::<T>::insert(*netuid_i, price_active_alpha);
-                Self::increase_provided_alpha_reserve(*netuid_i, price_active_alpha);
-
-                // Add only the price-active TAO to the pool reserve. This may
-                // include TAO materialized in an earlier block and held in the
-                // reservoir.
-                if !price_active_tao.is_zero() {
-                    SubnetTaoInEmission::<T>::insert(*netuid_i, price_active_tao);
-                    Self::increase_provided_tao_reserve(*netuid_i, price_active_tao);
-                    TotalStake::<T>::mutate(|total| {
-                        *total = total.saturating_add(price_active_tao);
-                    });
-                    Self::record_protocol_inflow(*netuid_i, price_active_tao);
-                }
-            }
-        }
-
-        // Remaining imbalance should be zero at this point. If not, log error and burn.
-        let remaining_balance = remaining_credit.peek();
-        if !remaining_balance.is_zero() {
-            // log::error!("Unspent imbalance remains: remaining_balance = {remaining_balance:?}");
-            Self::recycle_credit(remaining_credit);
+    /// Silt: hand this block's SILT emission credit to `Config::SiltEmissionSink`. There
+    /// are no pools to inject it into. When the sink drops (burns) some of the credit, the
+    /// balances issuance falls back and [`TotalIssuance`] is reduced by the same amount, so
+    /// the two stay equal.
+    pub fn sink_silt_emission(credit: CreditOf<T>) {
+        let before = <T as Config>::Currency::total_issuance();
+        T::SiltEmissionSink::on_unbalanced(credit);
+        let after = <T as Config>::Currency::total_issuance();
+        let dropped = before.saturating_sub(after);
+        if !dropped.is_zero() {
+            TotalIssuance::<T>::mutate(|total| {
+                *total = total.saturating_sub(dropped);
+            });
         }
     }
 
-    pub fn get_subnet_terms(
-        subnet_emissions: &BTreeMap<NetUid, U96F32>,
-    ) -> (
-        BTreeMap<NetUid, U96F32>,
-        BTreeMap<NetUid, U96F32>,
-        BTreeMap<NetUid, U96F32>,
-        BTreeMap<NetUid, U96F32>,
-    ) {
-        // Computation is described in detail in the dtao whitepaper.
-        let mut tao_in: BTreeMap<NetUid, U96F32> = BTreeMap::new();
-        let mut alpha_in: BTreeMap<NetUid, U96F32> = BTreeMap::new();
-        let mut alpha_out: BTreeMap<NetUid, U96F32> = BTreeMap::new();
-        let mut excess_tao: BTreeMap<NetUid, U96F32> = BTreeMap::new();
-
-        // Only calculate for subnets that we are emitting to.
-        for (&netuid_i, &tao_emission_i) in subnet_emissions.iter() {
-            // Get alpha_emission this block.
-            let alpha_emission_i: U96F32 = asfloat!(
-                Self::get_block_emission_for_issuance(Self::get_alpha_issuance(netuid_i).into())
+    /// Silt: each subnet's alpha emission this block (`alpha_out`), from the halving curve
+    /// on the subnet's alpha issuance. It is paid only to participants (miners, validators,
+    /// owner); there is no pool injection (`alpha_in`), no SILT injection (`tao_in`) and no
+    /// excess-SILT buyback.
+    pub fn get_subnet_alpha_out(subnets_to_emit_to: &[NetUid]) -> BTreeMap<NetUid, U96F32> {
+        subnets_to_emit_to
+            .iter()
+            .map(|netuid_i| {
+                let alpha_emission_i: U96F32 = asfloat!(
+                    Self::get_block_emission_for_issuance(
+                        Self::get_alpha_issuance(*netuid_i).into()
+                    )
                     .unwrap_or(0)
-            );
-            log::debug!("alpha_emission_i: {alpha_emission_i:?}");
-
-            // Get subnet price.
-            let price_i: U96F32 =
-                U96F32::saturating_from_num(T::SwapInterface::current_alpha_price(netuid_i.into()));
-            log::debug!("price_i: {price_i:?}");
-
-            let mut tao_in_i: U96F32 = tao_emission_i;
-            let alpha_out_i: U96F32 = alpha_emission_i;
-            let mut alpha_in_i: U96F32 = tao_emission_i.safe_div_or(price_i, U96F32::from_num(0.0));
-
-            // Silt: the cap used to be `root_proportion × alpha_emission`. With root removed,
-            // injection is capped at one block's alpha emission (the root_proportion = 1
-            // limit); TAO that cannot be injected becomes excess and goes to chain buys.
-            // Silt: phase-2 pools are replaced by the order book; redesign injection then.
-            let alpha_injection_cap: U96F32 = alpha_emission_i;
-            if alpha_in_i > alpha_injection_cap {
-                alpha_in_i = alpha_injection_cap;
-                tao_in_i = alpha_in_i.saturating_mul(price_i);
-            }
-
-            let excess_amount: U96F32 = tao_emission_i.saturating_sub(tao_in_i);
-            excess_tao.insert(netuid_i, excess_amount);
-
-            // Insert values into maps
-            tao_in.insert(netuid_i, tao_in_i);
-            alpha_in.insert(netuid_i, alpha_in_i);
-            alpha_out.insert(netuid_i, alpha_out_i);
-        }
-        (tao_in, alpha_in, alpha_out, excess_tao)
+                );
+                (*netuid_i, alpha_emission_i)
+            })
+            .collect()
     }
 
+    /// Emit this block: SILT to the emission sink, alpha to each subnet's participants.
+    ///
+    /// `_subnet_emissions` are the subnets' SILT emission shares. They are still computed
+    /// (and feed the future emission sink design) but no SILT enters any subnet.
     pub fn emit_to_subnets(
         subnets_to_emit_to: &[NetUid],
-        subnet_emissions: &BTreeMap<NetUid, U96F32>,
+        _subnet_emissions: &BTreeMap<NetUid, U96F32>,
         credit: CreditOf<T>,
     ) {
-        // --- 1. Get subnet terms (tao_in, alpha_in, and alpha_out)
-        // and excess_tao amounts.
-        let (tao_in, alpha_in, alpha_out, excess_amount) = Self::get_subnet_terms(subnet_emissions);
+        // --- 1. SILT block emission goes to the sink.
+        Self::sink_silt_emission(credit);
 
-        log::debug!("tao_in: {tao_in:?}");
-        log::debug!("alpha_in: {alpha_in:?}");
+        // --- 2. Alpha emission per subnet.
+        let alpha_out = Self::get_subnet_alpha_out(subnets_to_emit_to);
         log::debug!("alpha_out: {alpha_out:?}");
-        log::debug!("excess_amount: {excess_amount:?}");
-
-        // --- 2. Inject TAO and ALPHA to pool and swap with excess TAO.
-        Self::inject_and_maybe_swap(
-            subnets_to_emit_to,
-            &tao_in,
-            &alpha_in,
-            &excess_amount,
-            credit,
-        );
 
         // --- 3. Inject ALPHA for participants.
         for netuid_i in subnets_to_emit_to.iter() {
@@ -335,9 +170,6 @@ impl<T: Config> Pallet<T> {
             if owner_cut_i > asfloat!(0) {
                 let owner_cut_alpha: AlphaBalance = tou64!(owner_cut_i).into();
                 PendingOwnerCut::<T>::mutate(*netuid_i, |total| {
-                    *total = total.saturating_add(owner_cut_alpha);
-                });
-                SubnetOwnerCutAccrued::<T>::mutate(*netuid_i, |total| {
                     *total = total.saturating_add(owner_cut_alpha);
                 });
             }

@@ -15,14 +15,16 @@ mod genesis {
                 StartCallDelay::<T>::put(delay);
             }
 
+            // Silt: subnet registration opens at the consensus-switch height.
+            SubnetRegistrationStartBlock::<T>::put(self.subnet_registration_start_block);
+
             // Silt: no root network at genesis; netuid 0 stays unused.
 
             let netuid = NetUid::from(1);
             let hotkey = DefaultAccount::<T>::get();
             SubnetMechanism::<T>::insert(netuid, 1); // Make dynamic.
             Owner::<T>::insert(hotkey.clone(), hotkey.clone());
-            SubnetAlphaIn::<T>::insert(netuid, AlphaBalance::from(10_000_000_000_u64));
-            SubnetTAO::<T>::insert(netuid, TaoBalance::from(10_000_000_000_u64));
+            // Silt: phase-2 no pool reserves at genesis.
             NetworksAdded::<T>::insert(netuid, true);
             SubnetState::<T>::insert(netuid, SubnetLifecycleState::Registered);
             TotalNetworks::<T>::mutate(|n| *n = n.saturating_add(1));
@@ -33,7 +35,6 @@ mod genesis {
             Tempo::<T>::insert(netuid, 100);
             NetworkRegistrationAllowed::<T>::insert(netuid, true);
             SubnetOwner::<T>::insert(netuid, hotkey.clone());
-            SubnetLocked::<T>::insert(netuid, TaoBalance::from(1));
             LargestLocked::<T>::insert(netuid, 1);
             AlphaV2::<T>::insert(
                 // Lock the initial funds making this key the owner.

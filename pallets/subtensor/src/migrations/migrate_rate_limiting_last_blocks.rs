@@ -20,7 +20,7 @@ pub fn migrate_network_last_registered<T: Config>() -> Weight {
     let storage_name = "NetworkLastRegistered";
 
     migrate_value::<T, _>(migration_name, pallet_name, storage_name, |limit| {
-        Pallet::<T>::set_network_last_lock_block(limit);
+        Pallet::<T>::set_network_last_registered_block(limit);
     })
 }
 

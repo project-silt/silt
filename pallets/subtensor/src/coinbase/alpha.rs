@@ -22,19 +22,6 @@ impl<T: Config> Pallet<T> {
         });
     }
 
-    /// Resolve alpha imbalance into alpha held in the subnet reserve.
-    pub fn resolve_to_alpha_in(imbalance: PositiveAlphaImbalance) {
-        let netuid = imbalance.netuid();
-        let amount = imbalance.amount();
-        if amount.is_zero() {
-            return;
-        }
-
-        SubnetAlphaIn::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(amount);
-        });
-    }
-
     /// Recycle alpha (reduce total alpha issuance)
     pub fn recycle_subnet_alpha(netuid: NetUid, amount: AlphaBalance) {
         if amount.is_zero() {

@@ -4,9 +4,6 @@
     clippy::unwrap_used
 )]
 
-use core::num::NonZeroU64;
-
-use crate::subnets::dissolution::DissolveCleanupStatus;
 use crate::utils::rate_limiting::TransactionType;
 use crate::*;
 pub use frame_support::traits::Imbalance;
@@ -70,7 +67,6 @@ use sp_std::{cell::RefCell, cmp::Ordering, sync::OnceLock};
 use sp_tracing::tracing_subscriber;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AuthorshipInfo, ConstTao, NetUid, TaoBalance};
-use subtensor_swap_interface::{Order, SwapHandler};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 #[derive(TypeInfo)]
@@ -133,7 +129,7 @@ frame_support::construct_runtime!(
         Scheduler: pallet_scheduler = 7,
         Preimage: pallet_preimage = 8,
         Drand: pallet_drand = 9,
-        Swap: pallet_subtensor_swap = 10,
+        // Silt: phase-2 Swap (10) removed: there are no pools.
         Commitments: pallet_commitments = 12,
         Proxy: pallet_subtensor_proxy = 13,
     }
@@ -327,13 +323,10 @@ parameter_types! {
     pub const InitialMinDifficulty: u64 = 1;
     pub const InitialMaxDifficulty: u64 = u64::MAX;
     pub const InitialRAORecycledForRegistration: u64 = 0;
-    pub const InitialNetworkImmunityPeriod: u64 = 1_296_000;
-    pub const InitialNetworkMinLockCost: u64 = 100_000_000_000;
     // 0%: 100% of rewards go to validators + miners. `static` so emission-weight
     // tests can raise it to the mainnet 18%.
     pub static InitialSubnetOwnerCut: u16 = 0;
-    pub const InitialNetworkLockReductionInterval: u64 = 2; // 2 blocks.
-    pub const InitialNetworkRateLimit: u64 = 0;
+    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
     pub const InitialKeySwapCost: u64 = 1_000_000_000;
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -341,7 +334,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: u64 = 50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
-    pub const InitialDissolveNetworkScheduleDuration: u64 =  5 * 24 * 60 * 60 / 12; // Default as 5 days
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 =  0; // 0 days
     pub const InitialKeySwapOnSubnetCost: u64 = 10_000_000;
@@ -424,11 +416,8 @@ impl crate::Config for Test {
     type MinActivityCutoffFactorMilli = MinActivityCutoffFactorMilli;
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
-    type InitialNetworkImmunityPeriod = InitialNetworkImmunityPeriod;
-    type InitialNetworkMinLockCost = InitialNetworkMinLockCost;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkLockReductionInterval = InitialNetworkLockReductionInterval;
-    type InitialNetworkRateLimit = InitialNetworkRateLimit;
+    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -437,10 +426,10 @@ impl crate::Config for Test {
     type Preimages = Preimage;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type SwapInterface = pallet_subtensor_swap::Pallet<Self>;
+    type PriceOracle = MockPriceOracle;
+    type SiltEmissionSink = MockSiltSink;
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = FakeProxier;
@@ -454,28 +443,6 @@ impl crate::Config for Test {
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
-}
-
-// Swap-related parameter types
-parameter_types! {
-    pub const SwapProtocolId: PalletId = PalletId(*b"ten/swap");
-    pub const SwapMaxFeeRate: u16 = 10000; // 15.26%
-    pub const SwapMinimumLiquidity: u64 = 1_000;
-    pub const SwapMinimumReserve: NonZeroU64 = NonZeroU64::new(100).unwrap();
-}
-
-impl pallet_subtensor_swap::Config for Test {
-    type SubnetInfo = SubtensorModule;
-    type BalanceOps = SubtensorModule;
-    type ProtocolId = SwapProtocolId;
-    type TaoReserve = TaoBalanceReserve<Self>;
-    type AlphaReserve = AlphaBalanceReserve<Self>;
-    type MaxFeeRate = SwapMaxFeeRate;
-    type MinimumLiquidity = SwapMinimumLiquidity;
-    type MinimumReserve = SwapMinimumReserve;
-    type WeightInfo = ();
-    #[cfg(feature = "runtime-benchmarks")]
-    type BenchmarkHelper = ();
 }
 
 // Implement pallet_commitments::Config for Test
@@ -501,14 +468,6 @@ impl PrivilegeCmp<OriginCaller> for OriginPrivilegeCmp {
 
 pub struct CommitmentsI;
 impl CommitmentsInterface<AccountId> for CommitmentsI {
-    fn purge_netuid(
-        netuid: NetUid,
-        weight_meter: &mut frame_support::weights::WeightMeter,
-    ) -> bool {
-        CommitmentsPallet::<Test>::purge_channel_netuid(netuid, weight_meter)
-            && CommitmentsPallet::<Test>::purge_netuid(netuid, weight_meter)
-    }
-
     fn purge_neuron(netuid: NetUid, account: &AccountId) {
         CommitmentsPallet::<Test>::purge_neuron(netuid, account);
         CommitmentsPallet::<Test>::purge_channel_neuron(netuid, account);
@@ -698,7 +657,6 @@ where
 }
 
 pub const RAO_PER_TAO: u64 = 1_000_000_000;
-pub const DEFAULT_RESERVE: u64 = 1_000_000_000_000;
 
 static TEST_LOGS_INIT: OnceLock<()> = OnceLock::new();
 
@@ -731,6 +689,8 @@ pub fn init_logs_for_tests() {
 #[allow(dead_code)]
 // Build genesis storage according to the mock runtime.
 pub fn new_test_ext(block_number: BlockNumber) -> sp_io::TestExternalities {
+    MOCK_ALPHA_PRICES.with(|p| p.borrow_mut().clear());
+    MOCK_SILT_SINK_BURNS.with(|b| *b.borrow_mut() = false);
     ProtectedOwnerAccounts::set(Vec::new());
     init_logs_for_tests();
     let t = frame_system::GenesisConfig::<Test>::default()
@@ -878,14 +838,6 @@ pub fn register_ok_neuron(
     _start_nonce: u64,
 ) {
     SubtensorModule::set_burn(netuid, TaoBalance::from(0));
-    let reserve: u64 = 1_000_000_000_000;
-    let tao_reserve = SubnetTAO::<Test>::get(netuid);
-    let alpha_reserve = SubnetAlphaIn::<Test>::get(netuid);
-
-    if tao_reserve.is_zero() && alpha_reserve.is_zero() {
-        setup_reserves(netuid, reserve.into(), reserve.into());
-    }
-
     // Ensure coldkey has enough to pay the current burn AND is not fully drained to zero.
     // This avoids ZeroBalanceAfterWithdrawn in burned_register.
     let top_up_for_burn = |netuid: NetUid, cold: U256| {
@@ -988,7 +940,7 @@ pub fn add_network_disable_subtoken(netuid: NetUid, tempo: u16, _modality: u16) 
 #[allow(dead_code)]
 pub fn add_dynamic_network(hotkey: &U256, coldkey: &U256) -> NetUid {
     let netuid = SubtensorModule::get_next_netuid();
-    let lock_cost = SubtensorModule::get_network_lock_cost();
+    let lock_cost = SubtensorModule::get_network_burn_cost();
     // Registration now requires the full price in addition to keep-alive ED.
     add_balance_to_coldkey_account(coldkey, lock_cost.saturating_add(ExistentialDeposit::get()));
     TotalIssuance::<Test>::mutate(|total_issuance| {
@@ -1013,7 +965,7 @@ pub fn add_dynamic_network(hotkey: &U256, coldkey: &U256) -> NetUid {
 #[allow(dead_code)]
 pub fn add_dynamic_network_without_emission_block(hotkey: &U256, coldkey: &U256) -> NetUid {
     let netuid = SubtensorModule::get_next_netuid();
-    let lock_cost = SubtensorModule::get_network_lock_cost();
+    let lock_cost = SubtensorModule::get_network_burn_cost();
     add_balance_to_coldkey_account(coldkey, lock_cost.saturating_add(ExistentialDeposit::get()));
     TotalIssuance::<Test>::mutate(|total_issuance| {
         *total_issuance = total_issuance.saturating_add(lock_cost);
@@ -1113,28 +1065,26 @@ pub fn step_rate_limit(transaction_type: &TransactionType, netuid: NetUid) {
     step_block(limit as u16);
 }
 
-/// Helper function to mock now missing increase_stake_on_coldkey_hotkey_account with
-/// minimal changes
+/// Silt: stakes `amount` alpha for `coldkey` on `hotkey`, as if bought on the order book
+/// and staked. There are no pools, so the amount is alpha rao (it used to be TAO swapped
+/// through the pool). Alpha issuance (`SubnetAlphaOut`) grows by the same amount.
 #[allow(dead_code)]
 pub fn increase_stake_on_coldkey_hotkey_account(
     coldkey: &U256,
     hotkey: &U256,
-    tao_staked: TaoBalance,
+    amount: TaoBalance,
     netuid: NetUid,
 ) {
-    // Add TAO balance to coldkey account
-    add_balance_to_coldkey_account(coldkey, tao_staked.into());
-
-    // Stake
-    SubtensorModule::stake_into_subnet(
-        hotkey,
-        coldkey,
-        netuid,
-        tao_staked,
-        <Test as Config>::SwapInterface::max_price(),
-        false,
-    )
-    .unwrap();
+    let alpha = AlphaBalance::from(amount.to_u64());
+    SubnetAlphaOut::<Test>::mutate(netuid, |out| *out = out.saturating_add(alpha));
+    SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+        hotkey, coldkey, netuid, alpha,
+    );
+    StakingHotkeys::<Test>::mutate(coldkey, |hotkeys| {
+        if !hotkeys.contains(hotkey) {
+            hotkeys.push(*hotkey);
+        }
+    });
 }
 
 /// Increases the stake on the hotkey account under its owning coldkey.
@@ -1152,70 +1102,237 @@ pub fn increase_stake_on_hotkey_account(hotkey: &U256, increment: TaoBalance, ne
     );
 }
 
-pub(crate) fn setup_reserves(netuid: NetUid, tao: TaoBalance, alpha: AlphaBalance) {
-    SubnetTAO::<Test>::set(netuid, tao);
-    SubnetAlphaIn::<Test>::set(netuid, alpha);
+thread_local! {
+    /// Silt: alpha prices reported by the mock order book, per subnet.
+    static MOCK_ALPHA_PRICES: RefCell<sp_std::collections::btree_map::BTreeMap<NetUid, U64F64>> =
+        RefCell::new(Default::default());
 }
 
-pub(crate) fn swap_tao_to_alpha(netuid: NetUid, tao: TaoBalance) -> (AlphaBalance, u64) {
-    if netuid.is_root() {
-        return (tao.to_u64().into(), 0);
+/// Silt: a price oracle that tests drive with [`set_mock_alpha_price`]. Unset subnets trade
+/// at 1 SILT per alpha (what the old test pools defaulted to); set 0 for "no market".
+pub struct MockPriceOracle;
+impl silt_market_interface::AlphaPriceOracle for MockPriceOracle {
+    fn alpha_price(netuid: NetUid) -> U64F64 {
+        MOCK_ALPHA_PRICES.with(|p| {
+            p.borrow()
+                .get(&netuid)
+                .copied()
+                .unwrap_or(U64F64::from_num(1))
+        })
     }
-
-    let order = GetAlphaForTao::<Test>::with_amount(tao);
-    let result = <Test as pallet::Config>::SwapInterface::swap(
-        netuid.into(),
-        order,
-        <Test as pallet::Config>::SwapInterface::max_price(),
-        false,
-        true,
-    );
-
-    assert_ok!(&result);
-
-    let result = result.unwrap();
-
-    // we don't want to have silent 0 comparisons in tests
-    assert!(result.amount_paid_out > AlphaBalance::ZERO);
-
-    (result.amount_paid_out, result.fee_paid.into())
+    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
+        None
+    }
 }
 
-pub(crate) fn swap_alpha_to_tao_ext(
+thread_local! {
+    /// Silt: when true, [`MockSiltSink`] drops (burns) the SILT emission credit.
+    static MOCK_SILT_SINK_BURNS: RefCell<bool> = const { RefCell::new(false) };
+}
+
+/// Silt: the account [`MockSiltSink`] pays the SILT block emission into.
+pub fn mock_silt_sink_account() -> U256 {
+    U256::from(u64::MAX - 2)
+}
+
+/// Silt: makes [`MockSiltSink`] burn (`true`) or keep (`false`) the SILT emission.
+#[allow(dead_code)]
+pub fn set_mock_silt_sink_burns(burns: bool) {
+    MOCK_SILT_SINK_BURNS.with(|b| *b.borrow_mut() = burns);
+}
+
+/// Silt: the SILT emission sink of the tests. Pays the credit into
+/// [`mock_silt_sink_account`], or drops it when [`set_mock_silt_sink_burns`] is set.
+pub struct MockSiltSink;
+impl frame_support::traits::OnUnbalanced<crate::coinbase::tao::CreditOf<Test>> for MockSiltSink {
+    fn on_nonzero_unbalanced(credit: crate::coinbase::tao::CreditOf<Test>) {
+        if MOCK_SILT_SINK_BURNS.with(|b| *b.borrow()) {
+            drop(credit);
+        } else {
+            let _ = <Balances as frame_support::traits::fungible::Balanced<U256>>::resolve(
+                &mock_silt_sink_account(),
+                credit,
+            );
+        }
+    }
+}
+
+/// Silt: sets the mock order-book price of `netuid` (SILT per alpha).
+#[allow(dead_code)]
+pub fn set_mock_alpha_price(netuid: NetUid, price: U64F64) {
+    MOCK_ALPHA_PRICES.with(|p| {
+        p.borrow_mut().insert(netuid, price);
+    });
+}
+
+// ---- Silt: order-book emulation ------------------------------------------------------
+//
+// There are no pools. Tests that used to stake SILT through a pool now "buy" alpha on a
+// mock order book at a price of 1 SILT per alpha and stake it. The SILT goes to
+// `mock_market_account()`; selling mints SILT back. These helpers keep the old test
+// flows (add_stake / remove_stake) meaningful without a market pallet.
+
+/// The account that receives the SILT paid for alpha on the mock order book.
+pub fn mock_market_account() -> U256 {
+    U256::from(u64::MAX - 1)
+}
+
+/// Buys `tao` worth of free alpha for `coldkey` on `netuid` at price 1.
+#[allow(dead_code)]
+pub fn mock_buy_alpha(
+    coldkey: &U256,
+    netuid: NetUid,
+    tao: TaoBalance,
+) -> Result<AlphaBalance, DispatchError> {
+    frame_support::ensure!(!tao.is_zero(), Error::<Test>::AmountTooLow);
+    frame_support::ensure!(
+        SubtensorModule::get_coldkey_balance(coldkey) >= tao,
+        Error::<Test>::NotEnoughBalanceToStake
+    );
+    SubtensorModule::transfer_tao(coldkey, &mock_market_account(), tao)?;
+    let alpha = AlphaBalance::from(tao.to_u64());
+    SubtensorModule::increase_free_alpha(coldkey, netuid, alpha);
+    SubnetAlphaOut::<Test>::mutate(netuid, |out| *out = out.saturating_add(alpha));
+    Ok(alpha)
+}
+
+/// Sells `alpha` of `coldkey`'s free alpha on `netuid` at price 1 (the SILT is minted).
+#[allow(dead_code)]
+pub fn mock_sell_alpha(
+    coldkey: &U256,
     netuid: NetUid,
     alpha: AlphaBalance,
-    drop_fees: bool,
-) -> (TaoBalance, u64) {
-    if netuid.is_root() {
-        return (alpha.to_u64().into(), 0);
-    }
-
-    println!(
-        "<Test as pallet::Config>::SwapInterface::min_price() = {:?}",
-        <Test as pallet::Config>::SwapInterface::min_price::<TaoBalance>()
-    );
-
-    let order = GetTaoForAlpha::<Test>::with_amount(alpha);
-    let result = <Test as pallet::Config>::SwapInterface::swap(
-        netuid.into(),
-        order,
-        <Test as pallet::Config>::SwapInterface::min_price(),
-        drop_fees,
-        true,
-    );
-
-    assert_ok!(&result);
-
-    let result = result.unwrap();
-
-    // we don't want to have silent 0 comparisons in tests
-    assert!(!result.amount_paid_out.is_zero());
-
-    (result.amount_paid_out, result.fee_paid.into())
+) -> Result<TaoBalance, DispatchError> {
+    SubtensorModule::decrease_free_alpha(coldkey, netuid, alpha)?;
+    SubnetAlphaOut::<Test>::mutate(netuid, |out| *out = out.saturating_sub(alpha));
+    let tao = TaoBalance::from(alpha.to_u64());
+    add_balance_to_coldkey_account(coldkey, tao);
+    Ok(tao)
 }
 
-pub(crate) fn swap_alpha_to_tao(netuid: NetUid, alpha: AlphaBalance) -> (TaoBalance, u64) {
-    swap_alpha_to_tao_ext(netuid, alpha, false)
+/// Replaces the removed `add_stake`: buy `tao` worth of alpha at price 1, then
+/// `stake_alpha` it to `hotkey`. Atomic.
+#[allow(dead_code)]
+pub fn buy_and_stake(
+    origin: RuntimeOrigin,
+    hotkey: U256,
+    netuid: NetUid,
+    tao: TaoBalance,
+) -> DispatchResult {
+    let coldkey = frame_system::ensure_signed(origin)?;
+    frame_support::storage::with_storage_layer(|| {
+        frame_support::ensure!(
+            SubtensorModule::if_subnet_exist(netuid),
+            Error::<Test>::SubnetNotExists
+        );
+        SubtensorModule::ensure_subtoken_enabled(netuid)?;
+        let alpha = mock_buy_alpha(&coldkey, netuid, tao)?;
+        SubtensorModule::stake_alpha(RuntimeOrigin::signed(coldkey), hotkey, netuid, alpha)
+    })
+}
+
+/// Replaces the removed `remove_stake`: `unstake_alpha`, then sell the alpha at price 1.
+/// Atomic.
+#[allow(dead_code)]
+pub fn unstake_and_sell(
+    origin: RuntimeOrigin,
+    hotkey: U256,
+    netuid: NetUid,
+    alpha: AlphaBalance,
+) -> DispatchResult {
+    let coldkey = frame_system::ensure_signed(origin)?;
+    frame_support::storage::with_storage_layer(|| {
+        SubtensorModule::do_unstake_alpha(&coldkey, &hotkey, netuid, alpha)?;
+        mock_sell_alpha(&coldkey, netuid, alpha).map(|_| ())
+    })
+}
+
+/// Replaces the removed `unstake_all`: unstake every position of the signer on `hotkey` and
+/// sell it at price 1. Positions that cannot be unstaked (locks, collateral) stay.
+#[allow(dead_code)]
+pub fn unstake_all_for_test(origin: RuntimeOrigin, hotkey: U256) -> DispatchResult {
+    let coldkey = frame_system::ensure_signed(origin)?;
+    let netuids: Vec<NetUid> = NetworksAdded::<Test>::iter_keys().collect();
+    for netuid in netuids {
+        let alpha =
+            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
+        if alpha.is_zero() {
+            continue;
+        }
+        let _ = unstake_and_sell(RuntimeOrigin::signed(coldkey), hotkey, netuid, alpha);
+    }
+    Ok(())
+}
+
+/// Replaces the removed internal `stake_into_subnet`: buy at price 1 and credit the stake
+/// without the extrinsic's checks. Returns the alpha staked.
+#[allow(dead_code)]
+pub fn stake_into_subnet_for_test(
+    hotkey: &U256,
+    coldkey: &U256,
+    netuid: NetUid,
+    tao: TaoBalance,
+) -> Result<AlphaBalance, DispatchError> {
+    frame_support::storage::with_storage_layer(|| {
+        let alpha = mock_buy_alpha(coldkey, netuid, tao)?;
+        SubtensorModule::decrease_free_alpha(coldkey, netuid, alpha)?;
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+            hotkey, coldkey, netuid, alpha,
+        );
+        StakingHotkeys::<Test>::mutate(coldkey, |hotkeys| {
+            if !hotkeys.contains(hotkey) {
+                hotkeys.push(*hotkey);
+            }
+        });
+        Ok(alpha)
+    })
+}
+
+/// Replaces the removed internal `unstake_from_subnet`: unstake (with the lock and
+/// collateral checks) and sell at price 1. Returns the SILT received.
+#[allow(dead_code)]
+pub fn unstake_from_subnet_for_test(
+    hotkey: &U256,
+    coldkey: &U256,
+    netuid: NetUid,
+    alpha: AlphaBalance,
+) -> Result<TaoBalance, DispatchError> {
+    frame_support::storage::with_storage_layer(|| {
+        SubtensorModule::do_unstake_alpha(coldkey, hotkey, netuid, alpha)?;
+        mock_sell_alpha(coldkey, netuid, alpha)
+    })
+}
+
+/// The mock order book's price for `netuid` (1 when unset).
+#[allow(dead_code)]
+pub fn current_alpha_price(netuid: NetUid) -> U64F64 {
+    <MockPriceOracle as silt_market_interface::AlphaPriceOracle>::alpha_price(netuid)
+}
+
+/// The result of a mock order-book fill, shaped like the old swap result.
+#[allow(dead_code)]
+pub struct MockSwapResult {
+    pub amount_paid_out: AlphaBalance,
+}
+
+/// Wraps `amount` as an infallible fill result.
+#[allow(dead_code)]
+pub fn mock_swap_result(amount: AlphaBalance) -> Result<MockSwapResult, DispatchError> {
+    Ok(MockSwapResult {
+        amount_paid_out: amount,
+    })
+}
+
+/// SILT -> alpha on the mock order book (price 1, no fee). Returns `(alpha, fee)`.
+#[allow(dead_code)]
+pub(crate) fn swap_tao_to_alpha(_netuid: NetUid, tao: TaoBalance) -> (AlphaBalance, u64) {
+    (tao.to_u64().into(), 0)
+}
+
+/// Alpha -> SILT on the mock order book (price 1, no fee). Returns `(tao, fee)`.
+#[allow(dead_code)]
+pub(crate) fn swap_alpha_to_tao(_netuid: NetUid, alpha: AlphaBalance) -> (TaoBalance, u64) {
+    (alpha.to_u64().into(), 0)
 }
 
 #[allow(dead_code)]
@@ -1343,58 +1460,6 @@ pub fn remove_owner_registration_stake(netuid: NetUid) {
     );
 }
 
-/// Runs a weight-metered cleanup step that may pause and resume via `last_key`.
-pub fn run_resumable_cleanup_step<F>(mut step: F) -> bool
-where
-    F: FnMut(Option<Vec<u8>>) -> (bool, Option<Vec<u8>>),
-{
-    let mut last_key = None;
-    for _ in 0..100 {
-        let (done, new_key) = step(last_key);
-        if done {
-            return true;
-        }
-        last_key = new_key;
-    }
-    false
-}
-
-/// Runs a resumable per-netuid cleanup helper to completion.
-pub fn run_resumable_netuid_cleanup<F>(
-    netuid: NetUid,
-    weight_meter: &mut WeightMeter,
-    mut step: F,
-) -> bool
-where
-    F: FnMut(NetUid, &mut WeightMeter, Option<Vec<u8>>) -> (bool, Option<Vec<u8>>),
-{
-    run_resumable_cleanup_step(|last_key| step(netuid, weight_meter, last_key))
-}
-
-/// Runs a resumable per-netuid cleanup helper that reads/writes dissolve cleanup status.
-pub fn run_resumable_netuid_cleanup_with_status<F>(
-    netuid: NetUid,
-    weight_meter: &mut WeightMeter,
-    status: &mut DissolveCleanupStatus,
-    mut step: F,
-) -> bool
-where
-    F: FnMut(
-        NetUid,
-        &mut WeightMeter,
-        Option<Vec<u8>>,
-        &mut DissolveCleanupStatus,
-    ) -> (bool, Option<Vec<u8>>),
-{
-    run_resumable_cleanup_step(|last_key| step(netuid, weight_meter, last_key, status))
-}
-
-pub fn dissolve_cleanup_status(netuid: NetUid) -> DissolveCleanupStatus {
-    let mut status = DissolveCleanupStatus::new(netuid);
-    status.subnet_distributed_tao = Some(0);
-    status
-}
-
 /// Assert the canonical per-subnet alpha-stake accounting invariant.
 pub fn assert_total_alpha_staked_invariant(netuid: NetUid) {
     let summed = TotalHotkeyAlpha::<Test>::iter()
@@ -1407,115 +1472,5 @@ pub fn assert_total_alpha_staked_invariant(netuid: NetUid) {
         TotalAlphaStaked::<Test>::get(netuid),
         summed,
         "TotalAlphaStaked must equal the sum of TotalHotkeyAlpha for netuid {netuid}"
-    );
-}
-
-/// Runs `get_total_alpha_value` then `settle_stakes` with one shared dissolve status.
-pub fn run_destroy_alpha_get_total_and_settle(netuid: NetUid) -> DissolveCleanupStatus {
-    let w = Weight::from_parts(u64::MAX, u64::MAX);
-    let mut weight_meter = WeightMeter::with_limit(w);
-    let mut status = dissolve_cleanup_status(netuid);
-    assert!(
-        run_resumable_netuid_cleanup_with_status(
-            netuid,
-            &mut weight_meter,
-            &mut status,
-            |netuid, weight_meter, last_key, status| {
-                SubtensorModule::destroy_alpha_in_out_stakes_get_total_alpha_value(
-                    netuid,
-                    weight_meter,
-                    last_key,
-                    status,
-                )
-            },
-        ),
-        "destroy_alpha_in_out_stakes_get_total_alpha_value incomplete"
-    );
-    status.subnet_distributed_tao = Some(0);
-    assert!(
-        run_resumable_netuid_cleanup_with_status(
-            netuid,
-            &mut weight_meter,
-            &mut status,
-            |netuid, weight_meter, last_key, status| {
-                SubtensorModule::destroy_alpha_in_out_stakes_settle_stakes(
-                    netuid,
-                    weight_meter,
-                    last_key,
-                    status,
-                )
-            },
-        ),
-        "destroy_alpha_in_out_stakes_settle_stakes incomplete"
-    );
-    status
-}
-
-/// Runs the α-out destroy pipeline used during dissolved-network cleanup (through final destroy).
-pub fn run_destroy_alpha_in_out_stakes_full_pipeline(netuid: NetUid) {
-    let w = Weight::from_parts(u64::MAX, u64::MAX);
-    let mut weight_meter = WeightMeter::with_limit(w);
-    let mut status = dissolve_cleanup_status(netuid);
-
-    assert!(
-        run_resumable_netuid_cleanup_with_status(
-            netuid,
-            &mut weight_meter,
-            &mut status,
-            |netuid, weight_meter, last_key, status| {
-                SubtensorModule::destroy_alpha_in_out_stakes_get_total_alpha_value(
-                    netuid,
-                    weight_meter,
-                    last_key,
-                    status,
-                )
-            },
-        ),
-        "destroy_alpha_in_out_stakes_get_total_alpha_value incomplete"
-    );
-    status.subnet_distributed_tao = Some(0);
-    assert!(
-        run_resumable_netuid_cleanup_with_status(
-            netuid,
-            &mut weight_meter,
-            &mut status,
-            |netuid, weight_meter, last_key, status| {
-                SubtensorModule::destroy_alpha_in_out_stakes_settle_stakes(
-                    netuid,
-                    weight_meter,
-                    last_key,
-                    status,
-                )
-            },
-        ),
-        "destroy_alpha_in_out_stakes_settle_stakes incomplete"
-    );
-    assert!(
-        run_resumable_netuid_cleanup(
-            netuid,
-            &mut weight_meter,
-            SubtensorModule::destroy_alpha_in_out_stakes_clean_alpha,
-        ),
-        "destroy_alpha_in_out_stakes_clean_alpha incomplete"
-    );
-    assert!(
-        run_resumable_netuid_cleanup(
-            netuid,
-            &mut weight_meter,
-            SubtensorModule::destroy_alpha_in_out_stakes_clear_hotkey_totals,
-        ),
-        "destroy_alpha_in_out_stakes_clear_hotkey_totals incomplete"
-    );
-    assert!(
-        run_resumable_netuid_cleanup(
-            netuid,
-            &mut weight_meter,
-            SubtensorModule::destroy_alpha_in_out_stakes_clear_locks,
-        ),
-        "destroy_alpha_in_out_stakes_clear_locks incomplete"
-    );
-    assert!(
-        SubtensorModule::destroy_alpha_in_out_stakes(netuid, &mut weight_meter, &mut status),
-        "destroy_alpha_in_out_stakes incomplete"
     );
 }

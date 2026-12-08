@@ -38,7 +38,7 @@ hex.workspace = true
 share-pool.workspace = true
 safe-math.workspace = true
 approx.workspace = true
-subtensor-swap-interface.workspace = true
+silt-market-interface.workspace = true
 runtime-common.workspace = true
 subtensor-runtime-common = { workspace = true, features = ["approx"] }
 sp-keyring.workspace = true
@@ -62,7 +62,6 @@ pallet-balances = { workspace = true, features = ["std"] }
 pallet-subtensor-proxy.workspace = true
 pallet-aura.workspace = true
 subtensor-runtime-common.workspace = true
-pallet-subtensor-swap.workspace = true
 sp-version.workspace = true
 # Substrate
 sp-tracing.workspace = true
@@ -117,10 +116,9 @@ std = [
 	"pallet-commitments/std",
 	"pallet-drand/std",
 	"pallet-subtensor-proxy/std",
-	"pallet-subtensor-swap/std",
 	"pallet-shield/std",
 	"pallet-aura/std",
-	"subtensor-swap-interface/std",
+	"silt-market-interface/std",
 	"pallet-subtensor-utility/std",
 	"safe-math/std",
 	"share-pool/std",
@@ -150,11 +148,10 @@ runtime-benchmarks = [
 	"pallet-commitments/runtime-benchmarks",
 	"pallet-drand/runtime-benchmarks",
 	"pallet-subtensor-proxy/runtime-benchmarks",
-	"pallet-subtensor-swap/runtime-benchmarks",
 	"pallet-subtensor-utility/runtime-benchmarks",
 	"pallet-shield/runtime-benchmarks",
 	"subtensor-runtime-common/runtime-benchmarks",
-	"subtensor-swap-interface/runtime-benchmarks",
+	"silt-market-interface/runtime-benchmarks",
 ]
 pow-faucet = []
 fast-runtime = ["subtensor-runtime-common/fast-runtime"]

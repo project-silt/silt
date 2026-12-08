@@ -26,7 +26,6 @@ use substrate_fixed::types::{U64F64, U96F32};
 use subtensor_runtime_common::{
     AlphaBalance, CustomTransactionError, GammaBalance, NetUid, SubnetInfo, TaoBalance, Token,
 };
-use subtensor_swap_interface::{SwapEngine, SwapHandler};
 
 use super::mock;
 use super::mock::*;
@@ -39,139 +38,6 @@ use crate::{Call, Error};
 
 fn run_to_block(n: u64) {
     System::run_to_block::<AllPalletsWithSystem>(n);
-}
-
-#[test]
-fn coldkey_swap_during_dissolution_does_not_recreate_lock_conviction() {
-    new_test_ext(1).execute_with(|| {
-        let source = U256::from(5001);
-        let destination = U256::from(5002);
-        let hotkey = U256::from(5003);
-        let netuid = add_dynamic_network(&hotkey, &source);
-        let lock = LockState {
-            locked_mass: 1_000_000_000u64.into(),
-            conviction: U64F64::from_num(1_000_000_000u64),
-            last_update: SubtensorModule::get_current_block_as_u64(),
-        };
-        Lock::<Test>::insert((source, netuid, hotkey), lock.clone());
-        HotkeyLock::<Test>::insert(netuid, hotkey, lock);
-        DecayingLock::<Test>::insert(source, netuid, false);
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-
-        let mut meter = frame_support::weights::WeightMeter::new();
-        assert!(SubtensorModule::remove_network_map_parameters(
-            netuid, &mut meter
-        ));
-        assert!(!HotkeyLock::<Test>::contains_key(netuid, hotkey));
-        assert!(Lock::<Test>::contains_key((source, netuid, hotkey)));
-
-        assert_ok!(SubtensorModule::do_swap_coldkey(&source, &destination));
-        assert!(!HotkeyLock::<Test>::contains_key(netuid, hotkey));
-        assert!(!DecayingHotkeyLock::<Test>::contains_key(netuid, hotkey));
-        assert!(!Lock::<Test>::contains_key((destination, netuid, hotkey)));
-        assert!(!DecayingLock::<Test>::contains_key(destination, netuid));
-        assert!(SubtensorModule::remove_network_lock(netuid, &mut meter, None).0);
-        assert!(SubtensorModule::remove_network_decaying_lock(netuid, &mut meter, None).0);
-        assert!(!Lock::<Test>::contains_key((source, netuid, hotkey)));
-        assert_eq!(
-            SubtensorModule::hotkey_conviction(&hotkey, netuid),
-            U64F64::from_num(0)
-        );
-    });
-}
-
-#[test]
-fn coldkey_swap_leaves_dissolving_locks_for_the_next_cleanup_page() {
-    use crate::subnets::dissolution::{DissolveCleanupPhase, DissolveCleanupStatus};
-    use frame_support::weights::{WeightMeter, constants::RocksDbWeight};
-
-    new_test_ext(1).execute_with(|| {
-        let destination = U256::from(5002);
-        let hotkey = U256::from(5003);
-        let netuid = add_dynamic_network(&hotkey, &U256::from(5004));
-        let mut coldkeys = [U256::from(5001), U256::from(5005)];
-        coldkeys.sort_by_key(|coldkey| Lock::<Test>::hashed_key_for((*coldkey, netuid, hotkey)));
-        let [first, source] = coldkeys;
-        let lock = LockState {
-            locked_mass: 1_000_000_000u64.into(),
-            conviction: U64F64::from_num(1_000_000_000u64),
-            last_update: SubtensorModule::get_current_block_as_u64(),
-        };
-        Lock::<Test>::insert((first, netuid, hotkey), lock.clone());
-        Lock::<Test>::insert((source, netuid, hotkey), lock.clone());
-        HotkeyLock::<Test>::insert(netuid, hotkey, lock.clone());
-        add_balance_to_coldkey_account(&destination, ExistentialDeposit::get());
-        assert_ok!(SubtensorModule::set_reject_locked_alpha(
-            RuntimeOrigin::signed(destination),
-            true,
-        ));
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-
-        // Start at the individual-lock phase with the results of stake settlement.
-        let mut status = DissolveCleanupStatus::new(netuid);
-        status.phase = DissolveCleanupPhase::AlphaInOutStakesLocks;
-        status.subnet_total_alpha_value = Some(0);
-        status.subnet_distributed_tao = Some(0);
-        CurrentDissolveCleanupStatus::<Test>::put(status);
-        let page_weight = RocksDbWeight::get().reads_writes(1, 1);
-        SubtensorModule::remove_data_for_dissolved_networks(page_weight);
-        let paused = CurrentDissolveCleanupStatus::<Test>::get().unwrap();
-        assert_eq!(paused.phase, DissolveCleanupPhase::AlphaInOutStakesLocks);
-        assert_eq!(
-            paused.last_key,
-            Some(Lock::<Test>::hashed_key_for((first, netuid, hotkey)))
-        );
-        assert!(!Lock::<Test>::contains_key((first, netuid, hotkey)));
-        assert_eq!(
-            Lock::<Test>::get((source, netuid, hotkey)),
-            Some(lock.clone())
-        );
-
-        assert_ok!(SubtensorModule::do_swap_coldkey(&source, &destination));
-        assert_eq!(Lock::<Test>::get((source, netuid, hotkey)), Some(lock));
-        assert!(!Lock::<Test>::contains_key((destination, netuid, hotkey)));
-        assert!(SubtensorModule::account_rejects_locked_alpha(&destination));
-
-        let mut meter = WeightMeter::new();
-        let mut resumed = CurrentDissolveCleanupStatus::<Test>::get().unwrap();
-        assert!(
-            SubtensorModule::clean_up_data_for_one_dissolved_network(&mut meter, &mut resumed).0
-        );
-        assert!(!Lock::<Test>::contains_key((source, netuid, hotkey)));
-        assert!(!HotkeyLock::<Test>::contains_key(netuid, hotkey));
-        assert!(!DecayingHotkeyLock::<Test>::contains_key(netuid, hotkey));
-    });
-}
-
-#[test]
-fn coldkey_swap_leaves_dissolving_source_locks_in_place() {
-    new_test_ext(1).execute_with(|| {
-        let source = U256::from(5011);
-        let destination = U256::from(5012);
-        let hotkey = U256::from(5013);
-        let netuid = add_dynamic_network(&hotkey, &U256::from(5014));
-        assert_ok!(SubtensorModule::set_reject_staking_hotkey_growth(
-            RuntimeOrigin::signed(destination),
-            true,
-        ));
-        assert!(AccountFlags::<Test>::contains_key(destination));
-        assert!(SubtensorModule::account_rejects_locked_alpha(&destination));
-        let lock = LockState {
-            locked_mass: 1_000_000_000u64.into(),
-            conviction: U64F64::from_num(0),
-            last_update: SubtensorModule::get_current_block_as_u64(),
-        };
-        Lock::<Test>::insert((source, netuid, hotkey), lock.clone());
-
-        assert_ok!(SubtensorModule::ensure_coldkey_swap_destination(
-            &source,
-            &destination
-        ));
-        assert_ok!(SubtensorModule::do_dissolve_network(netuid));
-        assert_ok!(SubtensorModule::do_swap_coldkey(&source, &destination));
-        assert_eq!(Lock::<Test>::get((source, netuid, hotkey)), Some(lock));
-        assert!(!Lock::<Test>::contains_key((destination, netuid, hotkey)));
-    });
 }
 
 #[test]
@@ -425,7 +291,7 @@ fn test_swap_coldkey_bounded_and_priced_per_position() {
         let netuid = add_dynamic_network(&hotkey, &who);
         let min_stake = DefaultMinStake::<Test>::get();
         add_balance_to_coldkey_account(&who, min_stake * 100.into());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(who),
             hotkey,
             netuid,
@@ -482,9 +348,7 @@ fn test_swap_coldkey_bounded_and_priced_per_position() {
                 crate::swap::swap_coldkey::ColdkeySwapWork {
                     hotkeys: 1,
                     positions: 1,
-                    pending_registrations: 0,
                     dest_locks: 0,
-                    registration_queue_scan: 0,
                     gamma_deposits: 0,
                     destination_gamma_deposits: 0,
                     destination_has_funds: false,
@@ -1085,11 +949,8 @@ fn test_do_swap_coldkey_with_max_values() {
         add_balance_to_coldkey_account(&old_coldkey, max_stake.into());
         add_balance_to_coldkey_account(&old_coldkey2, max_stake.into());
 
-        mock::setup_reserves(netuid, max_stake.into(), max_stake.into());
-        mock::setup_reserves(netuid2, max_stake.into(), max_stake.into());
-
         // Stake to hotkey on each subnet.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(old_coldkey),
             hotkey,
             netuid,
@@ -1101,7 +962,7 @@ fn test_do_swap_coldkey_with_max_values() {
             netuid,
         );
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(old_coldkey2),
             hotkey2,
             netuid2,
@@ -1159,13 +1020,13 @@ fn test_do_swap_coldkey_effect_on_delegated_stake() {
         add_balance_to_coldkey_account(&old_coldkey, stake);
         add_balance_to_coldkey_account(&delegator, stake);
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(old_coldkey),
             hotkey,
             netuid,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             RuntimeOrigin::signed(delegator),
             hotkey,
             netuid,
@@ -1212,7 +1073,6 @@ fn test_swap_delegated_stake_for_coldkey() {
         register_ok_neuron(netuid, hotkey2, other_coldkey, 0);
 
         let reserve = u64::from(stake_amount1 + stake_amount2) * 10;
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
 
         // Notice hotkey1 and hotkey2 are Owned by other_coldkey
         // old_coldkey and new_coldkey therefore delegates stake to them
@@ -1223,7 +1083,7 @@ fn test_swap_delegated_stake_for_coldkey() {
         );
 
         // === Stake to hotkeys ===
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(old_coldkey),
             hotkey1,
             netuid,
@@ -1236,7 +1096,7 @@ fn test_swap_delegated_stake_for_coldkey() {
         );
 
         let (expected_stake_alpha2, fee) = mock::swap_tao_to_alpha(netuid, stake_amount2.into());
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(old_coldkey),
             hotkey2,
             netuid,
@@ -1251,7 +1111,6 @@ fn test_swap_delegated_stake_for_coldkey() {
 
         // Record initial values
         let initial_total_issuance = SubtensorModule::get_total_issuance();
-        let initial_total_stake = SubtensorModule::get_total_stake();
         let coldkey_stake = SubtensorModule::get_total_stake_for_coldkey(&old_coldkey);
         let stake_coldkey_hotkey1 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &hotkey1,
@@ -1325,11 +1184,6 @@ fn test_swap_delegated_stake_for_coldkey() {
 
         // Verify total stake and issuance remain unchanged
         assert_eq!(
-            SubtensorModule::get_total_stake(),
-            initial_total_stake,
-            "Total stake changed unexpectedly"
-        );
-        assert_eq!(
             SubtensorModule::get_total_issuance(),
             initial_total_issuance,
             "Total issuance changed unexpectedly"
@@ -1366,9 +1220,6 @@ fn test_coldkey_swap_total() {
         add_balance_to_coldkey_account(&nominator3, stake * 2.into() + ed.into());
 
         let reserve = u64::from(stake) * 10;
-        mock::setup_reserves(netuid1, reserve.into(), reserve.into());
-        mock::setup_reserves(netuid2, reserve.into(), reserve.into());
-        mock::setup_reserves(netuid3, reserve.into(), reserve.into());
 
         // Setup initial state
         add_network(netuid1, 13, 0);
@@ -1417,113 +1268,113 @@ fn test_coldkey_swap_total() {
         Delegates::<Test>::insert(delegate2, PerU16::from_parts(u16::MAX / 10));
         Delegates::<Test>::insert(delegate3, PerU16::from_parts(u16::MAX / 10));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             hotkey1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             hotkey2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             hotkey3,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             delegate1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             delegate2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             delegate3,
             netuid1,
             stake.into()
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate1),
             hotkey1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate2),
             hotkey2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate3),
             hotkey3,
             netuid1,
             stake.into()
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate1),
             delegate1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate2),
             delegate2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(delegate3),
             delegate3,
             netuid1,
             stake.into()
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator1),
             hotkey1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator2),
             hotkey2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator3),
             hotkey3,
             netuid1,
             stake.into()
         ));
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator1),
             delegate1,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator2),
             delegate2,
             netuid1,
             stake.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(nominator3),
             delegate3,
             netuid1,
@@ -1696,9 +1547,6 @@ fn test_do_swap_coldkey_effect_on_delegations() {
         let stake = DefaultMinStake::<Test>::get() * 10.into();
         let reserve = u64::from(stake) * 1000;
 
-        mock::setup_reserves(netuid, reserve.into(), reserve.into());
-        mock::setup_reserves(netuid2, reserve.into(), reserve.into());
-
         add_network(netuid, 13, 0);
         add_network(netuid2, 13, 0);
 
@@ -1711,7 +1559,7 @@ fn test_do_swap_coldkey_effect_on_delegations() {
         // changes
         let (expected_stake, fee) = mock::swap_tao_to_alpha(netuid, stake.into());
 
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             delegate,
             netuid,
@@ -1719,7 +1567,7 @@ fn test_do_swap_coldkey_effect_on_delegations() {
         ));
 
         // Add stake to netuid2
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed(coldkey),
             delegate,
             netuid2,
@@ -2054,8 +1902,6 @@ macro_rules! comprehensive_setup {
         // Setup reserves
         let reserve1 = u64::from(stake1 + stake3) * 10;
         let reserve2 = u64::from(stake2) * 10;
-        mock::setup_reserves(netuid1, reserve1.into(), reserve1.into());
-        mock::setup_reserves(netuid2, reserve2.into(), reserve2.into());
 
         // Setup auto stake destinations
         AutoStakeDestination::<Test>::insert($who, netuid1, $hotkey1);
@@ -2098,19 +1944,19 @@ macro_rules! comprehensive_setup {
         }
 
         // Now staking will succeed and leave exactly expected_remaining behind.
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed($who),
             $hotkey1,
             netuid1,
             stake1.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed($who),
             $hotkey2,
             netuid2,
             stake2.into()
         ));
-        assert_ok!(SubtensorModule::add_stake(
+        assert_ok!(buy_and_stake(
             <<Test as Config>::RuntimeOrigin>::signed($who),
             $hotkey3,
             netuid1,
@@ -2131,7 +1977,6 @@ macro_rules! comprehensive_setup {
         assert!(IdentitiesV2::<Test>::get($new_coldkey).is_none());
 
         let balance_before = SubtensorModule::get_coldkey_balance(&$who);
-        let total_stake_before = SubtensorModule::get_total_stake();
 
         (
             netuid1,
@@ -2143,7 +1988,7 @@ macro_rules! comprehensive_setup {
             total_ck_stake,
             identity,
             balance_before,
-            total_stake_before,
+            TaoBalance::ZERO, // Silt: `TotalStake` was removed with the pools.
         )
     }};
 }
@@ -2273,11 +2118,6 @@ macro_rules! comprehensive_checks {
         );
 
         // Ensure total stake is unchanged
-        assert_eq!(
-            SubtensorModule::get_total_stake(),
-            $total_stake_before,
-            "Total stake changed unexpectedly"
-        );
 
         // Verify event emission
         System::assert_last_event(
@@ -2746,15 +2586,7 @@ fn test_do_swap_coldkey_migrates_miner_collateral() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&old_coldkey, &hotkey);
         add_balance_to_coldkey_account(&old_coldkey, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &old_coldkey,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &old_coldkey, netuid, stake_amount.into()).unwrap();
         let alpha = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &hotkey,
             &old_coldkey,
@@ -2905,15 +2737,7 @@ fn test_do_swap_coldkey_rolls_back_collateral_on_failure() {
 
         let _ = SubtensorModule::create_account_if_non_existent(&old_coldkey, &hotkey);
         add_balance_to_coldkey_account(&old_coldkey, stake_amount.into());
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &old_coldkey,
-            netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
+        stake_into_subnet_for_test(&hotkey, &old_coldkey, netuid, stake_amount.into()).unwrap();
         let alpha = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &hotkey,
             &old_coldkey,
@@ -4556,13 +4380,11 @@ fn test_legacy_announced_swap_cannot_merge_into_reserved_destination() {
             &attacker,
             TaoBalance::from(stake_amount * 2) + swap_cost + ed,
         );
-        assert_ok!(SubtensorModule::stake_into_subnet(
+        assert_ok!(stake_into_subnet_for_test(
             &attacker_hot,
             &attacker,
             netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
+            stake_amount.into()
         ));
         let now = SubtensorModule::get_current_block_as_u64();
         SubtensorModule::insert_lock_state(
@@ -4628,13 +4450,11 @@ fn test_reserved_destination_blocks_third_party_stake_transfer() {
         // Attacker holds stake they could otherwise dump onto the reserved dest.
         let netuid = add_dynamic_network(&attacker_hot, &attacker);
         add_balance_to_coldkey_account(&attacker, (stake_amount * 2).into());
-        assert_ok!(SubtensorModule::stake_into_subnet(
+        assert_ok!(stake_into_subnet_for_test(
             &attacker_hot,
             &attacker,
             netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
+            stake_amount.into()
         ));
 
         add_balance_to_coldkey_account(&who, swap_cost + ed);
@@ -4686,13 +4506,11 @@ fn test_reserved_destination_blocks_third_party_stake_transfer() {
         assert_ok!(SubtensorModule::create_account_if_non_existent(
             &dest, &dest_hot
         ));
-        assert_ok!(SubtensorModule::stake_into_subnet(
+        assert_ok!(stake_into_subnet_for_test(
             &dest_hot,
             &dest,
             netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
+            stake_amount.into()
         ));
         assert!(SubtensorModule::coldkey_already_in_use(&dest));
     });
@@ -5169,81 +4987,6 @@ fn test_swap_weight_grows_with_destination_exhausted_locks() {
     });
 }
 
-/// Oversized global registration queue fails closed even when the source owns
-/// zero pending rows (Auditor fid:cf0fb7c5).
-#[test]
-fn test_swap_rejects_oversized_registration_queue_dominated_by_unrelated() {
-    new_test_ext(1).execute_with(|| {
-        let old = U256::from(1);
-        let dest = U256::from(2);
-        let amount = TaoBalance::from(1_000_u64);
-
-        let mut queue = Vec::new();
-        let over = MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN.saturating_add(1);
-        for i in 0..over {
-            queue.push(crate::subnets::subnet::NetworkRegistrationInfo {
-                coldkey: U256::from(10_000 + u64::from(i)),
-                hotkey: U256::from(20_000 + u64::from(i)),
-                mechid: 0,
-                identity: None,
-                lock_amount: amount,
-                median_subnet_alpha_price: Default::default(),
-                registration_block: 1,
-                lock_id: i,
-            });
-        }
-        NetworkRegistrationQueue::<Test>::put(queue);
-
-        let err = SubtensorModule::do_swap_coldkey_tracked(&old, &dest).expect_err("too heavy");
-        let (done, dispatch_err) = err;
-        assert_eq!(dispatch_err, Error::<Test>::ColdkeySwapTooHeavy.into());
-        // Failure charges the recorded queue-scan axis (not a bare precheck).
-        let bare = <Test as frame_system::Config>::DbWeight::get().reads(4);
-        assert!(
-            done.ref_time() > bare.ref_time(),
-            "queue-scan failure must charge scanned rows: done={}, bare={}",
-            done.ref_time(),
-            bare.ref_time()
-        );
-    });
-}
-
-/// Oversized queue is rejected from the length prefix alone — admission must
-/// not SCALE-decode the Vec body (Auditor fid:185b04ac).
-#[test]
-fn test_swap_rejects_oversized_registration_queue_via_decode_len_without_body() {
-    new_test_ext(1).execute_with(|| {
-        use codec::{Compact, Encode};
-        use frame_support::storage::unhashed;
-
-        let old = U256::from(1);
-        let dest = U256::from(2);
-        // Compact length ≫ cap, but no element body. `get()` would fail to
-        // decode; `decode_len` alone must drive the TooHeavy refusal.
-        let huge = MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN.saturating_mul(40);
-        assert!(huge > MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN.saturating_add(1));
-        unhashed::put_raw(
-            NetworkRegistrationQueue::<Test>::hashed_key().as_ref(),
-            &Compact(huge).encode(),
-        );
-        assert_eq!(
-            NetworkRegistrationQueue::<Test>::decode_len(),
-            Some(huge as usize)
-        );
-
-        let err = SubtensorModule::do_swap_coldkey_tracked(&old, &dest).expect_err("too heavy");
-        let (done, dispatch_err) = err;
-        assert_eq!(dispatch_err, Error::<Test>::ColdkeySwapTooHeavy.into());
-        let bare = <Test as frame_system::Config>::DbWeight::get().reads(4);
-        assert!(
-            done.ref_time() > bare.ref_time(),
-            "decode_len refusal must still charge the queue-scan sentinel: done={}, bare={}",
-            done.ref_time(),
-            bare.ref_time()
-        );
-    });
-}
-
 #[test]
 fn test_swap_failure_weight_grows_with_destination_lock_scan() {
     new_test_ext(1).execute_with(|| {
@@ -5302,49 +5045,6 @@ fn test_swap_failure_weight_grows_with_destination_lock_scan() {
             heavy_done.ref_time().saturating_sub(light_done.ref_time()),
             per_row.ref_time().saturating_mul(8),
             "admitted failure must charge full dest-lock cleanup path per row"
-        );
-    });
-}
-
-/// Pending network-registration escrow follows the queue `lock_id` only —
-/// never a global escrow map scan (Auditor: unbounded registration cost).
-#[test]
-fn test_merge_swap_rewrites_pending_registration_via_queue_lock_id() {
-    new_test_ext(1).execute_with(|| {
-        let old = U256::from(1);
-        let dest = U256::from(2);
-        let hotkey = U256::from(3);
-        let lock_id = 7u32;
-        let amount = TaoBalance::from(1_000_000_u64);
-
-        NetworkRegistrationQueue::<Test>::put(vec![
-            crate::subnets::subnet::NetworkRegistrationInfo {
-                coldkey: old,
-                hotkey,
-                mechid: 0,
-                identity: None,
-                lock_amount: amount,
-                median_subnet_alpha_price: Default::default(),
-                registration_block: 1,
-                lock_id,
-            },
-        ]);
-        NetworkRegistrationEscrow::<Test>::insert(lock_id, (old, amount));
-        // Unrelated escrow row must stay untouched (proves we do not iter-all).
-        NetworkRegistrationEscrow::<Test>::insert(99u32, (U256::from(9), amount));
-
-        assert_ok!(SubtensorModule::do_swap_coldkey(&old, &dest));
-
-        let queue = NetworkRegistrationQueue::<Test>::get();
-        assert_eq!(queue.len(), 1);
-        assert_eq!(queue[0].coldkey, dest);
-        assert_eq!(
-            NetworkRegistrationEscrow::<Test>::get(lock_id),
-            Some((dest, amount))
-        );
-        assert_eq!(
-            NetworkRegistrationEscrow::<Test>::get(99u32),
-            Some((U256::from(9), amount))
         );
     });
 }
@@ -5427,13 +5127,11 @@ fn test_e2e_happy_path_subnet_owner_swap_to_fresh_destination() {
         // Mimic start_call + stake like the zombienet happy path.
         let stake_amount = DefaultMinStake::<Test>::get().to_u64() * 200;
         add_balance_to_coldkey_account(&old, (stake_amount * 2).into());
-        assert_ok!(SubtensorModule::stake_into_subnet(
+        assert_ok!(stake_into_subnet_for_test(
             &hotkey,
             &old,
             netuid,
-            stake_amount.into(),
-            <Test as crate::Config>::SwapInterface::max_price(),
-            false,
+            stake_amount.into()
         ));
         assert!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &old, netuid)

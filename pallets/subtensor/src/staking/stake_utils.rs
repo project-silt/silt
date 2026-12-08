@@ -7,17 +7,17 @@ use frame_support::storage::StorageNMap as _;
 use frame_support::weights::Weight;
 use safe_math::*;
 use share_pool::{SafeFloat, SharePool, SharePoolDataOperations};
+use silt_market_interface::AlphaPriceOracle;
 use sp_core::Get;
 use sp_std::{collections::btree_map::BTreeMap, ops::Neg};
 use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
-use subtensor_runtime_common::{AlphaBalance, AuthorshipInfo, NetUid, TaoBalance, Token};
-use subtensor_swap_interface::{Order, SwapHandler, SwapResult};
+use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 impl<T: Config> Pallet<T> {
     /// Retrieves the total alpha issuance for a given subnet.
     ///
-    /// This function calculates the total alpha issuance by summing the alpha
-    /// values from `SubnetAlphaIn` and `SubnetAlphaOut` for the specified subnet.
+    /// Silt: there is no pool, so all alpha is outstanding: `SubnetAlphaOut` (free alpha,
+    /// stake, and alpha escrowed by the order book).
     ///
     /// # Arguments
     /// * `netuid`: The unique identifier of the subnet.
@@ -25,9 +25,7 @@ impl<T: Config> Pallet<T> {
     /// # Returns
     /// * `u64`: The total alpha issuance for the specified subnet.
     pub fn get_alpha_issuance(netuid: NetUid) -> AlphaBalance {
-        SubnetAlphaIn::<T>::get(netuid)
-            .saturating_add(SubnetAlphaOut::<T>::get(netuid))
-            .saturating_add(T::SwapInterface::protocol_alpha_reservoir(netuid))
+        SubnetAlphaOut::<T>::get(netuid)
     }
 
     pub fn get_moving_alpha_price(netuid: NetUid) -> U64F64 {
@@ -70,8 +68,7 @@ impl<T: Config> Pallet<T> {
         // We can use unsigned type here: U96F32
         let one_minus_alpha: U64F64 = U64F64::saturating_from_num(1.0).saturating_sub(alpha);
         let current_price: U64F64 = alpha.saturating_mul(U64F64::saturating_from_num(
-            T::SwapInterface::current_alpha_price(netuid.into())
-                .min(U64F64::saturating_from_num(1.0)),
+            T::PriceOracle::alpha_price(netuid).min(U64F64::saturating_from_num(1.0)),
         ));
         let current_moving: U64F64 = one_minus_alpha.saturating_mul(U64F64::saturating_from_num(
             Self::get_moving_alpha_price(netuid),
@@ -91,7 +88,7 @@ impl<T: Config> Pallet<T> {
     /// anchors `swap_basket` price bounds and must track the price a pool actually trades
     /// at, above parity included (the slow EMA's 1.0 clamp is an emission concern).
     pub fn update_fast_moving_price(netuid: NetUid) {
-        let spot: U64F64 = T::SwapInterface::current_alpha_price(netuid.into());
+        let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
         let next = match SubnetFastMovingPrice::<T>::get(netuid) {
             None => spot,
             Some(fast) => {
@@ -117,7 +114,7 @@ impl<T: Config> Pallet<T> {
     /// [`SubnetFastMovingPrice`]'s weight of the gap, at most of itself. An unset price starts
     /// at spot.
     pub fn update_gamma_price(netuid: NetUid) {
-        let spot: U64F64 = T::SwapInterface::current_alpha_price(netuid.into());
+        let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
         let alpha = Self::fast_moving_price_weight();
         SubnetGammaPrice::<T>::mutate(netuid, |price| {
             let rise = spot.saturating_sub(*price).min(*price);
@@ -143,7 +140,7 @@ impl<T: Config> Pallet<T> {
                 continue;
             }
 
-            let price = T::SwapInterface::current_alpha_price(netuid);
+            let price = T::PriceOracle::alpha_price(netuid);
             if price <= zero_price {
                 continue;
             }
@@ -238,13 +235,10 @@ impl<T: Config> Pallet<T> {
         alpha_stake
     }
 
-    /// Reporting-only stake weights that hide hotkeys after dissolution settlement pays them.
+    /// Reporting-only stake weights (hotkeys on existing subnets).
     pub fn get_reported_stake_weights_for_network(netuid: NetUid) -> Vec<I64F64> {
         let n = Self::get_subnetwork_n(netuid);
 
-        // Filter source balances before applying inheritance. Settlement pays one hotkey at a
-        // time but leaves its physical alpha in storage until the following cleanup phase; using
-        // the raw balance here would keep that paid alpha visible through an unpaid child.
         (0..n)
             .map(|uid| {
                 Keys::<T>::try_get(netuid, uid)
@@ -260,7 +254,7 @@ impl<T: Config> Pallet<T> {
             .collect()
     }
 
-    /// Reporting-only hotkey stake, zeroed once dissolution settlement has paid the hotkey.
+    /// Reporting-only hotkey stake, zero on a netuid that is not a subnet.
     pub fn get_reported_stake_for_hotkey_on_subnet(
         hotkey: &T::AccountId,
         netuid: NetUid,
@@ -272,7 +266,7 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Reporting-only coldkey total that follows the dissolution payout cursor.
+    /// Reporting-only coldkey total on a subnet.
     pub fn get_reported_total_coldkey_alpha_on_subnet(
         coldkey: &T::AccountId,
         netuid: NetUid,
@@ -710,334 +704,6 @@ impl<T: Config> Pallet<T> {
         });
     }
 
-    /// Swaps TAO for the alpha token on the subnet.
-    ///
-    /// Updates TaoIn, AlphaIn, and AlphaOut
-    pub fn swap_tao_for_alpha(
-        netuid: NetUid,
-        tao: TaoBalance,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-    ) -> Result<SwapResult<TaoBalance, AlphaBalance>, DispatchError> {
-        // Step 1: Get the mechanism type for the subnet (0 for Stable, 1 for Dynamic)
-        let mechanism_id: u16 = SubnetMechanism::<T>::get(netuid);
-        let swap_result = if mechanism_id == 1 {
-            let order = GetAlphaForTao::<T>::with_amount(tao);
-            T::SwapInterface::swap(netuid.into(), order, price_limit.into(), drop_fees, false)?
-        } else {
-            // Step 3.b.1: Stable mechanism, just return the value 1:1
-            SwapResult {
-                amount_paid_in: tao,
-                amount_paid_out: tao.to_u64().into(),
-                fee_paid: TaoBalance::ZERO,
-                fee_to_block_author: TaoBalance::ZERO,
-            }
-        };
-
-        let alpha_decrease = swap_result.paid_out_reserve_delta_i64().unsigned_abs();
-
-        // Decrease Alpha reserves.
-        Self::decrease_provided_alpha_reserve(netuid.into(), alpha_decrease.into());
-
-        // Increase Alpha outstanding.
-        SubnetAlphaOut::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(swap_result.amount_paid_out.into());
-        });
-
-        // Increase the protocol TAO reserve and the network-wide total by the same amount:
-        // only the TAO that entered the reserve is stake. The swap fee leaves the subnet
-        // account for the block author and must not be counted (issue #3156).
-        let reserve_delta: TaoBalance = swap_result
-            .paid_in_reserve_delta_i64()
-            .unsigned_abs()
-            .into();
-        SubnetTAO::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(reserve_delta);
-        });
-        TotalStake::<T>::mutate(|total| *total = total.saturating_add(reserve_delta));
-
-        // Increase total subnet TAO volume.
-        SubnetVolume::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(tao.to_u64() as u128);
-        });
-
-        Ok(swap_result)
-    }
-
-    /// Swaps a subnet's Alpha token for TAO.
-    ///
-    /// Updates TaoIn, AlphaIn, and AlphaOut
-    pub fn swap_alpha_for_tao(
-        netuid: NetUid,
-        alpha: AlphaBalance,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-    ) -> Result<SwapResult<AlphaBalance, TaoBalance>, DispatchError> {
-        // Step 1: Get the mechanism type for the subnet (0 for Stable, 1 for Dynamic)
-        let mechanism_id: u16 = SubnetMechanism::<T>::get(netuid);
-        // Step 2: Swap alpha and attain tao
-        let swap_result = if mechanism_id == 1 {
-            let order = GetTaoForAlpha::<T>::with_amount(alpha);
-            T::SwapInterface::swap(netuid.into(), order, price_limit.into(), drop_fees, false)?
-        } else {
-            // Step 3.b.1: Stable mechanism, just return the value 1:1
-            SwapResult {
-                amount_paid_in: alpha,
-                amount_paid_out: alpha.to_u64().into(),
-                fee_paid: AlphaBalance::ZERO,
-                fee_to_block_author: AlphaBalance::ZERO,
-            }
-        };
-
-        // Increase only the protocol Alpha reserve
-        let alpha_delta = swap_result.paid_in_reserve_delta_i64().unsigned_abs();
-        SubnetAlphaIn::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(alpha_delta.into());
-        });
-
-        // Decrease Alpha outstanding.
-        SubnetAlphaOut::<T>::mutate(netuid, |total| {
-            *total = total.saturating_sub(alpha_delta.into());
-        });
-
-        // Decrease tao reserves.
-        let tao_delta = swap_result.paid_out_reserve_delta_i64().unsigned_abs();
-        Self::decrease_provided_tao_reserve(netuid.into(), tao_delta.into());
-
-        // Reduce total TAO reserves.
-        TotalStake::<T>::mutate(|total| *total = total.saturating_sub(swap_result.amount_paid_out));
-
-        // Increase total subnet TAO volume.
-        SubnetVolume::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(swap_result.amount_paid_out.to_u64() as u128)
-        });
-
-        // Return the tao received.
-        Ok(swap_result)
-    }
-
-    /// Settle the AMM's block-author fee taken in alpha: swap it fee-free for TAO and pay
-    /// the block author, or burn the alpha when no author is known. Returns the TAO that left
-    /// the pool (zero on the burn path). Single source of truth for every alpha-selling path.
-    pub(crate) fn settle_alpha_fee_to_author(
-        netuid: NetUid,
-        fee: AlphaBalance,
-    ) -> Result<TaoBalance, DispatchError> {
-        match T::AuthorshipProvider::author() {
-            Some(block_author) => {
-                let fee_swap = Self::swap_alpha_for_tao(
-                    netuid,
-                    fee,
-                    T::SwapInterface::min_price::<TaoBalance>(),
-                    true,
-                )?;
-                Self::transfer_tao_from_subnet(
-                    netuid,
-                    &block_author,
-                    fee_swap.amount_paid_out.into(),
-                )?;
-                Ok(fee_swap.amount_paid_out)
-            }
-            None => {
-                Self::burn_subnet_alpha(netuid, fee);
-                Ok(TaoBalance::ZERO)
-            }
-        }
-    }
-
-    /// Settle the AMM's block-author fee taken in TAO, which is already sitting on the
-    /// subnet's pot: pay the block author, or burn it when no author is known. Single source
-    /// of truth for every TAO-buying path.
-    pub(crate) fn settle_tao_fee_to_author(netuid: NetUid, fee: TaoBalance) -> DispatchResult {
-        match T::AuthorshipProvider::author() {
-            Some(block_author) => Self::transfer_tao_from_subnet(netuid, &block_author, fee.into()),
-            None => {
-                if let Some(subnet_account) = Self::get_subnet_account_id(netuid) {
-                    let _ = Self::burn_tao(&subnet_account, fee.into());
-                }
-                Ok(())
-            }
-        }
-    }
-
-    /// Unstakes alpha from a subnet for a given hotkey and coldkey pair.
-    ///
-    /// We update the pools associated with a subnet as well as update hotkey alpha shares.
-    /// Credits the unstaked TAO to the beneficiary account.
-    pub fn unstake_from_subnet(
-        hotkey: &T::AccountId,
-        coldkey: &T::AccountId,
-        beneficiary: &T::AccountId,
-        netuid: NetUid,
-        alpha: AlphaBalance,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-    ) -> Result<TaoBalance, DispatchError> {
-        // Refuse to strip conviction-locked or collateral-bonded alpha even when
-        // callers (e.g. alpha fee withdrawal) skip the remove-stake validators.
-        Self::ensure_available_to_unstake(coldkey, netuid, alpha)?;
-        Self::ensure_hotkey_covers_collateral(coldkey, hotkey, netuid, alpha)?;
-
-        //  Decrease alpha on subnet. Only alpha that really left the position may be sold:
-        //  a silent short debit would otherwise still be swapped for TAO in full.
-        let alpha_removed =
-            Self::decrease_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid, alpha);
-        ensure!(alpha_removed == alpha, Error::<T>::NotEnoughStakeToWithdraw);
-
-        // Swap the alpha for TAO.
-        let swap_result = Self::swap_alpha_for_tao(netuid, alpha, price_limit, drop_fees)?;
-
-        // Refund the unused alpha (in case if limit price is hit)
-        let refund = alpha.saturating_sub(
-            swap_result
-                .amount_paid_in
-                .saturating_add(swap_result.fee_paid)
-                .into(),
-        );
-        if !refund.is_zero() {
-            Self::increase_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid, refund);
-        }
-
-        // Transfer unstaked TAO from subnet account to the coldkey.
-        Self::transfer_tao_from_subnet(netuid, beneficiary, swap_result.amount_paid_out.into())?;
-
-        // Swap (in a fee-less way) the block builder alpha fee
-        let fee_outflow: u64 =
-            Self::settle_alpha_fee_to_author(netuid, swap_result.fee_to_block_author)?.into();
-
-        Self::maybe_remove_staking_hotkey(hotkey, coldkey);
-
-        // Record TAO outflow
-        Self::record_tao_outflow(
-            netuid,
-            swap_result
-                .amount_paid_out
-                .saturating_add(fee_outflow.into()),
-        );
-
-        // Cleanup locks if needed
-        Self::cleanup_lock_if_zero(coldkey, netuid);
-
-        // Deposit and log the unstaking event.
-        Self::deposit_event(Event::StakeRemoved(
-            coldkey.clone(),
-            hotkey.clone(),
-            swap_result.amount_paid_out.into(),
-            swap_result.amount_paid_in.into(),
-            netuid,
-            swap_result.fee_paid.to_u64(),
-        ));
-
-        log::debug!(
-            "StakeRemoved( coldkey: {:?}, hotkey:{:?}, tao: {:?}, alpha:{:?}, netuid: {:?}, fee {} )",
-            coldkey.clone(),
-            hotkey.clone(),
-            swap_result.amount_paid_out,
-            swap_result.amount_paid_in,
-            netuid,
-            swap_result.fee_paid
-        );
-
-        Ok(swap_result.amount_paid_out.into())
-    }
-
-    /// Stakes TAO into a subnet for a given hotkey and coldkey pair.
-    ///
-    /// We update the pools associated with a subnet as well as update hotkey alpha shares.
-    pub(crate) fn stake_into_subnet(
-        hotkey: &T::AccountId,
-        coldkey: &T::AccountId,
-        netuid: NetUid,
-        tao: TaoBalance,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-    ) -> Result<AlphaBalance, DispatchError> {
-        // Transfer TAO from coldkey to the subnet account.
-        // Actual transfered may be different within ED amount.
-        let tao_staked = Self::transfer_tao_to_subnet(netuid, coldkey, tao)?;
-
-        // Swap the tao to alpha.
-        let swap_result = Self::swap_tao_for_alpha(netuid, tao_staked, price_limit, drop_fees)?;
-
-        ensure!(
-            !swap_result.amount_paid_out.is_zero(),
-            Error::<T>::AmountTooLow
-        );
-
-        ensure!(
-            Self::try_increase_stake_for_hotkey_and_coldkey_on_subnet(
-                hotkey,
-                netuid,
-                swap_result.amount_paid_out.into(),
-            ),
-            Error::<T>::InsufficientLiquidity
-        );
-
-        // Increase the alpha on the hotkey account.
-        Self::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            hotkey,
-            coldkey,
-            netuid,
-            swap_result.amount_paid_out.into(),
-        );
-
-        // Step 4: Update the list of hotkeys staking for this coldkey
-        let mut staking_hotkeys = StakingHotkeys::<T>::get(coldkey);
-        if !staking_hotkeys.contains(hotkey) {
-            staking_hotkeys.push(hotkey.clone());
-            StakingHotkeys::<T>::insert(coldkey, staking_hotkeys.clone());
-        }
-
-        // TAO was transferred to the subnet account at the start of this fn;
-        // `swap_tao_for_alpha` split it into reserve delta + fee_to_block_author.
-        Self::settle_tao_fee_to_author(netuid, swap_result.fee_to_block_author)?;
-
-        // Refund the TAO the AMM could not consume (e.g. when the user-supplied
-        // price limit is hit before the full `tao_staked` is swapped). Without
-        // this, the unswapped remainder is stranded on the subnet PalletId
-        // account. Mirrors the alpha refund in `unstake_from_subnet`.
-        let consumed_tao = swap_result
-            .amount_paid_in
-            .saturating_add(swap_result.fee_paid);
-        let refund_tao = tao_staked.saturating_sub(consumed_tao);
-        if !refund_tao.is_zero() {
-            Self::transfer_tao_from_subnet(netuid, coldkey, refund_tao)?;
-        }
-
-        // Record TAO inflow
-        Self::record_tao_inflow(netuid, swap_result.amount_paid_in.into());
-
-        // Cleanup locks if needed
-        Self::cleanup_lock_if_zero(coldkey, netuid);
-
-        // A suspended parent may qualify again: queue the metered re-check (one read).
-        if ChildkeyThresholdSuspended::<T>::contains_key(hotkey) {
-            ChildkeyThresholdChecks::<T>::insert(hotkey, ());
-        }
-
-        // Deposit and log the staking event.
-        Self::deposit_event(Event::StakeAdded(
-            coldkey.clone(),
-            hotkey.clone(),
-            tao_staked,
-            swap_result.amount_paid_out.into(),
-            netuid,
-            swap_result.fee_paid.to_u64(),
-        ));
-
-        log::debug!(
-            "StakeAdded( coldkey: {:?}, hotkey:{:?}, tao: {:?}, alpha:{:?}, netuid: {:?}, fee {} )",
-            coldkey.clone(),
-            hotkey.clone(),
-            tao_staked,
-            swap_result.amount_paid_out,
-            netuid,
-            swap_result.fee_paid,
-        );
-
-        Ok(swap_result.amount_paid_out.into())
-    }
-
     /// Transfers stake between coldkeys and/or hotkey within one subnet without running it
     /// through swap.
     ///
@@ -1107,15 +773,16 @@ impl<T: Config> Pallet<T> {
 
         // Calculate TAO equivalent based on current price (it is accurate because
         // there's no slippage in this move)
-        let current_price =
-            <T as pallet::Config>::SwapInterface::current_alpha_price(netuid.into());
+        let current_price = T::PriceOracle::alpha_price(netuid);
         let tao_equivalent: TaoBalance = current_price
             .saturating_mul(U64F64::saturating_from_num(alpha))
             .saturating_to_num::<u64>()
             .into();
 
+        // Silt: with no pool there is no reliable SILT value for alpha, so the transfer
+        // minimum is enforced in alpha rao.
         ensure!(
-            tao_equivalent >= DefaultMinTransfer::<T>::get(),
+            alpha.to_u64() >= DefaultMinTransfer::<T>::get().to_u64(),
             Error::<T>::AmountTooLow
         );
 
@@ -1265,16 +932,10 @@ impl<T: Config> Pallet<T> {
     /// declares would under-reserve the call's own benchmarked weight instead.
     pub fn declared_staking_hotkeys_walks(call: &Call<T>) -> u64 {
         match call {
-            Call::remove_stake { .. }
-            | Call::remove_stake_limit { .. }
-            | Call::remove_stake_full_limit { .. }
+            Call::unstake_alpha { .. }
             | Call::move_stake { .. }
-            | Call::move_stake_limit { .. }
             | Call::transfer_stake { .. }
-            | Call::transfer_stake_and_hotkey { .. }
-            | Call::swap_stake { .. }
-            | Call::swap_stake_limit { .. } => 1,
-            Call::unstake_all { .. } => Self::unstake_all_declared_walks(),
+            | Call::transfer_stake_and_hotkey { .. } => 1,
             _ => 0,
         }
     }
@@ -1324,7 +985,7 @@ impl<T: Config> Pallet<T> {
 
     /// True when a stored share row belongs to a pool epoch that has since been closed.
     /// Such rows are worth nothing and must be skipped by every path that would otherwise
-    /// value the raw share directly (for example the dissolution settlement fallback).
+    /// value the raw share directly (for example a settlement fallback).
     pub fn alpha_share_is_retired(
         hotkey: &T::AccountId,
         coldkey: &T::AccountId,
@@ -1335,96 +996,13 @@ impl<T: Config> Pallet<T> {
         pool_epoch != 0 && AlphaShareEpoch::<T>::get((hotkey, coldkey, netuid)) != pool_epoch
     }
 
-    /// Validate add_stake user input
-    pub fn validate_add_stake(
-        coldkey: &T::AccountId,
-        hotkey: &T::AccountId,
-        netuid: NetUid,
-        mut stake_to_be_added: TaoBalance,
-        max_amount: TaoBalance,
-        allow_partial: bool,
-    ) -> Result<(), Error<T>> {
-        // Ensure that the subnet exists.
-        ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
-
-        // Ensure that the subnet is enabled.
-        Self::ensure_subtoken_enabled(netuid)?;
-
-        // Get the minimum balance (and amount) that satisfies the transaction
-        let min_stake = DefaultMinStake::<T>::get();
-        let min_amount = {
-            let order = GetAlphaForTao::<T>::with_amount(min_stake);
-            let fee = T::SwapInterface::sim_swap(netuid.into(), order)
-                .map(|res| res.fee_paid)
-                .unwrap_or(T::SwapInterface::approx_fee_amount(
-                    netuid.into(),
-                    min_stake.into(),
-                ));
-            min_stake.saturating_add(fee.into())
-        };
-
-        // Ensure that the stake_to_be_added is at least the min_amount
-        ensure!(stake_to_be_added >= min_amount, Error::<T>::AmountTooLow);
-
-        // Ensure that if partial execution is not allowed, the amount will not cause
-        // slippage over desired
-        if !allow_partial {
-            ensure!(stake_to_be_added <= max_amount, Error::<T>::SlippageTooHigh);
-        } else {
-            stake_to_be_added = max_amount.min(stake_to_be_added);
-        }
-
-        // Ensure the callers coldkey has enough stake to perform the transaction.
-        ensure!(
-            Self::can_remove_balance_from_coldkey_account(coldkey, stake_to_be_added.into()),
-            Error::<T>::NotEnoughBalanceToStake
-        );
-
-        // Ensure that the hotkey account exists this is only possible through registration.
-        ensure!(
-            Self::hotkey_account_exists(hotkey),
-            Error::<T>::HotKeyAccountNotExists
-        );
-
-        // Staking to a new hotkey appends it to the coldkey's `StakingHotkeys`; keep that
-        // list within the bound every unstake-side call is weighted for.
-        Self::ensure_staking_hotkeys_can_grow(coldkey, hotkey)?;
-
-        let order = GetAlphaForTao::<T>::with_amount(stake_to_be_added);
-        let swap_result = T::SwapInterface::sim_swap(netuid.into(), order)
-            .map_err(|_| Error::<T>::InsufficientLiquidity)?;
-
-        // Check that actual withdrawn TAO amount is not lower than the minimum stake
-        ensure!(
-            swap_result.amount_paid_in >= min_stake,
-            Error::<T>::AmountTooLow
-        );
-
-        ensure!(
-            !swap_result.amount_paid_out.is_zero(),
-            Error::<T>::InsufficientLiquidity
-        );
-
-        // Ensure hotkey pool is precise enough
-        let try_stake_result = Self::try_increase_stake_for_hotkey_and_coldkey_on_subnet(
-            hotkey,
-            netuid,
-            swap_result.amount_paid_out.into(),
-        );
-        ensure!(try_stake_result, Error::<T>::InsufficientLiquidity);
-
-        Ok(())
-    }
-
     /// Validate remove_stake user input
     ///
-    pub fn validate_remove_stake(
+    pub fn validate_unstake_alpha(
         coldkey: &T::AccountId,
         hotkey: &T::AccountId,
         netuid: NetUid,
         alpha_unstaked: AlphaBalance,
-        max_amount: AlphaBalance,
-        allow_partial: bool,
     ) -> Result<(), Error<T>> {
         // Ensure that the subnet exists.
         ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
@@ -1439,23 +1017,12 @@ impl<T: Config> Pallet<T> {
         // Bypass this check if the user unstakes full amount
         let remaining_alpha_stake =
             Self::calculate_reduced_stake_on_subnet(hotkey, coldkey, netuid, alpha_unstaked)?;
-        let order = GetTaoForAlpha::<T>::with_amount(alpha_unstaked);
-        match T::SwapInterface::sim_swap(netuid.into(), order) {
-            Ok(res) => {
-                if !remaining_alpha_stake.is_zero() {
-                    ensure!(
-                        res.amount_paid_out >= DefaultMinStake::<T>::get(),
-                        Error::<T>::AmountTooLow
-                    );
-                }
-            }
-            Err(_) => return Err(Error::<T>::InsufficientLiquidity),
-        }
-
-        // Ensure that if partial execution is not allowed, the amount will not cause
-        // slippage over desired
-        if !allow_partial {
-            ensure!(alpha_unstaked <= max_amount, Error::<T>::SlippageTooHigh);
+        // Silt: with no pool, the minimum is enforced in alpha rao.
+        if !remaining_alpha_stake.is_zero() {
+            ensure!(
+                alpha_unstaked.to_u64() >= DefaultMinStake::<T>::get().to_u64(),
+                Error::<T>::AmountTooLow
+            );
         }
 
         // Ensure that the hotkey account exists this is only possible through registration.
@@ -1473,53 +1040,18 @@ impl<T: Config> Pallet<T> {
         Ok(())
     }
 
-    /// Validate if unstake_all can be executed
+    /// Validate stake transition user input for `move_stake`, `transfer_stake` and
+    /// `transfer_stake_and_hotkey`.
     ///
-    pub fn validate_unstake_all(
-        coldkey: &T::AccountId,
-        hotkey: &T::AccountId,
-    ) -> Result<(), Error<T>> {
-        let subnets = Self::get_all_subnet_netuids();
-
-        // Ensure that the hotkey account exists this is only possible through registration.
-        ensure!(
-            Self::hotkey_account_exists(hotkey),
-            Error::<T>::HotKeyAccountNotExists
-        );
-
-        let mut unstaking_any = false;
-        for netuid in subnets.iter() {
-            // Get user's stake in this subnet
-            let alpha = Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, *netuid);
-
-            // Ensure that unstaked amount is not greater than available to unstake (due to locks)
-            // for this subnet.
-            Self::ensure_available_to_unstake(coldkey, *netuid, alpha)?;
-
-            if Self::validate_remove_stake(coldkey, hotkey, *netuid, alpha, alpha, false).is_ok() {
-                unstaking_any = true;
-            }
-        }
-
-        // If no unstaking happens, return error
-        ensure!(unstaking_any, Error::<T>::AmountTooLow);
-
-        Ok(())
-    }
-
-    /// Validate stake transition user input
-    /// That works for move_stake, transfer_stake, and swap_stake
-    ///
+    /// Silt: stake moves stay inside one subnet. Moving alpha to another subnet is a trade,
+    /// and trades go through the order book.
     pub fn validate_stake_transition(
         origin_coldkey: &T::AccountId,
         destination_coldkey: &T::AccountId,
         origin_hotkey: &T::AccountId,
         destination_hotkey: &T::AccountId,
-        origin_netuid: NetUid,
-        destination_netuid: NetUid,
+        netuid: NetUid,
         alpha_amount: AlphaBalance,
-        max_amount: AlphaBalance,
-        maybe_allow_partial: Option<bool>,
         check_transfer_toggle: bool,
     ) -> Result<(), Error<T>> {
         // A V2 coldkey-swap announcement reserves the destination so third parties
@@ -1531,29 +1063,15 @@ impl<T: Config> Pallet<T> {
         }
 
         // Ensure stake transition is actually happening
-        if origin_coldkey == destination_coldkey && origin_hotkey == destination_hotkey {
-            ensure!(origin_netuid != destination_netuid, Error::<T>::SameNetuid);
-        }
-
-        // Ensure that both subnets exist.
         ensure!(
-            Self::if_subnet_exist(origin_netuid),
-            Error::<T>::SubnetNotExists
-        );
-        if origin_netuid != destination_netuid {
-            ensure!(
-                Self::if_subnet_exist(destination_netuid),
-                Error::<T>::SubnetNotExists
-            );
-        }
-
-        ensure!(
-            SubtokenEnabled::<T>::get(origin_netuid),
-            Error::<T>::SubtokenDisabled
+            origin_coldkey != destination_coldkey || origin_hotkey != destination_hotkey,
+            Error::<T>::SameNetuid
         );
 
+        ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
+
         ensure!(
-            SubtokenEnabled::<T>::get(destination_netuid),
+            SubtokenEnabled::<T>::get(netuid),
             Error::<T>::SubtokenDisabled
         );
 
@@ -1569,54 +1087,20 @@ impl<T: Config> Pallet<T> {
             Error::<T>::HotKeyAccountNotExists
         );
 
-        // Ensure there is enough stake in the origin subnet.
-        let origin_alpha = Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-            origin_hotkey,
-            origin_coldkey,
-            origin_netuid,
-        );
+        // Ensure there is enough stake in the origin position.
+        let origin_alpha =
+            Self::get_stake_for_hotkey_and_coldkey_on_subnet(origin_hotkey, origin_coldkey, netuid);
         ensure!(
             alpha_amount <= origin_alpha,
             Error::<T>::NotEnoughStakeToWithdraw
         );
 
-        // If origin and destination netuid are different, do the swap-related checks
-        if origin_netuid != destination_netuid {
-            // Ensure that the stake amount to be removed is above the minimum in tao equivalent.
-            // Transfers (check_transfer_toggle == true) have their own minimum, detached from
-            // the staking minimum used by moves and swaps.
-            let min_amount = if check_transfer_toggle {
-                DefaultMinTransfer::<T>::get()
-            } else {
-                DefaultMinStake::<T>::get()
-            };
-            let order = GetTaoForAlpha::<T>::with_amount(alpha_amount);
-            let tao_equivalent = T::SwapInterface::sim_swap(origin_netuid.into(), order)
-                .map(|res| res.amount_paid_out)
-                .map_err(|_| Error::<T>::InsufficientLiquidity)?;
-            ensure!(tao_equivalent > min_amount, Error::<T>::AmountTooLow);
-
-            // Ensure that if partial execution is not allowed, the amount will not cause
-            // slippage over desired
-            if let Some(allow_partial) = maybe_allow_partial
-                && !allow_partial
-            {
-                ensure!(alpha_amount <= max_amount, Error::<T>::SlippageTooHigh);
-            }
-        }
-
         if check_transfer_toggle {
             // Ensure transfer is toggled.
             ensure!(
-                TransferToggle::<T>::get(origin_netuid),
+                TransferToggle::<T>::get(netuid),
                 Error::<T>::TransferDisallowed
             );
-            if origin_netuid != destination_netuid {
-                ensure!(
-                    TransferToggle::<T>::get(destination_netuid),
-                    Error::<T>::TransferDisallowed
-                );
-            }
         }
 
         // A transfer to another coldkey appends `destination_hotkey` to that coldkey's
@@ -1628,66 +1112,20 @@ impl<T: Config> Pallet<T> {
                 destination_coldkey,
                 destination_hotkey,
             )?;
-        } else {
-            Self::ensure_staking_hotkeys_can_grow(destination_coldkey, destination_hotkey)?;
-        }
-
-        // Enforce lock invariant: if the is cross-subnet move, the remaining amount must
-        // cover the lock.
-        if origin_netuid != destination_netuid {
-            Self::ensure_available_to_unstake(origin_coldkey, origin_netuid, alpha_amount)?;
-        } else if origin_coldkey != destination_coldkey {
             // Same-subnet, ownership-changing transfer. Conviction locks follow the
             // stake to the destination coldkey via `transfer_lock`, but miner
             // registration collateral has no transfer exit and does not follow — its
-            // `MinerCollateral(netuid, hotkey, coldkey)` stays on the origin. Without
-            // this check, a coldkey could liberate locked collateral by transferring the
-            // staked alpha to a second coldkey. Require the origin coldkey to retain
-            // enough alpha on the subnet to still cover its collateral.
-            Self::ensure_transfer_respects_collateral(origin_coldkey, origin_netuid, alpha_amount)?;
+            // `MinerCollateral(netuid, hotkey, coldkey)` stays on the origin. Require the
+            // origin coldkey to retain enough alpha on the subnet to still cover it.
+            Self::ensure_transfer_respects_collateral(origin_coldkey, netuid, alpha_amount)?;
+        } else {
+            Self::ensure_staking_hotkeys_can_grow(destination_coldkey, destination_hotkey)?;
         }
         // Always keep bonded alpha on the origin hotkey itself (same-subnet moves
         // to a sibling hotkey would otherwise leave a ghost metagraph bond).
-        Self::ensure_hotkey_covers_collateral(
-            origin_coldkey,
-            origin_hotkey,
-            origin_netuid,
-            alpha_amount,
-        )?;
+        Self::ensure_hotkey_covers_collateral(origin_coldkey, origin_hotkey, netuid, alpha_amount)?;
 
         Ok(())
-    }
-
-    pub fn increase_provided_tao_reserve(netuid: NetUid, tao: TaoBalance) {
-        if !tao.is_zero() {
-            SubnetTAO::<T>::mutate(netuid, |total| {
-                *total = total.saturating_add(tao);
-            });
-        }
-    }
-
-    pub fn decrease_provided_tao_reserve(netuid: NetUid, tao: TaoBalance) {
-        if !tao.is_zero() {
-            SubnetTAO::<T>::mutate(netuid, |total| {
-                *total = total.saturating_sub(tao);
-            });
-        }
-    }
-
-    pub fn increase_provided_alpha_reserve(netuid: NetUid, alpha: AlphaBalance) {
-        if !alpha.is_zero() {
-            SubnetAlphaIn::<T>::mutate(netuid, |total| {
-                *total = total.saturating_add(alpha);
-            });
-        }
-    }
-
-    pub fn decrease_provided_alpha_reserve(netuid: NetUid, alpha: AlphaBalance) {
-        if !alpha.is_zero() {
-            SubnetAlphaIn::<T>::mutate(netuid, |total| {
-                *total = total.saturating_sub(alpha);
-            });
-        }
     }
 }
 

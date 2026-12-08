@@ -140,15 +140,15 @@ mod tests {
                 dest: U256::from(99),
                 value: 1_000u64.into(),
             }),
-            RuntimeCall::SubtensorModule(crate::Call::add_stake {
+            RuntimeCall::SubtensorModule(crate::Call::stake_alpha {
                 hotkey: U256::from(1),
                 netuid: 1u16.into(),
-                amount_staked: 1_000u64.into(),
+                amount: 1_000u64.into(),
             }),
-            RuntimeCall::SubtensorModule(crate::Call::remove_stake {
+            RuntimeCall::SubtensorModule(crate::Call::unstake_alpha {
                 hotkey: U256::from(1),
                 netuid: 1u16.into(),
-                amount_unstaked: 1_000u64.into(),
+                amount: 1_000u64.into(),
             }),
             RuntimeCall::SubtensorModule(crate::Call::set_weights {
                 netuid: 1u16.into(),

@@ -1,18 +1,21 @@
 use super::*;
+use silt_market_interface::AlphaPriceOracle;
 
-pub(super) fn seed_swap_reserves<T: Config>(netuid: NetUid) {
-    let tao_reserve = TaoBalance::from(150_000_000_000_u64);
-    let alpha_in = AlphaBalance::from(100_000_000_000_u64);
-    set_reserves::<T>(netuid, tao_reserve, alpha_in);
-}
-
-pub(super) fn set_reserves<T: Config>(
+/// Silt: gives `coldkey` `alpha` of stake on `hotkey` on `netuid`, as if bought on the order
+/// book and staked (there are no pools to buy through). Alpha issuance grows by `alpha`.
+pub(super) fn seed_stake<T: Config>(
+    coldkey: &T::AccountId,
+    hotkey: &T::AccountId,
     netuid: NetUid,
-    tao_reserve: TaoBalance,
-    alpha_in: AlphaBalance,
+    alpha: AlphaBalance,
 ) {
-    SubnetTAO::<T>::insert(netuid, tao_reserve);
-    SubnetAlphaIn::<T>::insert(netuid, alpha_in);
+    SubnetAlphaOut::<T>::mutate(netuid, |out| {
+        *out = AlphaBalance::from(u64::from(*out).saturating_add(u64::from(alpha)))
+    });
+    Subtensor::<T>::increase_free_alpha(coldkey, netuid, alpha);
+    assert_ok!(Subtensor::<T>::do_stake_alpha(
+        coldkey, hotkey, netuid, alpha
+    ));
 }
 
 pub(super) fn benchmark_registration_burn() -> TaoBalance {
@@ -24,15 +27,14 @@ pub(super) fn add_balance_to_coldkey_account<T: Config>(coldkey: &T::AccountId, 
     let _ = Subtensor::<T>::spend_tao(coldkey, credit, tao).unwrap();
 }
 
-/// A subnet that can mint gamma this block: a pool, its subtoken and gamma enabled, the gamma
-/// price at spot, and a fresh TAO/USD feed of 400 dollars per TAO.
+/// A subnet that can mint gamma this block: its subtoken and gamma enabled, the gamma
+/// price at the order-book price, and a fresh TAO/USD feed of 400 dollars per TAO.
 pub(super) fn setup_gamma_subnet<T: Config>(netuid: NetUid) {
     Subtensor::<T>::init_new_network(netuid, 1);
     SubtokenEnabled::<T>::insert(netuid, true);
-    seed_swap_reserves::<T>(netuid);
     GammaEnabled::<T>::put(true);
     SubnetGammaEnabled::<T>::insert(netuid, true);
-    SubnetGammaPrice::<T>::insert(netuid, T::SwapInterface::current_alpha_price(netuid));
+    SubnetGammaPrice::<T>::insert(netuid, T::PriceOracle::alpha_price(netuid));
     let now = Subtensor::<T>::get_current_block_as_u64();
     TaoUsdPrice::<T>::put(TaoUsdPriceState {
         accepted: 400_000_000_000,
@@ -161,7 +163,6 @@ pub(super) fn setup_full_subnet_registration_benchmark<T: Config>(
     Subtensor::<T>::set_max_registrations_per_block(netuid, uid_count);
     Subtensor::<T>::set_target_registrations_per_interval(netuid, uid_count);
     Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-    seed_swap_reserves::<T>(netuid);
 
     let netuid_index = NetUidStorageIndex::from(netuid);
     let dense_weights = dense_benchmark_weights(uid_count);
@@ -298,7 +299,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
     const MAINNET_VALIDATORS_PER_SUBNET: u16 = 128;
     const TEMPO: u16 = 360;
     const CURRENT_BLOCK: u64 = 7_000;
-    const SUBNET_TAO_RESERVE: u64 = 1_000_000_000_000_000;
     // Keep total alpha issuance below `TotalSupply`, otherwise coinbase returns
     // zero alpha emission and the burn/recycle/owner branches are not measured.
     // This still covers the 2,500 × 1 TAO-equivalent positions in a Null epoch.
@@ -397,14 +397,9 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         Subtensor::<T>::set_max_registrations_per_block(netuid, MAINNET_NEURONS_PER_SUBNET);
         Subtensor::<T>::set_target_registrations_per_interval(netuid, MAINNET_NEURONS_PER_SUBNET);
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-        set_reserves::<T>(
-            netuid,
-            TaoBalance::from(SUBNET_TAO_RESERVE),
-            AlphaBalance::from(SUBNET_ALPHA_RESERVE),
-        );
         SubnetAlphaOut::<T>::insert(netuid, AlphaBalance::from(SUBNET_ALPHA_RESERVE));
         FirstEmissionBlockNumber::<T>::insert(netuid, CURRENT_BLOCK);
-        let spot = T::SwapInterface::current_alpha_price(netuid.into());
+        let spot = T::PriceOracle::alpha_price(netuid);
         SubnetFastMovingPrice::<T>::insert(netuid, spot);
         SubnetGammaPrice::<T>::insert(netuid, spot);
 
@@ -710,11 +705,6 @@ pub(super) fn setup_worst_case_registered_subnet<T: Config>(
     Subtensor::<T>::set_difficulty(netuid, 1);
     Subtensor::<T>::set_weights_set_rate_limit(netuid, 0);
     Subtensor::<T>::set_stake_threshold(0);
-    set_reserves::<T>(
-        netuid,
-        TaoBalance::from(1_000_000_000_000_u64),
-        AlphaBalance::from(1_000_000_000_000_000_u64),
-    );
 
     for seed in 0..uid_count {
         let hotkey: T::AccountId = account(label, seed, 1);
