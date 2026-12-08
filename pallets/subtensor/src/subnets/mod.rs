@@ -3,7 +3,6 @@ pub mod collateral;
 pub mod dissolution;
 pub mod emission_weights;
 pub mod gamma;
-pub mod leasing;
 pub mod mechanism;
 pub mod registration;
 pub mod serving;

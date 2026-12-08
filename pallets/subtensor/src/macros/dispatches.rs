@@ -1862,51 +1862,9 @@ mod dispatches {
             )
         }
 
-        /// Register a new leased network.
-        ///
-        /// The crowdloan's contributions are used to compute the share of the emissions that the contributors
-        /// will receive as dividends.
-        ///
-        /// The leftover cap is refunded to the contributors and the beneficiary.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `emissions_share`: The share of the emissions that the contributors will receive as dividends.
-        ///
-        /// * `end_block`: The block at which the lease will end. If not defined, the lease is perpetual.
-        #[pallet::call_index(110)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::register_leased_network(T::MaxContributors::get()).saturating_add(Pallet::<T>::hotkey_owner_policy_weight().saturating_mul(2)))]
-        pub fn register_leased_network(
-            origin: OriginFor<T>,
-            emissions_share: Percent,
-            end_block: Option<BlockNumberFor<T>>,
-        ) -> DispatchResultWithPostInfo {
-            Self::do_register_leased_network(origin, emissions_share, end_block)
-        }
+        // Silt: call_index 110 (register_leased_network) removed
 
-        /// Terminate a lease.
-        ///
-        /// The beneficiary can terminate the lease after the end block has passed and get the subnet ownership.
-        /// The subnet is transferred to the beneficiary and the lease is removed from storage.
-        ///
-        /// **The hotkey must be owned by the beneficiary coldkey.**
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `lease_id`: The ID of the lease to terminate.
-        ///
-        /// * `hotkey`: The hotkey of the beneficiary to mark as subnet owner hotkey.
-        #[pallet::call_index(111)]
-        #[pallet::weight(Pallet::<T>::terminate_lease_declared_weight())]
-        pub fn terminate_lease(
-            origin: OriginFor<T>,
-            lease_id: LeaseId,
-            hotkey: T::AccountId,
-        ) -> DispatchResultWithPostInfo {
-            Self::do_terminate_lease(origin, lease_id, hotkey)
-        }
+        // Silt: call_index 111 (terminate_lease) removed
 
         /// Updates the symbol for a subnet.
         ///

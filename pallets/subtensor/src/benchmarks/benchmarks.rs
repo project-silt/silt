@@ -712,8 +712,6 @@ mod pallet_benchmarks {
             seed_miner_collateral_position::<T>(netuid, &extra_hot, &old_coldkey, locked);
         }
 
-        helpers::seed_coldkey_swap_leases::<T>(netuid, &old_coldkey, &new_coldkey);
-
         #[extrinsic_call]
         _(RawOrigin::Signed(old_coldkey.clone()), new_coldkey);
 
@@ -768,8 +766,6 @@ mod pallet_benchmarks {
             Owner::<T>::insert(&extra_hot, &old_coldkey);
             seed_miner_collateral_position::<T>(netuid, &extra_hot, &old_coldkey, locked);
         }
-
-        helpers::seed_coldkey_swap_leases::<T>(netuid, &old_coldkey, &new_coldkey);
 
         #[extrinsic_call]
         _(
@@ -2275,138 +2271,6 @@ mod pallet_benchmarks {
         );
 
         assert!(!StakingHotkeys::<T>::contains_key(&coldkey));
-    }
-
-    #[benchmark]
-    fn register_leased_network(k: Linear<2, { T::MaxContributors::get() }>) {
-        // Setup a crowdloan
-        let crowdloan_id = 0;
-        let beneficiary: T::AccountId = whitelisted_caller();
-        let deposit = TaoBalance::from(20_000_000_000_u64); // 20 TAO
-        let now = frame_system::Pallet::<T>::block_number(); // not really important here
-        let end = now + T::MaximumBlockDuration::get();
-        let cap = TaoBalance::from(2_000_000_000_000_u64); // 2000 TAO
-
-        let funds_account: T::AccountId = account("funds", 0, 0);
-        add_balance_to_coldkey_account::<T>(&funds_account, cap.into());
-
-        pallet_crowdloan::Crowdloans::<T>::insert(
-            crowdloan_id,
-            pallet_crowdloan::CrowdloanInfo {
-                creator: beneficiary.clone(),
-                deposit,
-                min_contribution: 0.into(),
-                end,
-                cap,
-                raised: cap,
-                finalized: false,
-                funds_account: funds_account.clone(),
-                call: None,
-                target_address: None,
-                contributors_count: T::MaxContributors::get(),
-            },
-        );
-
-        frame_system::Pallet::<T>::set_block_number(end);
-
-        pallet_crowdloan::Contributions::<T>::insert(crowdloan_id, &beneficiary, deposit);
-
-        let contributors = k - 1;
-        let amount = (cap - deposit) / TaoBalance::from(contributors);
-        for i in 0..contributors {
-            let contributor = account::<T::AccountId>("contributor", i.try_into().unwrap(), 0);
-            pallet_crowdloan::Contributions::<T>::insert(crowdloan_id, contributor, amount);
-        }
-
-        pallet_crowdloan::CurrentCrowdloanId::<T>::set(Some(0));
-
-        let emissions_share = Percent::from_percent(30);
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(beneficiary.clone()),
-            emissions_share,
-            None,
-        );
-
-        let lease_id = 0;
-        let lease = SubnetLeases::<T>::get(lease_id).unwrap();
-        assert_eq!(lease.beneficiary, beneficiary);
-        assert_eq!(lease.emissions_share, emissions_share);
-        assert_eq!(lease.end_block, None);
-
-        assert!(SubnetMechanism::<T>::contains_key(lease.netuid));
-    }
-
-    #[benchmark]
-    fn terminate_lease(k: Linear<2, { T::MaxContributors::get() }>) {
-        let crowdloan_id = 0;
-        let beneficiary: T::AccountId = whitelisted_caller();
-        let deposit = TaoBalance::from(20_000_000_000_u64); // 20 TAO
-        let now = frame_system::Pallet::<T>::block_number();
-        let crowdloan_end = now + T::MaximumBlockDuration::get();
-        let cap = TaoBalance::from(2_000_000_000_000_u64); // 2000 TAO
-
-        let funds_account: T::AccountId = account("funds", 0, 0);
-        add_balance_to_coldkey_account::<T>(&funds_account, cap);
-
-        pallet_crowdloan::Crowdloans::<T>::insert(
-            crowdloan_id,
-            pallet_crowdloan::CrowdloanInfo {
-                creator: beneficiary.clone(),
-                deposit,
-                min_contribution: 0.into(),
-                end: crowdloan_end,
-                cap,
-                raised: cap,
-                finalized: false,
-                funds_account: funds_account.clone(),
-                call: None,
-                target_address: None,
-                contributors_count: T::MaxContributors::get(),
-            },
-        );
-
-        frame_system::Pallet::<T>::set_block_number(crowdloan_end);
-
-        pallet_crowdloan::Contributions::<T>::insert(crowdloan_id, &beneficiary, deposit);
-
-        let contributors = k - 1;
-        let amount = (cap - deposit) / TaoBalance::from(contributors);
-        for i in 0..contributors {
-            let contributor = account::<T::AccountId>("contributor", i.try_into().unwrap(), 0);
-            pallet_crowdloan::Contributions::<T>::insert(crowdloan_id, contributor, amount);
-        }
-
-        pallet_crowdloan::CurrentCrowdloanId::<T>::set(Some(0));
-
-        let emissions_share = Percent::from_percent(30);
-        let lease_end = crowdloan_end + 1000u32.into();
-        assert_ok!(Subtensor::<T>::register_leased_network(
-            RawOrigin::Signed(beneficiary.clone()).into(),
-            emissions_share,
-            Some(lease_end),
-        ));
-
-        frame_system::Pallet::<T>::set_block_number(lease_end);
-
-        let lease_id = 0;
-        let lease = SubnetLeases::<T>::get(0).unwrap();
-        let hotkey = account::<T::AccountId>("beneficiary_hotkey", 0, 0);
-        let _ = Subtensor::<T>::create_account_if_non_existent(&beneficiary, &hotkey);
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(beneficiary.clone()),
-            lease_id,
-            hotkey.clone(),
-        );
-
-        assert_eq!(SubnetOwner::<T>::get(lease.netuid), beneficiary);
-        assert_eq!(SubnetOwnerHotkey::<T>::get(lease.netuid), hotkey);
-
-        assert_eq!(SubnetLeases::<T>::get(lease_id), None);
-        assert!(!SubnetLeaseShares::<T>::contains_prefix(lease_id));
-        assert!(!AccumulatedLeaseDividends::<T>::contains_key(lease_id));
     }
 
     #[benchmark]

@@ -2918,7 +2918,6 @@ fn emission_split_v2_sets_gamma_shares_and_refuses_bad_splits() {
                 miner: info.miner,
                 root_baseline_share: info.root_baseline_share,
                 root_share: info.root_share,
-                created_via_lease: info.created_via_lease,
                 gamma_shares: vec![(target.into(), share.into())],
             })
         );
@@ -2990,13 +2989,6 @@ fn emission_split_v2_sets_gamma_shares_and_refuses_bad_splits() {
             set_split(source, too_many),
             Error::<Test>::TooManyGammaShares
         );
-        // A subnet under a lease has no owner key to receive the gamma.
-        SubnetUidToLeaseId::<Test>::insert(source, 0);
-        assert_noop!(
-            set_split(source, split_with_gamma(target, share)),
-            Error::<Test>::GammaEmissionNotSettableOnLeasedSubnet
-        );
-        SubnetUidToLeaseId::<Test>::remove(source);
         // The fixed-slot setter counts the gamma shares in its sum.
         assert_noop!(
             SubtensorModule::do_set_subnet_emission_weights(

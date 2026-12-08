@@ -356,28 +356,6 @@ impl<T: Config> Pallet<T> {
             return false;
         }
 
-        if let Some(lease_id) = SubnetUidToLeaseId::<T>::get(netuid) {
-            if !clear_prefix_with_meter(weight_meter, write_weight, |limit| {
-                SubnetLeaseShares::<T>::clear_prefix(lease_id, limit, None)
-            }) {
-                return false;
-            }
-            if !clear_prefix_with_meter(weight_meter, write_weight, |limit| {
-                SubnetLeaseUnpaidDividends::<T>::clear_prefix(lease_id, limit, None)
-            }) {
-                return false;
-            }
-            let lease_weight = T::DbWeight::get().writes(4);
-            if !weight_meter.can_consume(lease_weight) {
-                return false;
-            }
-            weight_meter.consume(lease_weight);
-            SubnetLeases::<T>::remove(lease_id);
-            SubnetLeaseTerminationHotkey::<T>::remove(lease_id);
-            AccumulatedLeaseDividends::<T>::remove(lease_id);
-            SubnetUidToLeaseId::<T>::remove(netuid);
-        }
-
         true
     }
 
@@ -490,7 +468,6 @@ impl<T: Config> Pallet<T> {
         VotingPowerEmaAlpha::<T>::remove(netuid);
         TotalAlphaStaked::<T>::remove(netuid);
         SubnetEmissionWeights::<T>::remove(netuid);
-        SubnetCreatedViaLease::<T>::remove(netuid);
         SubnetOwnerCutAccrued::<T>::remove(netuid);
         SubnetGammaEnabled::<T>::remove(netuid);
         SubnetGammaPrice::<T>::remove(netuid);

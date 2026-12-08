@@ -11385,7 +11385,6 @@ dependencies = [
  "pallet-aura",
  "pallet-balances",
  "pallet-commitments",
- "pallet-crowdloan",
  "pallet-drand",
  "pallet-preimage",
  "pallet-scheduler",

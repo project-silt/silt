@@ -8,7 +8,7 @@
 //! |-----:|-----------|-------------------------------------------|
 //! | 0    | burn      | with recycle, `≤ 33%` combined            |
 //! | 1    | recycle   | with burn, `≤ 33%` combined               |
-//! | 2    | owner     | `0 ≤ owner ≤ 33%`; leased subnets `≥ 18%` |
+//! | 2    | owner     | `0 ≤ owner ≤ 33%`                          |
 //! | 3    | validator | `≤ 50%`, and above root's baseline share  |
 //! | 4    | miner     | `≥ 33%`                                   |
 //!
@@ -89,8 +89,8 @@ pub type GammaEmission = BoundedVec<(NetUid, u64), ConstU32<MAX_GAMMA_SHARES>>;
 pub type EmissionSplit = BoundedVec<(EmissionSlot, u64), ConstU32<MAX_EMISSION_SLOTS>>;
 
 /// Distinct storage items [`Pallet::read_subnet_emission_weights_view`] reads:
-/// `SubnetEmissionWeights` and `SubnetCreatedViaLease`.
-pub const EMISSION_WEIGHTS_VIEW_READS: u64 = 2;
+/// `SubnetEmissionWeights`.
+pub const EMISSION_WEIGHTS_VIEW_READS: u64 = 1;
 
 /// A TAO weight in u64 parts of [`EMISSION_WEIGHT_ONE`] as a fraction in `[0, 1]`.
 pub fn normalize_tao_weight(parts: u64) -> U96F32 {
@@ -129,8 +129,6 @@ pub fn root_emission_share(
 pub struct EmissionWeightsView {
     /// `[burn, recycle, owner, validator, miner]`.
     pub weights: EmissionWeights,
-    /// Whether the subnet was registered through a lease.
-    pub created_via_lease: bool,
 }
 
 /// Named slot of the emission weight vector.
@@ -245,12 +243,6 @@ impl<T: Config> Pallet<T> {
         EMISSION_WEIGHT_ONE.saturating_sub(Self::default_owner_emission()) / 2
     }
 
-    /// Lowest owner share a lease-created subnet may set: the canonical
-    /// default, so lease dividends can never be squeezed below launch terms.
-    pub fn leased_subnet_min_owner_emission() -> u64 {
-        Self::default_owner_emission()
-    }
-
     /// Build the canonical vector `[0, 0, owner, validator, miner]`; the miner
     /// slot absorbs any rounding so the vector sums to exactly one.
     pub fn default_emission_weights() -> EmissionWeights {
@@ -350,19 +342,12 @@ impl<T: Config> Pallet<T> {
         Self::get_subnet_owner_emission_cut(netuid) > 0
     }
 
-    /// Whether the subnet was registered through a lease (persists after the
-    /// lease ends).
-    pub fn get_subnet_created_via_lease(netuid: NetUid) -> bool {
-        SubnetCreatedViaLease::<T>::get(netuid)
-    }
-
     /// Every storage item behind the emission weight view, each read exactly
     /// once. Views that meter storage (the EVM precompile) charge
     /// [`EMISSION_WEIGHTS_VIEW_READS`] reads and derive the rest from this.
     pub fn read_subnet_emission_weights_view(netuid: NetUid) -> EmissionWeightsView {
         EmissionWeightsView {
             weights: Self::get_subnet_emission_weights(netuid),
-            created_via_lease: Self::get_subnet_created_via_lease(netuid),
         }
     }
 
@@ -404,17 +389,15 @@ impl<T: Config> Pallet<T> {
 
     /// Seed a freshly registered subnet with the canonical vector and reset any
     /// per-subnet state a previous occupant of this netuid may have left
-    /// (lease marker, accrued owner cut). The accrued owner cut is written as
+    /// (accrued owner cut). The accrued owner cut is written as
     /// an explicit zero so that an *absent* entry always means "pre-dates the
-    /// seed migration" (see [`Self::owner_cut_alpha_for_lock_refund`]). Lease
-    /// registration sets the marker after this runs.
+    /// seed migration" (see [`Self::owner_cut_alpha_for_lock_refund`]).
     pub fn seed_subnet_emission_weights(netuid: NetUid) {
         if netuid.is_root() {
             return;
         }
         let weights = Self::default_emission_weights();
         SubnetEmissionWeights::<T>::insert(netuid, Self::emission_weights_to_vec(weights));
-        SubnetCreatedViaLease::<T>::remove(netuid);
         SubnetOwnerCutAccrued::<T>::insert(netuid, AlphaBalance::ZERO);
     }
 
@@ -486,7 +469,7 @@ impl<T: Config> Pallet<T> {
     /// Check every v1 rule against a full vector. Each failure names the rule
     /// so callers learn the constraints from the error alone.
     pub fn validate_subnet_emission_weights(
-        netuid: NetUid,
+        _netuid: NetUid,
         weights: &EmissionWeights,
         shares: &[(NetUid, u64)],
     ) -> DispatchResult {
@@ -504,12 +487,6 @@ impl<T: Config> Pallet<T> {
             owner <= MAX_OWNER_EMISSION,
             Error::<T>::OwnerEmissionAboveMaximum
         );
-        if Self::get_subnet_created_via_lease(netuid) {
-            ensure!(
-                owner >= Self::leased_subnet_min_owner_emission(),
-                Error::<T>::LeasedSubnetOwnerCutBelowMinimum
-            );
-        }
 
         let validator = slot(EmissionIndex::Validator);
         ensure!(
@@ -644,10 +621,6 @@ impl<T: Config> Pallet<T> {
                 *weight = share;
             }
         }
-        ensure!(
-            shares.is_empty() || !SubnetUidToLeaseId::<T>::contains_key(netuid),
-            Error::<T>::GammaEmissionNotSettableOnLeasedSubnet
-        );
         Self::validate_subnet_emission_weights(netuid, &weights, &shares)?;
         Self::ensure_validator_share_above_root_baseline(
             netuid,

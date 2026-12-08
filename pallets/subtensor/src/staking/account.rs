@@ -44,7 +44,6 @@ impl<T: Config> Pallet<T> {
                 && !BasketDepositedTao::<T>::contains_key(hotkey)
                 && !BasketRedeemedTao::<T>::contains_key(hotkey)
                 && !PendingBasketDeposits::<T>::contains_prefix(hotkey)
-                && !SubnetLeaseTerminationHotkey::<T>::iter_values().any(|target| target == *hotkey)
                 && !NetworkRegistrationQueue::<T>::get()
                     .iter()
                     .any(|info| info.hotkey == *hotkey),

@@ -181,7 +181,7 @@ pub type SubnetHyperparamsV3 = Vec<HyperparamEntry>;
 /// root earns here on the default split); `root_share` is what root is paid
 /// off the top of the validator slot this block, `min(validator, r)`. Alpha
 /// validators receive `validator − root_share`.
-#[freeze_struct("4cd41617c4b67f55")]
+#[freeze_struct("1c7f5c9e6e3f4df1")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct SubnetEmissionWeightsInfo {
     pub netuid: Compact<NetUid>,
@@ -193,12 +193,11 @@ pub struct SubnetEmissionWeightsInfo {
     pub miner: Compact<u64>,
     pub root_baseline_share: Compact<u64>,
     pub root_share: Compact<u64>,
-    pub created_via_lease: bool,
 }
 
 /// [`SubnetEmissionWeightsInfo`] with the subnet's gamma shares: by target subnet, the part of
 /// its emission that buys that subnet's gamma. The five slots sum to one less the gamma shares.
-#[freeze_struct("5cbadea1182957f8")]
+#[freeze_struct("9b618724c37efdab")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct SubnetEmissionWeightsInfoV2 {
     pub netuid: Compact<NetUid>,
@@ -210,7 +209,6 @@ pub struct SubnetEmissionWeightsInfoV2 {
     pub miner: Compact<u64>,
     pub root_baseline_share: Compact<u64>,
     pub root_share: Compact<u64>,
-    pub created_via_lease: bool,
     pub gamma_shares: Vec<(Compact<NetUid>, Compact<u64>)>,
 }
 
@@ -525,7 +523,6 @@ impl<T: Config> Pallet<T> {
             miner: slot(EmissionIndex::Miner),
             root_baseline_share: Compact(root_baseline_share),
             root_share: Compact(root_baseline_share.min(validator.0)),
-            created_via_lease: view.created_via_lease,
         })
     }
 
@@ -544,7 +541,6 @@ impl<T: Config> Pallet<T> {
             miner: info.miner,
             root_baseline_share: info.root_baseline_share,
             root_share: info.root_share,
-            created_via_lease: info.created_via_lease,
             gamma_shares: SubnetGammaEmission::<T>::get(netuid)
                 .into_iter()
                 .map(|(target, share)| (target.into(), Compact(share)))

@@ -17,8 +17,6 @@ pub const MIGRATION_NAME: &[u8] = b"seed_subnet_emission_weights_v1";
 /// * accrued owner cut = `alpha_issuance × legacy SubnetOwnerCut`, the exact deduction the
 ///   legacy lock refund applied before this upgrade, so dissolution pays no more than it
 ///   would have;
-/// * `SubnetCreatedViaLease` = true for subnets with a live lease mapping (earlier leases
-///   that already ended cannot be recovered and are not flagged).
 ///
 /// Subnets that are already dissolving (out of `NetworksAdded`, still in
 /// `DissolveCleanupQueue`) are paid their lock refund later from the cleanup queue, so the
@@ -57,10 +55,6 @@ pub fn migrate_seed_subnet_emission_weights<T: Config>() -> Weight {
             legacy_owner_cut_accrued::<T>(netuid, legacy_owner_cut),
         );
         total_weight = total_weight.saturating_add(T::DbWeight::get().reads(2));
-        if SubnetUidToLeaseId::<T>::contains_key(netuid) {
-            SubnetCreatedViaLease::<T>::insert(netuid, true);
-            total_weight = total_weight.saturating_add(T::DbWeight::get().writes(1));
-        }
         total_weight = total_weight.saturating_add(T::DbWeight::get().writes(3));
         seeded = seeded.saturating_add(1);
     }
@@ -147,7 +141,7 @@ pub mod seed_subnet_emission_weights {
     use sp_runtime::TryRuntimeError;
 
     /// State carried from `pre_upgrade` to `post_upgrade`: whether the migration had
-    /// already run, the legacy owner cut, `(netuid, owner_cut_enabled, leased,
+    /// already run, the legacy owner cut, `(netuid, owner_cut_enabled,
     /// legacy_accrued_owner_alpha)` per live non-root subnet, and
     /// `(netuid, had_accrued_entry, legacy_accrued_owner_alpha)` per dissolving subnet
     /// whose lock refund is still pending.
@@ -155,7 +149,7 @@ pub mod seed_subnet_emission_weights {
     type PreUpgradeState = (
         bool,
         u16,
-        Vec<(NetUid, bool, bool, AlphaBalance)>,
+        Vec<(NetUid, bool, AlphaBalance)>,
         Vec<(NetUid, bool, AlphaBalance)>,
     );
 
@@ -170,7 +164,7 @@ pub mod seed_subnet_emission_weights {
         fn pre_upgrade() -> Result<Vec<u8>, TryRuntimeError> {
             let already_run = HasMigrationRun::<T>::get(MIGRATION_NAME.to_vec());
             let legacy_owner_cut = Pallet::<T>::get_subnet_owner_cut();
-            let subnets: Vec<(NetUid, bool, bool, AlphaBalance)> =
+            let subnets: Vec<(NetUid, bool, AlphaBalance)> =
                 <NetworksAdded<T> as IterableStorageMap<NetUid, bool>>::iter()
                     .map(|(netuid, _)| netuid)
                     .filter(|n| !n.is_root())
@@ -178,7 +172,6 @@ pub mod seed_subnet_emission_weights {
                         (
                             netuid,
                             OwnerCutEnabled::<T>::get(netuid),
-                            SubnetUidToLeaseId::<T>::contains_key(netuid),
                             legacy_owner_cut_accrued::<T>(netuid, legacy_owner_cut),
                         )
                     })
@@ -234,7 +227,7 @@ pub mod seed_subnet_emission_weights {
                     "dissolving subnets must not receive an emission weight vector"
                 );
             }
-            for (netuid, owner_cut_enabled, leased, legacy_accrued) in subnets {
+            for (netuid, owner_cut_enabled, legacy_accrued) in subnets {
                 let weights = Pallet::<T>::get_subnet_emission_weights(netuid);
                 let total: u128 = weights.iter().map(|w| *w as u128).sum();
                 ensure!(
@@ -255,10 +248,6 @@ pub mod seed_subnet_emission_weights {
                 ensure!(
                     validator == EMISSION_WEIGHT_ONE.saturating_sub(owner) / 2,
                     "validator slot must be half of the post-owner remainder"
-                );
-                ensure!(
-                    Pallet::<T>::get_subnet_created_via_lease(netuid) == leased,
-                    "lease marker must mirror the live lease mapping"
                 );
                 ensure!(
                     Pallet::<T>::get_subnet_burn_emission(netuid) == 0

@@ -20,7 +20,6 @@ mod config {
         frame_system::Config
         + pallet_drand::Config
         + pallet_commitments::Config
-        + pallet_crowdloan::Config
         + pallet_scheduler::Config
     {
         /// call type
@@ -282,9 +281,6 @@ mod config {
         /// Block number for a coldkey swap the hotkey in specific subnet.
         #[pallet::constant]
         type HotkeySwapOnSubnetInterval: Get<u64>;
-        /// Number of blocks between dividends distribution.
-        #[pallet::constant]
-        type LeaseDividendsDistributionInterval: Get<BlockNumberFor<Self>>;
         /// Maximum percentage of immune UIDs.
         #[pallet::constant]
         type MaxImmuneUidsPercentage: Get<Percent>;

@@ -138,7 +138,6 @@ frame_support::construct_runtime!(
         Preimage: pallet_preimage = 8,
         Drand: pallet_drand = 9,
         Swap: pallet_subtensor_swap = 10,
-        Crowdloan: pallet_crowdloan = 11,
         Commitments: pallet_commitments = 12,
         Proxy: pallet_subtensor_proxy = 13,
     }
@@ -353,8 +352,6 @@ parameter_types! {
     pub const InitialStartCallDelay: u64 =  0; // 0 days
     pub const InitialKeySwapOnSubnetCost: u64 = 10_000_000;
     pub const HotkeySwapOnSubnetInterval: u64 = 15; // 15 block, should be bigger than subnet number, then trigger clean up for all subnets
-    pub const MaxContributorsPerLeaseToRemove: u32 = 3;
-    pub const LeaseDividendsDistributionInterval: u32 = 100;
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
     pub const EvmKeyAssociateRateLimit: u64 = 10;
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
@@ -455,7 +452,6 @@ impl crate::Config for Test {
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = FakeProxier;
-    type LeaseDividendsDistributionInterval = LeaseDividendsDistributionInterval;
     type GetCommitments = ();
     type MaxImmuneUidsPercentage = MaxImmuneUidsPercentage;
     type CommitmentsInterface = CommitmentsI;
@@ -720,58 +716,9 @@ pub(crate) fn reference_deferred_claims() -> bool {
 pub struct FakeProxier(pub Vec<(U256, U256)>);
 
 impl ProxyInterface<U256> for FakeProxier {
-    fn add_lease_beneficiary_proxy(beneficiary: &AccountId, lease: &AccountId) -> DispatchResult {
-        PROXIES.with_borrow_mut(|proxies| {
-            proxies.0.push((*beneficiary, *lease));
-        });
-        Ok(())
-    }
-
-    fn remove_lease_beneficiary_proxy(
-        beneficiary: &AccountId,
-        lease: &AccountId,
-    ) -> DispatchResult {
-        PROXIES.with_borrow_mut(|proxies| {
-            let before = proxies.0.len();
-            proxies.0.retain(|(b, l)| b != beneficiary || l != lease);
-            if proxies.0.len() == before {
-                return Err(sp_runtime::DispatchError::Other("NotFound"));
-            }
-            Ok(())
-        })
-    }
-
-    fn has_lease_beneficiary_proxy(lease: &AccountId, beneficiary: &AccountId) -> bool {
-        PROXIES.with_borrow(|proxies| proxies.0.contains(&(*lease, *beneficiary)))
-    }
-
     fn has_delegator_proxies(_delegator: &AccountId) -> bool {
         false
     }
-}
-
-parameter_types! {
-    pub const CrowdloanPalletId: PalletId = PalletId(*b"bt/cloan");
-    pub const MinimumDeposit: u64 = 50;
-    pub const AbsoluteMinimumContribution: u64 = 10;
-    pub const MinimumBlockDuration: u64 = 20;
-    pub const MaximumBlockDuration: u64 = 100;
-    pub const RefundContributorsLimit: u32 = 5;
-    pub const MaxContributors: u32 = 10;
-}
-
-impl pallet_crowdloan::Config for Test {
-    type PalletId = CrowdloanPalletId;
-    type Currency = Balances;
-    type RuntimeCall = RuntimeCall;
-    type WeightInfo = pallet_crowdloan::weights::SubstrateWeight<Test>;
-    type Preimages = Preimage;
-    type MinimumDeposit = MinimumDeposit;
-    type AbsoluteMinimumContribution = AbsoluteMinimumContribution;
-    type MinimumBlockDuration = MinimumBlockDuration;
-    type MaximumBlockDuration = MaximumBlockDuration;
-    type RefundContributorsLimit = RefundContributorsLimit;
-    type MaxContributors = MaxContributors;
 }
 
 // Proxy Pallet config

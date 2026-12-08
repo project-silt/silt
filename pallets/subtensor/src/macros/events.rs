@@ -380,25 +380,6 @@ mod events {
             /// the subnet ID
             netuid: NetUid,
         },
-        /// A subnet lease has been created.
-        SubnetLeaseCreated {
-            /// The beneficiary of the lease.
-            beneficiary: T::AccountId,
-            /// The lease ID
-            lease_id: LeaseId,
-            /// The subnet ID
-            netuid: NetUid,
-            /// The end block of the lease
-            end_block: Option<BlockNumberFor<T>>,
-        },
-
-        /// A subnet lease has been terminated.
-        SubnetLeaseTerminated {
-            /// The beneficiary of the lease.
-            beneficiary: T::AccountId,
-            /// The subnet ID
-            netuid: NetUid,
-        },
 
         /// The symbol for a subnet has been updated.
         SymbolUpdated {
@@ -558,16 +539,6 @@ mod events {
             netuid: NetUid,
             /// The new alpha value (u64 with 18 decimal precision)
             alpha: u64,
-        },
-
-        /// Subnet lease dividends have been distributed.
-        SubnetLeaseDividendsDistributed {
-            /// The lease ID
-            lease_id: LeaseId,
-            /// The contributor
-            contributor: T::AccountId,
-            /// The amount of alpha distributed
-            alpha: AlphaBalance,
         },
 
         /// "Add stake and burn" event: alpha token was purchased and burned.
@@ -822,17 +793,6 @@ mod events {
         },
 
         // New events are appended so existing SCALE event indices are preserved.
-        /// A contributor's lease dividends could not be transferred this interval. The amount
-        /// is recorded against that contributor and retried at the next distribution.
-        SubnetLeaseDividendSkipped {
-            /// The lease ID
-            lease_id: LeaseId,
-            /// The contributor
-            contributor: T::AccountId,
-            /// The total now owed to the contributor
-            alpha: AlphaBalance,
-        },
-
         /// A share pool's denominator was rewritten to the sum of its live shares, so every
         /// member is quoted exactly its fraction of the pool value.
         SharePoolDenominatorReconciled {
