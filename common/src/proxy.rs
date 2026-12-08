@@ -58,6 +58,11 @@ pub enum ProxyType {
     Lock,
     /// Spend gamma deposits only (`spend_gamma`).
     GammaSpend,
+    /// Silt: trade on the order book: place, update and cancel offers. Trading at a price
+    /// the delegate chooses can move value to the counterparty, so placing and updating
+    /// offers is otherwise only in `Any` and `NonCritical`. Cancelling (which only returns
+    /// escrow to the owner) is also in `Staking` and `NonTransfer`.
+    Trading,
 }
 
 impl TryFrom<u8> for ProxyType {
@@ -88,6 +93,7 @@ impl TryFrom<u8> for ProxyType {
             20 => Ok(Self::Weights),
             21 => Ok(Self::Lock),
             22 => Ok(Self::GammaSpend),
+            23 => Ok(Self::Trading),
             _ => Err(()),
         }
     }
@@ -119,6 +125,7 @@ impl From<ProxyType> for u8 {
             ProxyType::Weights => 20,
             ProxyType::Lock => 21,
             ProxyType::GammaSpend => 22,
+            ProxyType::Trading => 23,
         }
     }
 }
@@ -276,7 +283,7 @@ mod tests {
                 "{proxy_type:?} SCALE index"
             );
         }
-        assert_eq!(seen, 23, "ProxyType variant count");
+        assert_eq!(seen, 24, "ProxyType variant count");
     }
 
     #[test]
@@ -290,7 +297,10 @@ mod tests {
         assert_eq!(ProxyType::try_from(21), Ok(ProxyType::Lock));
         assert_eq!(u8::from(ProxyType::GammaSpend), 22);
         assert_eq!(ProxyType::try_from(22), Ok(ProxyType::GammaSpend));
-        assert_eq!(ProxyType::try_from(23), Err(()));
+        assert_eq!(u8::from(ProxyType::Trading), 23);
+        assert_eq!(ProxyType::try_from(23), Ok(ProxyType::Trading));
+        assert_eq!(ProxyType::try_from(24), Err(()));
+        assert!(!ProxyType::Trading.is_deprecated());
         assert!(!ProxyType::Validate.is_deprecated());
         assert!(!ProxyType::Weights.is_deprecated());
         assert!(!ProxyType::Lock.is_deprecated());

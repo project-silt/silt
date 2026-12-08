@@ -30,8 +30,12 @@ type AdminAll = (SubnetManagementCalls, RootConfigCalls);
 /// `Transfer`: liquid value movement.
 type TransferAllowed = (BalanceTransferCalls, StakeTransferCalls, GammaTransferCalls);
 
-/// `Staking`: stake position management.
-type StakingAllowed = StakeManagementCalls;
+/// `Staking`: stake position management, and withdrawing order-book offers.
+type StakingAllowed = (StakeManagementCalls, OrderBookCancelCalls);
+
+/// `Trading`: the order book (Silt). Trading at a price the delegate picks can hand value
+/// to the counterparty, so this is its own grant.
+type TradingAllowed = (OrderBookTradeCalls, OrderBookCancelCalls);
 
 /// `Lock`: stake conviction-lock management and nothing else.
 type LockAllowed = LockCalls;
@@ -73,6 +77,7 @@ type NonTransferAllowed = (
     InfraCommonCalls,
     AdminAll,
     StakeManagementCalls,
+    OrderBookCancelCalls,
     PowRegistrationCalls,
     BurnedRegistrationCalls,
     FaucetCalls,
@@ -130,6 +135,8 @@ type NonCriticalAllowed = (
     GammaDepositAuthorityCalls,
     ServiceCalls,
     SubtensorCommonCalls,
+    OrderBookTradeCalls,
+    OrderBookCancelCalls,
 );
 
 fn supports_recipient_guards(proxy_type: &ProxyType) -> bool {
@@ -156,6 +163,7 @@ pub(crate) fn proxy_type_filter(proxy_type: &ProxyType, call: &RuntimeCall) -> b
         ProxyType::Validate => ValidateAllowed::contains(call),
         ProxyType::Weights => WeightsAllowed::contains(call),
         ProxyType::Lock => LockAllowed::contains(call),
+        ProxyType::Trading => TradingAllowed::contains(call),
         ProxyType::SudoUncheckedSetCode => SudoSetCodeCalls::contains(call),
         ProxyType::Triumvirate
         | ProxyType::Senate
@@ -230,6 +238,7 @@ fn proxy_filter_mode(proxy_type: ProxyType) -> FilterMode {
         ProxyType::Validate => FilterMode::Allow(ValidateAllowed::call_infos()),
         ProxyType::Weights => FilterMode::Allow(WeightsAllowed::call_infos()),
         ProxyType::Lock => FilterMode::Allow(LockAllowed::call_infos()),
+        ProxyType::Trading => FilterMode::Allow(TradingAllowed::call_infos()),
         ProxyType::SudoUncheckedSetCode => FilterMode::Allow(SudoSetCodeCalls::call_infos()),
         ProxyType::Triumvirate
         | ProxyType::Senate
@@ -405,6 +414,8 @@ mod tests {
                 MechWeightDelegateCalls,
             )>();
         let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
+        // Silt: trading on the order book can move value; cancelling an offer stays.
+        let denied = &denied | &group_calls::<OrderBookTradeCalls>();
         assert_eq!(
             allowed_calls(ProxyType::NonTransfer),
             &all_runtime_calls() - &denied
@@ -439,6 +450,7 @@ mod tests {
                 MechWeightDelegateCalls,
             )>();
         let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
+        let denied = &denied | &group_calls::<(OrderBookTradeCalls, OrderBookCancelCalls)>();
         assert_eq!(
             allowed_calls(ProxyType::NonFungible),
             &all_runtime_calls() - &denied
@@ -942,6 +954,15 @@ mod tests {
                 "SubtensorModule::unstake_alpha",
                 "SubtensorModule::move_stake",
                 "SubtensorModule::set_min_collateral",
+                "OrderBook::cancel_offer",
+            ])
+        );
+        assert_eq!(
+            allowed_calls(ProxyType::Trading),
+            expected(&[
+                "OrderBook::place_offer",
+                "OrderBook::update_offer",
+                "OrderBook::cancel_offer",
             ])
         );
         assert_eq!(
@@ -1073,6 +1094,7 @@ mod tests {
         // coldkey-side association calls; none of them belong to a hotkey grant.
         let forbidden =
             &forbidden | &group_calls::<(SubtensorCommonCalls, MechWeightDelegateCalls)>();
+        let forbidden = &forbidden | &group_calls::<(OrderBookTradeCalls, OrderBookCancelCalls)>();
 
         for proxy_type in [ProxyType::Validate, ProxyType::Weights] {
             let leaked = allowed_calls(proxy_type)

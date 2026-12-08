@@ -969,9 +969,9 @@ impl pallet_subtensor::Config for Runtime {
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    // Silt: phase-2 has no pools. The order-book pallet (phase 2B) provides the price oracle;
-    // until then every subnet is priced at 0.
-    type PriceOracle = ();
+    // Silt: phase-2 has no pools. Alpha is priced by the order book: the last trade, else
+    // the mid of the best bid and ask, else 0.
+    type PriceOracle = OrderBook;
     // Silt: SILT emission never goes to subnets. `()` drops the credit, so it is not minted;
     // the emission phase points this at block producers and the finality committee.
     type SiltEmissionSink = ();
@@ -991,6 +991,49 @@ impl pallet_subtensor::Config for Runtime {
 }
 
 // Silt: phase-2 `pallet_subtensor_swap` (Swap, index 28) removed with the pools.
+
+// Silt: phase-2 native order book (one alpha/SILT market per subnet, after Stellar's SDEX).
+parameter_types! {
+    /// The most resting offers one order-book call may cross; the fills stand and the
+    /// remainder rests or is refunded.
+    pub const OrderBookMaxCrossingsPerCall: u32 = 32;
+    /// The most open offers per account.
+    pub const OrderBookMaxOffersPerAccount: u32 = 64;
+    /// The smallest offer: 0.001 SILT (buy) or 0.001 alpha (sell).
+    pub const OrderBookMinOfferAmount: u64 = 1_000_000;
+    /// Refundable deposit per open offer: 0.01 SILT.
+    pub const OrderBookOfferDeposit: Balance = TaoBalance::new(10_000_000);
+}
+
+impl pallet_silt_orderbook::Config for Runtime {
+    type RuntimeHoldReason = RuntimeHoldReason;
+    type Currency = Balances;
+    type AlphaLedger = SubtensorModule;
+    type MaxCrossingsPerCall = OrderBookMaxCrossingsPerCall;
+    type MaxOffersPerAccount = OrderBookMaxOffersPerAccount;
+    type MinOfferAmount = OrderBookMinOfferAmount;
+    type OfferDeposit = OrderBookOfferDeposit;
+    type WeightInfo = pallet_silt_orderbook::weights::SubstrateWeight<Runtime>;
+    #[cfg(feature = "runtime-benchmarks")]
+    type BenchmarkHelper = OrderBookBenchmarkHelper;
+}
+
+#[cfg(feature = "runtime-benchmarks")]
+pub struct OrderBookBenchmarkHelper;
+
+#[cfg(feature = "runtime-benchmarks")]
+impl pallet_silt_orderbook::BenchmarkHelper<AccountId> for OrderBookBenchmarkHelper {
+    fn setup_market(netuid: NetUid) {
+        pallet_subtensor::NetworksAdded::<Runtime>::insert(netuid, true);
+        pallet_subtensor::SubtokenEnabled::<Runtime>::insert(netuid, true);
+    }
+    fn fund_alpha(who: &AccountId, netuid: NetUid, amount: AlphaBalance) {
+        SubtensorModule::increase_free_alpha(who, netuid, amount);
+    }
+    fn register_hotkey(hotkey: &AccountId, coldkey: &AccountId) {
+        pallet_subtensor::Owner::<Runtime>::insert(hotkey, coldkey);
+    }
+}
 
 use crate::sudo_wrapper::SudoTransactionExtension;
 use crate::transaction_payment_wrapper::ChargeTransactionPaymentWrapper;
@@ -1176,6 +1219,8 @@ construct_runtime!(
         AlphaAssets: pallet_alpha_assets = 31,
         // Silt: pallet_limit_orders (LimitOrders) was 32
         HashedAccounts: pallet_hashed_accounts = 33,
+        // Silt: phase-2 native order book.
+        OrderBook: pallet_silt_orderbook = 34,
     }
 );
 
@@ -1284,6 +1329,7 @@ mod benches {
         [pallet_subtensor_proxy, Proxy]
         [pallet_subtensor_utility, Utility]
         [pallet_hashed_accounts, HashedAccounts]
+        [pallet_silt_orderbook, OrderBook]
     );
 }
 
@@ -1841,6 +1887,24 @@ impl_runtime_apis! {
 
         fn get_most_convicted_hotkey_on_subnet(netuid: NetUid) -> Option<AccountId32> {
             SubtensorModule::subnet_king(netuid)
+        }
+    }
+
+    impl silt_orderbook_runtime_api::OrderBookRuntimeApi<Block, AccountId> for Runtime {
+        fn book(netuid: NetUid, depth: u32) -> pallet_silt_orderbook::BookDepth {
+            OrderBook::book_depth(netuid, depth)
+        }
+
+        fn offer(offer_id: u64) -> Option<pallet_silt_orderbook::Offer<AccountId>> {
+            OrderBook::offer(offer_id)
+        }
+
+        fn offers_of(account: AccountId) -> Vec<pallet_silt_orderbook::Offer<AccountId>> {
+            OrderBook::offers_of(&account)
+        }
+
+        fn last_price(netuid: NetUid) -> Option<silt_market_interface::Price> {
+            OrderBook::last_price(netuid)
         }
     }
 

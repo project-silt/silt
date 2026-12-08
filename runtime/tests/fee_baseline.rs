@@ -369,6 +369,14 @@ fn quoted_fee_rao(call: &RuntimeCall) -> u64 {
 #[case::mev_shield_set_on_initialize_weight(RuntimeCall::MevShield(pallet_shield::Call::set_on_initialize_weight { value: 1 }))]
 #[case::mev_shield_set_stored_extrinsic_lifetime(RuntimeCall::MevShield(pallet_shield::Call::set_stored_extrinsic_lifetime { value: 1 }))]
 #[case::mev_shield_set_max_extrinsic_weight(RuntimeCall::MevShield(pallet_shield::Call::set_max_extrinsic_weight { value: 1 }))]
+// Silt: phase-2 free-alpha calls (179-181) and the order book. Baselines added for the
+// fork owner (Lee), who approved pinning them at the current weights.
+#[case::subtensor_module_stake_alpha(RuntimeCall::SubtensorModule(pallet_subtensor::Call::stake_alpha { hotkey: [1u8; 32].into(), netuid: NetUid::from(1u16), amount: AlphaBalance::new(1) }))]
+#[case::subtensor_module_unstake_alpha(RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_alpha { hotkey: [1u8; 32].into(), netuid: NetUid::from(1u16), amount: AlphaBalance::new(1) }))]
+#[case::subtensor_module_transfer_alpha(RuntimeCall::SubtensorModule(pallet_subtensor::Call::transfer_alpha { dest_coldkey: [1u8; 32].into(), netuid: NetUid::from(1u16), amount: AlphaBalance::new(1) }))]
+#[case::order_book_place_offer(RuntimeCall::OrderBook(pallet_silt_orderbook::Call::place_offer { netuid: NetUid::from(1u16), side: silt_market_interface::Side::Buy, amount: 1, price: silt_market_interface::Price { n: 1, d: 1 }, stake_to: None, from_hotkey: None, on_limit: pallet_silt_orderbook::OnLimit::Rest }))]
+#[case::order_book_update_offer(RuntimeCall::OrderBook(pallet_silt_orderbook::Call::update_offer { offer_id: 1, new_amount: 1, new_price: silt_market_interface::Price { n: 1, d: 1 } }))]
+#[case::order_book_cancel_offer(RuntimeCall::OrderBook(pallet_silt_orderbook::Call::cancel_offer { offer_id: 1 }))]
 
 fn dispatchable_fee_matches_snapshot(
     #[context] ctx: Context,

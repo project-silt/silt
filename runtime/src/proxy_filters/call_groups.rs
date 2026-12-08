@@ -19,6 +19,7 @@ use pallet_preimage::Call as PreimageCall;
 use pallet_safe_mode::Call as SafeModeCall;
 use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
+use pallet_silt_orderbook::Call as OrderBookCall;
 use pallet_subtensor::Call as SubtensorCall;
 use pallet_subtensor_proxy::Call as ProxyCall;
 use pallet_subtensor_utility::Call as UtilityCall;
@@ -322,6 +323,22 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake_and_hotkey),
         RuntimeCall::SubtensorModule(SubtensorCall::transfer_alpha),
     ]
+);
+
+// Silt: trading on the order book. Placing or changing an offer swaps SILT and alpha at a
+// price the delegate chooses, so a bad price moves value to the counterparty.
+call_filter_group!(
+    OrderBookTradeCalls,
+    [
+        RuntimeCall::OrderBook(OrderBookCall::place_offer),
+        RuntimeCall::OrderBook(OrderBookCall::update_offer),
+    ]
+);
+
+// Silt: cancelling an offer only returns its escrow and deposit to the owner.
+call_filter_group!(
+    OrderBookCancelCalls,
+    [RuntimeCall::OrderBook(OrderBookCall::cancel_offer),]
 );
 
 // Permissionless proof-of-work registration (costs no TAO).
@@ -766,7 +783,12 @@ pub(super) type AllCalls = (
     WholesalePalletCalls,
     SubtensorSplitCalls,
     AdminUtilsSplitCalls,
+    OrderBookSplitCalls,
 );
+
+// Silt: the order book, split into trading and cancelling.
+#[cfg(test)]
+type OrderBookSplitCalls = (OrderBookTradeCalls, OrderBookCancelCalls);
 
 // Pallets every granting proxy grants in full.
 #[cfg(test)]
