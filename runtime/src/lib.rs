@@ -37,7 +37,6 @@ use frame_support::{
 };
 use frame_system::{EnsureRoot, EnsureRootWithSuccess, EnsureSigned};
 use pallet_commitments::{CanCommit, OnMetadataCommitment};
-use pallet_grandpa::{AuthorityId as GrandpaId, fg_primitives};
 pub use pallet_shield;
 use pallet_subtensor::rpc_info::{
     delegate_info::DelegateInfo,
@@ -56,15 +55,12 @@ use pallet_subtensor_proxy as pallet_proxy;
 use pallet_subtensor_utility as pallet_utility;
 use runtime_common::prod_or_fast;
 use sp_api::impl_runtime_apis;
-use sp_consensus_aura::sr25519::AuthorityId as AuraId;
-use sp_consensus_babe::BabeConfiguration;
-use sp_consensus_babe::BabeEpochConfiguration;
 use sp_core::{
     OpaqueMetadata,
-    crypto::{ByteArray, KeyTypeId},
+    crypto::KeyTypeId,
 };
 use sp_runtime::{
-    AccountId32, ApplyExtrinsicResult, Cow, Percent, generic, impl_opaque_keys,
+    AccountId32, ApplyExtrinsicResult, Cow, Percent, generic,
     traits::{AccountIdLookup, BlakeTwo256, Block as BlockT, ExtrinsicCall, One, Verify},
     transaction_validity::{TransactionPriority, TransactionSource, TransactionValidity},
 };
@@ -118,28 +114,36 @@ impl frame_system::offchain::SigningTypes for Runtime {
     type Signature = Signature;
 }
 
-pub struct FindAuraAuthors;
-impl pallet_shield::FindAuthors<Runtime> for FindAuraAuthors {
-    fn find_current_author() -> Option<AuraId> {
-        let slot = Aura::current_slot_from_digests()?;
-        let authorities = pallet_aura::Authorities::<Runtime>::get().into_inner();
-        let author_index = *slot % authorities.len() as u64;
-
-        authorities.get(author_index as usize).cloned()
+/// Silt slots authors for MEV shield key rotation: the current author is the seat in this
+/// block's Silt pre-digest; the next-next author is the leader of slot `CurrentSlot + 2`.
+pub struct FindSeatAuthors;
+impl pallet_shield::FindAuthors<Runtime> for FindSeatAuthors {
+    fn find_current_author() -> Option<sp_silt_consensus::SeatId> {
+        pallet_silt_seats::CurrentAuthor::<Runtime>::get().or_else(|| {
+            sp_silt_consensus::find_pre_digest(System::digest().logs()).map(|pre| pre.seat)
+        })
     }
 
-    fn find_next_next_author() -> Option<AuraId> {
-        let slot = Aura::current_slot_from_digests()?.checked_add(2)?;
-        let authorities = pallet_aura::Authorities::<Runtime>::get().into_inner();
-        let author_index = slot % authorities.len() as u64;
+    fn find_next_next_author() -> Option<sp_silt_consensus::SeatId> {
+        let slot = pallet_silt_seats::CurrentSlot::<Runtime>::get().checked_add(2)?;
+        Seats::slot_leader(slot).map(|(seat, _, _)| seat)
+    }
 
-        authorities.get(author_index as usize).cloned()
+    #[cfg(feature = "runtime-benchmarks")]
+    fn setup_benchmark_authors() -> Option<(sp_silt_consensus::SeatId, sp_silt_consensus::SeatId)> {
+        // The benchmark genesis has one active seat (seat 0), which leads every slot.
+        let (seat, key_gen, _) = Seats::slot_leader(pallet_silt_seats::CurrentSlot::<Runtime>::get().saturating_add(1))?;
+        let pre = sp_silt_consensus::SiltPreDigest { slot: pallet_silt_seats::CurrentSlot::<Runtime>::get(), seat, key_gen };
+        let digest = sp_runtime::Digest { logs: vec![pre.to_digest_item()] };
+        System::initialize(&System::block_number().saturating_add(1), &Default::default(), &digest);
+        let next_next = Self::find_next_next_author()?;
+        Some((Self::find_current_author()?, next_next))
     }
 }
 
 impl pallet_shield::Config for Runtime {
-    type AuthorityId = AuraId;
-    type FindAuthors = FindAuraAuthors;
+    type AuthorityId = sp_silt_consensus::SeatId;
+    type FindAuthors = FindSeatAuthors;
     type RuntimeCall = RuntimeCall;
     type ExtrinsicDecryptor = ();
     #[cfg(not(test))]
@@ -203,6 +207,12 @@ impl frame_system::offchain::CreateBare<pallet_drand::Call<Runtime>> for Runtime
     }
 }
 
+impl frame_system::offchain::CreateBare<pallet_silt_seats::Call<Runtime>> for Runtime {
+    fn create_bare(call: Self::RuntimeCall) -> Self::Extrinsic {
+        UncheckedExtrinsic::new_bare(call)
+    }
+}
+
 // Subtensor module
 pub use pallet_scheduler;
 pub use pallet_subtensor;
@@ -234,12 +244,8 @@ pub mod opaque {
     // Opaque block identifier type.
     pub type BlockId = generic::BlockId<Block>;
 
-    impl_opaque_keys! {
-        pub struct SessionKeys {
-            pub aura: Aura,
-            pub grandpa: Grandpa,
-        }
-    }
+    // Silt: no session keys. Aura and GRANDPA keys are gone; seat keys (ML-DSA-65) are
+    // made with `seat-key generate` and registered on chain with `Seats::bond_seat`.
 }
 
 // To learn more about runtime versioning, see:
@@ -254,10 +260,10 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 499,
+    spec_version: 500,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
-    transaction_version: 2,
+    transaction_version: 3,
     system_version: 1,
 };
 
@@ -388,56 +394,37 @@ impl frame_system::Config for Runtime {
 
 impl pallet_insecure_randomness_collective_flip::Config for Runtime {}
 
-impl pallet_aura::Config for Runtime {
-    type AuthorityId = AuraId;
-    type DisabledValidators = ();
-    type MaxAuthorities = ConstU32<32>;
-    type AllowMultipleBlocksPerSlot = ConstBool<false>;
-    type SlotDuration = pallet_aura::MinimumPeriodTimesTwo<Runtime>;
+// Silt: `pallet_aura` and `pallet_grandpa` replaced by `pallet_silt_seats` (Silt slots,
+// after Aura; Silt finality, after GRANDPA). The BABE staging constants are gone too.
+
+parameter_types! {
+    /// The permanent bond of one seat: 10 SILT.
+    pub const SeatBond: Balance = TaoBalance::new(10_000_000_000);
 }
 
-impl pallet_grandpa::Config for Runtime {
-    type RuntimeEvent = RuntimeEvent;
-
-    type KeyOwnerProof = sp_core::Void;
-
-    type WeightInfo = (); // pallet_grandpa exports only default implementation
-    type MaxAuthorities = ConstU32<32>;
-    type MaxSetIdSessionEntries = ConstU64<0>;
-    type MaxNominators = ConstU32<20>;
-
-    type EquivocationReportSystem = ();
+/// A burned seat bond also leaves pallet-subtensor's SILT issuance counter.
+pub struct SeatBurnLowersIssuance;
+impl pallet_silt_seats::OnSeatBurn<Balance> for SeatBurnLowersIssuance {
+    fn burned(amount: Balance) {
+        pallet_subtensor::TotalIssuance::<Runtime>::mutate(|total| {
+            *total = total.saturating_sub(amount);
+        });
+    }
 }
 
-/// Babe epoch duration.
-///
-/// Staging this Babe constant prior to enacting the full Babe upgrade so the node
-/// can build itself a `BabeConfiguration` prior to the upgrade taking place.
-pub const EPOCH_DURATION_IN_SLOTS: u64 = prod_or_fast!(4 * HOURS as u64, MINUTES as u64 / 6);
-
-/// 1 in 4 blocks (on average, not counting collisions) will be primary babe blocks.
-/// The choice of is done in accordance to the slot duration and expected target
-/// block time, for safely resisting network delays of maximum two seconds.
-/// <https://research.web3.foundation/en/latest/polkadot/BABE/Babe/#6-practical-results>
-///
-/// Staging this Babe constant prior to enacting the full Babe upgrade so the node
-/// can build itself a `BabeConfiguration` prior to the upgrade taking place.
-pub const PRIMARY_PROBABILITY: (u64, u64) = (1, 4);
-
-/// The BABE epoch configuration at genesis.
-///
-/// Staging this Babe constant prior to enacting the full Babe upgrade so the node
-/// can build itself a `BabeConfiguration` prior to the upgrade taking place.
-pub const BABE_GENESIS_EPOCH_CONFIG: sp_consensus_babe::BabeEpochConfiguration =
-    sp_consensus_babe::BabeEpochConfiguration {
-        c: PRIMARY_PROBABILITY,
-        allowed_slots: sp_consensus_babe::AllowedSlots::PrimaryAndSecondaryVRFSlots,
-    };
+impl pallet_silt_seats::Config for Runtime {
+    type Currency = Balances;
+    type RuntimeHoldReason = RuntimeHoldReason;
+    type SeatBond = SeatBond;
+    type SlotDuration = ConstU64<SLOT_DURATION>;
+    type OnBurn = SeatBurnLowersIssuance;
+    type WeightInfo = pallet_silt_seats::weights::SubstrateWeight<Runtime>;
+}
 
 impl pallet_timestamp::Config for Runtime {
     // A timestamp: milliseconds since the unix epoch.
     type Moment = u64;
-    type OnTimestampSet = Aura;
+    type OnTimestampSet = Seats;
     type MinimumPeriod = ConstU64<{ SLOT_DURATION / 2 }>;
     type WeightInfo = pallet_timestamp::weights::SubstrateWeight<Runtime>;
 }
@@ -531,31 +518,17 @@ impl pallet_balances::Config for Runtime {
 
 impl pallet_alpha_assets::Config for Runtime {}
 
-// Implement AuthorshipInfo trait for Runtime to satisfy pallet transaction
-// fee OnUnbalanced trait bounds
-pub struct BlockAuthorFromAura<F>(core::marker::PhantomData<F>);
-
-impl<F: FindAuthor<u32>> BlockAuthorFromAura<F> {
-    pub fn get_block_author() -> Option<AccountId32> {
-        let binding = frame_system::Pallet::<Runtime>::digest();
-        let digest_logs = binding.logs();
-        let author_index = F::find_author(digest_logs.iter().filter_map(|d| d.as_pre_runtime()))?;
-        let authority_id = pallet_aura::Authorities::<Runtime>::get()
-            .get(author_index as usize)?
-            .clone();
-        Some(AccountId32::new(authority_id.to_raw_vec().try_into().ok()?))
+/// The block author is the owner of the seat in this block's Silt pre-digest.
+pub struct SeatAuthor;
+impl AuthorshipInfo<AccountId32> for SeatAuthor {
+    fn author() -> Option<AccountId32> {
+        Seats::author_account()
     }
 }
 
 impl AuthorshipInfo<AccountId32> for Runtime {
     fn author() -> Option<AccountId32> {
-        BlockAuthorFromAura::<Aura>::get_block_author()
-    }
-}
-
-impl<F: FindAuthor<u32>> AuthorshipInfo<sp_runtime::AccountId32> for BlockAuthorFromAura<F> {
-    fn author() -> Option<sp_runtime::AccountId32> {
-        Self::get_block_author()
+        SeatAuthor::author()
     }
 }
 
@@ -568,7 +541,11 @@ impl pallet_transaction_payment::Config for Runtime {
     type RuntimeEvent = RuntimeEvent;
     // Silt: a payer short of SILT pays by selling alpha into the order book's bids.
     type OnChargeTransaction =
-        SubtensorTxFeeHandler<Balances, TransactionFeeHandler<Runtime>, OrderBook>;
+        SubtensorTxFeeHandler<
+            Balances,
+            TransactionFeeHandler<Runtime, pallet_silt_seats::RewardSink<Runtime>>,
+            OrderBook,
+        >;
     // Convert dispatch weight to a chargeable fee.
     type WeightToFee = subtensor_transaction_fee::LinearWeightToFee;
     type OperationalFeeMultiplier = OperationalFeeMultiplier;
@@ -984,9 +961,9 @@ impl pallet_subtensor::Config for Runtime {
     // Silt: phase-2 has no pools. Alpha is priced by the order book: the last trade, else
     // the mid of the best bid and ask, else 0.
     type PriceOracle = OrderBook;
-    // Silt: SILT emission never goes to subnets. `()` drops the credit, so it is not minted;
-    // the emission phase points this at block producers and the finality committee.
-    type SiltEmissionSink = SiltEmissionToBlockAuthor;
+    // Silt: SILT emission never goes to subnets. Each block's subsidy goes to the seat
+    // reward pot, split equally among the seats seen in the epoch (PHASE3.md section 8).
+    type SiltEmissionSink = pallet_silt_seats::RewardSink<Runtime>;
     type KeySwapOnSubnetCost = SubtensorInitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = Proxier;
@@ -994,7 +971,7 @@ impl pallet_subtensor::Config for Runtime {
     type MaxImmuneUidsPercentage = MaxImmuneUidsPercentage;
     type CommitmentsInterface = CommitmentsI;
     type AlphaAssets = AlphaAssets;
-    type AuthorshipProvider = BlockAuthorFromAura<Aura>;
+    type AuthorshipProvider = SeatAuthor;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
     type InitialMaxEpochsPerBlock = SubtensorMaxEpochsPerBlock;
@@ -1019,23 +996,6 @@ parameter_types! {
     pub const OrderBookTwapCheckpointInterval: u64 = HOURS as u64; // 1_200 blocks
     /// 24 checkpoints: the TWAP window is up to 7,200 blocks (about 24 hours).
     pub const OrderBookTwapCheckpointCount: u32 = 24;
-}
-
-/// Silt (interim, phase 2C): each block's SILT emission pays the block author (Aura). SILT
-/// pays only for chain security (DESIGN.md); the consensus phase will split it with the
-/// finality committee. With no author (or a payout below the existential deposit) the
-/// credit is dropped and pallet-subtensor lowers its issuance to match.
-pub struct SiltEmissionToBlockAuthor;
-impl frame_support::traits::OnUnbalanced<pallet_subtensor::coinbase::tao::CreditOf<Runtime>>
-    for SiltEmissionToBlockAuthor
-{
-    fn on_nonzero_unbalanced(credit: pallet_subtensor::coinbase::tao::CreditOf<Runtime>) {
-        if let Some(author) = <Runtime as AuthorshipInfo<AccountId32>>::author() {
-            let _ = <Balances as frame_support::traits::fungible::Balanced<AccountId>>::resolve(
-                &author, credit,
-            );
-        }
-    }
 }
 
 impl pallet_silt_orderbook::Config for Runtime {
@@ -1072,32 +1032,6 @@ impl pallet_silt_orderbook::BenchmarkHelper<AccountId> for OrderBookBenchmarkHel
 
 use crate::sudo_wrapper::SudoTransactionExtension;
 use crate::transaction_payment_wrapper::ChargeTransactionPaymentWrapper;
-use sp_runtime::BoundedVec;
-
-pub struct AuraPalletIntrf;
-impl pallet_admin_utils::AuraInterface<AuraId, ConstU32<32>> for AuraPalletIntrf {
-    fn change_authorities(new: BoundedVec<AuraId, ConstU32<32>>) {
-        Aura::change_authorities(new);
-    }
-}
-
-pub struct GrandpaInterfaceImpl;
-impl pallet_admin_utils::GrandpaInterface<Runtime> for GrandpaInterfaceImpl {
-    fn schedule_change(
-        next_authorities: Vec<(pallet_grandpa::AuthorityId, u64)>,
-        in_blocks: BlockNumber,
-        forced: Option<BlockNumber>,
-    ) -> sp_runtime::DispatchResult {
-        let next_set_id = Grandpa::current_set_id()
-            .checked_add(1)
-            .ok_or(sp_runtime::ArithmeticError::Overflow)?;
-        Grandpa::schedule_change(next_authorities, in_blocks, forced)?;
-        // This runtime does not use pallet-session, so mirror the bookkeeping performed by
-        // pallet-grandpa's session handler after it successfully schedules an authority change.
-        pallet_grandpa::CurrentSetId::<Runtime>::put(next_set_id);
-        Ok(())
-    }
-}
 
 impl pallet_admin_utils::RegistrationDepositInterface for WalletRegistrationDeposit {
     fn set(value: TaoBalance) {
@@ -1106,10 +1040,6 @@ impl pallet_admin_utils::RegistrationDepositInterface for WalletRegistrationDepo
 }
 
 impl pallet_admin_utils::Config for Runtime {
-    type AuthorityId = AuraId;
-    type MaxAuthorities = ConstU32<32>;
-    type Aura = AuraPalletIntrf;
-    type Grandpa = GrandpaInterfaceImpl;
     type Balance = Balance;
     type WeightInfo = pallet_admin_utils::weights::SubstrateWeight<Runtime>;
     type RegistrationDeposit = WalletRegistrationDeposit;
@@ -1220,8 +1150,8 @@ construct_runtime!(
         System: frame_system = 0,
         RandomnessCollectiveFlip: pallet_insecure_randomness_collective_flip = 1,
         Timestamp: pallet_timestamp = 2,
-        Aura: pallet_aura = 3,
-        Grandpa: pallet_grandpa = 4,
+        // Silt: pallet_aura (Aura) was 3
+        // Silt: pallet_grandpa (Grandpa) was 4
         Balances: pallet_balances = 5,
         TransactionPayment: pallet_transaction_payment = 6,
         SubtensorModule: pallet_subtensor = 7,
@@ -1256,6 +1186,8 @@ construct_runtime!(
         HashedAccounts: pallet_hashed_accounts = 33,
         // Silt: phase-2 native order book.
         OrderBook: pallet_silt_orderbook = 34,
+        // Silt: phase-3 seats (Silt slots and Silt finality).
+        Seats: pallet_silt_seats = 35,
     }
 );
 
@@ -1368,45 +1300,69 @@ mod benches {
     );
 }
 
-fn generate_genesis_json() -> Vec<u8> {
-    let json_str = r#"{
-      "aura": {
-        "authorities": [
-          "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
-        ]
-      },
-      "balances": {
-        "balances": [
-          [
-            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
-            1000000000000000
-          ],
-          [
-            "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
-            1000000000000000
-          ]
-        ]
-      },
-      "grandpa": {
-        "authorities": [
-          [
-            "5FA9nQDVg267DEd8m1ZypXLBnvN7SFxYwV7ndqSYGiN9TTpu",
-            1
-          ]
-        ]
-      },
-      "sudo": {
-        "key": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
-      },
-      "subtensorModule": {
-        "balancesIssuance": 0,
-        "stakes": [],
-        "subnetRegistrationStartBlock": 0,
-        "siltHeightOffset": 0
-      }
-    }"#;
+/// `0x`-prefixed lower-case hex.
+fn hex_0x(bytes: &[u8]) -> alloc::string::String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = alloc::string::String::with_capacity(bytes.len().saturating_mul(2).saturating_add(2));
+    out.push_str("0x");
+    for b in bytes {
+        out.push(char::from(DIGITS[<usize as From<u8>>::from(b >> 4)]));
+        out.push(char::from(DIGITS[<usize as From<u8>>::from(b & 0x0f)]));
+    }
+    out
+}
 
-    json_str.as_bytes().to_vec()
+/// The ML-DSA-65 public key of a dev seat seed (`sp_silt_consensus::dev_seed`), as hex.
+/// Computed directly (not with the std-only `Signer`) so presets also work in wasm.
+fn dev_seat_key_hex(name: &str) -> alloc::string::String {
+    let public = subtensor_hashed::mldsa::public_key_from_seed(&sp_silt_consensus::dev_seed(name))
+        .unwrap_or([0u8; sp_silt_consensus::PUBLIC_KEY_LEN]);
+    hex_0x(&public)
+}
+
+/// The `seats` genesis section (PHASE3.md 11.1): mainnet parameters, the dev emergency
+/// key (`//Emergency`) and one Active seat owned by Alice with the dev key `//One`.
+pub fn seats_genesis_json() -> serde_json::Value {
+    serde_json::json!({
+        "epochLength": 1200,
+        "checkInWindow": 300,
+        "probationWindows": 4,
+        "committeeSize": 150,
+        "certNoteInterval": 400,
+        "roundPeriodMs": 30000,
+        "emergencyStallSlots": 28800,
+        "recentProducerWindow": 2400,
+        "emergencyKey": dev_seat_key_hex("//Emergency"),
+        "initialSeats": [
+            {
+                "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+                "key": dev_seat_key_hex("//One"),
+            }
+        ],
+    })
+}
+
+/// The `benchmark` genesis preset (also used by the runtime tests).
+pub fn generate_genesis_json() -> Vec<u8> {
+    let genesis = serde_json::json!({
+        "balances": {
+            "balances": [
+                ["5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY", 1_000_000_000_000_000u64],
+                ["5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty", 1_000_000_000_000_000u64],
+            ]
+        },
+        "seats": seats_genesis_json(),
+        "sudo": {
+            "key": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        },
+        "subtensorModule": {
+            "balancesIssuance": 0,
+            "stakes": [],
+            "subnetRegistrationStartBlock": 0,
+            "siltHeightOffset": 0
+        }
+    });
+    serde_json::to_vec(&genesis).unwrap_or_default()
 }
 
 type EventRecord = frame_system::EventRecord<RuntimeEvent, Hash>;
@@ -1506,60 +1462,83 @@ impl_runtime_apis! {
         }
     }
 
-    impl sp_consensus_aura::AuraApi<Block, AuraId> for Runtime {
-        fn slot_duration() -> sp_consensus_aura::SlotDuration {
-            sp_consensus_aura::SlotDuration::from_millis(Aura::slot_duration())
-        }
-
-        fn authorities() -> Vec<AuraId> {
-            pallet_aura::Authorities::<Runtime>::get().into_inner()
-        }
-    }
-
     impl sp_session::SessionKeys<Block> for Runtime {
-        fn generate_session_keys(seed: Option<Vec<u8>>) -> Vec<u8> {
-            opaque::SessionKeys::generate(seed)
+        // Silt: no session keys (seat keys are ML-DSA-65 and live outside the session
+        // keystore), so `author_rotateKeys` returns nothing.
+        fn generate_session_keys(_seed: Option<Vec<u8>>) -> Vec<u8> {
+            Vec::new()
         }
 
         fn decode_session_keys(
-            encoded: Vec<u8>,
+            _encoded: Vec<u8>,
         ) -> Option<Vec<(Vec<u8>, KeyTypeId)>> {
-            opaque::SessionKeys::decode_into_raw_public_keys(&encoded)
+            None
         }
     }
 
-    impl fg_primitives::GrandpaApi<Block> for Runtime {
-        fn grandpa_authorities() -> Vec<(GrandpaId, u64)> {
-            Grandpa::grandpa_authorities()
+    impl sp_silt_consensus::SiltConsensusApi<Block> for Runtime {
+        fn slot_duration() -> u64 {
+            SLOT_DURATION
         }
 
-        fn current_set_id() -> fg_primitives::SetId {
-            Grandpa::current_set_id()
+        fn genesis_hash() -> sp_core::H256 {
+            pallet_silt_seats::GenesisHash::<Runtime>::get()
         }
 
-        fn submit_report_equivocation_unsigned_extrinsic(
-            equivocation_proof: fg_primitives::EquivocationProof<
-                <Block as BlockT>::Hash,
-                sp_runtime::traits::NumberFor<Block>,
-            >,
-            key_owner_proof: fg_primitives::OpaqueKeyOwnershipProof,
-        ) -> Option<()> {
-            let key_owner_proof = key_owner_proof.decode()?;
-
-            Grandpa::submit_unsigned_equivocation_report(
-                equivocation_proof,
-                key_owner_proof,
-            )
+        fn clock() -> sp_silt_consensus::ChainClock {
+            Seats::clock()
         }
 
-        fn generate_key_ownership_proof(
-            _set_id: fg_primitives::SetId,
-            _authority_id: fg_primitives::AuthorityId,
-        ) -> Option<fg_primitives::OpaqueKeyOwnershipProof> {
-            // NOTE: this is the only implementation possible since we've
-            // defined our key owner proof type as a bottom type (i.e. a type
-            // with no values).
-            None
+        fn slot_leader(
+            slot: u64,
+        ) -> Option<(sp_silt_consensus::SeatId, sp_silt_consensus::KeyGen, sp_silt_consensus::ConsensusKey)> {
+            Seats::slot_leader(slot)
+        }
+
+        fn seat_key(
+            seat: sp_silt_consensus::SeatId,
+            key_gen: sp_silt_consensus::KeyGen,
+        ) -> Option<sp_silt_consensus::ConsensusKey> {
+            pallet_silt_seats::SeatKeys::<Runtime>::get(seat, key_gen)
+        }
+
+        fn seats_for_keys(
+            keys: Vec<sp_silt_consensus::KeyHash>,
+        ) -> Vec<(sp_silt_consensus::KeyHash, sp_silt_consensus::SeatInfo)> {
+            Seats::seats_for_keys(keys)
+        }
+
+        fn committee(
+            set_id: sp_silt_consensus::SetId,
+        ) -> Option<Vec<(sp_silt_consensus::SeatId, sp_silt_consensus::KeyGen, sp_silt_consensus::ConsensusKey)>> {
+            Seats::committee(set_id)
+        }
+
+        fn finality_config() -> sp_silt_consensus::FinalityConfig {
+            Seats::finality_config()
+        }
+
+        fn finality_state() -> sp_silt_consensus::FinalityState {
+            Seats::finality_state()
+        }
+
+        fn submit_check_in(
+            seat: sp_silt_consensus::SeatId,
+            window: u32,
+            key_gen: sp_silt_consensus::KeyGen,
+            signature: sp_silt_consensus::Signature,
+        ) -> bool {
+            Seats::submit_check_in(seat, window, key_gen, signature)
+        }
+
+        fn submit_block_equivocation_report(
+            proof: sp_silt_consensus::BlockEquivocationProof<<Block as BlockT>::Header>,
+        ) -> bool {
+            Seats::submit_block_equivocation_report(proof)
+        }
+
+        fn submit_vote_equivocation_report(proof: sp_silt_consensus::VoteEquivocationProof) -> bool {
+            Seats::submit_vote_equivocation_report(proof)
         }
     }
 
@@ -1987,61 +1966,6 @@ impl_runtime_apis! {
 
         fn get_proxy_filters(proxy_types: Option<Vec<u8>>) -> Vec<ProxyFilterInfo> {
             proxy_filters::get_proxy_filters(proxy_types)
-        }
-    }
-
-    impl sp_consensus_babe::BabeApi<Block> for Runtime {
-        fn configuration() -> BabeConfiguration {
-            let config = BabeEpochConfiguration::default();
-            BabeConfiguration {
-                slot_duration: Default::default(),
-                epoch_length: Default::default(),
-                authorities: vec![],
-                randomness: Default::default(),
-                c: config.c,
-                allowed_slots: config.allowed_slots,
-
-            }
-        }
-
-        fn current_epoch_start() -> sp_consensus_babe::Slot {
-            Default::default()
-        }
-
-        fn current_epoch() -> sp_consensus_babe::Epoch {
-            sp_consensus_babe::Epoch {
-                epoch_index: Default::default(),
-                start_slot: Default::default(),
-                duration: Default::default(),
-                authorities: vec![],
-                randomness: Default::default(),
-                config: BabeEpochConfiguration::default(),
-            }
-        }
-
-        fn next_epoch() -> sp_consensus_babe::Epoch {
-            sp_consensus_babe::Epoch {
-                epoch_index: Default::default(),
-                start_slot: Default::default(),
-                duration: Default::default(),
-                authorities: vec![],
-                randomness: Default::default(),
-                config: BabeEpochConfiguration::default(),
-            }
-        }
-
-        fn generate_key_ownership_proof(
-            _slot: sp_consensus_babe::Slot,
-            _authority_id: sp_consensus_babe::AuthorityId,
-        ) -> Option<sp_consensus_babe::OpaqueKeyOwnershipProof> {
-            None
-        }
-
-        fn submit_report_equivocation_unsigned_extrinsic(
-            _equivocation_proof: sp_consensus_babe::EquivocationProof<<Block as BlockT>::Header>,
-            _key_owner_proof: sp_consensus_babe::OpaqueKeyOwnershipProof,
-        ) -> Option<()> {
-            None
         }
     }
 

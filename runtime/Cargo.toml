@@ -27,17 +27,18 @@ codec = { workspace = true, features = ["derive"] }
 safe-math.workspace = true
 scale-info = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["alloc"] }
-pallet-aura = { workspace = true }
 pallet-alpha-assets = { workspace = true }
 pallet-balances = { workspace = true }
 pallet-subtensor = { workspace = true }
 substrate-fixed = { workspace = true }
 silt-market-interface = { workspace = true }
 pallet-silt-orderbook = { workspace = true }
+# Silt: phase-3 consensus (Silt slots and Silt finality)
+pallet-silt-seats = { workspace = true }
+sp-silt-consensus = { workspace = true }
 silt-orderbook-runtime-api = { workspace = true }
 subtensor-transaction-fee = { workspace = true }
 frame-support = { workspace = true }
-pallet-grandpa = { workspace = true }
 pallet-insecure-randomness-collective-flip = { workspace = true }
 frame-system = { workspace = true }
 frame-try-runtime = { workspace = true, optional = true }
@@ -48,8 +49,6 @@ frame-executive.workspace = true
 frame-metadata-hash-extension.workspace = true
 sp-api.workspace = true
 sp-block-builder.workspace = true
-sp-consensus-aura.workspace = true
-sp-consensus-babe.workspace = true
 sp-core.workspace = true
 sp-storage.workspace = true
 sp-genesis-builder.workspace = true
@@ -104,7 +103,6 @@ subtensor-chain-extensions.workspace = true
 # NPoS
 frame-election-provider-support = { workspace = true }
 pallet-authority-discovery = { workspace = true }
-pallet-babe = { workspace = true }
 pallet-bags-list = { workspace = true }
 pallet-staking = { workspace = true }
 pallet-staking-runtime-api = { workspace = true }
@@ -120,7 +118,6 @@ pallet-staking-reward-curve = { workspace = true }
 sp-staking = { workspace = true }
 sp-npos-elections = { workspace = true }
 sp-consensus-slots = { workspace = true }
-sp-consensus-grandpa = { workspace = true }
 
 #drand
 pallet-drand.workspace = true
@@ -154,6 +151,8 @@ fast-runtime = [
 	"subtensor-runtime-common/fast-runtime",
 ]
 std = [
+	"pallet-silt-seats/std",
+	"sp-silt-consensus/std",
 	"pallet-hashed-accounts/std",
 	"subtensor-hashed/std",
 	"serde/std",
@@ -172,7 +171,6 @@ std = [
 	"pallet-subtensor/std",
 	"pallet-alpha-assets/std",
 	"pallet-balances/std",
-	"pallet-grandpa/std",
 	"pallet-insecure-randomness-collective-flip/std",
 	"pallet-safe-mode/std",
 	"pallet-timestamp/std",
@@ -209,7 +207,6 @@ std = [
 	"sp-storage/std",
 	"sp-genesis-builder/std",
 	"subtensor-runtime-common/std",
-	"pallet-babe/std",
 	"pallet-session/std",
 	"pallet-staking/std",
 	"pallet-election-provider-multi-phase/std",
@@ -224,7 +221,6 @@ std = [
 	"pallet-staking-reward-fn/std",
 	"pallet-staking-runtime-api/std",
 	"sp-authority-discovery/std",
-	"sp-consensus-babe/std",
 	"sp-npos-elections/std",
 	"sp-staking/std",
 	"pallet-drand/std",
@@ -235,9 +231,6 @@ std = [
 	"sha2/std",
 	"w3f-bls/std",
 	"runtime-common/std",
-	"pallet-aura/std",
-	"sp-consensus-aura/std",
-	"sp-consensus-grandpa/std",
 	"sp-consensus-slots/std",
 	"substrate-fixed/std",
 	"silt-market-interface/std",
@@ -250,13 +243,13 @@ std = [
 	"sp-weights/std",
 ]
 runtime-benchmarks = [
+	"pallet-silt-seats/runtime-benchmarks",
 	"pallet-hashed-accounts/runtime-benchmarks",
 	"frame-benchmarking/runtime-benchmarks",
 	"frame-support/runtime-benchmarks",
 	"frame-system-benchmarking/runtime-benchmarks",
 	"frame-system/runtime-benchmarks",
 	"pallet-balances/runtime-benchmarks",
-	"pallet-grandpa/runtime-benchmarks",
 	"pallet-timestamp/runtime-benchmarks",
 	"pallet-subtensor-utility/runtime-benchmarks",
 	"sp-runtime/runtime-benchmarks",
@@ -270,7 +263,6 @@ runtime-benchmarks = [
 	"pallet-scheduler/runtime-benchmarks",
 	"pallet-sudo/runtime-benchmarks",
 	"runtime-common/runtime-benchmarks",
-	"pallet-babe/runtime-benchmarks",
 	"pallet-staking/runtime-benchmarks",
 	"pallet-election-provider-multi-phase/runtime-benchmarks",
 	"frame-election-provider-support/runtime-benchmarks",
@@ -294,6 +286,7 @@ runtime-benchmarks = [
 	"pallet-silt-orderbook/runtime-benchmarks",
 ]
 try-runtime = [
+	"pallet-silt-seats/try-runtime",
 	"pallet-hashed-accounts/try-runtime",
 	"frame-try-runtime/try-runtime",
 	"frame-executive/try-runtime",
@@ -301,7 +294,6 @@ try-runtime = [
 	"frame-support/try-runtime",
 	"pallet-sudo/try-runtime",
 	"pallet-balances/try-runtime",
-	"pallet-grandpa/try-runtime",
 	"pallet-insecure-randomness-collective-flip/try-runtime",
 	"pallet-timestamp/try-runtime",
 	"pallet-transaction-payment/try-runtime",
@@ -315,7 +307,6 @@ try-runtime = [
 	"sp-runtime/try-runtime",
 	"pallet-admin-utils/try-runtime",
 	"pallet-commitments/try-runtime",
-	"pallet-babe/try-runtime",
 	"pallet-session/try-runtime",
 	"pallet-staking/try-runtime",
 	"pallet-contracts/try-runtime",
@@ -331,7 +322,6 @@ try-runtime = [
 	"pallet-drand/try-runtime",
 	"pallet-silt-orderbook/try-runtime",
 	"runtime-common/try-runtime",
-	"pallet-aura/try-runtime",
 	"pallet-shield/try-runtime",
 ]
 metadata-hash = ["substrate-wasm-builder/metadata-hash"]

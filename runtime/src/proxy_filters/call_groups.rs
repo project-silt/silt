@@ -12,13 +12,13 @@ use pallet_balances::Call as BalancesCall;
 use pallet_commitments::Call as CommitmentsCall;
 use pallet_contracts::Call as ContractsCall;
 use pallet_drand::Call as DrandCall;
-use pallet_grandpa::Call as GrandpaCall;
 use pallet_hashed_accounts::Call as HashedAccountsCall;
 use pallet_multisig::Call as MultisigCall;
 use pallet_preimage::Call as PreimageCall;
 use pallet_safe_mode::Call as SafeModeCall;
 use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
+use pallet_silt_seats::Call as SeatsCall;
 use pallet_silt_orderbook::Call as OrderBookCall;
 use pallet_subtensor::Call as SubtensorCall;
 use pallet_subtensor_proxy::Call as ProxyCall;
@@ -50,12 +50,27 @@ call_filter_group!(
     [RuntimeCall::Timestamp(TimestampCall::set),]
 );
 
+// Silt: Silt finality, check-ins, equivocation reports and the emergency re-draw are
+// unsigned (`ensure_none`), so granting them to a proxy gives it nothing (they replace
+// the old `GrandpaCalls` group).
 call_filter_group!(
-    GrandpaCalls,
+    SeatsUnsignedCalls,
     [
-        RuntimeCall::Grandpa(GrandpaCall::report_equivocation),
-        RuntimeCall::Grandpa(GrandpaCall::report_equivocation_unsigned),
-        RuntimeCall::Grandpa(GrandpaCall::note_stalled),
+        RuntimeCall::Seats(SeatsCall::check_in),
+        RuntimeCall::Seats(SeatsCall::note_finality),
+        RuntimeCall::Seats(SeatsCall::report_block_equivocation),
+        RuntimeCall::Seats(SeatsCall::report_vote_equivocation),
+        RuntimeCall::Seats(SeatsCall::emergency_redraw),
+    ]
+);
+
+// Silt: bonding a seat locks 10 SILT for good, and rotating a seat key decides who
+// signs for the account's seat. Inventory-only: only `Any` grants them.
+call_filter_group!(
+    SeatBondCalls,
+    [
+        RuntimeCall::Seats(SeatsCall::bond_seat),
+        RuntimeCall::Seats(SeatsCall::rotate_seat_key),
     ]
 );
 
@@ -646,8 +661,6 @@ call_filter_group!(
 call_filter_group!(
     RootConfigCalls,
     [
-        RuntimeCall::AdminUtils(AdminUtilsCall::swap_authorities),
-        RuntimeCall::AdminUtils(AdminUtilsCall::schedule_grandpa_change),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_default_take),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tx_rate_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_weights_set_rate_limit),
@@ -753,7 +766,7 @@ call_filter_group!(SudoSetCodeCalls, [
 pub(super) type InfraCommonCalls = (
     SystemCalls,
     TimestampCalls,
-    GrandpaCalls,
+    SeatsUnsignedCalls,
     UtilityCalls,
     PreimageCalls,
     SchedulerCalls,
@@ -789,6 +802,7 @@ type WholesalePalletCalls = (
     MevShieldStoreEncryptedCalls,
     ProtectedAccountCreationCalls,
     ContractsCalls,
+    SeatBondCalls,
 );
 
 // Balances + pallet-subtensor, split by proxy membership.

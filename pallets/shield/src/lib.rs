@@ -655,6 +655,14 @@ impl<T: Config> Pallet<T> {
 pub trait FindAuthors<T: Config> {
     fn find_current_author() -> Option<T::AuthorityId>;
     fn find_next_next_author() -> Option<T::AuthorityId>;
+
+    /// Benchmarks only: arrange state so that `find_current_author` and
+    /// `find_next_next_author` return authors, and return `(current, next_next)`.
+    /// (Silt: replaces the benchmarks' direct use of `pallet_aura`.)
+    #[cfg(feature = "runtime-benchmarks")]
+    fn setup_benchmark_authors() -> Option<(T::AuthorityId, T::AuthorityId)> {
+        None
+    }
 }
 
 impl<T: Config> FindAuthors<T> for () {

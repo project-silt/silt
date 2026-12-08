@@ -207,3 +207,17 @@ fn sizes() {
     let pc = precommit(&s, 0, 0, 0, H256::zero(), 0);
     assert_eq!(pc.encode().len(), 4 + 32 + 4 + 3_309);
 }
+
+#[test]
+fn signature_metadata_splits_into_short_arrays_with_the_same_encoding() {
+    use scale_info::{TypeDef, TypeInfo};
+    let ty = Signature::type_info();
+    let TypeDef::Composite(c) = ty.type_def else { panic!("composite") };
+    assert_eq!(c.fields.len(), 2);
+    // Two fixed arrays, 2,048 + 1,261 = 3,309 bytes: the same bytes as the raw encoding.
+    let sig = Signature([7u8; SIGNATURE_LEN]);
+    let mut split = [7u8; SIGNATURE_HEAD_LEN].encode();
+    split.extend([7u8; SIGNATURE_LEN - SIGNATURE_HEAD_LEN].encode());
+    assert_eq!(sig.encode(), split);
+    assert_eq!(sig.encode().len(), 3_309);
+}

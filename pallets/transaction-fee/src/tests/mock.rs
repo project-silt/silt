@@ -14,7 +14,7 @@ use sp_core::{ConstU64, H256};
 use sp_runtime::{
     BuildStorage, KeyTypeId, Perbill, Percent,
     testing::TestXt,
-    traits::{BlakeTwo256, ConstU32, IdentityLookup, One},
+    traits::{BlakeTwo256, IdentityLookup, One},
 };
 use sp_std::cmp::Ordering;
 use sp_weights::Weight;
@@ -36,7 +36,7 @@ frame_support::construct_runtime!(
         SubtensorModule: pallet_subtensor::{Pallet, Call, Storage, Event<T>, Error<T>} = 4,
         Scheduler: pallet_scheduler::{Pallet, Call, Storage, Event<T>} = 5,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 6,
-        Grandpa: pallet_grandpa = 7,
+        // Silt: Grandpa (7) removed.
         // Silt: phase-2 Swap (9) removed: there are no pools.
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
         TransactionPayment: pallet_transaction_payment = 12,
@@ -360,19 +360,6 @@ impl system::Config for Test {
     type MaxConsumers = frame_support::traits::ConstU32<16>;
     type Block = Block;
     type Nonce = u64;
-}
-
-impl pallet_grandpa::Config for Test {
-    type RuntimeEvent = RuntimeEvent;
-
-    type KeyOwnerProof = sp_core::Void;
-
-    type WeightInfo = ();
-    type MaxAuthorities = ConstU32<32>;
-    type MaxSetIdSessionEntries = ConstU64<0>;
-    type MaxNominators = ConstU32<20>;
-
-    type EquivocationReportSystem = ();
 }
 
 #[derive_impl(pallet_balances::config_preludes::TestDefaultConfig)]

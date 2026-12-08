@@ -36,8 +36,6 @@ use core::marker::PhantomData;
 
 /// Weight functions needed for `pallet_admin_utils`.
 pub trait WeightInfo {
-	fn swap_authorities(a: u32, ) -> Weight;
-	fn schedule_grandpa_change(a: u32, ) -> Weight;
 	fn sudo_set_default_take() -> Weight;
 	fn sudo_set_serving_rate_limit() -> Weight;
 	fn sudo_set_max_difficulty() -> Weight;
@@ -160,35 +158,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 	fn sudo_set_hashed_accounts_enabled() -> Weight {
 		Weight::from_parts(11_141_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `Aura::Authorities` (r:0 w:1)
-	/// Proof: `Aura::Authorities` (`max_values`: Some(1), `max_size`: Some(1025), added: 1520, mode: `MaxEncodedLen`)
-	/// The range of component `a` is `[0, 32]`.
-	fn swap_authorities(a: u32, ) -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 4_007_000 picoseconds.
-		Weight::from_parts(4_721_714, 0)
-			// Standard Error: 732
-			.saturating_add(Weight::from_parts(25_072, 0).saturating_mul(a.into()))
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `Grandpa::PendingChange` (r:1 w:1)
-	/// Proof: `Grandpa::PendingChange` (`max_values`: Some(1), `max_size`: Some(1294), added: 1789, mode: `MaxEncodedLen`)
-	/// Storage: `Grandpa::CurrentSetId` (r:1 w:1)
-	/// Proof: `Grandpa::CurrentSetId` (`max_values`: Some(1), `max_size`: Some(8), added: 503, mode: `MaxEncodedLen`)
-	/// The range of component `a` is `[0, 32]`.
-	fn schedule_grandpa_change(a: u32, ) -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `174`
-		//  Estimated: `3282`
-		// Minimum execution time: 7_444_000 picoseconds.
-		Weight::from_parts(8_055_222, 3282)
-			// Standard Error: 917
-			.saturating_add(Weight::from_parts(18_955, 0).saturating_mul(a.into()))
-			.saturating_add(T::DbWeight::get().reads(2_u64))
-			.saturating_add(T::DbWeight::get().writes(2_u64))
 	}
 	/// Storage: `SubtensorModule::MaxDelegateTake` (r:0 w:1)
 	/// Proof: `SubtensorModule::MaxDelegateTake` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
@@ -1408,35 +1377,6 @@ impl WeightInfo for () {
 	fn sudo_set_hashed_accounts_enabled() -> Weight {
 		Weight::from_parts(11_141_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `Aura::Authorities` (r:0 w:1)
-	/// Proof: `Aura::Authorities` (`max_values`: Some(1), `max_size`: Some(1025), added: 1520, mode: `MaxEncodedLen`)
-	/// The range of component `a` is `[0, 32]`.
-	fn swap_authorities(a: u32, ) -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 4_007_000 picoseconds.
-		Weight::from_parts(4_721_714, 0)
-			// Standard Error: 732
-			.saturating_add(Weight::from_parts(25_072, 0).saturating_mul(a.into()))
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `Grandpa::PendingChange` (r:1 w:1)
-	/// Proof: `Grandpa::PendingChange` (`max_values`: Some(1), `max_size`: Some(1294), added: 1789, mode: `MaxEncodedLen`)
-	/// Storage: `Grandpa::CurrentSetId` (r:1 w:1)
-	/// Proof: `Grandpa::CurrentSetId` (`max_values`: Some(1), `max_size`: Some(8), added: 503, mode: `MaxEncodedLen`)
-	/// The range of component `a` is `[0, 32]`.
-	fn schedule_grandpa_change(a: u32, ) -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `174`
-		//  Estimated: `3282`
-		// Minimum execution time: 7_444_000 picoseconds.
-		Weight::from_parts(8_055_222, 3282)
-			// Standard Error: 917
-			.saturating_add(Weight::from_parts(18_955, 0).saturating_mul(a.into()))
-			.saturating_add(RocksDbWeight::get().reads(2_u64))
-			.saturating_add(RocksDbWeight::get().writes(2_u64))
 	}
 	/// Storage: `SubtensorModule::MaxDelegateTake` (r:0 w:1)
 	/// Proof: `SubtensorModule::MaxDelegateTake` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)

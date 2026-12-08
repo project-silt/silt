@@ -21,7 +21,6 @@ sp-std.workspace = true
 substrate-fixed.workspace = true
 subtensor-runtime-common.workspace = true
 pallet-drand = { workspace = true, default-features = false }
-pallet-grandpa = { workspace = true, default-features = false, optional = true }
 pallet-preimage = { workspace = true, default-features = false, optional = true }
 pallet-scheduler = { workspace = true, default-features = false, optional = true }
 
@@ -30,8 +29,6 @@ approx.workspace = true
 frame-executive.workspace = true
 pallet-commitments = { workspace = true, default-features = false }
 scale-info.workspace = true
-sp-consensus-aura.workspace = true
-sp-consensus-grandpa.workspace = true
 sp-core.workspace = true
 sp-io.workspace = true
 sp-tracing.workspace = true
@@ -52,7 +49,6 @@ std = [
 	"pallet-balances/std",
 	"pallet-commitments/std",
 	"pallet-drand/std",
-	"pallet-grandpa/std",
 	"pallet-preimage/std",
 	"pallet-scheduler/std",
 	"pallet-subtensor/std",
@@ -62,8 +58,6 @@ std = [
 	"sp-core/std",
 	"sp-runtime/std",
 	"sp-std/std",
-	"sp-consensus-aura/std",
-	"sp-consensus-grandpa/std",
 	"sp-core/std",
 	"sp-io/std",
 	"sp-tracing/std",
@@ -79,7 +73,6 @@ runtime-benchmarks = [
 	"pallet-balances/runtime-benchmarks",
 	"pallet-commitments/runtime-benchmarks",
 	"pallet-drand/runtime-benchmarks",
-	"pallet-grandpa/runtime-benchmarks",
 	"pallet-preimage/runtime-benchmarks",
 	"pallet-scheduler/runtime-benchmarks",
 	"pallet-subtensor/runtime-benchmarks",

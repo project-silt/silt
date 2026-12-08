@@ -41,9 +41,9 @@ fn new_signer(tag: &str) -> Signer {
     Signer::from_seed(sp_silt_consensus::dev_seed(tag))
 }
 
-fn pop(s: &Signer, who: AccountId) -> Signature {
+fn pop(s: &Signer, who: AccountId) -> Box<Signature> {
     let kh = s.key_hash();
-    s.sign(context::SEAT_POP, &sp_silt_consensus::pop_payload(&genesis_hash(), &who, &kh))
+    Box::new(s.sign(context::SEAT_POP, &sp_silt_consensus::pop_payload(&genesis_hash(), &who, &kh)))
 }
 
 fn bond(who: AccountId, s: &Signer) -> SeatId {
@@ -70,11 +70,11 @@ fn mk_signer(tag: &str) -> Signer {
     s
 }
 
-fn check_in_sig(seat: SeatId, window: u32, kg: u16) -> Signature {
-    signer(seat, kg).sign(
+fn check_in_sig(seat: SeatId, window: u32, kg: u16) -> Box<Signature> {
+    Box::new(signer(seat, kg).sign(
         context::CHECK_IN,
         &sp_silt_consensus::check_in_payload(&genesis_hash(), seat, window, kg),
-    )
+    ))
 }
 
 fn do_check_in(seat: SeatId, window: u32) -> DispatchResult {
@@ -1034,14 +1034,14 @@ fn slashed_account_can_rebond_with_new_key() {
 
 // ------------------------------------------------------------------ emergency
 
-fn redraw_msg() -> (EmergencyRedraw, Signature) {
+fn redraw_msg() -> (EmergencyRedraw, Box<Signature>) {
     let (num, hash, _) = LastNoted::<Test>::get();
     let nonce = EmergencyNonce::<Test>::get();
     let msg = EmergencyRedraw { nonce, finalized_number: num, finalized_hash: hash };
-    let sig = emergency_signer().sign(
+    let sig = Box::new(emergency_signer().sign(
         context::EMERGENCY_REDRAW,
         &sp_silt_consensus::emergency_payload(&genesis_hash(), nonce, num, &hash),
-    );
+    ));
     (msg, sig)
 }
 
@@ -1086,7 +1086,7 @@ fn bad_nonce_rejected() {
         msg.nonce = 3;
         assert_err!(SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, sig), Error::<Test>::BadNonce);
         let (msg, _) = redraw_msg();
-        let wrong = new_signer("not-emergency").sign(context::EMERGENCY_REDRAW, b"x");
+        let wrong = Box::new(new_signer("not-emergency").sign(context::EMERGENCY_REDRAW, b"x"));
         assert_err!(SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, wrong), Error::<Test>::BadEmergencySignature);
     });
 }
@@ -1411,4 +1411,25 @@ fn timestamp_must_match_slot() {
         let r = std::panic::catch_unwind(|| SiltSeats::on_timestamp_set((S0 + 1) * SLOT_MS));
         assert!(r.is_err());
     });
+}
+
+#[test]
+fn unconfigured_genesis_builds_no_seats() {
+    use sp_runtime::BuildStorage;
+    let cfg = crate::GenesisConfig::<Test>::default();
+    assert!(cfg.is_unconfigured());
+    let mut ext: sp_io::TestExternalities = cfg.build_storage().unwrap().into();
+    ext.execute_with(|| {
+        assert_eq!(EligibleCount::<Test>::get(), 0);
+        assert!(Committee::<Test>::get(0).is_none());
+    });
+}
+
+#[test]
+#[should_panic(expected = "genesis needs at least one initial seat")]
+fn configured_genesis_without_seats_fails() {
+    use sp_runtime::BuildStorage;
+    let cfg = crate::GenesisConfig::<Test> { epoch_length: 1_200, ..Default::default() };
+    assert!(!cfg.is_unconfigured());
+    let _ = cfg.build_storage();
 }
