@@ -83,9 +83,10 @@ losing its tunnel while it keeps mining. Mitigations:
 1. Recovery is simple. On the stuck node: stop it, run
    `silt-sdk-node revert --chain <spec> --base-path <base> <N>` with N greater than
    the depth of its own branch, then start it again. It resyncs the majority chain.
-2. Watch the miner's peer count and stop mining if it drops to zero for more than
-   a minute. The mining loop should already stall without peers, so check this in
-   the rehearsal.
+2. The rehearsal confirmed that **a node keeps mining with zero peers.** So
+   watch the miner's peer count and pause mining if it stays at zero for more
+   than a minute. A short follow-up change could make the node stop mining by
+   itself when it has no peers.
 3. If that risk feels too high, raise `MAX_REORG_DEPTH` (it's one constant). 300
    blocks is about 16 minutes. The limit only bounds how deep an attacker can
    rewrite; the checkpoints still protect everything older.
@@ -189,4 +190,23 @@ Results: see "Rehearsal results" below.
 
 ## Rehearsal results
 
-_Pending._
+Run on Dec 8, 2026 with `.runs/v47/rehearse.sh`. It starts from a seeded copy of
+mainnet history, uses disposable keys, and runs on an isolated Docker network.
+The release node and runtimes came from this branch:
+`successor.wasm` 5ddf05c9…ba58d, production `bridge.wasm` 8bec832d…d68f.
+
+| Check | Result |
+|---|---|
+| Bridge at block 300,000 installs `silt-pq` 47 | Passed |
+| Two isolated miners fork at 300,301. A is 40 blocks deep, B is heavier | A switched to B: **accepted** |
+| Same, with A 120 blocks deep (A at 300,421, B at 300,501) | A stayed on its own branch and logged `refusing a reorg deeper than 100 blocks`: **refused** |
+| Handoff: 400,000 mined, 400,001 finalized, finality past 400,012 | Passed |
+| Second validator bonded and refused (closed roster) | Passed |
+| `PowIssued + PosIssued` at 400,000 and at finalized 400,018 | 100,000 SILT both times; `PosIssued` = 0 |
+| Founder validator stopped for 30 s and restarted | Chain waited at 400,012, then resumed (400,017) |
+
+Two lab-only adjustments were needed: the reorg forks start at 300,301,
+because the seeded archive has no blocks below 299,999 for sync's ancestor
+search, and the reorg check skips heights at or below the finalized block.
+Neither affects mainnet: every block is present there, and nothing is
+finalized before 400,001.
