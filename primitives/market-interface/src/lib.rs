@@ -121,8 +121,8 @@ pub trait AlphaLedger<AccountId> {
         amount: AlphaBalance,
     ) -> Result<Option<AccountId>, DispatchError>;
 
-    /// Whether alpha on `netuid` can be traded now: the subnet exists (it is not root and
-    /// not dissolving) and its subtoken is enabled.
+    /// Whether alpha on `netuid` can be traded now: the subnet exists (it is not
+    /// root) and its subtoken is enabled.
     fn subnet_tradable(netuid: NetUid) -> bool;
 }
 
