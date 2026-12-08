@@ -85,14 +85,14 @@ where
     /// The set that votes after the finalized block `hash`: the pending set if its change
     /// block is final, else the current one; a forced change on the best chain wins.
     pub fn derived_set(&self, hash: H256, number: Number) -> Option<SetId> {
-        let api = self.client.runtime_api();
-        let st = api.finality_state(hash).ok()?;
+        // One `ApiRef` per block: sp_api refuses calls at a second block on the same handle.
+        let st = self.client.runtime_api().finality_state(hash).ok()?;
         let mut set = match st.pending_change {
             Some((s, b)) if b <= number => s,
             _ => st.current_set_id,
         };
         let best = self.client.info().best_hash;
-        if let Ok(b) = api.finality_state(best) {
+        if let Ok(b) = self.client.runtime_api().finality_state(best) {
             if let Some((s, _, _)) = b.last_forced {
                 set = set.max(s);
             }
