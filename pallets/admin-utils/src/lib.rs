@@ -1102,20 +1102,7 @@ pub mod pallet {
             Err(Error::<T>::Deprecated.into())
         }
 
-        /// The extrinsic sets the network rate limit for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the network rate limit.
-        #[pallet::call_index(29)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_network_rate_limit())]
-        pub fn sudo_set_network_rate_limit(
-            origin: OriginFor<T>,
-            rate_limit: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_network_rate_limit(rate_limit);
-            log::debug!("NetworkRateLimit( rate_limit: {rate_limit:?} ) ");
-            Ok(())
-        }
+        // Silt: call_index 29 (sudo_set_network_rate_limit) removed: subnet registration has no cooldown.
 
         /// The extrinsic sets the tempo for a subnet.
         /// It is callable by the subnet owner (bounded to `[MinTempo, MaxTempo]` and
@@ -1149,57 +1136,15 @@ pub mod pallet {
             Err(Error::<T>::Deprecated.into())
         }
 
-        /// The extrinsic sets the immunity period for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the immunity period for the network.
-        #[pallet::call_index(35)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_network_immunity_period())]
-        pub fn sudo_set_network_immunity_period(
-            origin: OriginFor<T>,
-            immunity_period: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
+        // Silt: call_index 35 (sudo_set_network_immunity_period) removed: subnets are never pruned.
 
-            pallet_subtensor::Pallet::<T>::set_network_immunity_period(immunity_period);
+        // Silt: call_index 36 (sudo_set_network_min_lock_cost) removed: the registration burn floor is fixed at 1 SILT.
 
-            log::debug!("NetworkImmunityPeriod( period: {immunity_period:?} ) ");
+        // Silt: call_index 37 (sudo_set_subnet_limit) removed: subnets are unlimited.
 
-            Ok(())
-        }
-
-        /// The extrinsic sets the min lock cost for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the min lock cost for the network.
-        #[pallet::call_index(36)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_network_min_lock_cost())]
-        pub fn sudo_set_network_min_lock_cost(
-            origin: OriginFor<T>,
-            lock_cost: TaoBalance,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-
-            pallet_subtensor::Pallet::<T>::set_network_min_lock(lock_cost);
-
-            log::debug!("NetworkMinLockCost( lock_cost: {lock_cost:?} ) ");
-
-            Ok(())
-        }
-
-        /// The extrinsic sets the subnet limit for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the subnet limit.
-        #[pallet::call_index(37)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_subnet_limit())]
-        pub fn sudo_set_subnet_limit(origin: OriginFor<T>, max_subnets: u16) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_max_subnets(max_subnets);
-            log::debug!("MaxSubnets ( max_subnets: {max_subnets:?} ) ");
-            Ok(())
-        }
-
-        /// The extrinsic sets the lock reduction interval for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the lock reduction interval.
+        /// Silt: sets `NetworkBurnDecayInterval`, the number of blocks over which the subnet
+        /// registration burn decays back to 1 SILT. Root only. The name is kept for wire
+        /// compatibility.
         #[pallet::call_index(38)]
         #[pallet::weight(<T as Config>::WeightInfo::sudo_set_lock_reduction_interval())]
         pub fn sudo_set_lock_reduction_interval(
@@ -1208,9 +1153,9 @@ pub mod pallet {
         ) -> DispatchResult {
             ensure_root(origin)?;
 
-            pallet_subtensor::Pallet::<T>::set_lock_reduction_interval(interval);
+            pallet_subtensor::Pallet::<T>::set_network_burn_decay_interval(interval);
 
-            log::debug!("NetworkLockReductionInterval( interval: {interval:?} ) ");
+            log::debug!("NetworkBurnDecayInterval( interval: {interval:?} ) ");
 
             Ok(())
         }
@@ -1480,37 +1425,7 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the duration of the dissolve network schedule.
-        ///
-        /// This extrinsic allows the root account to set the duration for the dissolve network schedule.
-        /// The dissolve network schedule determines how long it takes for a network dissolution operation to complete.
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the call, which must be the root account.
-        /// * `duration`: The new duration for the dissolve network schedule, in number of blocks.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: If the caller is not the root account.
-        ///
-        /// # Weight
-        /// Weight is handled by the `#[pallet::weight]` attribute.
-        #[pallet::call_index(55)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_dissolve_network_schedule_duration())]
-        pub fn sudo_set_dissolve_network_schedule_duration(
-            origin: OriginFor<T>,
-            duration: BlockNumberFor<T>,
-        ) -> DispatchResult {
-            // Ensure the call is made by the root account
-            ensure_root(origin)?;
-
-            // Set the duration of schedule dissolve network
-            pallet_subtensor::Pallet::<T>::set_dissolve_network_schedule_duration(duration);
-
-            // Log the change
-            log::trace!("DissolveNetworkScheduleDurationSet( duration: {duration:?} )");
-
-            Ok(())
-        }
+        // Silt: call_index 55 (sudo_set_dissolve_network_schedule_duration) removed: subnets are permanent.
 
         /// Sets the commit-reveal weights periods for a specific subnet.
         ///

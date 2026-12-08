@@ -1,7 +1,5 @@
 #![allow(clippy::arithmetic_side_effects, clippy::unwrap_used)]
 
-use core::num::NonZeroU64;
-
 use frame_support::{
     PalletId, assert_ok, derive_impl, parameter_types,
     traits::{Everything, Hooks, PrivilegeCmp},
@@ -34,7 +32,7 @@ frame_support::construct_runtime!(
         Scheduler: pallet_scheduler::{Pallet, Call, Storage, Event<T>} = 5,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 6,
         Grandpa: pallet_grandpa = 7,
-        Swap: pallet_subtensor_swap::{Pallet, Call, Storage, Event<T>} = 9,
+        // Silt: phase-2 Swap (9) removed: there are no pools.
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
         CommitmentsPallet: pallet_commitments = 13,
     }
@@ -142,11 +140,8 @@ parameter_types! {
     pub const InitialMinDifficulty: u64 = 1;
     pub const InitialMaxDifficulty: u64 = u64::MAX;
     pub const InitialRAORecycledForRegistration: TaoBalance = TaoBalance::new(0);
-    pub const InitialNetworkImmunityPeriod: u64 = 1_296_000;
-    pub const InitialNetworkMinLockCost: TaoBalance = TaoBalance::new(100_000_000_000);
     pub const InitialSubnetOwnerCut: u16 = 0; // 0%. 100% of rewards go to validators + miners.
-    pub const InitialNetworkLockReductionInterval: u64 = 2; // 2 blocks.
-    pub const InitialNetworkRateLimit: u64 = 0;
+    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
     pub const InitialKeySwapCost: TaoBalance = TaoBalance::new(1_000_000_000);
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -154,7 +149,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: u64 = 50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
-    pub const InitialDissolveNetworkScheduleDuration: u64 = 5 * 24 * 60 * 60 / 12; // 5 days
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 = 0; // 0 days
     pub const InitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(10_000_000);
@@ -218,11 +212,8 @@ impl pallet_subtensor::Config for Test {
     type MinActivityCutoffFactorMilli = MinActivityCutoffFactorMilli;
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
-    type InitialNetworkImmunityPeriod = InitialNetworkImmunityPeriod;
-    type InitialNetworkMinLockCost = InitialNetworkMinLockCost;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkLockReductionInterval = InitialNetworkLockReductionInterval;
-    type InitialNetworkRateLimit = InitialNetworkRateLimit;
+    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -232,10 +223,10 @@ impl pallet_subtensor::Config for Test {
     type AlphaAssets = AlphaAssets;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type SwapInterface = Swap;
+    type PriceOracle = UnitPriceOracle;
+    type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = ();
@@ -322,26 +313,15 @@ impl pallet_balances::Config for Test {
 
 impl pallet_alpha_assets::Config for Test {}
 
-// Swap-related parameter types
-parameter_types! {
-    pub const SwapProtocolId: PalletId = PalletId(*b"ten/swap");
-    pub const SwapMaxFeeRate: u16 = 10000; // 15.26%
-    pub const SwapMinimumLiquidity: u64 = 1_000;
-    pub const SwapMinimumReserve: NonZeroU64 = NonZeroU64::new(1_000_000).unwrap();
-}
-
-impl pallet_subtensor_swap::Config for Test {
-    type SubnetInfo = SubtensorModule;
-    type BalanceOps = SubtensorModule;
-    type ProtocolId = SwapProtocolId;
-    type TaoReserve = pallet_subtensor::TaoBalanceReserve<Self>;
-    type AlphaReserve = pallet_subtensor::AlphaBalanceReserve<Self>;
-    type MaxFeeRate = SwapMaxFeeRate;
-    type MinimumLiquidity = SwapMinimumLiquidity;
-    type MinimumReserve = SwapMinimumReserve;
-    type WeightInfo = ();
-    #[cfg(feature = "runtime-benchmarks")]
-    type BenchmarkHelper = ();
+/// Silt: every subnet trades at 1 SILT per alpha (the old test pools' default price).
+pub struct UnitPriceOracle;
+impl silt_market_interface::AlphaPriceOracle for UnitPriceOracle {
+    fn alpha_price(_netuid: NetUid) -> U64F64 {
+        U64F64::from_num(1)
+    }
+    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
+        None
+    }
 }
 
 pub struct OriginPrivilegeCmp;
@@ -400,13 +380,6 @@ impl pallet_commitments::Config for Test {
 
 pub struct CommitmentsI;
 impl pallet_subtensor::CommitmentsInterface<AccountId> for CommitmentsI {
-    fn purge_netuid(
-        _netuid: NetUid,
-        _weight_meter: &mut frame_support::weights::WeightMeter,
-    ) -> bool {
-        true
-    }
-
     fn purge_neuron(_netuid: NetUid, _account: &AccountId) {}
 
     fn swap_neuron(_netuid: NetUid, _old_hotkey: &AccountId, _new_hotkey: &AccountId) {}
@@ -564,10 +537,6 @@ pub fn register_ok_neuron(
     coldkey_account_id: U256,
     _start_nonce: u64,
 ) {
-    // Ensure reserves exist for swap/burn path.
-    let reserve: u64 = 1_000_000_000_000;
-    setup_reserves(netuid, reserve.into(), reserve.into());
-
     // Ensure coldkey has enough to pay the current burn.
     let burn: TaoBalance = SubtensorModule::get_burn(netuid);
     let burn_u64: TaoBalance = burn;
@@ -599,12 +568,6 @@ pub fn add_network(netuid: NetUid, tempo: u16) {
     // make interval 1 block so tests can register by stepping 1 block.
     pallet_subtensor::BurnHalfLife::<Test>::insert(netuid, 1);
     pallet_subtensor::BurnIncreaseMult::<Test>::insert(netuid, U64F64::from_num(1));
-}
-
-use subtensor_runtime_common::AlphaBalance;
-pub(crate) fn setup_reserves(netuid: NetUid, tao: TaoBalance, alpha: AlphaBalance) {
-    pallet_subtensor::SubnetTAO::<Test>::set(netuid, tao);
-    pallet_subtensor::SubnetAlphaIn::<Test>::set(netuid, alpha);
 }
 
 /// Convenience wrapper for tests that need to advance blocks incrementally.

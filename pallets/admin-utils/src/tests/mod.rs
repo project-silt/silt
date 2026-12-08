@@ -1167,13 +1167,13 @@ fn test_sudo_set_rao_recycled() {
 }
 
 #[test]
-fn test_sudo_set_network_lock_reduction_interval() {
+fn test_sudo_set_network_burn_decay_interval() {
     new_test_ext().execute_with(|| {
         let netuid = NetUid::from(1);
         let to_be_set: u64 = 7200;
         add_network(netuid, 10);
 
-        let init_value: u64 = SubtensorModule::get_lock_reduction_interval();
+        let init_value: u64 = SubtensorModule::get_network_burn_decay_interval();
         assert_eq!(
             AdminUtils::sudo_set_lock_reduction_interval(
                 <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
@@ -1181,12 +1181,18 @@ fn test_sudo_set_network_lock_reduction_interval() {
             ),
             Err(DispatchError::BadOrigin)
         );
-        assert_eq!(SubtensorModule::get_lock_reduction_interval(), init_value);
+        assert_eq!(
+            SubtensorModule::get_network_burn_decay_interval(),
+            init_value
+        );
         assert_ok!(AdminUtils::sudo_set_lock_reduction_interval(
             <<Test as Config>::RuntimeOrigin>::root(),
             to_be_set
         ));
-        assert_eq!(SubtensorModule::get_lock_reduction_interval(), to_be_set);
+        assert_eq!(
+            SubtensorModule::get_network_burn_decay_interval(),
+            to_be_set
+        );
     });
 }
 
@@ -1936,43 +1942,6 @@ fn test_sudo_set_max_epochs_per_block_changes_deferrals() {
             deferred_loose < deferred_tight,
             "raising MaxEpochsPerBlock must defer fewer epochs"
         );
-    });
-}
-
-#[test]
-fn test_sudo_set_dissolve_network_schedule_duration() {
-    new_test_ext().execute_with(|| {
-        // Arrange
-        let root = RuntimeOrigin::root();
-        let non_root = RuntimeOrigin::signed(U256::from(1));
-        let new_duration = 200u32.into();
-
-        // Act & Assert: Non-root account should fail
-        assert_noop!(
-            AdminUtils::sudo_set_dissolve_network_schedule_duration(non_root, new_duration),
-            DispatchError::BadOrigin
-        );
-
-        // Act: Root account should succeed
-        assert_ok!(AdminUtils::sudo_set_dissolve_network_schedule_duration(
-            root.clone(),
-            new_duration
-        ));
-
-        // Assert: Check if the duration was actually set
-        assert_eq!(
-            pallet_subtensor::DissolveNetworkScheduleDuration::<Test>::get(),
-            new_duration
-        );
-
-        // Act & Assert: Setting the same value again should succeed (idempotent operation)
-        assert_ok!(AdminUtils::sudo_set_dissolve_network_schedule_duration(
-            root,
-            new_duration
-        ));
-
-        // You might want to check for events here if your pallet emits them
-        System::assert_last_event(Event::DissolveNetworkScheduleDurationSet(new_duration).into());
     });
 }
 
@@ -4137,13 +4106,8 @@ fn test_sudo_set_subnet_emission_weights_owner_and_rate_limit() {
             values
         );
 
-        // Dissolution clears the per-subnet key, so a reused netuid starts fresh.
+        // Silt: subnets are permanent, so there is no dissolution that clears the key.
         assert!(limit_tx.last_block_on_subnet::<Test>(&new_owner, netuid) > 0);
-        let mut meter = frame_support::weights::WeightMeter::new();
-        assert!(SubtensorModule::remove_network_parameters(
-            netuid, &mut meter
-        ));
-        assert_eq!(limit_tx.last_block_on_subnet::<Test>(&new_owner, netuid), 0);
     });
 }
 
