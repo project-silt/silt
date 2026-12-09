@@ -433,3 +433,68 @@ passes 300,000.
   sessions against the formats in sections 6 and 8.
 - `SiltMinted` and the predecessor record are written as raw keys. A later runtime could add
   typed genesis fields instead. The genesis hash would not change if the encoding is the same.
+
+## 15. Dress rehearsal (Dec 14): required end-to-end account test
+
+The rehearsal does not pass without this test. It uses accounts made with today's tools from
+fresh test seeds, carries them through the real migration path, and then uses them on v2 with
+the same secrets. Never use a real account or seed.
+
+**Setup on the old chain** (a disposable copy of mainnet run by the v47 lab node, or mainnet
+itself once it is past 300,000):
+
+1. Create the accounts with the released tools, with signatures checked:
+   - one account in **Silt Wallet 3.x** (the 24-word recovery phrase);
+   - two accounts with **siltcli v1** (`siltcli wallet create`: encrypted SILTML31 key files
+     with a password; siltcli v1 has no seed phrase): `seat` and a funder.
+2. Fund them with ordinary v1 transfers sent by siltcli v1. Wallet 3.x can't sign on v1
+   mainnet (no finality), so it only receives.
+3. `seat` bonds 10 SILT with `siltcli participate` (needs block 300,000 or later).
+4. Let both test accounts **receive mining rewards** in the last 100 blocks before 400,000, so
+   that they still hold **unmatured** rewards at the halt (`--mine-to` on the lab node).
+5. `seat` declares its v2 key: `node-subtensor seat-key generate`, then
+   `node-subtensor v2-migration sign-declaration-pop`, then `siltcli wallet import-legacy`
+   and `siltcli seat declare`. Check the result with
+   `node-subtensor v2-migration verify-declarations`.
+6. Export at 400,000, build the genesis with the declaration (section 10), start a v2 validator
+   holding `seat`'s key, and run `verify_v2.py`.
+
+**Checks on v2.** Each check is pass/fail and all four must pass:
+
+| # | Check | Pass when |
+|---|-------|-----------|
+| 1 | Right balance | Silt Wallet v2 (legacy phrase import of the 3.x words) and siltcli v2 (`wallet import-legacy` of the v1 key file) show the v1 address unchanged and a balance equal to the export's free plus unmatured amount (plus the 10 SILT seat hold for `seat`). |
+| 2 | Send SILT | Silt Wallet v2 sends from the 3.x account, and siltcli v2 sends from the siltcli v1 account. Both are included in a block, and the balances fall by amount plus fee. |
+| 3 | Founding seat | `siltcli seat status` shows `seat` **Active** with its key, and the validator holding the declared key produces and finalizes blocks. |
+| 4 | Unmatured rewards | Each send in check 2 spends more than the account's matured v1 balance, so it spends the rewards that were unmatured at 400,000. |
+
+**Lab run (Dec 9, 2026). All four checks passed.**
+
+- Tools: Silt Wallet 3.7.9 and siltcli 1.0.0rc5, both verified against the release key
+  (`f0dc3f15…690f`).
+- Chain: v47 lab node on a disposable copy of the mainnet archive (tip 119,120), advanced with
+  the synthetic `seed_archive_boundary` blocks at 299,999 and 399,959. Everything else was
+  real blocks and transactions:
+  - the bridge to silt-pq 47 at 300,000;
+  - siltcli v1 transfer bank-a → seat, 30 SILT (before #300,211);
+  - `seat participate` (#300,211);
+  - seat → Wallet 3.x account, 5 SILT (#300,217);
+  - rewards mined to the 3.x account (#399,960–399,980) and to `seat` (#399,981–400,000).
+- Export at 400,000: 7 accounts, 1 bond, 100,000 SILT.
+  - The 3.x account had 5 free and 5.25 unmatured.
+  - `seat` had 14.9998 free, 5 unmatured and the 10 SILT bond.
+- Genesis `0x15ae46a7…0a365`: `verify_v2.py` passed every check.
+- Check 1 passed:
+  - Wallet v2 showed the address `5Hfvae6m…rMRMTq` and a balance of 10.25 SILT.
+  - siltcli v2 showed `seat` with 20.000 SILT free and 10 held. (The exact free balance is
+    19.9998; siltcli displays three decimals.)
+- Check 2 passed:
+  - Wallet v2 sent 8 SILT (block #46, fee 0.0003).
+  - siltcli v2 sent 17 SILT (block 29, fee 0.000345).
+  - The on-chain nonces and balances match.
+- Check 3 passed: `seat status` shows Active, with key generation 0 and the key present. The
+  validator finalized with the declared key.
+- Check 4 passed: 8 > 5 matured (3.x account) and 17 > 14.9998 matured (`seat`).
+
+For Dec 14, repeat this on the rehearsal network with the release candidates. The lab
+procedure is in `silt/migration/rehearsal-accounts.md`.
