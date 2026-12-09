@@ -79,6 +79,12 @@ pub const FORCED_CHANGE_DELAY: u32 = 10;
 pub const PAYOUT_BATCH: u32 = 256;
 pub const COMMITTEE_HISTORY: u64 = 168;
 pub const KEY_ROTATION_COOLDOWN: u64 = 1;
+/// Epochs after its import during which a keyless founding seat that registers its first
+/// key becomes Active at its first check-in, outside the admission queue and cap
+/// (DESIGN.md "Founding seats"; Lee, Dec 8). 168 one-hour epochs = 7 days.
+pub const FOUNDING_KEY_WINDOW: u64 = 168;
+/// `Ready::queued_at` of a seat in the founding queue (never a `ReadyQueue` index).
+pub const FOUNDING_QUEUED: u32 = u32::MAX;
 /// Certificates may prove blocks this far back (`BlockHashCount`).
 pub const MAX_CERT_AGE: u32 = 9_600;
 /// Pending payout epochs kept in the queue.
@@ -196,6 +202,28 @@ pub mod pallet {
     /// Admissions of this epoch's batch are still running (more than one block's worth).
     #[pallet::storage]
     pub type AdmissionsOpen<T> = StorageValue<_, bool, ValueQuery>;
+
+    /// Keyless founding seats that may still take the one-time founding fast path: the
+    /// first epoch in which they no longer can (import epoch + `FOUNDING_KEY_WINDOW`).
+    /// Taken (removed) by the seat's first check-in, inside or outside the window.
+    #[pallet::storage]
+    pub type FoundingDeadline<T> = StorageMap<_, Twox64Concat, SeatId, u64>;
+
+    /// Founding seats that took the fast path and join `Eligible` at the next epoch start,
+    /// ahead of the normal queue and outside the cap (FIFO, `FoundingHead..FoundingTail`).
+    #[pallet::storage]
+    pub type FoundingQueue<T> = StorageMap<_, Twox64Concat, u32, SeatId>;
+
+    #[pallet::storage]
+    pub type FoundingHead<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type FoundingTail<T> = StorageValue<_, u32, ValueQuery>;
+
+    /// The founding-queue entries this epoch admits: the tail at the epoch start. Seats
+    /// that check in during the epoch wait for the next boundary.
+    #[pallet::storage]
+    pub type FoundingDrainTo<T> = StorageValue<_, u32, ValueQuery>;
 
     // ---------------------------------------------------------------- storage: clock
 
@@ -328,7 +356,8 @@ pub mod pallet {
         pub emergency_key: Vec<u8>,
         pub initial_seats: Vec<GenesisSeat<T::AccountId>>,
         /// Founding seats: Active from genesis like `initial_seats`, but the key may be
-        /// missing. Missing-key seats start Inactive until they register a key.
+        /// missing. Missing-key seats start Inactive until they register a key and check in
+        /// (Active at that first check-in within `FOUNDING_KEY_WINDOW` epochs).
         #[serde(default)]
         pub founding_seats: Vec<FoundingSeat<T::AccountId>>,
     }
@@ -374,6 +403,10 @@ pub mod pallet {
         FoundingSeatImported { seat: SeatId, owner: T::AccountId, key_hash: Option<KeyHash> },
         /// A founding seat without a key registered its first key (generation 0).
         SeatKeyRegistered { seat: SeatId, key_hash: KeyHash },
+        /// A keyless founding seat that checked in for the first time within
+        /// `FOUNDING_KEY_WINDOW` joined `Eligible` at this epoch start, without the normal
+        /// queue or the admission cap.
+        FoundingSeatActivated { seat: SeatId, epoch: u64 },
         CommitteeDrawn { set_id: SetId, size: u32 },
         CommitteeEnacted { set_id: SetId },
         FinalityNoted { number: u32, hash: H256, set_id: SetId, signers: u32 },
@@ -484,8 +517,8 @@ pub mod pallet {
             ensure!(!seat.status.is_slashed(), Error::<T>::SeatSlashed);
             if !SeatKeys::<T>::contains_key(seat_id, seat.key_gen) {
                 // A founding seat with no key yet: this registers its first key at once.
-                // The seat is Inactive, so it then checks in and queues like any inactive
-                // seat (normal rules, under the growth cap).
+                // The seat is Inactive. Its first check-in within `FOUNDING_KEY_WINDOW`
+                // makes it Active outside the queue and cap; after that, normal rules.
                 let key_hash = Self::check_new_key(&who, &key, &pop)?;
                 SeatKeys::<T>::insert(seat_id, seat.key_gen, key);
                 KeyOwner::<T>::insert(key_hash, seat_id);
@@ -750,8 +783,10 @@ impl<T: Config> Pallet<T> {
     ///   bonds already exist and the chain needs many independent seats from its first
     ///   block for a safe committee.
     /// - Without a key: the seat is Inactive. It can never lead or be drawn (it has no key
-    ///   to sign with). It registers a key with `rotate_seat_key`, then checks in and is
-    ///   re-admitted under the normal rules. Its bond stays either way.
+    ///   to sign with). It registers a key with `rotate_seat_key`, then checks in. A first
+    ///   check-in within `FOUNDING_KEY_WINDOW` epochs of the import makes it Active at once,
+    ///   outside the queue and cap, exactly once; later, the normal rules apply. Its bond
+    ///   stays either way.
     /// - The key is not checked for a proof of possession: genesis keys are chosen by the
     ///   chain's creator and imported v46 keys were proven on the old chain.
     ///
@@ -787,7 +822,9 @@ impl<T: Config> Pallet<T> {
             seat
         } else {
             let since_epoch = CurrentEpoch::<T>::get();
-            Self::create_seat_with(owner.clone(), None, bonded_at, SeatStatus::Inactive { since_epoch })
+            let seat = Self::create_seat_with(owner.clone(), None, bonded_at, SeatStatus::Inactive { since_epoch });
+            FoundingDeadline::<T>::insert(seat, since_epoch.saturating_add(FOUNDING_KEY_WINDOW));
+            seat
         };
         Self::deposit_event(Event::FoundingSeatImported { seat, owner, key_hash });
         Ok(seat)
@@ -906,7 +943,16 @@ impl<T: Config> Pallet<T> {
                 }
             }
             SeatStatus::Inactive { .. } => {
-                seat.status = Self::enqueue(seat_id);
+                // A keyless founding seat's first check-in (it needed a key for it). Inside its
+                // window it joins the founding queue, admitted at the next epoch start (never
+                // mid-epoch, so check-in timing cannot reshape the leader schedule). The
+                // deadline is taken either way, so the fast path is used at most once.
+                let epoch = CurrentEpoch::<T>::get();
+                if FoundingDeadline::<T>::take(seat_id).is_some_and(|deadline| epoch < deadline) {
+                    seat.status = Self::enqueue_founding(seat_id);
+                } else {
+                    seat.status = Self::enqueue(seat_id);
+                }
             }
             _ => {}
         }
@@ -919,6 +965,49 @@ impl<T: Config> Pallet<T> {
         ReadyTail::<T>::put(tail.saturating_add(1));
         Self::deposit_event(Event::SeatReady { seat });
         SeatStatus::Ready { queued_at: tail }
+    }
+
+    fn enqueue_founding(seat: SeatId) -> SeatStatus {
+        let tail = FoundingTail::<T>::get();
+        FoundingQueue::<T>::insert(tail, seat);
+        FoundingTail::<T>::put(tail.saturating_add(1));
+        Self::deposit_event(Event::SeatReady { seat });
+        SeatStatus::Ready { queued_at: FOUNDING_QUEUED }
+    }
+
+    /// Admit founding-queue entries up to `FoundingDrainTo` (fixed at the epoch start), at
+    /// most `MAX_ADMISSIONS_PER_BLOCK` pops per block; the rest carry into the next block.
+    /// Not counted in `AdmittedThisEpoch`; no stale-check-in return to probation (a
+    /// founding seat proved its key and node with the check-in that queued it).
+    fn process_founding() -> Weight {
+        let mut head = FoundingHead::<T>::get();
+        let to = FoundingDrainTo::<T>::get();
+        if head >= to {
+            return T::DbWeight::get().reads(2);
+        }
+        let epoch = CurrentEpoch::<T>::get();
+        let mut pops = 0u32;
+        while head < to && pops < MAX_ADMISSIONS_PER_BLOCK {
+            let idx = head;
+            head = head.saturating_add(1);
+            pops = pops.saturating_add(1);
+            let Some(seat_id) = FoundingQueue::<T>::take(idx) else { continue };
+            let Some(mut seat) = Seats::<T>::get(seat_id) else { continue };
+            if seat.status != (SeatStatus::Ready { queued_at: FOUNDING_QUEUED }) {
+                continue; // slashed meanwhile
+            }
+            let position = EligibleCount::<T>::get();
+            Eligible::<T>::insert(position, seat_id);
+            EligibleCount::<T>::put(position.saturating_add(1));
+            seat.status = SeatStatus::Active { position };
+            seat.missed_led_slots = 0;
+            seat.missed_vote_sets = 0;
+            Seats::<T>::insert(seat_id, seat);
+            Self::deposit_event(Event::FoundingSeatActivated { seat: seat_id, epoch });
+        }
+        FoundingHead::<T>::put(head);
+        let pops = u64::from(pops);
+        T::DbWeight::get().reads_writes(pops.saturating_mul(4).saturating_add(3), pops.saturating_mul(4).saturating_add(1))
     }
 
     /// `max(E / 10, 4)`.
@@ -1093,6 +1182,7 @@ impl<T: Config> Pallet<T> {
             }
         }
 
+        weight = weight.saturating_add(Self::process_founding());
         weight = weight.saturating_add(Self::process_admissions());
         weight = weight.saturating_add(Self::process_payouts());
         weight.saturating_add(db.reads_writes(8, 8))
@@ -1135,6 +1225,10 @@ impl<T: Config> Pallet<T> {
         if let Some(prev) = prev {
             Self::queue_payout(prev, epoch);
         }
+
+        // Founding seats queued during the previous epoch join first (outside the cap).
+        FoundingDrainTo::<T>::put(FoundingTail::<T>::get());
+        weight = weight.saturating_add(Self::process_founding());
 
         // Admissions.
         AdmissionCap::<T>::put(Self::admission_cap(EligibleCount::<T>::get()));

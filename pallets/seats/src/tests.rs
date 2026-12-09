@@ -1540,12 +1540,128 @@ fn keyless_founding_seat_is_skipped_until_it_registers_a_key() {
         let st = Seats::<Test>::get(seat).unwrap();
         assert_eq!((st.key_gen, st.pending_key_gen), (0, None));
         remember_seed(seat, 0, seat_seed(101));
-        // Normal inactive rules from here: check in, queue under the cap, admitted.
+        // First check-in within the founding window: queued for the next epoch start, outside
+        // the normal queue (DESIGN.md "Founding seats").
+        let eligible = EligibleCount::<Test>::get();
+        let epoch = CurrentEpoch::<Test>::get();
         assert_ok!(do_check_in(seat, now_window()));
-        assert!(matches!(status(seat), SeatStatus::Ready { .. }));
-        run_to_epoch_checking(3, &[seat]);
+        assert_eq!(status(seat), SeatStatus::Ready { queued_at: FOUNDING_QUEUED });
+        assert!(FoundingDeadline::<Test>::get(seat).is_none());
+        // Not eligible for the rest of this epoch, whatever happens in it.
+        run_to_window(now_window() + 1);
+        assert_eq!(CurrentEpoch::<Test>::get(), epoch);
+        assert_eq!(EligibleCount::<Test>::get(), eligible);
+        assert!(!status(seat).is_active());
+        // Joins at the next epoch start, without counting against the cap.
+        run_to_epoch(epoch + 1);
+        assert!(status(seat).is_active());
+        assert_eq!(EligibleCount::<Test>::get(), eligible + 1);
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), 0);
+        assert!(events().iter().any(|e| matches!(e, Event::FoundingSeatActivated { seat: s, epoch: ep } if *s == seat && *ep == epoch + 1)));
+        // Drawn and leading like any active seat from then on.
+        run_to_epoch_checking(epoch + 3, &[seat]);
         assert!(status(seat).is_active());
         assert_eq!(bond_held(101), BOND);
+    });
+}
+
+fn register_founding_key(owner: AccountId) -> SeatId {
+    let seat = SeatOf::<Test>::get(owner).unwrap();
+    let key = signer_of_owner(owner);
+    assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(owner), key.public(), pop(&key, owner)));
+    remember_seed(seat, 0, seat_seed(owner));
+    seat
+}
+
+#[test]
+fn founding_fast_path_is_used_exactly_once() {
+    ExtBuilder { seats: 4, founding: vec![(101, false)], ..Default::default() }.build().execute_with(|| {
+        let seat = SeatOf::<Test>::get(101).unwrap();
+        assert_eq!(FoundingDeadline::<Test>::get(seat), Some(FOUNDING_KEY_WINDOW));
+        start();
+        register_founding_key(101);
+        assert_ok!(do_check_in(seat, now_window()));
+        run_to_epoch(1);
+        assert!(status(seat).is_active());
+        // Deactivated later: the fast path is gone; it queues under the normal rules.
+        assert!(SiltSeats::deactivate(seat, InactiveReason::MissedSlots));
+        run_to_window(now_window() + 1);
+        assert_ok!(do_check_in(seat, now_window()));
+        assert!(matches!(status(seat), SeatStatus::Ready { queued_at } if queued_at != FOUNDING_QUEUED));
+        assert_eq!(FoundingTail::<Test>::get(), 1);
+    });
+}
+
+#[test]
+fn founding_seats_above_the_cap_all_join_at_one_boundary() {
+    let founders: Vec<(AccountId, bool)> = (101..=112).map(|o| (o, false)).collect();
+    ExtBuilder { seats: 4, founding: founders, ..Default::default() }.build().execute_with(|| {
+        start();
+        let seats: Vec<SeatId> = (101..=112).map(register_founding_key).collect();
+        for seat in &seats {
+            assert_ok!(do_check_in(*seat, now_window()));
+        }
+        assert!(AdmissionCap::<Test>::get() < seats.len() as u32);
+        run_to_epoch(1);
+        for seat in &seats {
+            assert!(status(*seat).is_active());
+        }
+        assert_eq!(EligibleCount::<Test>::get(), 4 + seats.len() as u32);
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), 0);
+        // The cap of the epoch they joined is computed after them, as for genesis seats.
+        assert_eq!(AdmissionCap::<Test>::get(), SiltSeats::admission_cap(16));
+    });
+}
+
+#[test]
+fn a_slashed_queued_founding_seat_is_skipped() {
+    ExtBuilder { seats: 4, founding: vec![(101, false)], ..Default::default() }.build().execute_with(|| {
+        start();
+        let seat = register_founding_key(101);
+        assert_ok!(do_check_in(seat, now_window()));
+        Seats::<Test>::mutate(seat, |s| s.as_mut().unwrap().status = SeatStatus::Slashed { at: 1 });
+        run_to_epoch(1);
+        assert!(status(seat).is_slashed());
+        assert_eq!(EligibleCount::<Test>::get(), 4);
+        assert_eq!(FoundingHead::<Test>::get(), 1);
+    });
+}
+
+#[test]
+fn founding_fast_path_closes_at_the_window_edge() {
+    // The deadline is checked at check-in time. Key registered inside the window but first
+    // check-in only after it: normal rules.
+    ExtBuilder { seats: 4, founding: vec![(101, false), (102, false)], ..Default::default() }.build().execute_with(|| {
+        start();
+        let late = register_founding_key(101);
+        let edge = register_founding_key(102);
+        // Last epoch of the window: still the founding path (joins at the next boundary).
+        run_to_epoch(FOUNDING_KEY_WINDOW - 1);
+        assert_eq!(CurrentEpoch::<Test>::get(), FOUNDING_KEY_WINDOW - 1);
+        assert_ok!(do_check_in(edge, now_window()));
+        assert_eq!(status(edge), SeatStatus::Ready { queued_at: FOUNDING_QUEUED });
+        // First epoch after the window: queued under the cap like any inactive seat.
+        run_to_epoch(FOUNDING_KEY_WINDOW);
+        assert!(status(edge).is_active());
+        assert_ok!(do_check_in(late, now_window()));
+        assert!(matches!(status(late), SeatStatus::Ready { queued_at } if queued_at != FOUNDING_QUEUED));
+        assert!(FoundingDeadline::<Test>::get(late).is_none());
+        assert!(!events().iter().any(|e| matches!(e, Event::FoundingSeatActivated { seat: s, .. } if *s == late)));
+    });
+}
+
+#[test]
+fn keyed_founding_and_bonded_seats_have_no_fast_path() {
+    ExtBuilder { seats: 4, founding: vec![(101, true)], ..Default::default() }.build().execute_with(|| {
+        let founder = SeatOf::<Test>::get(101).unwrap();
+        assert!(FoundingDeadline::<Test>::get(founder).is_none());
+        start();
+        let s = mk_signer("bonder-200");
+        let seat = bond(200, &s);
+        assert!(FoundingDeadline::<Test>::get(seat).is_none());
+        // A bonded seat still goes through probation.
+        assert_ok!(do_check_in(seat, now_window()));
+        assert!(matches!(status(seat), SeatStatus::Probation { .. }));
     });
 }
 
