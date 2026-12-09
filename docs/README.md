@@ -10,29 +10,37 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 
 **Never paste a seed phrase, password or key file into an agent**, or into any chat. When a step asks for a password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything you paste can be stored or logged.
 
-## Start here
+## Understand Silt
+
+- [How Silt works, and why](network.md)
+- [SILT supply and rewards](tokenomics.md)
+- [Silt v2 consensus: seats and the finality committee](silt-consensus.md)
+- [The plan: from mining to Silt v2](roadmap.md)
+
+## Take part
 
 - [Mine SILT on mainnet, step by step](join.md)
 - [Bond a founding seat (from block 300,000)](join.md#bond-a-founding-seat-from-block-300000)
-- [The plan: from mining to Silt v2](roadmap.md)
-- [How Silt works, and why](network.md)
-- [Silt v2 consensus: seats and the finality committee](silt-consensus.md)
-- [Security model: protections and trust assumptions](security.md)
-- [Governance: who controls Silt's future?](../GOVERNANCE.md)
-- [SILT supply and rewards](tokenomics.md)
 - [Run a node](launch.md)
+- [Founding seat grants: 11 SILT to run a founding seat](founding-seat-grants.md)
 
 ## Use Silt
 
-- [siltcli: accounts, balances and transfers](siltcli.md)
 - [Install, recover and use the browser wallet](browser-wallet.md)
+- [siltcli: accounts, balances and transfers](siltcli.md)
 - [The Alpha Market, trading pairs and fees](alpha-markets.md)
 
-## Build a subnet (practice network)
+## Build
 
-- [Subnet ownership, mining, validation and dividends](subnet-guide.md)
+- [Subnet ownership, mining, validation and dividends (practice network)](subnet-guide.md)
 - [Pilot an existing Bittensor subnet on Silt](bittensor-pilot.md)
 - [Developer guide to RPC, pallets, signing and Bittensor SDK migration](developers.md)
+- [Exchange integration guide for Silt v2: nodes, addresses, deposits, finality, withdrawals](exchange-integration.md)
+
+## Trust and governance
+
+- [Governance: who controls Silt's future?](../GOVERNANCE.md)
+- [Security model: protections and trust assumptions](security.md)
 - [Audit findings and release work](review.md)
 
 ## Build the site

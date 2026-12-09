@@ -1,0 +1,357 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exchange integration guide (Silt v2) · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=7"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="https://siltnetwork.org/" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Understand Silt</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="silt-consensus.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><p class="nav-group">Take part</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><a href="founding-seat-grants.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg>Founding seat grants</a><p class="nav-group">Use Silt</p><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><a href="exchange-integration.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 8h14l-3-3 M20 16H6l3 3"/></svg>Exchange integration</a><p class="nav-group">Trust and governance</p><a href="governance.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z"/></svg>Governance</a><a href="security.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>Exchange integration guide (Silt v2)</span></div><article><h1 id="exchange-integration-guide-silt-v2">Exchange integration guide (Silt v2)</h1>
+<p>This guide is for exchanges and custodians that list SILT once Silt v2 is live. It covers running a v2 node, addresses, detecting deposits, finality, withdrawals, fees, the existential deposit, the RPC interface and how balances moved over from the proof-of-work chain.</p>
+<p>Silt v2 is a fork of Bittensor's Subtensor, so it is a Substrate chain. If you already list TAO, DOT or another Substrate token, most of your integration carries over. The two things that differ most are <strong>post-quantum (ML-DSA-65) signatures</strong> and <strong>finality from a 150-seat committee</strong>.</p>
+<p>Silt v2 is still in development. Anything marked <strong>To be confirmed</strong> may change before launch. The final values will be in the signed v2 release notes, and this page will be updated to match. <a href="roadmap.html">The plan and timeline</a></p>
+<h2 id="key-facts">Key facts</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token</td>
+<td>SILT. 9 decimals: 1 SILT = 1,000,000,000 grains (siltcli v2 calls a grain a &quot;rao&quot;). Cap 21,000,000.</td>
+</tr>
+<tr>
+<td>Supply at the start of v2</td>
+<td>Exactly the SILT mined on the proof-of-work chain: 100,000 SILT if v2 starts after block 400,000</td>
+</tr>
+<tr>
+<td>Address format</td>
+<td>SS58, prefix <strong>42</strong>, 32-byte account IDs. Unchanged from the proof-of-work chain.</td>
+</tr>
+<tr>
+<td>Account keys</td>
+<td>ML-DSA-65 (FIPS 204). No EVM.</td>
+</tr>
+<tr>
+<td>Block time</td>
+<td>3 seconds</td>
+</tr>
+<tr>
+<td>Block numbers</td>
+<td>v2 numbers its blocks from 0. v2 block 1 is Silt height 400,001 for rewards and halvings.</td>
+</tr>
+<tr>
+<td>Finality</td>
+<td>A committee of up to 150 seats; a block is final with votes from more than two-thirds (101 of 150)</td>
+</tr>
+<tr>
+<td>When to credit a deposit</td>
+<td>When the block is finalized on your own node. Not after a block count.</td>
+</tr>
+<tr>
+<td>Typical finality delay</td>
+<td>About 30 to 60 seconds for committee members; up to about 5 minutes on a node that is not in the committee</td>
+</tr>
+<tr>
+<td>Fees</td>
+<td>Paid in SILT by the sender. Not burned: they go to the seats that secure the chain.</td>
+</tr>
+<tr>
+<td>Existential deposit</td>
+<td>500 grains (0.0000005 SILT)</td>
+</tr>
+<tr>
+<td>Memo or tag</td>
+<td>None needed. Give each customer their own address.</td>
+</tr>
+<tr>
+<td>RPC</td>
+<td>Standard Substrate JSON-RPC over HTTP and WebSocket, plus Silt methods. Default port 9944 on your node.</td>
+</tr>
+<tr>
+<td>Node software</td>
+<td><code>node-subtensor</code>, signed Linux x86-64 and ARM64 release (<strong>To be confirmed</strong>: name, packaging and platforms)</td>
+</tr>
+<tr>
+<td>v2 genesis hash</td>
+<td>Published and signed after block 400,000 (<strong>To be confirmed</strong>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-silt-v2-relates-to-the-proof-of-work-chain">How Silt v2 relates to the proof-of-work chain</h2>
+<p>Silt launched in December 2026 as a CPU proof-of-work chain. Mining ends at block 400,000 (around December 19, 2026). Silt v2 continues from there as a <strong>new chain with a new genesis</strong>, built from the old chain's final state.</p>
+<p><strong>Why a new genesis and not an upgrade?</strong> The old chain and v2 are different codebases, so the old nodes can't be upgraded in place. Instead, the old chain stops at block 400,000, its final state is exported, and the v2 genesis is built from that export. Every step is deterministic, so anyone can repeat it and get the same v2 genesis hash.</p>
+<p>What this means for you:</p>
+<ul>
+<li><strong>Use only the v2 chain.</strong> The proof-of-work chain is frozen at block 400,000 and makes no further blocks. Do not run an old-chain node for deposits.</li>
+<li><strong>Block numbers restart.</strong> v2 block 1 follows old block 400,000. If you store heights, keep them per chain (for example <code>silt-pow:400000</code> and <code>silt-v2:1</code>).</li>
+<li><strong>Addresses and balances are unchanged.</strong> Every old address string is valid on v2 and holds the same SILT (details in <a href="#how-balances-carried-over-at-block-400000">How balances carried over</a>).</li>
+<li><strong>The v2 genesis commits to the old chain.</strong> The genesis state contains a record of the old genesis hash, block 400,000's hash and state root, and the hash of the export. Anyone can read it with <code>state_getStorage</code> (raw key <code>silt:v2:predecessor</code>).</li>
+</ul>
+<p>If Silt v2 is not ready at block 400,001, the old chain keeps running under v47 with no new SILT, finalized by the founding validator alone, and v2 starts later from a different height by the same route. Supply stays the same either way, because v47 creates no SILT after block 400,000. <strong>To be confirmed:</strong> the go/no-go decision is planned for December 15, 2026.</p>
+<h2 id="run-a-v2-node">Run a v2 node</h2>
+<p>Run your own node for deposits and withdrawals. Don't depend on a public RPC endpoint to tell you a deposit is final.</p>
+<ol>
+<li><strong>Download the signed release.</strong> v2 is shipped like the current releases: a manifest (<code>release.json</code>), its signature (<code>release.sig</code>) and the release public key. Verify the signature and the SHA-256 of every file before you install. <a href="launch.html">How signed releases work</a></li>
+<li><strong>Use the published v2 chain spec.</strong> Its genesis hash is signed by the release key after block 400,000. Check that your node reports the same genesis hash on startup (<code>chain_getBlockHash(0)</code>).</li>
+<li><strong>Run a full archive node.</strong> Use <code>--state-pruning archive --blocks-pruning archive</code>, so you can read any past balance for reconciliation. Warp sync is disabled in v2; nodes sync from block 0, which is short because v2 starts fresh.</li>
+<li><strong>Keep RPC private.</strong> Bind RPC to loopback or a private network and use <code>--rpc-methods safe</code> on anything reachable by others.</li>
+<li><strong>Don't run a seat unless you mean to.</strong> An exchange node only needs to follow the chain. Taking a seat bonds 10 SILT permanently and requires a seat key; it is not needed to list SILT.</li>
+</ol>
+<p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
+<p><strong>Verify the genesis yourself (optional).</strong> The migration tools need only Python 3.10 or later. With an archive node of the old chain, run the exporter at block 400,000 and the genesis builder on its output. You get the same <code>export_sha256</code> and v2 genesis hash as everyone else, or the build fails. <strong>To be confirmed:</strong> the public location of the tools.</p>
+<h2 id="addresses-and-account-types">Addresses and account types</h2>
+<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format, so your address validator only needs to check SS58 prefix 42, a 32-byte payload and the checksum.</p>
+<table>
+<thead>
+<tr>
+<th>Account type</th>
+<th>Who has it</th>
+<th>Address</th>
+<th>Use at an exchange</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Legacy Silt ML-DSA-65</strong></td>
+<td>Every account that existed on the proof-of-work chain at block 400,000</td>
+<td>Unchanged from the old chain</td>
+<td>Valid destination for withdrawals. Its owner spends it with their existing Silt key.</td>
+</tr>
+<tr>
+<td><strong>Fixed ML-DSA-65</strong> (profile 5)</td>
+<td>New v2 wallets; the recommended default</td>
+<td>One SS58 address, usable before the account's first transaction</td>
+<td>Recommended for deposit addresses and hot wallets. No registration and no deposit.</td>
+</tr>
+<tr>
+<td><strong>Rotating ML-DSA-65</strong> (profile 4)</td>
+<td>Wallets that choose key rotation</td>
+<td>Must be registered on chain before it receives funds</td>
+<td>Don't use for deposit addresses. See the note below.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Legacy accounts.</strong> On the old chain, an account ID is <code>SHA-384(&quot;silt-ml-dsa-65-account-v9\0&quot; ‖ public key)</code>, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.</p>
+<p><strong>Fixed ML-DSA-65 accounts.</strong> The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.</p>
+<p><strong>Rotating accounts.</strong> Upstream Subtensor shows a rotating account's receiving descriptor as a long string starting with <code>tao_</code>. That is not an SS58 address, and the account must be registered before it receives funds. Accept only SS58 addresses in your withdrawal form, and ask customers with rotating wallets for their registered SS58 address. <strong>To be confirmed:</strong> whether Silt keeps, renames or disables the descriptor format.</p>
+<p><strong>Why post-quantum keys?</strong> A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses have used it since launch. <a href="security.html">Security model</a></p>
+<p><strong>To be confirmed:</strong> whether v2 mainnet accepts any classic (sr25519 or ed25519) account signatures. The Silt design calls for post-quantum accounts only. Don't generate classic keys for SILT.</p>
+<p><strong>Generating keys.</strong> The reference tools are siltcli v2 and its Python SDK, which create fixed ML-DSA-65 wallets. Each key is about 1,952 bytes public and is derived from a 32-byte seed. <strong>To be confirmed:</strong> the public release of siltcli v2, its SDK and any standalone signing library for your own custody stack, and support in hardware security modules.</p>
+<h2 id="detect-deposits">Detect deposits</h2>
+<p>Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each customer their own deposit address. No memo or tag is needed.</p>
+<p><strong>Recommended method: follow finalized blocks and read events.</strong></p>
+<ol>
+<li>Subscribe to <code>chain_subscribeFinalizedHeads</code>, or poll <code>chain_getFinalizedHead</code>.</li>
+<li>For each newly finalized block, in order, read its events (<code>System.Events</code> at that block hash).</li>
+<li>Credit a deposit for each <code>Balances.Transfer { from, to, amount }</code> event whose <code>to</code> is one of your deposit addresses, where the extrinsic it belongs to also emitted <code>System.ExtrinsicSuccess</code>.</li>
+<li>Record the block hash, extrinsic index and event index, and make that triple your idempotency key, so a restart never credits twice.</li>
+</ol>
+<p><strong>Why events and not extrinsics?</strong> SILT can arrive in ways other than a plain transfer call: inside a <code>utility.batch</code>, through a multisig or proxy, or from a pallet. The events record every balance movement whatever the call path. Parsing only <code>balances.transfer_*</code> calls would miss some deposits.</p>
+<p><strong>Reconcile against balances.</strong> Read the account's balance at the finalized block (<code>System.Account</code>, field <code>data.free</code>). Alert if the credited total and the on-chain free balance drift apart. Deposit addresses should never trade, stake or bond, so their free balance should change only through deposits and your own sweeps.</p>
+<p><strong>Free and held balances.</strong> Only the <code>free</code> balance can be spent. Other parts of an account can be held, for example an open order on the Alpha Market or a seat bond. Never credit held funds.</p>
+<p><strong>Alpha is not SILT.</strong> Each subnet has its own token, alpha, held in separate storage with its own events. A <code>Balances.Transfer</code> event is always SILT. Ignore alpha events unless you list a specific alpha.</p>
+<h2 id="when-a-deposit-is-final">When a deposit is final</h2>
+<p><strong>Credit a deposit only once its block is finalized on your own node.</strong> On Silt v2, a finalized block can't be reverted unless more than one third of the committee is malicious. Before finality, a block can still be replaced by a competing chain.</p>
+<p><strong>Why finality and not a block count?</strong> Blocks are produced by one leader per 3-second slot, and the longest chain built on the latest finalized block wins. Two leaders can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the committee, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.</p>
+<p>How finality works:</p>
+<ul>
+<li><strong>The committee.</strong> Every epoch (1,200 blocks, about 1 hour), up to 150 seats are drawn at random from the eligible seats. A block is final once more than two-thirds of them vote for it (101 of 150). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule.</li>
+<li><strong>Voting rounds</strong> run about every 30 seconds, so committee members finalize a block about 30 to 60 seconds after it is produced.</li>
+<li><strong>Your node is probably not in the committee.</strong> A node that doesn't vote learns about finality from commit messages, which are broadcast every 10 rounds. Expect your finalized head to trail the newest block by up to about 5 minutes.</li>
+<li><strong>Finality proofs are on chain too.</strong> At least every 400 blocks (20 minutes), and at every committee change, a block includes a finality certificate that every node checks. <code>siltConsensus_proveFinality(block_number)</code> returns the certificate that covers a block.</li>
+</ul>
+<p><strong>Recommended policy</strong></p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Block is finalized on your node</td>
+<td>Credit the deposit. No extra confirmation count is needed.</td>
+</tr>
+<tr>
+<td>Finalized head is more than 10 minutes behind the best block</td>
+<td>Pause deposit crediting and alert. Keep accepting deposits; credit them once finality resumes.</td>
+</tr>
+<tr>
+<td>First 7 days of v2 (founding phase)</td>
+<td>Same rule. If you want an extra margin while the committee is still growing, wait for one more on-chain finality certificate (a <code>Seats.FinalityNoted</code> event whose <code>number</code> is at or above the deposit's block).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>To be confirmed:</strong> the final round period (30 seconds is the current setting) and the exact lag for non-committee nodes.</p>
+<p><strong>What if finality stalls?</strong> Blocks and transactions continue while finality stalls; only the finalized head stops moving. If nothing is finalized for about 24 hours, one offline emergency key may trigger a new committee draw from seats that recently produced blocks. That draw starts from the last finalized block, so it never reverts a block you have already credited. <a href="silt-consensus.html">Emergency fallback</a></p>
+<p><strong>Monitoring.</strong> <code>siltConsensus_roundState</code> shows the current committee set, round and vote counts. Compare <code>chain_getHeader()</code> (best block) with the header at <code>chain_getFinalizedHead()</code> to measure the lag.</p>
+<h2 id="send-withdrawals">Send withdrawals</h2>
+<p>Send SILT with <code>Balances.transfer_keep_alive(dest, value)</code>. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.</p>
+<ol>
+<li><strong>Build the call</strong> from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch <code>spec_version</code> from <code>state_getRuntimeVersion</code>).</li>
+<li><strong>Get the nonce</strong> with <code>system_accountNextIndex(address)</code>. Track pending nonces yourself if you send several withdrawals per block.</li>
+<li><strong>Make it mortal.</strong> Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.</li>
+<li><strong>Sign with ML-DSA-65.</strong> Silt keeps Substrate's standard signed transaction format. The ML-DSA-65 proof travels in the address field (<code>MultiAddress::Raw</code>, 5,367 bytes for a legacy-account proof), and the signature field holds a fixed placeholder, which is never an authorization. The signed payload includes the v2 genesis hash, the spec version and the era. Use siltcli v2 or its SDK as the reference.</li>
+<li><strong>Submit</strong> with <code>author_submitAndWatchExtrinsic</code> or <code>author_submitExtrinsic</code>.</li>
+<li><strong>Confirm</strong> that the extrinsic is in a <strong>finalized</strong> block and emitted <code>System.ExtrinsicSuccess</code>, and that a matching <code>Balances.Transfer</code> event exists. Only then mark the withdrawal complete.</li>
+</ol>
+<p><strong>Nonces don't reset.</strong> Fixed and legacy ML-DSA-65 accounts keep their nonce even if their balance drops to zero. An old signed transaction can never be replayed after an account is emptied and refunded.</p>
+<p><strong>Sweeping.</strong> Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.</p>
+<p><strong>Withdrawal address checks.</strong> Accept only SS58 prefix 42 addresses with a valid checksum. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).</p>
+<h2 id="fees-silt-only">Fees (SILT only)</h2>
+<p><strong>Fees are paid in SILT by the account that signs the transaction.</strong> Use <code>payment_queryInfo(extrinsic)</code> (or the runtime API <code>TransactionPaymentApi_query_info</code>) to quote the fee for the exact signed bytes before you submit.</p>
+<ul>
+<li>The fee is a weight fee (the computation the call costs) plus a length fee (its size in bytes). The fee multiplier is fixed, so fees don't rise with congestion. An optional tip raises priority.</li>
+<li>Fees are not burned. Every fee and tip goes to the seat reward pot and is paid out each epoch to the seats that secure the chain.</li>
+<li>An exchange always pays withdrawal fees in SILT. Silt also lets an account that holds no SILT pay a fee by selling some of its alpha into a funded bid on the Alpha Market. Don't use that for withdrawals: it trades customer funds and the fee depends on the order book.</li>
+</ul>
+<p><strong>Why fees go to seats.</strong> After mining ends, seats are what keep the chain safe. Fees plus the fixed block subsidy are their income, split equally among active seats. <a href="tokenomics.html">SILT supply and rewards</a></p>
+<p><strong>To be confirmed:</strong> final fee constants. The current settings are 0.5 grains per byte plus a small per-weight fee, so an ML-DSA-65 transfer of about 5.4 KB should cost in the order of tens of thousands of grains (well under 0.001 SILT). Always quote with <code>payment_queryInfo</code> instead of hard-coding.</p>
+<h2 id="the-existential-deposit">The existential deposit</h2>
+<p><strong>The existential deposit (ED) is 500 grains (0.0000005 SILT).</strong> An account whose total balance falls below it is removed from state, and any remainder is lost.</p>
+<ul>
+<li>A transfer that would create a new account with less than 500 grains fails.</li>
+<li><code>transfer_keep_alive</code> refuses to take the sender below 500 grains. To empty an account on purpose, use <code>Balances.transfer_all(dest, keep_alive: false)</code>.</li>
+<li>Removing an account never resets its nonce for fixed and legacy ML-DSA-65 accounts (see above).</li>
+</ul>
+<p><strong>Why so small?</strong> The ED stops the state filling up with empty accounts. Silt's is tiny so it never gets in the way of real payments, and the post-quantum per-transaction cost already discourages dust spam.</p>
+<h2 id="rpc-and-api">RPC and API</h2>
+<p>v2 nodes serve standard Substrate JSON-RPC over HTTP and WebSocket on one port (default <strong>9944</strong>). The methods an exchange needs:</p>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Method</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Genesis hash</td>
+<td><code>chain_getBlockHash(0)</code></td>
+</tr>
+<tr>
+<td>Finalized head</td>
+<td><code>chain_getFinalizedHead</code>, <code>chain_subscribeFinalizedHeads</code></td>
+</tr>
+<tr>
+<td>Best head</td>
+<td><code>chain_getHeader</code>, <code>chain_subscribeNewHeads</code></td>
+</tr>
+<tr>
+<td>Block and extrinsics</td>
+<td><code>chain_getBlock(hash)</code></td>
+</tr>
+<tr>
+<td>Events, balances, any storage</td>
+<td><code>state_getStorage(key, at)</code>, <code>state_queryStorageAt</code></td>
+</tr>
+<tr>
+<td>Runtime version and metadata</td>
+<td><code>state_getRuntimeVersion</code>, <code>state_getMetadata</code></td>
+</tr>
+<tr>
+<td>Next nonce</td>
+<td><code>system_accountNextIndex(address)</code></td>
+</tr>
+<tr>
+<td>Fee quote</td>
+<td><code>payment_queryInfo(extrinsic, at)</code></td>
+</tr>
+<tr>
+<td>Submit</td>
+<td><code>author_submitExtrinsic</code>, <code>author_submitAndWatchExtrinsic</code></td>
+</tr>
+<tr>
+<td>Node health</td>
+<td><code>system_health</code>, <code>system_syncState</code>, <code>system_chain</code>, <code>system_properties</code></td>
+</tr>
+<tr>
+<td>Finality status</td>
+<td><code>siltConsensus_roundState</code>, <code>siltConsensus_committee(at)</code></td>
+</tr>
+<tr>
+<td>Finality proof</td>
+<td><code>siltConsensus_proveFinality(block_number)</code>, <code>siltConsensus_subscribeJustifications</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>system_properties</code> returns <code>{ &quot;ss58Format&quot;: 42, &quot;tokenDecimals&quot;: 9, &quot;tokenSymbol&quot;: &quot;SILT&quot; }</code>.</p>
+<p>Silt v2 also has methods for subnets and the Alpha Market (<code>orderbook_*</code> and subtensor methods). An exchange that lists only SILT doesn't need them. The GRANDPA RPC methods (<code>grandpa_*</code>) don't exist on Silt; use the <code>siltConsensus_*</code> methods instead.</p>
+<p><strong>Public endpoint.</strong> <code>https://rpc.siltnetwork.org/</code> and <code>wss://rpc.siltnetwork.org/ws</code> serve the proof-of-work chain today. <strong>To be confirmed:</strong> whether they switch to v2 or move. Use public endpoints only for cross-checks, never as your source of truth.</p>
+<p><strong>Explorer.</strong> <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">siltapp.io</a> will follow v2 after the switch.</p>
+<h2 id="how-balances-carried-over-at-block-400000">How balances carried over at block 400,000</h2>
+<p>The v2 genesis is built from the complete state of the old chain at block 400,000. These rules decide every account's v2 balance.</p>
+<table>
+<thead>
+<tr>
+<th>Old chain</th>
+<th>v2 genesis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Free balance</td>
+<td>Same amount, same address</td>
+</tr>
+<tr>
+<td>Mining rewards still maturing (100-block maturity)</td>
+<td>Credited as free SILT. Those 100 blocks never come on the old chain, so they mature at genesis.</td>
+</tr>
+<tr>
+<td>Founding-seat bond (10 SILT, from block 300,000)</td>
+<td>Stays bonded as the account's v2 seat. Held, not free.</td>
+</tr>
+<tr>
+<td>Account below 500 grains with no seat (dust)</td>
+<td>Can't exist on v2. Its grains go to the seat reward pot, so supply stays exact. Each one is listed in the genesis report.</td>
+</tr>
+<tr>
+<td>Nonce</td>
+<td>Not carried. Old signatures can't verify on v2 anyway.</td>
+</tr>
+<tr>
+<td>Total supply</td>
+<td>Unchanged to the grain: 100,000 SILT (0.25 SILT for each of the 400,000 blocks), minus any SILT burned on the old chain</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How you can check it.</strong> The exporter proves the export is complete: it rebuilds the old state trie from every key and value and checks the root against block 400,000's header. It also checks that every grain is accounted for: the free balances, maturing rewards, bonds and burned SILT add up to exactly the SILT issued. Several independent parties run the export and genesis build and compare hashes before the v2 genesis hash is signed and published. A verifier tool then checks a running v2 node against the export: every balance, the seats, total issuance and the predecessor record.</p>
+<p><strong>Rewards continue the old schedule.</strong> v2 pays 0.25 SILT per block to the seats, counting heights from 400,001. The first halving is at height 42,000,001, as on the old chain, and the 21,000,000 cap is unchanged. In v2 terms, height = v2 block number + 400,000.</p>
+<p><strong>Total issuance on v2.</strong> <code>Balances.TotalIssuance</code> equals the SILT that exists. Fees move SILT to the seat pot and don't change it. It rises only with the block subsidy.</p>
+<p><strong>Why move the balances this way?</strong> A dropped balance would silently destroy someone's SILT, so the exporter refuses to run if any part of the old state holds SILT and has no rule for v2. A copy of real mainnet state (block 113,430) has already been exported, rebuilt as a v2 genesis and checked balance by balance on a running v2 network. <strong>To be confirmed:</strong> the result of the same run on the state after block 300,000, which first holds seat bonds.</p>
+<h2 id="upgrades-and-governance">Upgrades and governance</h2>
+<p>For about the first 90 days (until v2 block 2,592,000), a 2-of-3 steward multisig can upgrade the v2 runtime. After that block, the runtime removes that key by itself and nobody can push an on-chain change; fixes then ship as new node releases that operators choose to install. <a href="governance.html">Governance</a></p>
+<p>For an exchange this means: watch <code>spec_version</code>, refresh metadata after each upgrade, and follow the release announcements. <strong>To be confirmed:</strong> the date of the first v2 runtime upgrade, if any, and an announcement channel for integrators.</p>
+<h2 id="integration-checklist">Integration checklist</h2>
+<ul>
+<li>[ ] Node from the signed v2 release, archive mode, genesis hash checked against the signed value</li>
+<li>[ ] Address validation: SS58 prefix 42, 32 bytes, checksum; reject <code>tao_</code> descriptors</li>
+<li>[ ] Deposit addresses and hot wallet: fixed ML-DSA-65 accounts</li>
+<li>[ ] Deposits read from <code>Balances.Transfer</code> events in finalized blocks only, idempotent by (block hash, extrinsic, event)</li>
+<li>[ ] Alert and pause crediting when the finalized head lags by more than 10 minutes</li>
+<li>[ ] Withdrawals: <code>transfer_keep_alive</code>, mortal era, fee quoted with <code>payment_queryInfo</code>, completed only when finalized</li>
+<li>[ ] Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum</li>
+<li>[ ] Separate history for the proof-of-work chain (frozen at 400,000) and v2 (from block 0)</li>
+<li>[ ] Runtime upgrade monitoring through <code>spec_version</code></li>
+</ul>
+<h2 id="credits">Credits</h2>
+<p>Silt v2 is built on Subtensor by the Opentensor Foundation and Bittensor contributors (Apache-2.0), and on Substrate by Parity Technologies, including the Aura and GRANDPA designs. The ML-DSA account format comes from upstream Subtensor's hashed accounts. The Alpha Market follows the design of Stellar's SDEX; no Stellar code is used.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#how-silt-v2-relates-to-the-proof-of-work-chain">How Silt v2 relates to the proof-of-work chain</a><a href="#run-a-v2-node">Run a v2 node</a><a href="#addresses-and-account-types">Addresses and account types</a><a href="#detect-deposits">Detect deposits</a><a href="#when-a-deposit-is-final">When a deposit is final</a><a href="#send-withdrawals">Send withdrawals</a><a href="#fees-silt-only">Fees (SILT only)</a><a href="#the-existential-deposit">The existential deposit</a><a href="#rpc-and-api">RPC and API</a><a href="#how-balances-carried-over-at-block-400000">How balances carried over at block 400,000</a><a href="#upgrades-and-governance">Upgrades and governance</a><a href="#integration-checklist">Integration checklist</a><a href="#credits">Credits</a></aside></div></body></html>

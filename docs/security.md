@@ -64,15 +64,15 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 **Why?** Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.
 
-**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Seat rewards are the SILT subsidy plus fees, split equally. Fees are set in SILT. Thresholds, such as the smallest stake a validator keeps for a nominator, are fixed alpha amounts, not SILT values converted at the market price. The only place the chain reads the price is as a safety floor when it sells alpha to pay a fee: it won't sell below 80% of the recent average price.
+**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Seat rewards are the SILT subsidy plus fees, split equally. Fees are set and paid in SILT. Thresholds, such as the smallest stake a validator keeps for a staker, are fixed alpha amounts, not SILT values converted at the market price. No chain rule reads the price at all.
 
 **Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
 
 ## Fees are in SILT
 
-Every transaction fee is set and paid in SILT. An account that holds only alpha can still act: the chain sells just enough of its alpha into the best funded bids to raise the SILT fee, within a price limit. If there are no bids, the transaction doesn't go through.
+Every transaction fee is set and paid in SILT. There is no paying a fee by selling alpha and no fee sponsor. An account that holds only alpha needs a little SILT before it can transact, and Silt Wallet v2 and siltcli v2 warn when SILT is too low for fees.
 
-**Why?** One fee currency means one price for block space, which nobody can push by trading a thin alpha market. Fees also go to the seats that secure the chain, so they must be paid in the token seats are paid in. [Fees without holding SILT](network.md#fees-without-holding-silt)
+**Why?** An earlier design let the chain sell an account's alpha to cover its fee, with a price floor read from the market. A thin alpha market's price is easy to push, so that floor could be gamed. Removing alpha-funded fees takes the alpha price out of every rule. One fee currency also means one price for block space, and fees go to the seats that secure the chain, which are paid in SILT. [Fees are paid in SILT](network.md#fees-are-paid-in-silt)
 
 ## Subnets (Silt v2)
 

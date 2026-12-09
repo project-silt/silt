@@ -13,7 +13,7 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
 | Alpha | One token per subnet, held free or staked (staked by default) |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
-| Fees | Paid in SILT, or by selling alpha into the order book if you hold no SILT |
+| Fees | Paid in SILT only. Keep a little SILT in any account that transacts. |
 | Accounts | Post-quantum ML-DSA-65. Existing Silt addresses stay the same. |
 | Not included | EVM, root network, liquidity pools, subnet removal |
 
@@ -44,7 +44,7 @@ The owner of a subnet decides what work counts, how it is graded and how the alp
 
 ## Alpha: free or staked
 
-Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. New alpha is staked by default. Unstaking is instant. Auto-restaking and automatic alpha buys are supported.
+Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. New alpha is staked by default. Unstaking is instant. Auto-restaking and automatic alpha buys are decided for Silt v2 and being built.
 
 **Why no pools?** In Bittensor, each subnet's alpha sits in a pool paired with TAO, and staking means swapping through that pool. When holders own much more alpha than the pool contains, even modest selling pushes the price down sharply, however good the subnet's work is. Silt removes the pools. Holding and staking alpha don't involve any trade. A price exists only where a real buyer and seller meet. [The litepaper explains this in detail](../OVERVIEW.md)
 
@@ -56,11 +56,11 @@ The design is modelled on the decentralized exchange built into Stellar (the SDE
 
 **Why?** With an order book, buyers decide how much liquidity to offer and at what price. A supporter can post a bid to buy a day's worth of a subnet's rewards at a fair price, and contributors can sell into it. Nobody is forced to trade against a protocol-run pool. There is no trading fee, only the normal transaction fee. [Using the Alpha Market](alpha-markets.md)
 
-## Fees without holding SILT
+## Fees are paid in SILT
 
-Every transaction pays a small fee in SILT. An account with no SILT can still act: the chain sells just enough of its alpha into the best funded bids to cover the fee, within a price limit. If there are no bids, the transaction doesn't go through.
+Every transaction pays a small fee in SILT, and only in SILT. An account that holds only alpha needs a little SILT before it can stake, trade or send. It can get some by selling alpha in the Alpha Market from an account that has SILT, or by receiving a SILT transfer. Silt Wallet v2 and siltcli v2 warn you when an account's SILT is too low to cover fees.
 
-**Why?** A subnet miner who has earned only alpha shouldn't have to buy SILT somewhere else before staking, trading or paying for a service.
+**Why?** An earlier design let an account with no SILT pay its fee by having the chain sell some of its alpha. That relied on the alpha price, and a thin market's price is easy to push with a second account or a large order placed and cancelled. A fee rule that reads a price someone can move is a way to extract value. Paying fees in SILT keeps the alpha price out of every chain rule. [Security model](security.md#fees-are-in-silt)
 
 ## Accounts are post-quantum
 
@@ -77,5 +77,5 @@ Balances, transfers, open orders, scores and payouts are public on the chain. Yo
 ## Credits
 
 - **Bittensor and Subtensor** (Opentensor Foundation, Apache-2.0): the idea of subnets that reward different kinds of work, and the chain software Silt v2 is forked from. [Subtensor](https://github.com/opentensor/subtensor)
-- **Stellar**: the design of Silt's order book, including offers held on the ledger, offer reserves and path payments. Silt copies none of Stellar's code. [Stellar's decentralized exchange](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools)
+- **Stellar**: the design of Silt's order book, including offers held on the ledger and offer reserves. Silt copies none of Stellar's code. [Stellar's decentralized exchange](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools)
 - **Parity Technologies** (polkadot-sdk): Substrate, Aura-style block production and the GRANDPA finality voter.

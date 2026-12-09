@@ -1,5 +1,7 @@
 # Bring a Bittensor subnet to Silt
 
+> **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
+
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
 During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Subnet registration hasn’t launched on mainnet yet. The practice network in this guide uses Silt's founding software. Mainnet moves to Silt v2, a fork of Subtensor itself, at block 400,001, so subnet code written for Bittensor maps over closely. [The plan](roadmap.md) The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
@@ -26,7 +28,7 @@ The commands below use `./siltcli` from the Silt checkout. With the installed CL
 ./siltcli subnets list
 ```
 
-Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new receiving addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Start with SILT for fees while the subnet’s order book is empty. A funded bid is required to sell alpha for a fee.
+Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new receiving addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Every fee is paid in SILT, so fund each account with a little SILT. Earning alpha doesn't cover fees.
 
 ## 2. Owner registers the subnet
 
@@ -37,6 +39,8 @@ Read the current registration price in the finalized supply view, choose an unus
 ./siltcli subnets list
 ./siltcli subnet epoch PILOT
 ```
+
+`--lot-grains` sets an order-book lot size, which is *founding software only*. Silt v2 has no lot sizes.
 
 Publish your Silt netuid, ticker, worker software, job format, admission terms and scoring rules. Set `NETUID` in the remaining commands to the number beside PILOT in the directory. The registration creates the PILOT/SILT trading pair. Mining, grading and alpha staking can operate before anyone places an order.
 
@@ -112,7 +116,7 @@ Stocktensor’s HTTP requests, responses and audit bundle retain their upstream 
 
 ### Reproduce the Stocktensor run
 
-From a clone of the [Silt repository](https://github.com/project-silt/silt), install Docker, Rust and Python 3.12. The host needs the transport wallet package to create disposable Stocktensor keys. The upstream miner, validator and v11 SDK run inside Docker. The script creates fresh accounts, shortens the mining period, waits for four elected chain validators and an observer to finalize the first block, then funds a separate subnet owner.
+From a clone of the [Silt repository](https://github.com/project-silt/silt), install Docker, Rust and Python 3.12. The host needs the transport wallet package to create disposable Stocktensor keys. The upstream miner, validator and v11 SDK run inside Docker. The script creates fresh accounts, shortens the mining period, waits for four elected chain validators (the founding software's NPoS election, *founding software only*) and an observer to finalize the first block, then funds a separate subnet owner.
 
 ```sh
 demo_dir=$(mktemp -d)

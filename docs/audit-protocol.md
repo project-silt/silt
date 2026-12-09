@@ -1,5 +1,7 @@
 # Protocol and validator audit
 
+> **Historical audit of the founding software.** This audit covers the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments, automatic buy plans and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
+
 December 2, 2026 · Native SDK v20 working tree
 
 The validator host needed corrections in two places. A branch lookup could mix answers across a change in the best PoW chain, and two checkpoint journal writers reused an older staging file on restart. The previously packaged invitation images predate these corrections. The unit checks below used temporary databases, temporary files and in-memory chain state.

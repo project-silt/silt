@@ -1,5 +1,7 @@
 # Silt Wallet
 
+> **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
+
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node.
 
 Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password encrypts the local vault and the recovery phrase restores the key. An old Bittensor recovery phrase belongs in its original wallet.
@@ -33,11 +35,11 @@ For a chain you run locally, open **Silt Network → Advanced**. Choose **Person
 
 During mining, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet signs transactions only on chains that already have finalized blocks, so on mainnet it signs from Silt v2 onward. Until then, use siltcli to send SILT. [Mine SILT](join.md) · [siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
-## Send and pay a fee with alpha
+## Send SILT or alpha
 
-Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. In a local example using a token called GAMMA, a holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
+Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until finalization. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
 
-Review the amount to send, maximum alpha that can be sold for the fee, minimum sale price, quoted SILT change and expiry. If a fee quote is unavailable, the wallet stops before asking for a signature. With a usable quote, enter the vault password and choose **Sign and submit**. Follow the receipt until finalization. If the quote expires or the book changes, review the new terms. [Alpha Market fees](alpha-markets.md#pay-network-fees-with-alpha)
+*Founding software only:* this practice build also offers a **Fee source** option that sells alpha to pay the fee. Silt v2 removed it: fees are SILT only, because alpha-funded fees relied on a market price that is easy to push. [Why](network.md#fees-are-paid-in-silt)
 
 ## Read the portfolio
 
@@ -47,13 +49,13 @@ Open **Recent transactions** for the selected account to see incoming and outgoi
 | --- | --- |
 | **Assets** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. **Pending mining rewards** shows the total awaiting maturity and the next unlock amount and height. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
 | **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** quotes the available asks for your quantity and shows the highest price you will sign for. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
-| **Staking** | On a local practice network running the founding software, select SILT to nominate a chain validator or unstake. Mainnet doesn't use SILT nominations, and Silt v2 replaces them with seats. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
+| **Staking** | On a local practice network running the founding software, select SILT to nominate a chain validator or unstake (*founding software only*; Silt v2 has no nominations or elections and uses seats instead). Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
 | **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
-| **Plans** | Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
+| **Plans** (*founding software only*) | Not in Silt v2 at launch. Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to seats: accounts that bond 10 SILT and run a node. [Seat rewards](tokenomics.md#seat-rewards-from-block-400001)
+On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan (founding software only) can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to seats: accounts that bond 10 SILT and run a node. [Seat rewards](tokenomics.md#seat-rewards-from-block-400001)
 
 Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under **Receive**. [Mine with siltcli](siltcli.md)
 

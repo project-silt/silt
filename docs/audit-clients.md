@@ -1,5 +1,7 @@
 # Wallet and CLI audit
 
+> **Historical audit of the founding software.** This audit covers the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments, automatic buy plans and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
+
 This December 2, 2026 review covers signing and account workflows in the SDK v20 checkout. The signing and account-recovery tests ran offline with disposable keys.
 
 ## Findings fixed in the Python SDK

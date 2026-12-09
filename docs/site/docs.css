@@ -15,7 +15,7 @@
   --lime: #e0efb4;
   --header-height: 4.65rem;
   --sans: Inter, "Helvetica Neue", Arial, sans-serif;
-  font: 100%/1.55 var(--sans);
+  font: 100%/1.6 var(--sans);
   color: var(--ink);
   background: var(--paper);
 }
@@ -74,9 +74,9 @@ header {
   gap: 0.55rem;
   text-decoration: none;
   color: inherit;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   font-weight: 700;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.05em;
 }
 .brand-sub {
   padding-left: 1rem;
@@ -311,6 +311,9 @@ main {
 .crumb span {
   color: var(--muted);
 }
+.crumb-here {
+  display: contents;
+}
 .hero {
   position: relative;
   isolation: isolate;
@@ -329,9 +332,9 @@ main {
 }
 .hero h1,
 article h1 {
-  font-size: clamp(2.5rem, 4.2vw, 4.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.065em;
+  font-size: clamp(2.25rem, 4vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
   margin: 0 0 1.05rem;
 }
 .hero p {
@@ -383,10 +386,10 @@ article h1 {
 }
 .section-title,
 article h2 {
-  font-size: clamp(1.5rem, 2.3vw, 2.1rem);
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-  margin: 2.4rem 0 1rem;
+  font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 3rem 0 0.85rem;
 }
 .cards {
   display: grid;
@@ -421,6 +424,14 @@ article h2 {
   color: var(--muted);
   margin: 0;
 }
+.card-group {
+  text-transform: uppercase;
+  letter-spacing: 0.115em;
+  font-weight: 700;
+  font-size: 0.77rem;
+  color: var(--muted);
+  margin: 1.6rem 0 0.6rem;
+}
 .toc {
   width: clamp(10rem, 14vw, 15rem);
   padding: 1.65rem 1.25rem 0.65rem 0;
@@ -451,20 +462,37 @@ article {
   overflow-wrap: anywhere;
 }
 article h1 {
-  font-size: clamp(2.35rem, 3.5vw, 3.6rem);
-  margin: 0.5rem 0 1.1rem;
+  font-size: clamp(2.1rem, 3.4vw, 3.3rem);
+  margin: 0.25rem 0 1rem;
 }
 article h1 + p {
-  font-size: 1.13rem;
+  font-size: 1.12rem;
+  line-height: 1.6;
   color: var(--secondary);
+}
+article h3 {
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin: 2rem 0 0.5rem;
+}
+article p,
+article ul,
+article ol {
+  margin: 0 0 1.1rem;
+}
+article h2 + p,
+article h3 + p {
+  margin-top: 0;
 }
 article h2,
 article h3 {
   scroll-margin-top: calc(var(--header-height) + 1.35rem);
 }
 article pre {
-  padding: 1rem 1.1rem;
-  border-radius: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.6rem;
   color: #e4efda;
   background: #1f3328;
   overflow: auto;
@@ -487,10 +515,18 @@ article li + li {
   overflow: auto;
   max-width: 100%;
 }
+.table-wrap {
+  margin: 0 0 1.25rem;
+}
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  overflow-wrap: normal;
+}
+th {
+  white-space: nowrap;
 }
 th,
 td {
@@ -501,6 +537,7 @@ td {
 }
 th {
   background: var(--soft);
+  font-size: 0.86rem;
 }
 article img {
   max-width: 100%;
@@ -620,7 +657,7 @@ article img {
     gap: 0.6rem;
   }
   .card {
-    padding: 0.85rem;
+    padding: 0.9rem 1rem;
   }
   article table:has(thead th:nth-child(3)) {
     min-width: 24rem;
@@ -755,3 +792,194 @@ main footer a {
   }
 }
 @keyframes fade-previous-theme { from { opacity: 1; } to { opacity: 0; } }
+
+/* Launch timeline: four stops on one track, vertical on phones. */
+.timeline {
+  margin: 0.5rem 0 1rem;
+}
+.timeline ol {
+  --track: light-dark(#c9d8c0, #3d5040);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1.6rem 1rem 0 0;
+  margin: 0;
+}
+.timeline li + li {
+  margin: 0;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--link);
+}
+.timeline .tl-end::before {
+  background: repeating-linear-gradient(90deg, var(--track) 0 6px, transparent 6px 10px);
+}
+.timeline .tl-v2::before {
+  display: none;
+}
+.tl-dot {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--link);
+}
+.tl-v2 .tl-dot {
+  background: var(--lime);
+  border-color: #3f6a3a;
+}
+.tl-when {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.timeline strong {
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.tl-note {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+.tl-date {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.tl-more {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+@media (max-width: 47rem) {
+  .timeline ol {
+    grid-template-columns: 1fr;
+  }
+  .timeline li {
+    padding: 0 0 1.25rem 2rem;
+  }
+  .timeline li:last-child {
+    padding-bottom: 0;
+  }
+  .timeline li::before,
+  .timeline .tl-end::before {
+    top: 0;
+    bottom: 0;
+    left: 0.45rem;
+    right: auto;
+    width: 3px;
+    height: auto;
+  }
+  .timeline .tl-end::before {
+    background: linear-gradient(var(--link) 0 1rem, transparent 1rem), repeating-linear-gradient(180deg, var(--track) 0 6px, transparent 6px 10px);
+  }
+  .timeline .tl-v2::before {
+    display: none;
+  }
+  .tl-dot {
+    top: 0.1rem;
+  }
+}
+
+/* Phone polish: a shorter header, quieter crumbs, compact cards. */
+@media (max-width: 47rem) {
+  :root {
+    font-size: 100%;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .brand {
+    font-size: 1.45rem;
+  }
+  .crumb {
+    font-size: 0.84rem;
+    gap: 0.45rem;
+  }
+  .crumb-here {
+    display: none;
+  }
+  .hero {
+    border-radius: 0.8rem;
+  }
+  .hero h1 {
+    font-size: 2.2rem;
+    margin-bottom: 0.8rem;
+  }
+  .hero p {
+    font-size: 1rem;
+  }
+  article h1 {
+    font-size: 2.1rem;
+  }
+  article h1 + p {
+    font-size: 1.05rem;
+  }
+  article h2,
+  .section-title {
+    margin-top: 2.4rem;
+  }
+  article pre {
+    font-size: 0.82rem;
+    padding: 0.85rem 0.95rem;
+    margin-inline: -0.25rem;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.75rem;
+    align-items: start;
+  }
+  .card > .glyph {
+    grid-row: span 2;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.15rem;
+  }
+  .card h3 {
+    margin: 0 0 0.15rem;
+    font-size: 1.05rem;
+  }
+  .card p {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 34rem) {
+  :root {
+    --header-height: 6rem;
+  }
+  header {
+    padding-block: 0.5rem 0.6rem;
+    row-gap: 0.5rem;
+  }
+  .search {
+    padding: 0.3rem 0.7rem;
+  }
+}

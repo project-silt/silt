@@ -19,21 +19,23 @@ DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
 PAGES = [
-    ("join", "Mine SILT", "Start here"),
-    ("roadmap", "The plan", "Start here"),
-    ("network", "How Silt works", "Start here"),
-    ("silt-consensus", "Silt v2 consensus", "Start here"),
-    ("tokenomics", "SILT supply", "Start here"),
-    ("launch", "Run a node", "Start here"),
-    ("siltcli", "siltcli", "Use Silt"),
+    ("network", "How Silt works", "Understand Silt"),
+    ("tokenomics", "SILT supply", "Understand Silt"),
+    ("silt-consensus", "Silt v2 consensus", "Understand Silt"),
+    ("roadmap", "The plan", "Understand Silt"),
+    ("join", "Mine SILT", "Take part"),
+    ("launch", "Run a node", "Take part"),
+    ("founding-seat-grants", "Founding seat grants", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
+    ("siltcli", "siltcli", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
-    ("subnet-guide", "Subnet participants", "Build a subnet"),
-    ("bittensor-pilot", "Bring a Bittensor subnet", "Build a subnet"),
-    ("developers", "RPC & extrinsics", "Build a subnet"),
-    ("governance", "Governance", "Protocol"),
-    ("security", "Security model", "Protocol"),
-    ("review", "Audit & readiness", "Protocol"),
+    ("subnet-guide", "Subnet participants", "Build"),
+    ("bittensor-pilot", "Bring a Bittensor subnet", "Build"),
+    ("developers", "RPC & extrinsics", "Build"),
+    ("exchange-integration", "Exchange integration", "Build"),
+    ("governance", "Governance", "Trust and governance"),
+    ("security", "Security model", "Trust and governance"),
+    ("review", "Audit & readiness", "Trust and governance"),
 ]
 # Public guides describe current behavior directly. Put Silt release comparisons
 # and pinned reproduction commands in the audit record or linked archives.
@@ -60,10 +62,12 @@ ICONS = {
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
     "subnet-guide": "M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4",
     "bittensor-pilot": "M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3",
+    "founding-seat-grants": "M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1",
     "governance": "M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z",
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
+    "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
 }
 def icon(slug):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS["network" if slug == "silt-consensus" else slug]}"/></svg>'
@@ -196,6 +200,21 @@ def render(path, tokens, destinations, checkout):
                 child.attrSet("aria-description", "Opens in a new tab")
     return title, toc, READER.renderer.render(tokens, READER.options, {}), " ".join(body)
 
+# One shared picture of the launch plan: mining, the v47 switch, the end of mining, Silt v2.
+STAGES = [
+    ("mine", "Block 0", "Mining", "Anyone can mine SILT with a CPU.", "Dec 4"),
+    ("v47", "Block 300,000", "v47 rules", "Install v47 before this block. Seat bonds open.", "About Dec 15"),
+    ("end", "Block 400,000", "Mining ends", "About 100,000 SILT mined in total.", "About Dec 19"),
+    ("v2", "Block 400,001", "Silt v2", "Bonded seats run the chain.", "Right after"),
+]
+
+def timeline():
+    steps = "".join(
+        f'<li class="tl-{key}"><span class="tl-dot" aria-hidden="true"></span><span class="tl-when">{escape(when)}</span>'
+        f'<strong>{escape(name)}</strong><span class="tl-note">{escape(note)}</span><span class="tl-date">{escape(date)}</span></li>'
+        for key, when, name, note, date in STAGES)
+    return f'<figure class="timeline"><figcaption class="sr">Silt launch timeline</figcaption><ol>{steps}</ol></figure>'
+
 def navbar(active):
     nav = '<a href="index.html" class="home-nav' + (' active' if active == 'index' else '') + '">Documentation home</a>'
     nav += '<a class="nav-litepaper" href="litepaper.html">Litepaper</a>'
@@ -212,7 +231,7 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=7"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
@@ -232,7 +251,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>{escape(title)}</div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -298,6 +317,8 @@ def main():
         title, toc, body, preview = render(p, parsed[p], links, checkout)
         title = title or p.stem
         slug = filename[:-5]
+        if slug == "roadmap":
+            body = body.replace('<h2 id="timeline">Timeline</h2>', '<h2 id="timeline">Timeline</h2>' + timeline(), 1)
         (SITE / filename).write_text(frame(slug, title, "<article>" + body + "</article>", toc))
         entries.append({"title": title if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
     for p, filename in files.items():
@@ -306,30 +327,47 @@ def main():
     detail = '<article><h1>Source files</h1><p>Paths are relative to the chain checkout. Each guide links directly to its sources on GitHub.</p><ul class="checkout-list">' + records + '</ul></article>'
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
-    cards = [("join","Mine SILT","Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
-             ("roadmap","The plan","Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
-             ("silt-consensus","Silt v2 consensus","Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
-             ("governance","Who controls Silt?","Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
-             ("security","Security model","Every anti-exploit protection with its reason, and what you still have to trust."),
-             ("network","How Silt works","Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
-             ("tokenomics","SILT supply","21M cap, halvings by block height, burns and how seats are paid."),
-             ("bittensor-pilot","Bring a Bittensor subnet","Run one of your subnet’s jobs on a local Silt network and verify the payout."),
-             ("alpha-markets","The Alpha Market","Use a practice market to learn how bids, asks and trades work."),
-             ("subnet-guide","Subnet participation","Create a practice subnet and follow a miner’s work from grade to payout."),
-             ("siltcli","Use siltcli","Create an account, check balances and mining rewards, and send SILT from a terminal."),
-             ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
-    tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    cards = {
+        "network": ("How Silt works", "Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
+        "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how seats are paid."),
+        "silt-consensus": ("Silt v2 consensus", "Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
+        "roadmap": ("The plan", "Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
+        "join": ("Mine SILT", "Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
+        "launch": ("Run a node", "Run an observer, miner or RPC node: v47 upgrades, checkpoints and backups."),
+        "founding-seat-grants": ("Founding seat grants", "11 SILT per person to bond and run a founding seat, who can apply, and the timeline."),
+        "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
+        "siltcli": ("Use siltcli", "Create an account, check balances and mining rewards, and send SILT from a terminal."),
+        "alpha-markets": ("The Alpha Market", "Use a practice market to learn how bids, asks and trades work."),
+        "subnet-guide": ("Subnet participation", "Create a practice subnet and follow a miner’s work from grade to payout."),
+        "bittensor-pilot": ("Bring a Bittensor subnet", "Run one of your subnet’s jobs on a local Silt network and verify the payout."),
+        "developers": ("RPC & extrinsics", "Public RPC endpoints, the Silt runtime API, signing, and moving code from the Bittensor SDK."),
+        "exchange-integration": ("Exchange integration", "List SILT after Silt v2: nodes, addresses, deposits on finality and withdrawals."),
+        "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
+        "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
+        "review": ("Audit & readiness", "Public mainnet checks, local rehearsals and what each one proved."),
+    }
+    tiles, group = "", None
+    for slug, _, section in PAGES:
+        if section != group:
+            tiles += ("</div>" if group else "") + f'<h3 class="card-group">{escape(section)}</h3><div class="cards">'
+            group = section
+        label, desc = cards[slug]
+        tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
+    tiles += "</div>"
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
     home += ('<h2 class="section-title">Bond a founding seat</h2><p>From block 300,000, any account can permanently bond 10 SILT with '
              '<code>siltcli participate</code>. The bond gives no vote under v47 but carries over as an eligible Silt v2 seat at block 400,001. '
              '<a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a></p>'
+             '<p>To help people run founding seats, the founder gives 11 SILT per person (10 for the bond, 1 for fees). '
+             '<a href="founding-seat-grants.html">Founding seat grants</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'
              '<p><strong>Never paste a seed phrase, password or key file into an agent</strong>, or into any chat. When a step asks for a '
              'password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything '
              'you paste can be stored or logged.</p>')
-    home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
+    home += '<h2 class="section-title">Explore the docs</h2>'+tiles
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"llms.txt", "notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
     expected.update(keep_published_links())

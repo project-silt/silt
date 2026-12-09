@@ -1,5 +1,7 @@
 # Practice networks, market demo and reference ledger
 
+> **Historical audit of the founding software.** This audit covers the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments, automatic buy plans and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
+
 ## Findings and repairs
 
 | Finding | Effect | Repair and verification |
