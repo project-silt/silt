@@ -11,6 +11,7 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 | Seat bond | 10 SILT, permanent. One seat per account. |
 | Number of seats | No limit |
 | Probation for a new seat | About 1 hour of check-ins before it can produce blocks or be drawn. Founding seats (bonded from block 300,000) start eligible. |
+| Founding seat without a key | Its first key registration and check-in within 7 days (168 epochs) of the switch makes it eligible at the next epoch, with no probation and outside the growth limit. Once only. |
 | Growth limit | Eligible seats grow by at most 10% per hour (at least 4 per hour) |
 | Block time | 3 seconds, one leader per slot |
 | Finality committee | 150 seats, drawn at random every epoch (about 1 hour) |
@@ -35,6 +36,30 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 ## Founding seats
 
 Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
+
+**Seat keys.** A founding seat is eligible from the first v2 block if its owner declared a seat key before block 400,000. A founding seat without a key starts inactive. Its owner registers a key (signed with the account's existing key) and starts a node that checks in. If the first check-in comes within 7 days (168 epochs) of the switch, the seat becomes eligible at the start of the next epoch. It skips probation and the growth limit, once only. After 7 days, it joins like any new seat. The bond stays either way.
+
+**Why the 7-day window?** Every bonder gets time to set up a node and join at full weight, without racing the 10% growth limit. A seat that turns up much later grows in at the normal rate, like any new seat. Activation waits for the next epoch, so the timing of a check-in can't change who leads blocks in the current epoch.
+
+### The founding-seat risk, in numbers
+
+Founding seats skip probation and the growth limit, and bonding is open to anyone. One account gets one seat, but one person can open many accounts. **About 1,000 SILT buys about 100 founding seats.** That is roughly 1% of the 100,000 SILT that exists at the switch.
+
+What 100 seats can do depends on how many honest founding seats there are:
+
+| Honest founding seats | Attacker's share | What 100 attacker seats can do |
+| --- | --- | --- |
+| Fewer than 50 | More than two-thirds | Every seat is on the committee, so the attacker can **finalize any block** |
+| 50 | Two-thirds | Every seat is on the committee. The attacker can **stall finality** at will, but can't finalize a false block |
+| 200 | One-third | Can stall finality in about 1 hourly draw in 2 |
+| 400 | One-fifth | Can stall finality in about 1 draw in 500,000 (about once in 60 years of hourly draws) |
+| 900 | One-tenth | Can stall finality in about 1 draw in 10^18 |
+
+With 150 or more seats in total, 100 seats can never reach the 101 votes needed to finalize a false block. They can only try to stall finality, and blocks keep coming while finality is stalled.
+
+**Why many honest founding seats matter.** The committee is only as safe as the pool it's drawn from. A random draw protects the chain only if most of the pool is honest and independent. Every honest founding seat dilutes an attacker's share, and the table shows that each doubling cuts the odds dramatically. If you plan to take part in Silt v2, bonding a founding seat from block 300,000 and declaring its key before block 400,000 makes the chain safer from its first block. [How to bond](join.md#bond-a-founding-seat-from-block-300000)
+
+**The backstop.** If finality stops for 24 hours, the [emergency redraw](#emergency-fallback) picks a new committee from seats that produced blocks in the last 2 hours. Seats that stop voting are also marked inactive and drop out of the draw (see [Inactivity](#inactivity-and-double-signing)). Together, these restart finality after a stall. The redraw can't remove an attacker's seats that stay online, so it is a backstop and doesn't replace a large honest pool. Finalizing a false block needs 101 committee votes, and neither the redraw nor anything else can make up for a pool that an attacker already controls.
 
 ## Joining: probation and the growth limit
 

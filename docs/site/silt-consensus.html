@@ -19,7 +19,7 @@
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="silt-consensus.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Silt v2 consensus: seats and the finality committee</div><article><h1 id="silt-v2-consensus-seats-and-the-finality-committee">Silt v2 consensus: seats and the finality committee</h1>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="silt-consensus.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="security.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Silt v2 consensus: seats and the finality committee</div><article><h1 id="silt-v2-consensus-seats-and-the-finality-committee">Silt v2 consensus: seats and the finality committee</h1>
 <p>From block 400,001, Silt is secured by <strong>seats</strong> instead of miners. Anyone can bond 10 SILT to take a seat. Seats take turns producing blocks, and a randomly drawn <strong>committee of 150 seats</strong> finalizes them. Every active seat gets an equal share of the block rewards. All consensus signatures are post-quantum.</p>
 <p>The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are produced Aura-style, one leader per slot, and finalized GRANDPA-style. Silt changes who may take part (anyone with a seat) and which keys they sign with (ML-DSA-65). This page gives each rule and the reason for it. <a href="roadmap.html">The plan and timeline</a></p>
 <h2 id="key-facts">Key facts</h2>
@@ -42,6 +42,10 @@
 <tr>
 <td>Probation for a new seat</td>
 <td>About 1 hour of check-ins before it can produce blocks or be drawn. Founding seats (bonded from block 300,000) start eligible.</td>
+</tr>
+<tr>
+<td>Founding seat without a key</td>
+<td>Its first key registration and check-in within 7 days (168 epochs) of the switch makes it eligible at the next epoch, with no probation and outside the growth limit. Once only.</td>
 </tr>
 <tr>
 <td>Growth limit</td>
@@ -85,6 +89,50 @@
 <p><strong>Why one seat per account?</strong> It keeps the accounting simple. One account maps to one seat, one key and one reward share. An operator who wants more seats uses more accounts, each with its own bond.</p>
 <h2 id="founding-seats">Founding seats</h2>
 <p>Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. <a href="roadmap.html#founding-seats-from-block-300000">Why founding seats matter</a></p>
+<p><strong>Seat keys.</strong> A founding seat is eligible from the first v2 block if its owner declared a seat key before block 400,000. A founding seat without a key starts inactive. Its owner registers a key (signed with the account's existing key) and starts a node that checks in. If the first check-in comes within 7 days (168 epochs) of the switch, the seat becomes eligible at the start of the next epoch. It skips probation and the growth limit, once only. After 7 days, it joins like any new seat. The bond stays either way.</p>
+<p><strong>Why the 7-day window?</strong> Every bonder gets time to set up a node and join at full weight, without racing the 10% growth limit. A seat that turns up much later grows in at the normal rate, like any new seat. Activation waits for the next epoch, so the timing of a check-in can't change who leads blocks in the current epoch.</p>
+<h3 id="the-founding-seat-risk-in-numbers">The founding-seat risk, in numbers</h3>
+<p>Founding seats skip probation and the growth limit, and bonding is open to anyone. One account gets one seat, but one person can open many accounts. <strong>About 1,000 SILT buys about 100 founding seats.</strong> That is roughly 1% of the 100,000 SILT that exists at the switch.</p>
+<p>What 100 seats can do depends on how many honest founding seats there are:</p>
+<table>
+<thead>
+<tr>
+<th>Honest founding seats</th>
+<th>Attacker's share</th>
+<th>What 100 attacker seats can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fewer than 50</td>
+<td>More than two-thirds</td>
+<td>Every seat is on the committee, so the attacker can <strong>finalize any block</strong></td>
+</tr>
+<tr>
+<td>50</td>
+<td>Two-thirds</td>
+<td>Every seat is on the committee. The attacker can <strong>stall finality</strong> at will, but can't finalize a false block</td>
+</tr>
+<tr>
+<td>200</td>
+<td>One-third</td>
+<td>Can stall finality in about 1 hourly draw in 2</td>
+</tr>
+<tr>
+<td>400</td>
+<td>One-fifth</td>
+<td>Can stall finality in about 1 draw in 500,000 (about once in 60 years of hourly draws)</td>
+</tr>
+<tr>
+<td>900</td>
+<td>One-tenth</td>
+<td>Can stall finality in about 1 draw in 10^18</td>
+</tr>
+</tbody>
+</table>
+<p>With 150 or more seats in total, 100 seats can never reach the 101 votes needed to finalize a false block. They can only try to stall finality, and blocks keep coming while finality is stalled.</p>
+<p><strong>Why many honest founding seats matter.</strong> The committee is only as safe as the pool it's drawn from. A random draw protects the chain only if most of the pool is honest and independent. Every honest founding seat dilutes an attacker's share, and the table shows that each doubling cuts the odds dramatically. If you plan to take part in Silt v2, bonding a founding seat from block 300,000 and declaring its key before block 400,000 makes the chain safer from its first block. <a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a></p>
+<p><strong>The backstop.</strong> If finality stops for 24 hours, the <a href="#emergency-fallback">emergency redraw</a> picks a new committee from seats that produced blocks in the last 2 hours. Seats that stop voting are also marked inactive and drop out of the draw (see <a href="#inactivity-and-double-signing">Inactivity</a>). Together, these restart finality after a stall. The redraw can't remove an attacker's seats that stay online, so it is a backstop and doesn't replace a large honest pool. Finalizing a false block needs 101 committee votes, and neither the redraw nor anything else can make up for a pool that an attacker already controls.</p>
 <h2 id="joining-probation-and-the-growth-limit">Joining: probation and the growth limit</h2>
 <p>A new seat must stay online and check in for about an hour before it can produce blocks or be drawn for the committee. After probation, seats are admitted in order, and the number of eligible seats can grow by at most 10% per hour. It can always grow by at least 4 per hour, so a small network can still grow.</p>
 <p><strong>Why?</strong> Without these rules, an attacker with enough SILT could bond thousands of seats at once and immediately make up most of the next committee. Probation proves a seat is really online. The growth limit means any takeover would take many hours of steady, visible growth, giving everyone else time to notice and respond.</p>

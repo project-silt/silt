@@ -17,6 +17,7 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 - [The plan: from mining to Silt v2](roadmap.md)
 - [How Silt works, and why](network.md)
 - [Silt v2 consensus: seats and the finality committee](silt-consensus.md)
+- [Security model: protections and trust assumptions](security.md)
 - [SILT supply and rewards](tokenomics.md)
 - [Run a node](launch.md)
 
