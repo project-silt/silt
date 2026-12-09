@@ -54,7 +54,7 @@ Each alpha has one order book against SILT, for example GAMMA/SILT. A **bid** co
 
 The design is modelled on the decentralized exchange built into Stellar (the SDEX): offers held on the ledger, price-time priority and a small refundable deposit per open offer. Silt credits Stellar for this design and uses none of its code. One difference: if an order would cross more resting offers than one block can handle, Silt fills what fits instead of rejecting the whole order.
 
-**Why?** With an order book, buyers decide how much liquidity to offer and at what price. A supporter can post a bid to buy a day's worth of a subnet's rewards at a fair price, and contributors can sell into it. Nobody is forced to trade against a protocol-run pool. There is no trading fee, only the normal transaction fee. [Using the Alpha Market](alpha-markets.md)
+**Why?** With an order book, buyers decide how much liquidity to offer and at what price. A supporter can post a bid to buy a day's worth of a subnet's rewards at a price they choose, and contributors can sell into it. Nobody is forced to trade against a protocol-run pool. There is no trading fee, only the normal transaction fee. [Using the Alpha Market](alpha-markets.md)
 
 ## Fees are paid in SILT
 
