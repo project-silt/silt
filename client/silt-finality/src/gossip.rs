@@ -57,9 +57,17 @@ pub struct GossipValidator {
     best_commit: Mutex<(SetId, u32)>,
     /// First round heard per set by this process (see the vote doppelganger rule).
     first_vote_round: Mutex<HashMap<SetId, u64>>,
+    /// When the gossip engine may next resend live messages to peers that already have them.
+    next_rebroadcast: Mutex<Instant>,
 }
 
 const NULL_TOPIC: H256 = H256::zero();
+
+/// The gossip engine asks every 750 ms whether to resend each live message to peers that
+/// already have it. As in GRANDPA, that is allowed only this often: new peers still get every
+/// live message at once, and a resend only helps a peer that lost one, which is rare.
+/// Allowing it every time resent all live votes ~80 times a minute.
+pub const REBROADCAST_AFTER: Duration = Duration::from_secs(60);
 
 impl GossipValidator {
     pub fn new(shared: Arc<Shared>, inbound: mpsc::UnboundedSender<Inbound>) -> Self {
@@ -72,6 +80,7 @@ impl GossipValidator {
             inbound,
             best_commit: Mutex::new((0, 0)),
             first_vote_round: Mutex::new(HashMap::new()),
+            next_rebroadcast: Mutex::new(Instant::now() + REBROADCAST_AFTER),
         }
     }
 
@@ -292,7 +301,20 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
     }
 
     fn message_allowed<'a>(&'a self) -> Box<dyn FnMut(&PeerId, MessageIntent, &H256, &[u8]) -> bool + 'a> {
-        Box::new(move |_who, _intent, _topic, data| {
+        let rebroadcast = {
+            let mut next = self.next_rebroadcast.lock();
+            let now = Instant::now();
+            if now >= *next {
+                *next = now + REBROADCAST_AFTER;
+                true
+            } else {
+                false
+            }
+        };
+        Box::new(move |_who, intent, _topic, data| {
+            if matches!(intent, MessageIntent::PeriodicRebroadcast) && !rebroadcast {
+                return false;
+            }
             self.shared.metrics.bytes("out", Self::kind_of(data), data.len());
             true
         })
@@ -403,4 +425,39 @@ impl<B: BlockT<Hash = H256>> FinalityNetwork for GossipNetwork<B> {
 pub fn vote_ok(set: &SetInfo, genesis: &H256, round: u64, seat: SeatId, msg: &VoteMessage, sig: &sp_silt_consensus::Signature) -> bool {
     set.key(seat)
         .is_some_and(|k| k.verify(context::FINALITY_VOTE, &vote_payload(genesis, set.set_id, round, msg), sig))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{environment::Doppelganger, journal::VoteJournal, metrics::Metrics};
+
+    type TestBlock = sp_runtime::generic::Block<
+        sp_runtime::generic::Header<u32, sp_runtime::traits::BlakeTwo256>,
+        sp_runtime::OpaqueExtrinsic,
+    >;
+
+    #[test]
+    fn periodic_rebroadcast_is_rate_limited_but_new_sends_are_not() {
+        let shared = Arc::new(Shared::new(
+            H256::zero(),
+            Duration::from_secs(6),
+            Metrics::default(),
+            Arc::new(VoteJournal::new(None)),
+            Arc::new(Doppelganger::new(Duration::ZERO, true)),
+        ));
+        let (tx, _rx) = mpsc::unbounded();
+        let v = GossipValidator::new(shared, tx);
+        let peer = PeerId::random();
+        let data = [0u8; 8];
+        let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+        assert!(allowed(&peer, MessageIntent::Broadcast, &NULL_TOPIC, &data));
+        assert!(!allowed(&peer, MessageIntent::PeriodicRebroadcast, &NULL_TOPIC, &data));
+        drop(allowed);
+        *v.next_rebroadcast.lock() = Instant::now();
+        let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+        assert!(allowed(&peer, MessageIntent::PeriodicRebroadcast, &NULL_TOPIC, &data));
+        drop(allowed);
+        assert!(*v.next_rebroadcast.lock() > Instant::now() + REBROADCAST_AFTER / 2);
+    }
 }

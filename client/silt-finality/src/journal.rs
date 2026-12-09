@@ -3,6 +3,10 @@
 //!
 //! One append-only file per committee set: `<dir>/votes-<set_id>.log`, a sequence of SCALE
 //! records `(seat, round, phase, target_hash, target_number)`, fsynced after every append.
+//!
+//! Next to it, `<dir>/completed-<set_id>.bin` holds the last completed round and its votes
+//! (replaced atomically each round), as GRANDPA keeps its voter set state: a restarted node
+//! starts after that round and can still serve it to peers that need to catch up.
 
 use codec::{Decode, Encode};
 use parking_lot::Mutex;
@@ -88,7 +92,11 @@ impl VoteJournal {
             if let Ok(entries) = fs::read_dir(dir) {
                 for e in entries.flatten() {
                     let name = e.file_name().to_string_lossy().to_string();
-                    if let Some(n) = name.strip_prefix("votes-").and_then(|s| s.strip_suffix(".log")) {
+                    let n = name
+                        .strip_prefix("votes-")
+                        .and_then(|s| s.strip_suffix(".log"))
+                        .or_else(|| name.strip_prefix("completed-").and_then(|s| s.strip_suffix(".bin")));
+                    if let Some(n) = n {
                         if n.parse::<u64>().is_ok_and(|n| n.saturating_add(8) < set_id) {
                             let _ = fs::remove_file(e.path());
                         }
@@ -128,6 +136,32 @@ impl VoteJournal {
         inner.map.get(&(seat, round, phase)) == Some(&target)
     }
 
+    /// Store the last completed round of `set_id` (SCALE bytes), replacing the old one.
+    pub fn save_completed(&self, set_id: SetId, bytes: &[u8]) {
+        let Some(dir) = &self.dir else { return };
+        let tmp = dir.join(format!("completed-{set_id}.tmp"));
+        let ok = fs::File::create(&tmp)
+            .and_then(|mut f| f.write_all(bytes).and_then(|_| f.sync_data()))
+            .and_then(|_| fs::rename(&tmp, dir.join(format!("completed-{set_id}.bin"))));
+        if let Err(e) = ok {
+            log::warn!(target: crate::LOG_TARGET, "could not store the completed round: {e}");
+        }
+    }
+
+    /// The bytes stored by [`Self::save_completed`] for `set_id`.
+    pub fn load_completed(&self, set_id: SetId) -> Option<Vec<u8>> {
+        fs::read(self.dir.as_ref()?.join(format!("completed-{set_id}.bin"))).ok()
+    }
+
+    /// The target recorded for `(set_id, seat, round, phase)`, if any.
+    pub fn recorded(&self, set_id: SetId, seat: SeatId, round: u64, phase: u8) -> Option<(H256, u32)> {
+        let mut inner = self.inner.lock();
+        if inner.set_id != Some(set_id) && self.load(&mut inner, set_id).is_err() {
+            return None;
+        }
+        inner.map.get(&(seat, round, phase)).copied()
+    }
+
     /// Highest round recorded for `set_id` by any local seat.
     pub fn last_round(&self, set_id: SetId) -> u64 {
         let mut inner = self.inner.lock();
@@ -158,6 +192,14 @@ mod tests {
         let j = VoteJournal::new(Some(dir.path().to_path_buf()));
         assert_eq!(j.record(3, 1, 7, 0, t(2, 10)), Recorded::Conflict);
         assert_eq!(j.record(3, 1, 7, 1, t(2, 10)), Recorded::New);
+        assert_eq!(j.recorded(3, 1, 7, 0), Some(t(1, 10)));
+        assert_eq!(j.recorded(3, 1, 8, 0), None);
+        j.save_completed(3, b"round 6");
+        j.save_completed(3, b"round 7");
+        drop(j);
+        let j = VoteJournal::new(Some(dir.path().to_path_buf()));
+        assert_eq!(j.load_completed(3).as_deref(), Some(&b"round 7"[..]));
+        assert_eq!(j.load_completed(4), None);
         assert_eq!(j.last_round(3), 7);
     }
 

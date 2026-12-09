@@ -1104,6 +1104,26 @@ fn replay_rejected() {
 }
 
 #[test]
+fn pool_tells_why_a_redraw_is_refused() {
+    use sp_runtime::transaction_validity::InvalidTransaction as I;
+    new_test_ext().execute_with(|| {
+        start();
+        let (msg, signature) = redraw_msg();
+        let call = Call::emergency_redraw { msg: msg.clone(), signature: signature.clone() };
+        assert_eq!(SiltSeats::validate_unsigned(TransactionSource::External, &call), Err(I::Custom(1).into()));
+        produce_range(S0 + 1, S0 + 51);
+        let (msg, signature) = redraw_msg();
+        let stale = EmergencyRedraw { nonce: msg.nonce + 1, ..msg.clone() };
+        let call = Call::emergency_redraw { msg: stale, signature: signature.clone() };
+        assert_eq!(SiltSeats::validate_unsigned(TransactionSource::External, &call), Err(I::Custom(2).into()));
+        let mut bad = (*signature).clone();
+        bad.0[0] ^= 1;
+        let call = Call::emergency_redraw { msg, signature: Box::new(bad) };
+        assert_eq!(SiltSeats::validate_unsigned(TransactionSource::External, &call), Err(I::BadProof.into()));
+    });
+}
+
+#[test]
 fn second_redraw_needs_new_stall() {
     new_test_ext().execute_with(|| {
         start();

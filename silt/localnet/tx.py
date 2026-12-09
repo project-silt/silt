@@ -9,6 +9,8 @@ which has `substrate-interface`: `docker cp tx.py silt-p3-py:/tx.py`).
   tx.py address NAME               SS58 address of //NAME
   tx.py genesis                    genesis hash
   tx.py events N                   Seats events of the last N blocks
+  tx.py emergency                  emergency nonce, last noted finality, current slot
+  tx.py issuance                   total SILT issuance (rao) at the finalized block
 
 Test keys and dev accounts only.
 """
@@ -78,6 +80,15 @@ def main():
             print("redraw", "ok" if r.is_success else r.error_message, r.block_hash)
         except Exception as e:  # rejected by the pool (validate_unsigned)
             print("redraw rejected:", e)
+    elif cmd == "emergency":
+        nonce = s.query("Seats", "EmergencyNonce").value
+        noted = s.query("Seats", "LastNoted").value
+        slot = s.query("Seats", "CurrentSlot").value
+        print(nonce, noted[0], noted[1], noted[2], slot)
+    elif cmd == "issuance":
+        fh = s.rpc_request("chain_getFinalizedHead", [])["result"]
+        num = s.get_block_header(fh)["header"]["number"]
+        print(num, s.query("Balances", "TotalIssuance", block_hash=fh).value)
     elif cmd == "events":
         n = int(sys.argv[2])
         head = s.get_block_header()["header"]["number"]

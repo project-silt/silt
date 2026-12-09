@@ -603,7 +603,7 @@ pub mod pallet {
                         .build()
                 }
                 Call::emergency_redraw { msg, signature } => {
-                    Self::check_emergency(msg, signature).map_err(|_| InvalidTransaction::BadProof)?;
+                    Self::check_emergency(msg, signature).map_err(emergency_rejection::<T>)?;
                     ValidTransaction::with_tag_prefix("silt/emergency")
                         .priority(TransactionPriority::MAX)
                         .and_provides(msg.nonce)
@@ -1393,3 +1393,20 @@ impl<T: Config> frame_support::traits::OnTimestampSet<u64> for Pallet<T> {
 // Silence unused-import warnings for traits only some configurations use.
 #[allow(unused_imports)]
 use {Preservation as _, Restriction as _, Saturating as _};
+
+/// Pool error for a refused emergency re-draw, so the person submitting it sees why:
+/// `Custom(1)` not stalled long enough, `Custom(2)` wrong nonce (a replay), `Custom(3)` the
+/// finalized block in the message is not the last one noted on chain, `Custom(4)` no
+/// emergency key; a bad signature is `BadProof`.
+pub fn emergency_rejection<T: pallet::Config>(e: pallet::Error<T>) -> sp_runtime::transaction_validity::TransactionValidityError {
+    use pallet::Error as E;
+    use sp_runtime::transaction_validity::InvalidTransaction as I;
+    match e {
+        E::NotStalled => I::Custom(1),
+        E::BadNonce => I::Custom(2),
+        E::StaleFinalized => I::Custom(3),
+        E::NoEmergencyKey => I::Custom(4),
+        _ => I::BadProof,
+    }
+    .into()
+}
