@@ -1,6 +1,7 @@
 // The CLI shares a repository with the founding node, and Mac wheels can be prereleases.
 const releases = "https://api.github.com/repos/project-silt/silt/releases";
-const tagPattern = /^siltcli-((\d+)\.(\d+)\.(\d+)(?:rc(\d+))?)-macos-arm64$/;
+// Mac-only tags end in -macos-arm64; multi-platform tags (from rc5) carry the Mac wheel beside the Linux ones.
+const tagPattern = /^siltcli-((\d+)\.(\d+)\.(\d+)(?:rc(\d+))?)(?:-macos-arm64)?$/;
 const verificationFiles = ["release.json", "release.sig", "release-public.pem"];
 
 function macRelease(release) {

@@ -153,23 +153,37 @@ From block 300,000, you can permanently bond 10 SILT for a **founding seat**. Un
 - The account holds at least **10.0001 SILT spendable**: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).
 - **The bond is permanent.** The 10 SILT can never be withdrawn or moved, and each account can bond only once.
 
-These steps run siltcli from source next to your v47 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.
+These steps use the signed siltcli 1.0.0rc5 release next to your v47 node. The bonding flow was tested on local copies of the chain running the real v46 and v47 runtimes. [siltcli 1.0.0rc5 release](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc5)
 
-**1. Get siltcli** at the reviewed commit. It needs Python 3.9 or later and `git`.
+**1. Download, verify and install siltcli.** It needs Python 3.9 or later, `curl`, and OpenSSL 3.5 or later (as in Step 1). It picks the right file for Linux x86-64, Linux ARM64 or an Apple Silicon Mac.
 
 ```sh
 mkdir -p ~/silt/siltcli && cd ~/silt/siltcli
-git init -q && git fetch -q --depth 1 https://github.com/project-silt/silt.git cc72c40423be63e799e740b086ffa96afe5efa3f
-git checkout -q FETCH_HEAD
+R=https://github.com/project-silt/silt/releases/download/siltcli-1.0.0rc5
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64)  W=project_silt_cli-1.0.0rc5-py3-none-manylinux_2_36_x86_64.whl ;;
+  Linux-aarch64) W=project_silt_cli-1.0.0rc5-py3-none-manylinux_2_36_aarch64.whl ;;
+  Darwin-arm64)  W=project_silt_cli-1.0.0rc5-py3-none-macosx_13_0_arm64.whl ;;
+esac
+for f in release.json release.sig release-public.pem "$W"; do curl -fLO "$R/$f"; done
+sha() { python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'; }
+openssl pkey -pubin -in release-public.pem -outform DER | sha | grep -qx f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f \
+  && sha < release.json | grep -qx dcab78fd6303952aed674c33c1d95e9137119fbb837644501612550aa81078c9 \
+  && openssl pkeyutl -verify -rawin -pubin -inkey release-public.pem -in release.json -sigfile release.sig \
+  && grep -q "$(sha < "$W")" release.json && echo "SILTCLI VERIFIED"
+python3 -m venv ~/silt/siltcli-env
+~/silt/siltcli-env/bin/pip install --no-index --no-deps "./$W"
 ```
 
-**2. Point siltcli at your node and the v46 wallet tool.** Run these in each new terminal, or add them to your shell profile.
+Continue only if it prints `SILTCLI VERIFIED`. The checks confirm the release key, the reviewed manifest, the signature and the wheel's hash. On a Mac, the built-in `openssl` is too old: use Homebrew's (`brew install openssl@3`), or the Node.js check in the release notes.
+
+**2. Point siltcli at your node.** Run these in each new terminal, or add them to your shell profile.
 
 ```sh
 export SILT_RPC=http://127.0.0.1:9944
 export SILT_GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 export SILT_WALLET_BIN=~/silt/release/artifacts/bin/silt-wallet
-alias siltcli="python3 ~/silt/siltcli/substrate/clients/siltcli"
+alias siltcli=~/silt/siltcli-env/bin/siltcli
 ```
 
 **3. Add your key to siltcli.** This copies the encrypted key from Step 2 into siltcli's wallet folder under the name `miner`. If your key file is somewhere else, change the `cp` line.
@@ -201,7 +215,7 @@ siltcli --account miner status
 
 Look for `Seat bond  10 SILT, bonded at block …`. Running `participate` again is refused with `already holds a permanent 10 SILT bond`.
 
-On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: `docker exec -it silt-miner bash`, then `apt-get update && apt-get install -y git`. Use `/silt/artifacts/bin/silt-wallet` for `SILT_WALLET_BIN`, First copy your key into the container from your computer with `docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key`, and use `/root/miner.key` in the step 3 `cp` line. Delete that copy with `rm /root/miner.key` once step 3 has worked.
+On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: `docker exec -it silt-miner bash`, then `apt-get update && apt-get install -y curl openssl`. Use `/silt/artifacts/bin/silt-wallet` for `SILT_WALLET_BIN`. First copy your key into the container from your computer with `docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key`, and use `/root/miner.key` in the step 3 `cp` line. Delete that copy with `rm /root/miner.key` once step 3 has worked.
 
 ## Mine with Docker (Mac or Windows)
 

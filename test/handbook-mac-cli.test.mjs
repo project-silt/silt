@@ -38,3 +38,12 @@ test("incomplete, mismatched, ambiguous and unpublished releases cannot displace
   assert.equal(await latestMacRelease(pages(invalid)), null);
   assert.equal((await latestMacRelease(pages([...invalid, release("1.2.3")]))).version, "1.2.3");
 });
+
+test("a multi-platform release supplies its Mac wheel", async () => {
+  const multi = release("1.0.0rc5", "siltcli-1.0.0rc5");
+  multi.assets.push(...["manylinux_2_36_x86_64", "manylinux_2_36_aarch64"].map(tag =>
+    ({ name: `project_silt_cli-1.0.0rc5-py3-none-${tag}.whl`, state: "uploaded", size: 1 })));
+  const found = await latestMacRelease(pages([release("1.0.0rc4"), multi]));
+  assert.equal(found.version, "1.0.0rc5");
+  assert.equal(found.wheel, "project_silt_cli-1.0.0rc5-py3-none-macosx_11_0_arm64.whl");
+});
