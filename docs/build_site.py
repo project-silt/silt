@@ -31,6 +31,7 @@ PAGES = [
     ("subnet-guide", "Subnet participants", "Build a subnet"),
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build a subnet"),
     ("developers", "RPC & extrinsics", "Build a subnet"),
+    ("security", "Security model", "Protocol"),
     ("review", "Audit & readiness", "Protocol"),
 ]
 # Public guides describe current behavior directly. Put Silt release comparisons
@@ -55,6 +56,7 @@ ICONS = {
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
     "subnet-guide": "M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4",
     "bittensor-pilot": "M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3",
+    "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
 }
@@ -302,6 +304,7 @@ def main():
     cards = [("join","Mine SILT","Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
              ("roadmap","The plan","Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
              ("silt-consensus","Silt v2 consensus","Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
+             ("security","Security model","Every anti-exploit protection with its reason, and what you still have to trust."),
              ("network","How Silt works","Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
              ("tokenomics","SILT supply","21M cap, halvings by block height, burns and how seats are paid."),
              ("bittensor-pilot","Bring a Bittensor subnet","Run one of your subnet’s jobs on a local Silt network and verify the payout."),

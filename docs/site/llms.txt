@@ -22,6 +22,7 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
 - Silt v2 seats: bond 10 SILT permanently for one seat, one per account, no cap on seats, about 1 hour of probation, eligible seats grow at most 10% per hour.
 - Silt v2 finality: a committee of 150 seats drawn at random every epoch (about 1 hour). 101 of 150 votes finalize, GRANDPA-style. Block production continues if finality stalls.
+- Founding-seat risk: one seat per account, so about 1,000 SILT buys about 100 founding seats. With fewer than about 50 honest founding seats, 100 attacker seats can finalize anything; with 900 honest seats, stalling finality has odds of about 1 in 10^18 per draw. A founding seat without a declared key that registers a key and checks in within 7 days (168 epochs) of the switch becomes eligible at the next epoch, no probation, outside the growth limit, once.
 - Silt v2 rewards: each epoch's subsidy plus all fees, split equally among active seats. Double-signing burns the 10 SILT bond.
 - Silt v2 keys: ML-DSA-65 (FIPS 204) for accounts and consensus. No EVM.
 - Subnets: permanent (never removed, unlimited). Registration burns SILT: 1 SILT first, doubling per registration, decaying back to 1.
@@ -36,6 +37,7 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - [The plan](https://siltnetwork.org/docs/roadmap.html): timeline from mining to Silt v2, v47, and why mining ends.
 - [How Silt works](https://siltnetwork.org/docs/network.html): subnets, alpha, order books, fees and accounts, with reasons.
 - [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): seats, probation, block production, the 150-seat committee, rewards, slashing, emergency fallback, with reasons.
+- [Security model](https://siltnetwork.org/docs/security.html): every anti-exploit protection with its reason (mining reorg limit and checkpoints, consensus, order book, SILT-only fees, permanent subnets, post-quantum accounts), plus trust assumptions: the founder's emergency key, the 2-of-3 steward sudo that the runtime removes automatically at v2 block 2,592,000 (about 90 days), the founding-seat phase, and the founder's mining share (as of block 117,861: 111,582 of 117,861 blocks, about 95%, about 27,900 SILT). In Silt v2 the alpha price drives nothing: no emission, reward, fee or threshold reads it; it is only a safety floor for alpha-funded fee sales.
 - [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, seat rewards and alpha.
 - [Run a node](https://siltnetwork.org/docs/launch.html): v47 operators, upgrades, checkpoints and backups.
 - [Litepaper](https://siltnetwork.org/docs/litepaper.html): why Silt exists and why it uses order books instead of pools.

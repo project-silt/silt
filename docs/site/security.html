@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security model · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="https://siltnetwork.org/" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="silt-consensus.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="security.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Security model</div><article><h1 id="security-model">Security model</h1>
+<p>This page lists every protection Silt uses against known exploits, with the reason for each. It also lists what you have to trust: the few powers that people hold, and their limits. Mining rules apply now. Everything marked <strong>Silt v2</strong> applies from block 400,001. <a href="roadmap.html">The plan</a></p>
+<h2 id="key-facts">Key facts</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Protection</th>
+<th>Applies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mining</td>
+<td>Reorganizations deeper than 100 blocks are refused</td>
+<td>Now (v47)</td>
+</tr>
+<tr>
+<td>Mining</td>
+<td>Fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000</td>
+<td>Now (v47)</td>
+</tr>
+<tr>
+<td>Mining</td>
+<td>Mining rewards become spendable after 100 blocks</td>
+<td>Now</td>
+</tr>
+<tr>
+<td>Consensus</td>
+<td>Equal 10 SILT seats, probation, a growth limit, a random 150-seat committee, 101 of 150 to finalize, double-signing burns the bond</td>
+<td>Silt v2</td>
+</tr>
+<tr>
+<td>Order book</td>
+<td>Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account</td>
+<td>Silt v2</td>
+</tr>
+<tr>
+<td>Order book</td>
+<td>The alpha price drives nothing: no emission, reward, fee or threshold reads it</td>
+<td>Silt v2</td>
+</tr>
+<tr>
+<td>Fees</td>
+<td>Every fee is in SILT</td>
+<td>Now and Silt v2</td>
+</tr>
+<tr>
+<td>Subnets</td>
+<td>Permanent. Registration burns SILT, doubling with each registration</td>
+<td>Silt v2</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td>Post-quantum signatures (ML-DSA-65) for accounts and consensus. No EVM.</td>
+<td>Now (accounts), Silt v2 (consensus)</td>
+</tr>
+<tr>
+<td>Trust</td>
+<td>A founder's emergency key that can only redraw a stalled committee. A 2-of-3 steward sudo key that the chain removes by itself about 3 months after Silt v2 starts.</td>
+<td>Silt v2</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mining">Mining</h2>
+<p><strong>Reorganizations deeper than 100 blocks are refused.</strong> A v47 node won't switch to a branch that would replace more than its last 100 blocks.</p>
+<p><strong>Why?</strong> In proof of work, the chain with the most work wins. Someone with a lot of rented CPU could mine a longer chain in private and publish it, erasing blocks, rewards and payments that everyone else thought were settled. The limit caps how much recent history a private chain can replace.</p>
+<p><strong>Fixed checkpoints.</strong> v47 rejects any chain that disagrees with blocks 61,233, 80,000, 82,000, 100,000 and 105,000.</p>
+<p><strong>Why?</strong> A checkpoint makes the history up to that height final for every v47 node, whatever anyone mines later. It also protects a node that is syncing from scratch, which hasn't yet seen enough recent blocks for the reorg limit to help.</p>
+<p><strong>Rewards mature after 100 blocks.</strong> A mining reward becomes spendable 100 blocks after its block.</p>
+<p><strong>Why?</strong> Two miners sometimes find a block at almost the same moment, and the network drops one of them. The wait means nobody can spend a reward from a block that is later dropped. <a href="launch.html#mined-history-checkpoints-and-the-reorg-limit">Run a node</a></p>
+<h2 id="consensus-silt-v2">Consensus (Silt v2)</h2>
+<p>From block 400,001, seats secure the chain instead of miners. Each rule below has its own reason on the consensus page:</p>
+<ul>
+<li>equal 10 SILT seats, one per account, so extra SILT buys no extra power;</li>
+<li>about 1 hour of probation and a growth limit of 10% per hour, so nobody can flood the committee at once;</li>
+<li>a random 150-seat committee, redrawn every hour, that needs 101 votes to finalize;</li>
+<li>the leader draw is seeded from the last finalized block, so a leader can't steer future draws;</li>
+<li>double-signing burns the 10 SILT bond and removes the seat;</li>
+<li>post-quantum signatures for block seals, votes and check-ins.</li>
+</ul>
+<p><a href="silt-consensus.html">Silt v2 consensus, with the reasons</a> · <a href="silt-consensus.html#the-founding-seat-risk-in-numbers">The founding-seat risk, in numbers</a></p>
+<h2 id="order-book-silt-v2">Order book (Silt v2)</h2>
+<p>Each alpha has one order book against SILT, modelled on Stellar's decentralized exchange. <a href="network.html#why-order-books-instead-of-pools">How order books work</a></p>
+<p><strong>Self-trade prevention.</strong> An incoming order never trades with an offer from the same account. The resting offer is cancelled instead, and matching continues.</p>
+<p><strong>Why?</strong> Trading with yourself creates fake volume and fake prices at no cost. Different accounts can still share an owner, so volume alone doesn't prove independent demand. That is one more reason nothing important depends on the price (see below).</p>
+<p><strong>A refundable deposit per offer.</strong> Each open offer holds 0.01 SILT, returned when the offer fills or is cancelled. An account can hold at most 64 open offers.</p>
+<p><strong>Why?</strong> Every offer takes space in the chain's state, which every node stores. A deposit makes spamming the book with thousands of tiny offers cost real money, and the cap stops one account from filling it. Honest traders get the deposit back.</p>
+<p><strong>A crossing limit per call.</strong> One order can match at most 32 resting offers in a single transaction. What fills stands. The rest of the order either rests on the book or is refunded, as the trader chooses.</p>
+<p><strong>Why?</strong> Matching costs computation, and a block has a fixed budget. Without a limit, one order against a book of thousands of tiny offers could take more work than a block can hold. Filling what fits, instead of rejecting the whole order, means a busy book can't be used to block traders.</p>
+<p><strong>A minimum offer size.</strong> An offer must commit at least 0.001 SILT (to buy) or 0.001 alpha (to sell).</p>
+<p><strong>Why?</strong> Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.</p>
+<p><strong>The alpha price drives nothing.</strong> Subnet emissions follow each subnet's block-height schedule. Seat rewards are the SILT subsidy plus fees, split equally. Fees are set in SILT. Thresholds, such as the smallest stake a validator keeps for a nominator, are fixed alpha amounts, not SILT values converted at the market price. The only place the chain reads the price is as a safety floor when it sells alpha to pay a fee: it won't sell below 80% of the recent average price.</p>
+<p><strong>Why?</strong> A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.</p>
+<h2 id="fees-are-in-silt">Fees are in SILT</h2>
+<p>Every transaction fee is set and paid in SILT. An account that holds only alpha can still act: the chain sells just enough of its alpha into the best funded bids to raise the SILT fee, within a price limit. If there are no bids, the transaction doesn't go through.</p>
+<p><strong>Why?</strong> One fee currency means one price for block space, which nobody can push by trading a thin alpha market. Fees also go to the seats that secure the chain, so they must be paid in the token seats are paid in. <a href="network.html#fees-without-holding-silt">Fees without holding SILT</a></p>
+<h2 id="subnets-silt-v2">Subnets (Silt v2)</h2>
+<p><strong>Subnets are permanent.</strong> A subnet can never be dissolved, deregistered or pruned, and there is no limit on the number of subnets.</p>
+<p><strong>Why?</strong> If subnets can be removed, someone can try to get a rival removed, or a subnet's users can lose their alpha and stake overnight. Permanent subnets remove that whole class of attack. Anyone building on a subnet knows it will still exist next year.</p>
+<p><strong>Registration burns SILT, doubling each time.</strong> The first registration costs 1 SILT. Each registration doubles the next price, which then falls back toward 1 SILT over 14 days. The SILT is burned, not locked, and is never refunded.</p>
+<p><strong>Why?</strong> Subnets are unlimited and permanent, so something has to stop someone registering thousands of them. A doubling price makes a burst of registrations very expensive while keeping a single registration cheap. Burning instead of locking means there is no deposit to reclaim, so creating a subnet is a real, one-way cost.</p>
+<p><strong>Planned: a maximum price.</strong> Because the price can double between signing and inclusion, registration will take an optional maximum. If the burn is higher when the transaction runs, it fails and nothing is burned.</p>
+<p><strong>Why?</strong> Without a limit, someone could register just ahead of you and double your cost without warning.</p>
+<h2 id="post-quantum-accounts">Post-quantum accounts</h2>
+<p>Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block seals, finality votes, check-ins and seat keys use it too. Every existing address and balance carries over unchanged. Silt has no EVM.</p>
+<p><strong>Why?</strong> A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using one post-quantum scheme everywhere means no part of the chain depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. <a href="network.html#accounts-are-post-quantum">Accounts are post-quantum</a></p>
+<h2 id="trust-assumptions">Trust assumptions</h2>
+<p>These are the places where Silt relies on people instead of rules. Each one is limited and public.</p>
+<p><strong>The founder's emergency key.</strong> One offline key, held by the founder, can sign exactly one kind of message: redraw the finality committee from seats that produced blocks in the last 2 hours. The chain accepts it only after 24 hours with nothing finalized, and at most once per 24 hours of stall. The key can't move funds, change seats, change settings or do anything else. Only a chain upgrade can change it. <strong>What you trust:</strong> that the founder uses it only to restart a stalled chain. Misuse is limited to choosing when to redraw during a stall, and every use is visible on the chain. <a href="silt-consensus.html#emergency-fallback">Emergency fallback</a></p>
+<p><strong>Sudo: a 2-of-3 steward multisig for the first 3 months.</strong> Silt v2 starts with a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three stewards, and any two must sign. <strong>The chain removes it by itself</strong> at v2 block 2,592,000, about 90 days after Silt v2 starts. Nobody has to act, and the stewards can't delay it. <strong>What you trust:</strong> that two of the three stewards act honestly until then. Because sudo can change the runtime, a dishonest two-of-three could also change the removal rule before it runs, so the trust lasts the full 3 months. Every sudo call is public on the chain.</p>
+<p><strong>Why have sudo at all?</strong> A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest safe way to ship one. Two of three signatures mean no single person can use it alone. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.</p>
+<p><strong>The founding-seat phase.</strong> Between block 300,000 and the end of the 7-day key window, founding seats skip probation and the growth limit. Anyone who bonds many accounts early gets many seats at once. <strong>What you trust:</strong> that enough independent people bond founding seats to keep any single party's share low. <a href="silt-consensus.html#the-founding-seat-risk-in-numbers">The founding-seat risk, in numbers</a></p>
+<p><strong>The founder has mined most of the SILT so far.</strong> Mining was open to anyone with a CPU, with no presale and no founder allocation. But the founder ran a miner from the first block, when few others were mining. <strong>As of block 117,861, the founder's miner had mined 111,582 of the 117,861 blocks (about 95%), or about 27,900 SILT.</strong> Mining continues to block 400,000, when about 100,000 SILT will exist, so this share will change. At 10 SILT per seat, 27,900 SILT could bond about 2,790 founding seats. <strong>What you trust:</strong> that the founder doesn't use it to bond a large share of the seats. The founder's mining address is <code>5EPaWFdCGgWT3hmSVRZvguH5PtpwhhqvjrEFpxCnEs3kA3Yo</code>. Anyone can check its total with the history API (<code>GET /history/v1/accounts/{address}</code>) and count the seats each account bonds. Every bond is public on the chain, so anyone can count the seats each account holds. <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">Live network status</a></p>
+<p><strong>The bridge.</strong> If Silt v2 isn't live at block 400,001, the founding validator alone finalizes blocks until it is, with no block reward paid. <strong>What you trust:</strong> the founding validator, for that period only. <a href="roadmap.html">The plan</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#mining">Mining</a><a href="#consensus-silt-v2">Consensus (Silt v2)</a><a href="#order-book-silt-v2">Order book (Silt v2)</a><a href="#fees-are-in-silt">Fees are in SILT</a><a href="#subnets-silt-v2">Subnets (Silt v2)</a><a href="#post-quantum-accounts">Post-quantum accounts</a><a href="#trust-assumptions">Trust assumptions</a></aside></div></body></html>
