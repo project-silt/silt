@@ -12,7 +12,7 @@ SILT is Silt's native token. It pays the people who secure the chain, it pays tr
 | Block subsidy | 0.25 SILT per block, from block 1 |
 | Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
 | Mined before Silt v2 | About 100,000 SILT (blocks 1 to 400,000) |
-| Who earns new SILT | Miners until block 400,000. Then the active seats of Silt v2 in equal shares. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is. |
+| Who earns new SILT | Miners until block 400,000. Then the validators and nominators who secure Silt v2, by stake. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is. |
 | Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT. |
 
 ## Issuance and halvings
@@ -21,7 +21,7 @@ Every block creates a fixed subsidy, starting at 0.25 SILT. The subsidy halves e
 
 **Why halvings by block height?** The schedule depends only on the block number, which everyone can see and nobody can change. It doesn't depend on how much SILT has been burned, on prices or on any vote. Burning SILT never delays a halving and never frees up room for new SILT to be issued again. Anyone can work out the total supply at any future block.
 
-**Why the same schedule through the switch?** Silt v2 continues counting from mainnet's block height. Moving from miners to seats doesn't reset or change the schedule. Only who receives the subsidy changes.
+**Why the same schedule through the switch?** Silt v2 continues counting from mainnet's block height. Moving from miners to staking doesn't reset or change the schedule. Only who receives the subsidy changes.
 
 ## Mining (blocks 1 to 400,000)
 
@@ -29,13 +29,13 @@ Each node hashes with SHA-384 on one CPU thread until it finds a block that meet
 
 Mining ends permanently after block 400,000. By then miners will have earned about 100,000 SILT (400,000 × 0.25). [Why mining ends](roadmap.md#at-block-400000-mining-ends)
 
-**Why CPU mining first?** A fair start. Anyone with an ordinary computer could earn the first SILT, without buying in or being chosen. Silt v2 needs SILT to be spread among many people before seats can secure the chain. Mining does that.
+**Why CPU mining first?** A fair start. Anyone with an ordinary computer could earn the first SILT, without buying in or being chosen. Silt v2 needs SILT to be spread among many people before staking can secure the chain. Mining does that.
 
-## Seat rewards (from block 400,001)
+## Staking rewards (from block 400,001)
 
-In Silt v2, each block's subsidy and all transaction fees go into a pot for that epoch (about an hour). At the end of the epoch, the pot is split equally among every seat that was active during it. A seat costs a permanent 10 SILT bond.
+In Silt v2, all new SILT goes to the validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Each validator's rewards are shared between it and its nominators by stake, after the validator's commission. Silt v2 uses nominated proof of stake, modeled closely on Polkadot. Being built.
 
-For example, in the first halving period about 300 SILT is created per hour. With 100 active seats, each earns about 3 SILT per hour, plus a share of fees. With 1,000 seats, each earns about 0.3 SILT per hour. [How seats work and why](silt-consensus.md)
+Early issuance is high by design, like early Bitcoin and Bittensor, and halvings reduce it over time. Fees are paid in SILT only. Bonded SILT takes 28 days to unbond. [How Silt v2 staking works](silt-consensus.md)
 
 **Why does SILT only pay for security?** SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can claim a share of new SILT. Every new SILT goes to the people who secure the chain, never to pay one subnet's workers.
 
@@ -67,5 +67,5 @@ By default, a subnet's alpha is split 41% to miners, 41% to validators and 18% t
 ## Supply terms
 
 - **Issued supply** is all SILT created so far.
-- **Existing supply** is issued supply minus everything burned. It includes spendable SILT, seat bonds and SILT held in open orders.
+- **Existing supply** is issued supply minus everything burned. It includes spendable SILT, staked SILT and SILT held in open orders.
 - A transaction fee moves existing SILT. It doesn't create any.

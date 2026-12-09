@@ -2,14 +2,14 @@
 
 Silt is a universal incentive layer: a shared blockchain on which anyone can create a **subnet** that pays people for a kind of work. Each subnet pays in its own token, called **alpha**. The native token, **SILT**, pays the people who secure the chain, and every alpha trades against it. The idea comes from Bittensor, and Silt v2 is built on Bittensor's chain software, Subtensor. Silt makes a few deliberate changes, explained below.
 
-**Today:** mainnet is a live CPU-mined chain. You can mine SILT, hold it and send it. **From block 400,001:** Silt v2 adds seats, subnets and the order book described here. [The plan](roadmap.md) · [Mine SILT](join.md)
+**Today:** mainnet is a live CPU-mined chain. You can mine SILT, hold it and send it. **From block 400,001:** Silt v2 adds staking, subnets and the order book described here. [The plan](roadmap.md) · [Mine SILT](join.md)
 
 ## Key facts
 
 | Topic | Silt v2 rule |
 | --- | --- |
 | Base | A fork of Subtensor (Bittensor's chain), keeping all Silt mainnet history |
-| Consensus | Anyone can bond 10 SILT for a seat. Seats produce blocks, and a 150-seat committee finalizes them. For the first year, a founder safeguard seat also controls finality. [Why](silt-consensus.md#the-founder-safeguard-seat-first-year) |
+| Consensus | Nominated proof of stake, modeled closely on Polkadot: validators and nominators, elections, rewards by stake. Starts with one validator, run by the founder. Being built. [Why](silt-consensus.md) |
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
 | Alpha | One token per subnet, held free or staked (staked by default) |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
@@ -22,13 +22,13 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Activity | How it earns | Paid in |
 | --- | --- | --- |
 | Mine (until block 400,000) | Find a valid proof of work for a block | SILT |
-| Run a seat (from block 400,001) | Bond 10 SILT and stay online. Active seats share each epoch's subsidy and fees equally. | SILT |
+| Validate or nominate (from block 400,001) | Validators run a node and bond SILT; nominators back validators with SILT. New SILT is shared by stake after commission. | SILT |
 | Do subnet work (subnet miner) | Meet the subnet's task and scoring rules | That subnet's alpha |
 | Grade subnet work (subnet validator) | Score miners under the subnet's rules | That subnet's alpha |
 | Stake alpha | Stake with a subnet validator and share its dividends | That subnet's alpha |
 | Own a subnet | Receive the owner's share, 18% by default and adjustable down to zero | That subnet's alpha |
 
-A seat secures the whole chain. A subnet validator grades work for one subnet. They are different jobs, and one person can do both.
+A chain validator secures the whole chain. A subnet validator grades work for one subnet. They are different jobs, and one person can do both.
 
 ## Subnets are permanent
 

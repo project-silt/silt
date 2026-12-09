@@ -8,7 +8,7 @@ Use the released CLI to create an account, check your balance and mining rewards
 
 On an Apple Silicon Mac, choose the newest published Mac CLI version, including release candidates. Download its wheel, `release.json`, `release.sig` and `release-public.pem` into a new, empty directory. Compare the release-key fingerprint with an independently trusted copy and run that release’s **Verify the Mac download** check with Node.js 26.5 or later. Continue when it prints `Verified` for your wheel. [Mac CLI releases for Apple Silicon](https://github.com/project-silt/silt/releases?q=siltcli)
 
-On Linux (x86-64 or ARM64), use siltcli 1.0.0rc5 or later, which includes Linux wheels. The mining guide has a tested script that picks the right wheel, verifies it with OpenSSL and installs it. [Download, verify and install siltcli on Linux](join.md#bond-a-founding-seat-from-block-300000)
+On Linux (x86-64 or ARM64), use siltcli 1.0.0rc5 or later, which includes Linux wheels. The mining guide has a tested script that picks the right wheel, verifies it with OpenSSL and installs it. [Download, verify and install siltcli on Linux](join.md#install-siltcli-optional)
 
 From that directory, use Python 3.9 or later to install the verified wheel and activate its environment for this terminal.
 
@@ -107,7 +107,7 @@ The CLI can show what you have earned. Run `siltcli status --address YOUR_PUBLIC
 
 ## Chain validators and staking SILT
 
-Mainnet doesn't accept new chain validators or SILT nominations. In v47, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 replaces validator elections and nominations with **seats**: anyone can bond 10 SILT for one seat, and active seats share block rewards equally. The CLI will get seat commands with the Silt v2 release. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
+Mainnet doesn't accept new chain validators or SILT nominations. In v47, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 uses **nominated proof of stake**: validators bond SILT, anyone can nominate them, and new SILT is shared by stake. Don't use `siltcli participate` on the current chain. Staking commands for Silt v2 are being built. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
 
 The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's NPoS elections (*founding software only*). They work only on local practice networks running that software. Silt v2 has no elections or nominations.
 
