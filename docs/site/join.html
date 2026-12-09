@@ -172,17 +172,30 @@ WantedBy=multi-user.target
 <li>The account holds at least <strong>10.0001 SILT spendable</strong>: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).</li>
 <li><strong>The bond is permanent.</strong> The 10 SILT can never be withdrawn or moved, and each account can bond only once.</li>
 </ul>
-<p>These steps run siltcli from source next to your v47 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.</p>
-<p><strong>1. Get siltcli</strong> at the reviewed commit. It needs Python 3.9 or later and <code>git</code>.</p>
+<p>These steps use the signed siltcli 1.0.0rc5 release next to your v47 node. The bonding flow was tested on local copies of the chain running the real v46 and v47 runtimes. <a href="https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc5" target="_blank" rel="noopener" aria-description="Opens in a new tab">siltcli 1.0.0rc5 release</a></p>
+<p><strong>1. Download, verify and install siltcli.</strong> It needs Python 3.9 or later, <code>curl</code>, and OpenSSL 3.5 or later (as in Step 1). It picks the right file for Linux x86-64, Linux ARM64 or an Apple Silicon Mac.</p>
 <pre><code class="language-sh">mkdir -p ~/silt/siltcli &amp;&amp; cd ~/silt/siltcli
-git init -q &amp;&amp; git fetch -q --depth 1 https://github.com/project-silt/silt.git cc72c40423be63e799e740b086ffa96afe5efa3f
-git checkout -q FETCH_HEAD
+R=https://github.com/project-silt/silt/releases/download/siltcli-1.0.0rc5
+case &quot;$(uname -s)-$(uname -m)&quot; in
+  Linux-x86_64)  W=project_silt_cli-1.0.0rc5-py3-none-manylinux_2_36_x86_64.whl ;;
+  Linux-aarch64) W=project_silt_cli-1.0.0rc5-py3-none-manylinux_2_36_aarch64.whl ;;
+  Darwin-arm64)  W=project_silt_cli-1.0.0rc5-py3-none-macosx_13_0_arm64.whl ;;
+esac
+for f in release.json release.sig release-public.pem &quot;$W&quot;; do curl -fLO &quot;$R/$f&quot;; done
+sha() { python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'; }
+openssl pkey -pubin -in release-public.pem -outform DER | sha | grep -qx f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f \
+  &amp;&amp; sha &lt; release.json | grep -qx dcab78fd6303952aed674c33c1d95e9137119fbb837644501612550aa81078c9 \
+  &amp;&amp; openssl pkeyutl -verify -rawin -pubin -inkey release-public.pem -in release.json -sigfile release.sig \
+  &amp;&amp; grep -q &quot;$(sha &lt; &quot;$W&quot;)&quot; release.json &amp;&amp; echo &quot;SILTCLI VERIFIED&quot;
+python3 -m venv ~/silt/siltcli-env
+~/silt/siltcli-env/bin/pip install --no-index --no-deps &quot;./$W&quot;
 </code></pre>
-<p><strong>2. Point siltcli at your node and the v46 wallet tool.</strong> Run these in each new terminal, or add them to your shell profile.</p>
+<p>Continue only if it prints <code>SILTCLI VERIFIED</code>. The checks confirm the release key, the reviewed manifest, the signature and the wheel's hash. On a Mac, the built-in <code>openssl</code> is too old: use Homebrew's (<code>brew install openssl@3</code>), or the Node.js check in the release notes.</p>
+<p><strong>2. Point siltcli at your node.</strong> Run these in each new terminal, or add them to your shell profile.</p>
 <pre><code class="language-sh">export SILT_RPC=http://127.0.0.1:9944
 export SILT_GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 export SILT_WALLET_BIN=~/silt/release/artifacts/bin/silt-wallet
-alias siltcli=&quot;python3 ~/silt/siltcli/substrate/clients/siltcli&quot;
+alias siltcli=~/silt/siltcli-env/bin/siltcli
 </code></pre>
 <p><strong>3. Add your key to siltcli.</strong> This copies the encrypted key from Step 2 into siltcli's wallet folder under the name <code>miner</code>. If your key file is somewhere else, change the <code>cp</code> line.</p>
 <pre><code class="language-sh">mkdir -p -m 700 ~/.siltcli/accounts/miner
@@ -201,7 +214,7 @@ siltcli --account miner wallet balance
 <pre><code class="language-sh">siltcli --account miner status
 </code></pre>
 <p>Look for <code>Seat bond  10 SILT, bonded at block …</code>. Running <code>participate</code> again is refused with <code>already holds a permanent 10 SILT bond</code>.</p>
-<p>On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: <code>docker exec -it silt-miner bash</code>, then <code>apt-get update &amp;&amp; apt-get install -y git</code>. Use <code>/silt/artifacts/bin/silt-wallet</code> for <code>SILT_WALLET_BIN</code>, First copy your key into the container from your computer with <code>docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key</code>, and use <code>/root/miner.key</code> in the step 3 <code>cp</code> line. Delete that copy with <code>rm /root/miner.key</code> once step 3 has worked.</p>
+<p>On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: <code>docker exec -it silt-miner bash</code>, then <code>apt-get update &amp;&amp; apt-get install -y curl openssl</code>. Use <code>/silt/artifacts/bin/silt-wallet</code> for <code>SILT_WALLET_BIN</code>. First copy your key into the container from your computer with <code>docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key</code>, and use <code>/root/miner.key</code> in the step 3 <code>cp</code> line. Delete that copy with <code>rm /root/miner.key</code> once step 3 has worked.</p>
 <h2 id="mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</h2>
 <p>The release contains Linux programs. On a Mac (Apple Silicon or Intel) or a Windows PC, run them in a Linux container. Do Step 1 first, using the container command in that step if you need it, and keep the unpacked <code>~/silt/release</code> folder. To create a payout address, open a shell from that folder:</p>
 <pre><code class="language-sh">docker run --rm -it -v &quot;$PWD:/silt:ro&quot; -v &quot;$HOME/silt/keys:/keys&quot; -w /silt python:3.12-slim bash
