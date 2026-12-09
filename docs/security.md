@@ -11,11 +11,11 @@ This page lists every protection Silt uses against known exploits, with the reas
 | Mining | Mining rewards become spendable after 100 blocks | Now |
 | Consensus | Equal 10 SILT seats, probation, a growth limit, a random 150-seat committee, 101 of 150 to finalize, double-signing burns the bond | Silt v2 |
 | Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account | Silt v2 |
-| Order book | The alpha price never sets emissions, rewards or fees | Silt v2 |
+| Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it | Silt v2 |
 | Fees | Every fee is in SILT | Now and Silt v2 |
 | Subnets | Permanent. Registration burns SILT, doubling with each registration | Silt v2 |
 | Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. No EVM. | Now (accounts), Silt v2 (consensus) |
-| Trust | A founder's emergency key that can only redraw a stalled committee. A 2-of-3 steward sudo key for the first 3 months of Silt v2. | Silt v2 |
+| Trust | A founder's emergency key that can only redraw a stalled committee. A 2-of-3 steward sudo key that the chain removes by itself about 3 months after Silt v2 starts. | Silt v2 |
 
 ## Mining
 
@@ -64,9 +64,9 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 **Why?** Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.
 
-**The alpha price never sets emissions, rewards or fees.** Subnet emissions follow each subnet's block-height schedule. Seat rewards are the SILT subsidy plus fees, split equally. Fees are set in SILT. None of them reads the order-book price.
+**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Seat rewards are the SILT subsidy plus fees, split equally. Fees are set in SILT. Thresholds, such as the smallest stake a validator keeps for a nominator, are fixed alpha amounts, not SILT values converted at the market price. The only place the chain reads the price is as a safety floor when it sells alpha to pay a fee: it won't sell below 80% of the recent average price.
 
-**Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions or rewards followed the price, moving the price would move money. Keeping the price out of every payout means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
+**Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
 
 ## Fees are in SILT
 
@@ -100,12 +100,12 @@ These are the places where Silt relies on people instead of rules. Each one is l
 
 **The founder's emergency key.** One offline key, held by the founder, can sign exactly one kind of message: redraw the finality committee from seats that produced blocks in the last 2 hours. The chain accepts it only after 24 hours with nothing finalized, and at most once per 24 hours of stall. The key can't move funds, change seats, change settings or do anything else. Only a chain upgrade can change it. **What you trust:** that the founder uses it only to restart a stalled chain. Misuse is limited to choosing when to redraw during a stall, and every use is visible on the chain. [Emergency fallback](silt-consensus.md#emergency-fallback)
 
-**Sudo: a 2-of-3 steward multisig for the first 3 months.** Silt v2 starts with a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three stewards, and any two must sign. The stewards will remove it after 3 months (by v2 block 2,592,000). **What you trust:** that two of the three stewards act honestly, and that they remove the key on time. The removal is a promise. The chain doesn't yet enforce it.
+**Sudo: a 2-of-3 steward multisig for the first 3 months.** Silt v2 starts with a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three stewards, and any two must sign. **The chain removes it by itself** at v2 block 2,592,000, about 90 days after Silt v2 starts. Nobody has to act, and the stewards can't delay it. **What you trust:** that two of the three stewards act honestly until then. Because sudo can change the runtime, a dishonest two-of-three could also change the removal rule before it runs, so the trust lasts the full 3 months. Every sudo call is public on the chain.
 
-**Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest safe way to ship one. Two of three signatures mean no single person can use it alone. Removing it after 3 months leaves upgrades to the chain's own governance.
+**Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest safe way to ship one. Two of three signatures mean no single person can use it alone. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.
 
 **The founding-seat phase.** Between block 300,000 and the end of the 7-day key window, founding seats skip probation and the growth limit. Anyone who bonds many accounts early gets many seats at once. **What you trust:** that enough independent people bond founding seats to keep any single party's share low. [The founding-seat risk, in numbers](silt-consensus.md#the-founding-seat-risk-in-numbers)
 
-**The founder mined a large share of the first 100,000 SILT.** Mining was open to anyone with a CPU, with no presale and no founder allocation. But the founder ran a miner from the first block, when few others were mining, so the founder holds a large share of the SILT that exists at the switch. That SILT could bond many founding seats. **What you trust:** that the founder doesn't use it to bond a large share of the seats. Every bond is public on the chain, so anyone can count the seats each account holds. [Live network status](https://siltapp.io/#explorer)
+**The founder has mined most of the SILT so far.** Mining was open to anyone with a CPU, with no presale and no founder allocation. But the founder ran a miner from the first block, when few others were mining. **As of block 117,861, the founder's miner had mined 111,582 of the 117,861 blocks (about 95%), or about 27,900 SILT.** Mining continues to block 400,000, when about 100,000 SILT will exist, so this share will change. At 10 SILT per seat, 27,900 SILT could bond about 2,790 founding seats. **What you trust:** that the founder doesn't use it to bond a large share of the seats. The founder's mining address is `5EPaWFdCGgWT3hmSVRZvguH5PtpwhhqvjrEFpxCnEs3kA3Yo`. Anyone can check its total with the history API (`GET /history/v1/accounts/{address}`) and count the seats each account bonds. Every bond is public on the chain, so anyone can count the seats each account holds. [Live network status](https://siltapp.io/#explorer)
 
 **The bridge.** If Silt v2 isn't live at block 400,001, the founding validator alone finalizes blocks until it is, with no block reward paid. **What you trust:** the founding validator, for that period only. [The plan](roadmap.md)
