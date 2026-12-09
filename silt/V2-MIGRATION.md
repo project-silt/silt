@@ -209,7 +209,12 @@ The builder computes the following, all deterministic and in this order:
    By then the stewards call `sudo.remove_key` through the multisig. The runtime does not
    enforce it (section 14).
 7. Every old account (every exported account and bond owner, dust included) goes into
-   `hashedAccounts.legacyAccounts` (section 6).
+   `hashedAccounts.legacyAccounts` (section 6). The builder also writes
+   `AdminUtils::HashedAccountsEnabled = true` into the raw genesis. It defaults to false, and no
+   pallet genesis config sets it. While it is false the runtime refuses every legacy signature,
+   so no migrated wallet could transfer or register a seat key. The builder refuses to finish
+   if legacy accounts exist and the switch is off; `verify_v2.py` checks it on the live chain.
+   The siltcli session found this: its legacy transfer on the e2e chain failed with BadProof.
 8. Chain spec: `id` and `name` from params, `chainType: "Live"`, `protocolId` from params,
    `properties` `{ss58Format: 42, tokenDecimals: 9, tokenSymbol: "SILT"}`, `bootNodes` from
    params, no `badBlocks`, no code substitutes. The runtime code is the one built into the
