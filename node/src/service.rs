@@ -505,6 +505,11 @@ where
         validator,
         shared.clone(),
     ));
+    {
+        use sc_network::NetworkSyncForkRequest;
+        let sync = sync_service.clone();
+        silt.chain.set_fork_request(Box::new(move |hash, number| sync.set_sync_fork_request(Vec::new(), hash, number)));
+    }
     let finality = sc_silt_finality::run_finality(sc_silt_finality::FinalityParams {
         chain: silt.chain.clone(),
         net,

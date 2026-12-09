@@ -10,6 +10,8 @@ which has `substrate-interface`: `docker cp tx.py silt-p3-py:/tx.py`).
   tx.py genesis                    genesis hash
   tx.py events N                   Seats events of the last N blocks
   tx.py emergency                  emergency nonce, last noted finality, current slot
+  tx.py transfer K                  Alice sends 1 SILT to //LoadK (light load)
+  tx.py conservation FROM TO       every EpochRewarded in blocks FROM..TO paid out exactly its pot
   tx.py issuance                   total SILT issuance (rao) at the finalized block
 
 Test keys and dev accounts only.
@@ -85,6 +87,32 @@ def main():
         noted = s.query("Seats", "LastNoted").value
         slot = s.query("Seats", "CurrentSlot").value
         print(nonce, noted[0], noted[1], noted[2], slot)
+    elif cmd == "transfer":
+        alice = Keypair.create_from_uri("//Alice")
+        dest = Keypair.create_from_uri("//Load" + sys.argv[2]).ss58_address
+        call = s.compose_call("Balances", "transfer_keep_alive", {"dest": dest, "value": RAO})
+        r = s.submit_extrinsic(s.create_signed_extrinsic(call, keypair=alice), wait_for_inclusion=False)
+        print("transfer", r.extrinsic_hash)
+    elif cmd == "conservation":
+        lo, hi = int(sys.argv[2]), int(sys.argv[3])
+        ok = bad = 0
+        for b in range(lo, hi + 1):
+            bh = s.get_block_hash(b)
+            for e in s.get_events(bh):
+                v = e.value
+                if v["module_id"] == "Seats" and v["event_id"] == "EpochRewarded":
+                    a = v["attributes"]
+                    prev = s.get_block_hash(b - 1)
+                    pot = s.query("Seats", "EpochPot", [a["epoch"]], block_hash=prev).value
+                    # The payout block's own subsidy is credited to the ending epoch first.
+                    minted = (s.query("Balances", "TotalIssuance", block_hash=bh).value
+                              - s.query("Balances", "TotalIssuance", block_hash=prev).value)
+                    if a["per_seat"] * a["seats"] + a["dust"] == pot + minted:
+                        ok += 1
+                    else:
+                        bad += 1
+                        print("MISMATCH", b, a, pot)
+        print({"epochs_checked": ok + bad, "exact": ok, "mismatched": bad})
     elif cmd == "issuance":
         fh = s.rpc_request("chain_getFinalizedHead", [])["result"]
         num = s.get_block_header(fh)["header"]["number"]

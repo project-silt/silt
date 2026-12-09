@@ -39,6 +39,10 @@ pub trait ChainAccess: Send + Sync + 'static {
     fn vote_target(&self, _hash: H256, _number: Number) -> TargetCheck {
         TargetCheck::Ok
     }
+
+    /// Ask the network for the fork that ends in `hash` (a vote target this node has not
+    /// imported, typically a block from the losing side of a network split), as GRANDPA does.
+    fn request_fork(&self, _hash: H256, _number: Number) {}
     /// Blocks strictly between `base` and `block`, newest first (GRANDPA's `ancestry`).
     fn ancestry(&self, base: H256, block: H256) -> Result<Vec<H256>, finality_grandpa::Error>;
     /// The block to vote for on the best chain containing `base`.
@@ -59,8 +63,12 @@ pub struct ClientChain<B: BlockT, BE, C> {
     pub pool: Option<OffchainTransactionPoolFactory<B>>,
     /// Epoch of the last block that got a stored justification at an epoch start.
     last_justified_epoch: Mutex<Option<u64>>,
+    fork_request: std::sync::OnceLock<ForkRequest>,
     _p: PhantomData<BE>,
 }
+
+/// Asks sync for a block on a fork this node does not have.
+pub type ForkRequest = Box<dyn Fn(H256, Number) + Send + Sync>;
 
 impl<B, BE, C> ClientChain<B, BE, C>
 where
@@ -79,7 +87,12 @@ where
     C::Api: SiltConsensusApi<B>,
 {
     pub fn new(client: Arc<C>, pool: Option<OffchainTransactionPoolFactory<B>>) -> Self {
-        Self { client, pool, last_justified_epoch: Mutex::new(None), _p: PhantomData }
+        Self { client, pool, last_justified_epoch: Mutex::new(None), fork_request: std::sync::OnceLock::new(), _p: PhantomData }
+    }
+
+    /// Set once the network exists (the chain is built before it).
+    pub fn set_fork_request(&self, f: ForkRequest) {
+        let _ = self.fork_request.set(f);
     }
 
     /// The set that votes after the finalized block `hash`: the pending set if its change
@@ -240,6 +253,12 @@ where
 
     fn wants_commit(&self, number: Number) -> bool {
         self.client.hash(number).ok().flatten().is_some_and(|h| self.is_change_block(h))
+    }
+
+    fn request_fork(&self, hash: H256, number: Number) {
+        if let Some(f) = self.fork_request.get() {
+            f(hash, number);
+        }
     }
 
     fn vote_target(&self, hash: H256, number: Number) -> TargetCheck {
