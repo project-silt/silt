@@ -31,6 +31,7 @@ PAGES = [
     ("subnet-guide", "Subnet participants", "Build a subnet"),
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build a subnet"),
     ("developers", "RPC & extrinsics", "Build a subnet"),
+    ("exchange-integration", "Exchange integration", "Build a subnet"),
     ("governance", "Governance", "Protocol"),
     ("security", "Security model", "Protocol"),
     ("review", "Audit & readiness", "Protocol"),
@@ -64,6 +65,7 @@ ICONS = {
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
+    "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
 }
 def icon(slug):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS["network" if slug == "silt-consensus" else slug]}"/></svg>'

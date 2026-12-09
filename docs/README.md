@@ -33,6 +33,7 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 - [Subnet ownership, mining, validation and dividends](subnet-guide.md)
 - [Pilot an existing Bittensor subnet on Silt](bittensor-pilot.md)
 - [Developer guide to RPC, pallets, signing and Bittensor SDK migration](developers.md)
+- [Exchange integration guide for Silt v2: nodes, addresses, deposits, finality, withdrawals](exchange-integration.md)
 - [Audit findings and release work](review.md)
 
 ## Build the site
