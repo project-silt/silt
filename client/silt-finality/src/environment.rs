@@ -144,8 +144,9 @@ impl Doppelganger {
     }
 }
 
-/// The last completed round (served to peers that need to catch up).
-#[derive(Clone)]
+/// The last completed round (served to peers that need to catch up; stored in the journal
+/// directory so it survives a restart).
+#[derive(Clone, codec::Encode, codec::Decode)]
 pub struct CompletedRound {
     pub set_id: SetId,
     pub round: u64,
@@ -297,13 +298,26 @@ impl Sink<Message<H256, Number>> for Outgoing {
         if !self.shared.doppelganger.can_sign(seat) {
             return Ok(());
         }
-        let vote = to_vote(&msg);
+        let mut msg = msg;
+        let mut vote = to_vote(&msg);
         let phase = vote.phase();
         match self.shared.journal.record(self.set.set_id, seat, self.round, phase, vote.target()) {
             Recorded::New | Recorded::Same => {}
             Recorded::Conflict => {
-                log::error!(target: LOG_TARGET, "vote journal refused a conflicting vote for seat {seat} in set {} round {}", self.set.set_id, self.round);
-                return Ok(());
+                // This seat already voted in this round (before a restart). As GRANDPA does,
+                // send that vote again instead: with deterministic signing it is the same
+                // signed message, so it is no equivocation, and peers that forgot it (they
+                // restarted too) count it again. The local voter imports it the same way.
+                let Some(old) = self.shared.journal.recorded(self.set.set_id, seat, self.round, phase) else {
+                    return Ok(());
+                };
+                vote = match vote {
+                    VoteMessage::Prevote(..) => VoteMessage::Prevote(old.0, old.1),
+                    VoteMessage::Precommit(..) => VoteMessage::Precommit(old.0, old.1),
+                    VoteMessage::PrimaryPropose(..) => VoteMessage::PrimaryPropose(old.0, old.1),
+                };
+                msg = crate::from_vote(&vote);
+                log::debug!(target: LOG_TARGET, "seat {seat} re-sends its earlier vote in set {} round {}", self.set.set_id, self.round);
             }
         }
         let payload = vote_payload(&self.shared.genesis, self.set.set_id, self.round, &vote);
@@ -415,12 +429,9 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
         let mut st = self.shared.state.lock();
         let newer = st.completed.as_ref().is_none_or(|c| (c.set_id, c.round) < (self.set.set_id, round));
         if newer {
-            st.completed = Some(CompletedRound {
-                set_id: self.set.set_id,
-                round,
-                base,
-                votes: votes.seen().to_vec(),
-            });
+            let c = CompletedRound { set_id: self.set.set_id, round, base, votes: votes.seen().to_vec() };
+            self.shared.journal.save_completed(c.set_id, &codec::Encode::encode(&c));
+            st.completed = Some(c);
         }
         if st.last_counted_round.is_none_or(|c| c < (self.set.set_id, round)) {
             st.last_counted_round = Some((self.set.set_id, round));

@@ -34,8 +34,13 @@ peer_id() {
   docker run --rm -v silt-subtensor-target:/target:ro "$IMAGE" sh -c \
     "printf '$(node_key "$1")' > /tmp/k && $BIN key inspect-node-key --file /tmp/k"
 }
-BOOT_ID="$(cat "$STATE/peer-1" 2>/dev/null || true)"
-if [ -z "$BOOT_ID" ]; then BOOT_ID="$(peer_id 1)"; echo "$BOOT_ID" > "$STATE/peer-1"; fi
+# Every node peers only with the six fixed nodes (reserved-only), so partition.sh and heal.sh
+# can split and join the network over RPC while every node stays reachable.
+RESERVED=""
+for j in 1 2 3 4 5 6; do
+  [ -s "$STATE/peer-$j" ] || peer_id "$j" > "$STATE/peer-$j"
+  RESERVED="$RESERVED /dns4/silt-p3-n$j/tcp/30333/p2p/$(cat "$STATE/peer-$j")"
+done
 
 for i in $NODES; do
   name="silt-p3-n$i"
@@ -53,7 +58,7 @@ for i in $NODES; do
     --entrypoint sh "$IMAGE" -c "mkdir -p /data && $inserts exec $BIN \
       --chain /state/$CHAIN.json --base-path /data --validator --name n$i \
       --node-key $(node_key "$i") --seat-keystore-path /data/seat-keys \
-      --bootnodes /dns4/silt-p3-n1/tcp/30333/p2p/$BOOT_ID \
+      --reserved-only --reserved-nodes $RESERVED \
       --rpc-external --rpc-methods unsafe --rpc-cors all --prometheus-external \
       --no-telemetry --sync full $extra $*" >/dev/null
   echo "started $name (seats: $seats)"

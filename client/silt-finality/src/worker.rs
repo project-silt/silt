@@ -37,6 +37,8 @@ pub struct FinalityParams<B: BlockT, BE, C> {
     pub keystore: Arc<SeatKeystore>,
     /// Vote with local seats (`--silt-voter=false` makes the node an observer).
     pub voter_enabled: bool,
+    /// The node's sync status: voters wait while it is far behind its peers.
+    pub sync: Arc<dyn sp_consensus::SyncOracle + Send + Sync>,
 }
 
 type GlobalIn = mpsc::UnboundedReceiver<Result<CommunicationIn<H256, Number, sp_silt_consensus::Signature, SeatId>, Error>>;
@@ -88,7 +90,7 @@ where
         + 'static,
     C::Api: SiltConsensusApi<B>,
 {
-    let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled } = params;
+    let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled, sync: params_sync } = params;
     let engine = net.engine.clone();
     let mut engine_fut = future::poll_fn(move |cx| engine.lock().poll_unpin(cx)).fuse();
     let mut check_ins = Box::pin(run_check_ins(chain.clone(), keystore.clone(), shared.clone())).fuse();
@@ -134,7 +136,33 @@ where
             Vec::new()
         };
 
-        let last_round = shared.journal.last_round(set_id);
+        // The voter starts after `last_round`, which it treats as completed. Re-enter the
+        // round before the last one a local seat voted in: either may not have completed
+        // (members can be one round apart), and skipping it left the others short of the
+        // threshold there for ever. Votes already cast are re-sent unchanged (see
+        // `Outgoing`). If those rounds completed elsewhere, catch-up moves the voter on. A
+        // round this process saw complete counts as completed.
+        let completed = {
+            let mut st = shared.state.lock();
+            if st.completed.as_ref().is_none_or(|c| c.set_id != set_id) {
+                if let Some(c) = shared
+                    .journal
+                    .load_completed(set_id)
+                    .and_then(|b| <crate::environment::CompletedRound as codec::Decode>::decode(&mut &b[..]).ok())
+                    .filter(|c| c.set_id == set_id)
+                {
+                    st.completed = Some(c);
+                }
+            }
+            st.completed.clone().filter(|c| c.set_id == set_id)
+        };
+        let completed_round = completed.as_ref().map_or(0, |c| c.round);
+        let last_round = completed_round.max(shared.journal.last_round(set_id).saturating_sub(2));
+        // Hand the voter the stored votes of its starting round when it is the completed one.
+        let (last_votes, last_base) = match completed {
+            Some(c) if c.round == last_round => (c.votes, c.base),
+            _ => (Vec::new(), (info.finalized_hash, info.finalized_number)),
+        };
         {
             let mut view = net.validator.view.write();
             view.set = Some(set.clone());
@@ -144,23 +172,15 @@ where
         }
         net.send_neighbor();
 
-        // Still syncing (the best block is more than 2 slots old): do not vote yet. Votes
-        // heard now are for older sets and rounds, so the listen-only window below starts
-        // again once the node has caught up. Without this, a node restarted with an empty
-        // database finished its window while syncing, then voted in the current round
-        // before hearing its own earlier votes there, and equivocated.
+        // Still syncing (far behind what peers announce): do not vote yet. Votes heard now
+        // are for older sets and rounds, so the listen-only window below starts again once
+        // the node has caught up. Without this, a node restarted with an empty database
+        // finished its window while syncing, then voted in the current round before hearing
+        // its own earlier votes there, and equivocated. (A first version compared the best
+        // block's slot with the clock; on a slow chain with many empty slots that read as
+        // "behind" for ever, and finality never came back.)
         if voter_enabled && !voting.is_empty() {
-            let behind = api
-                .clock(info.best_hash)
-                .ok()
-                .zip(api.slot_duration(info.best_hash).ok())
-                .is_some_and(|(clock, ms)| {
-                    let now_ms = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|d| d.as_millis() as u64)
-                        .unwrap_or(0);
-                    now_ms / ms.max(1) > clock.current_slot.saturating_add(2)
-                });
+            let behind = params_sync.is_major_syncing();
             if behind {
                 if !syncing {
                     log::info!(target: LOG_TARGET, "⏳ Catching up with the chain before voting");
@@ -226,8 +246,8 @@ where
                 set.voters.clone(),
                 (rx, crate::NullSink),
                 last_round,
-                Vec::new(),
-                (info.finalized_hash, info.finalized_number),
+                last_votes.clone(),
+                last_base,
                 (info.finalized_hash, info.finalized_number),
             );
             voters.push(voter.boxed());

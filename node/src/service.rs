@@ -512,6 +512,7 @@ where
         shared,
         keystore: silt.keystore.clone(),
         voter_enabled: options.voter && role.is_authority(),
+        sync: sync_service.clone(),
     });
     task_manager
         .spawn_essential_handle()
