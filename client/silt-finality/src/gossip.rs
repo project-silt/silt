@@ -293,9 +293,15 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
         let set_id = view.set.as_ref().map(|s| s.set_id);
         let next_id = view.next_set.as_ref().map(|s| s.set_id);
         let round = view.round;
+        let best_commit = *self.best_commit.lock();
+        // Only the newest commit stays live. Older ones finalize nothing new, and every live
+        // message is resent to all peers each minute: keeping a whole epoch of commits made
+        // that traffic grow all epoch (several GB an hour on the long run).
         Box::new(move |_topic, data| match GossipMessage::decode(&mut &data[..]) {
             Ok(GossipMessage::Vote { set_id: s, round: r, .. }) => Some(s) != set_id || r.saturating_add(1) < round,
-            Ok(GossipMessage::Commit(c)) => Some(c.set_id) != set_id && Some(c.set_id) != next_id,
+            Ok(GossipMessage::Commit(c)) => {
+                (Some(c.set_id) != set_id && Some(c.set_id) != next_id) || (c.set_id, c.target_number) < best_commit
+            }
             _ => true,
         })
     }
@@ -442,6 +448,36 @@ mod tests {
         sp_runtime::generic::Header<u32, sp_runtime::traits::BlakeTwo256>,
         sp_runtime::OpaqueExtrinsic,
     >;
+
+    #[test]
+    fn only_the_newest_commit_stays_live() {
+        let shared = Arc::new(Shared::new(
+            H256::zero(),
+            Duration::from_secs(6),
+            Metrics::default(),
+            Arc::new(VoteJournal::new(None)),
+            Arc::new(Doppelganger::new(Duration::ZERO, true)),
+        ));
+        let (tx, _rx) = mpsc::unbounded();
+        let v = GossipValidator::new(shared, tx);
+        let key = sp_silt_consensus::Signer::from_seed(sp_silt_consensus::dev_seed("//c")).public();
+        v.view.write().set = Some(Arc::new(SetInfo::new(4, vec![(0, 0, key)]).unwrap()));
+        *v.best_commit.lock() = (4, 100);
+        let commit = |set_id, n| {
+            GossipMessage::Commit(FinalityCertificate {
+                set_id,
+                round: 1,
+                target_hash: H256::zero(),
+                target_number: n,
+                precommits: Vec::new(),
+            })
+            .encode()
+        };
+        let mut expired = Validator::<TestBlock>::message_expired(&v);
+        assert!(expired(NULL_TOPIC, &commit(4, 99)));
+        assert!(!expired(NULL_TOPIC, &commit(4, 100)));
+        assert!(expired(NULL_TOPIC, &commit(3, 120)), "an old set's commit");
+    }
 
     #[test]
     fn periodic_rebroadcast_is_rate_limited_but_new_sends_are_not() {
