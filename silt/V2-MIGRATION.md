@@ -422,6 +422,13 @@ passes 300,000.
   block, an earlier `sudo.remove_key` makes the hook a no-op, and the steward multisig can't
   call sudo after it. The user docs (`docs/security.md`, Trust assumptions) already describe
   the enforced rule.
+  - Build before the Dec 14 rehearsal (Lee, Dec 8; handed to the fork sessions).
+  - Close two side doors, or the docs' "nobody can push an on-chain change" is false: (a) at
+    the removal block, cancel every `Scheduler` agenda entry with a Root origin, and refuse new
+    Root-origin schedules that target a block at or after it; (b) force-exit `SafeMode` if it is
+    active (it is root-only, so nobody could exit it later). Tests for both.
+  - Public docs: `GOVERNANCE.md` (repo root) says no council, senate or token vote replaces
+    sudo. Keep it that way: the triumvirate is already removed (pallet index 8).
 - siltcli `seat declare` and legacy signing in siltcli and the wallet are built by their own
   sessions against the formats in sections 6 and 8.
 - `SiltMinted` and the predecessor record are written as raw keys. A later runtime could add
