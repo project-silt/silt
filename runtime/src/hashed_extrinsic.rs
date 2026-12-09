@@ -367,7 +367,8 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         if auth_weight.any_gt(max_block) {
                             return Err(InvalidTransaction::ExhaustsResources.into());
                         }
-                        let is_fixed = header.algorithm == subtensor_hashed::mldsa::FIXED_ALGORITHM;
+                        let is_fixed =
+                            subtensor_hashed::mldsa::is_stateless_profile(header.algorithm);
                         if is_fixed && header.generation != 0 {
                             return Err(InvalidTransaction::BadProof.into());
                         }

@@ -22,8 +22,54 @@ pub const ALGORITHM: u8 = 4;
 /// encode a legacy Ed25519 or Sr25519 public key.
 pub const FIXED_ALGORITHM: u8 = 5;
 
+/// Silt v1 ("legacy") fixed-key ML-DSA-65 profile (silt/V2-MIGRATION.md section 6).
+/// The account ID is the old chain's: `SHA-384(LEGACY_ACCOUNT_DOMAIN || public key)[..32]`,
+/// so every v1 address and balance carries over unchanged. It is never a registration
+/// descriptor: the runtime accepts it only for accounts the v2 genesis marked as legacy.
+pub const LEGACY_ALGORITHM: u8 = 11;
+/// The v1 account-ID domain, byte for byte (including the trailing NUL).
+pub const LEGACY_ACCOUNT_DOMAIN: &[u8] = b"silt-ml-dsa-65-account-v9\0";
+/// ML-DSA context for legacy transactions. It differs from [`TRANSACTION_CONTEXT`], and the
+/// signed header carries the algorithm byte, so a signature under one profile never
+/// verifies under the other. v1 signatures used other contexts and the v1 genesis hash.
+pub const LEGACY_TRANSACTION_CONTEXT: &[u8] = b"silt-v2/legacy-mldsa65/v1";
+const _: () = assert!(LEGACY_TRANSACTION_CONTEXT.len() == 25);
+
 pub fn is_account_profile(profile: u8) -> bool {
     matches!(profile, ALGORITHM | FIXED_ALGORITHM)
+}
+
+/// Profiles that may sign a transaction: every account profile plus the legacy one.
+pub fn is_signer_profile(profile: u8) -> bool {
+    is_account_profile(profile) || profile == LEGACY_ALGORITHM
+}
+
+/// Profiles whose header alone proves the account (generation 0, no rotation).
+pub fn is_stateless_profile(profile: u8) -> bool {
+    matches!(profile, FIXED_ALGORITHM | LEGACY_ALGORITHM)
+}
+
+/// The Silt v1 account ID of an ML-DSA-65 public key.
+pub fn legacy_account_id(public_key: &PublicKeyBytes) -> [u8; 32] {
+    use sha2::{Digest, Sha384};
+    let digest = Sha384::new()
+        .chain_update(LEGACY_ACCOUNT_DOMAIN)
+        .chain_update(public_key)
+        .finalize();
+    let mut account = [0u8; 32];
+    for (out, byte) in account.iter_mut().zip(digest.iter()) {
+        *out = *byte;
+    }
+    account
+}
+
+/// The ML-DSA context a transaction signature of `profile` is made under.
+pub fn transaction_context(profile: u8) -> &'static [u8] {
+    if profile == LEGACY_ALGORITHM {
+        LEGACY_TRANSACTION_CONTEXT
+    } else {
+        TRANSACTION_CONTEXT
+    }
 }
 pub const PUBLIC_KEY_LEN: usize = 1952;
 pub const SIGNATURE_LEN: usize = 3309;
@@ -119,7 +165,7 @@ impl Header {
     pub const ENCODED_LEN: usize = 2058;
 
     pub fn is_supported(&self) -> bool {
-        self.version == VERSION && is_account_profile(self.algorithm)
+        self.version == VERSION && is_signer_profile(self.algorithm)
     }
 
     /// Validate immutable, self-contained authority before doing ML-DSA work.
@@ -127,6 +173,9 @@ impl Header {
     /// public key as a registration-free account. Generation is reserved at zero;
     /// transaction nonce, era and chain binding remain in the signed payload.
     pub fn is_valid_stateless(&self) -> bool {
+        if self.version == VERSION && self.algorithm == LEGACY_ALGORITHM {
+            return self.is_valid_legacy();
+        }
         if self.version != VERSION || self.algorithm != FIXED_ALGORITHM || self.generation != 0 {
             return false;
         }
@@ -142,6 +191,19 @@ impl Header {
             && rejects_legacy_public_keys(&self.account)
     }
 
+    /// A legacy header names the v1 account of its public key, at generation 0, with the
+    /// key's commitment as `next_commitment` (the same shape as the fixed profile). It
+    /// skips the curve-point check: v1 IDs are given, not chosen. The runtime instead
+    /// marks every migrated v1 account as ML-DSA protected at genesis, so ordinary
+    /// sr25519/ed25519 signatures can never act for one.
+    fn is_valid_legacy(&self) -> bool {
+        let current = commitment(&self.public_key);
+        self.generation == 0
+            && current != [0; COMMITMENT_LEN]
+            && self.next_commitment == current
+            && self.account == legacy_account_id(&self.public_key)
+    }
+
     /// SDK signing. `payload` is the full encoded `(call, extension, implicit)`
     /// tuple, without Substrate's 256-byte shortening rule.
     /// `randomness` is fresh CSPRNG output, or zero for deterministic signing.
@@ -152,7 +214,7 @@ impl Header {
         randomness: &[u8; 32],
     ) -> Result<SignerAddress, &'static str> {
         if !self.is_supported()
-            || (self.algorithm == FIXED_ALGORITHM && !self.is_valid_stateless())
+            || (is_stateless_profile(self.algorithm) && !self.is_valid_stateless())
             || payload.len() > MAX_PAYLOAD_LEN
         {
             return Err("Unsupported ML-DSA signing header or payload size");
@@ -165,7 +227,12 @@ impl Header {
         let mut transcript = TRANSACTION_DOMAIN.to_vec();
         self.encode_to(&mut transcript);
         transcript.extend_from_slice(payload);
-        let signature = sign_message_unbounded(seed, &transcript, TRANSACTION_CONTEXT, randomness)?;
+        let signature = sign_message_unbounded(
+            seed,
+            &transcript,
+            transaction_context(self.algorithm),
+            randomness,
+        )?;
         Ok(SignerAddress {
             account: self.account,
             version: self.version,
@@ -179,10 +246,12 @@ impl Header {
 
     fn representative(&self, payload: &impl Encode) -> Option<[u8; 64]> {
         let tr = shake256_64(&[&self.public_key]);
+        let context = transaction_context(self.algorithm);
         let mut hash = Shake256::default();
         hash.update(&tr);
-        hash.update(&[0, 18]); // Pure mode and exact ASCII context length.
-        hash.update(TRANSACTION_CONTEXT);
+        // Pure mode and exact ASCII context length (both contexts are under 256 bytes).
+        hash.update(&[0, u8::try_from(context.len()).unwrap_or(u8::MAX)]);
+        hash.update(context);
         hash.update(TRANSACTION_DOMAIN);
         // A header is small and fixed, but encode it directly as well.
         let mut output = HashOutput {
@@ -226,7 +295,7 @@ impl SignerAddress {
             return Err("Invalid ML-DSA signer address length".into());
         }
         let address = Self::decode(&mut &bytes[..])?;
-        if address.version != VERSION || !is_account_profile(address.algorithm) {
+        if address.version != VERSION || !is_signer_profile(address.algorithm) {
             return Err("Unsupported ML-DSA signer address".into());
         }
         Ok(address)
@@ -253,7 +322,7 @@ impl SignerAddress {
     pub fn verify_encoded(&self, payload: &impl Encode) -> bool {
         let header = self.header();
         if !header.is_supported()
-            || (header.algorithm == FIXED_ALGORITHM && !header.is_valid_stateless())
+            || (is_stateless_profile(header.algorithm) && !header.is_valid_stateless())
         {
             return false;
         }
