@@ -14,6 +14,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 CHAIN="${1:-silt-local-fast}"; shift || true
 IMAGE="${IMAGE:-silt-subtensor-toolchain:1.89}"
+# Nodes run in silt-p3-node:1 (the toolchain image plus iptables, for partition.sh) when it
+# exists: docker build -t silt-p3-node:1 - <<< $'FROM silt-subtensor-toolchain:1.89\nRUN apt-get update && apt-get install -y iptables'
+NODE_IMAGE="$IMAGE"; docker image inspect silt-p3-node:1 >/dev/null 2>&1 && NODE_IMAGE=silt-p3-node:1
 NODES="${NODES:-1 2 3 4 5 6}"
 MEM="${MEM:-1g}"; CPUS="${CPUS:-1}"
 BIN=/target/release/node-subtensor
@@ -52,10 +55,10 @@ for i in $NODES; do
   for s in $seats; do
     inserts="$inserts $BIN seat-key insert-dev --seat-keystore-path /data/seat-keys --name $s >/dev/null &&"
   done
-  docker run -d --name "$name" --network silt-p3 --hostname "$name" -m "$MEM" --cpus "$CPUS" \
+  docker run -d --name "$name" --network silt-p3 --hostname "$name" -m "$MEM" --cpus "$CPUS" --cap-add NET_ADMIN \
     -p "127.0.0.1:$((29940 + i)):9944" -p "127.0.0.1:$((29610 + i)):9615" \
     -v silt-subtensor-target:/target:ro -v "$STATE:/state:ro" ${PERSIST:+-v "silt-p3-data-n$i:/data"} \
-    --entrypoint sh "$IMAGE" -c "mkdir -p /data && $inserts exec $BIN \
+    --entrypoint sh "$NODE_IMAGE" -c "mkdir -p /data && $inserts exec $BIN \
       --chain /state/$CHAIN.json --base-path /data --validator --name n$i \
       --node-key $(node_key "$i") --seat-keystore-path /data/seat-keys \
       --reserved-only --reserved-nodes $RESERVED \

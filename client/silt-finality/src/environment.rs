@@ -277,6 +277,9 @@ fn timer_until(at: Instant) -> BoxTimer {
     })
 }
 
+/// How long (in 250 ms polls) an incoming vote waits for its target block: one minute.
+const UNKNOWN_TARGET_POLLS: u32 = 240;
+
 /// Outgoing votes of one voter: journal, sign, broadcast.
 pub struct Outgoing {
     set: Arc<SetInfo>,
@@ -365,18 +368,27 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
             let chain = chain.clone();
             let shared = shared.clone();
             async move {
-                // Wait (briefly) for the target block to be imported; drop votes for blocks
-                // that conflict with our finalized chain, which the vote graph cannot hold.
+                // Wait for the target block to be imported; drop votes for blocks that
+                // conflict with our finalized chain, which the vote graph cannot hold. A
+                // target still unknown after a moment is on a fork this node never fetched
+                // (after a network split, the other side's blocks): ask peers for it, as
+                // GRANDPA does, and wait up to a minute. Dropping such votes stalled the
+                // round in which the two sides had voted for their own forks.
                 let v = to_vote(&m.message);
                 let (hash, number) = v.target();
-                for _ in 0..20 {
+                for i in 0..UNKNOWN_TARGET_POLLS {
                     match chain.vote_target(hash, number) {
                         TargetCheck::Ok => {
                             shared.note_vote(set_id, round, m.id, v.phase());
                             return Some(Ok(m));
                         }
                         TargetCheck::Conflict => return None,
-                        TargetCheck::Unknown => futures_timer::Delay::new(Duration::from_millis(250)).await,
+                        TargetCheck::Unknown => {
+                            if i == 4 {
+                                chain.request_fork(hash, number);
+                            }
+                            futures_timer::Delay::new(Duration::from_millis(250)).await
+                        }
                     }
                 }
                 None

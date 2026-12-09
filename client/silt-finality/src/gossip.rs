@@ -301,19 +301,25 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
     }
 
     fn message_allowed<'a>(&'a self) -> Box<dyn FnMut(&PeerId, MessageIntent, &H256, &[u8]) -> bool + 'a> {
-        let rebroadcast = {
-            let mut next = self.next_rebroadcast.lock();
-            let now = Instant::now();
-            if now >= *next {
-                *next = now + REBROADCAST_AFTER;
-                true
-            } else {
-                false
-            }
-        };
+        // Decided at the first periodic resend of this pass, so a pass that only sends new
+        // messages does not use up the allowance (an earlier version did, and messages lost
+        // during a network split were then never resent).
+        let mut rebroadcast: Option<bool> = None;
         Box::new(move |_who, intent, _topic, data| {
-            if matches!(intent, MessageIntent::PeriodicRebroadcast) && !rebroadcast {
-                return false;
+            if matches!(intent, MessageIntent::PeriodicRebroadcast) {
+                let allowed = *rebroadcast.get_or_insert_with(|| {
+                    let mut next = self.next_rebroadcast.lock();
+                    let now = Instant::now();
+                    if now >= *next {
+                        *next = now + REBROADCAST_AFTER;
+                        true
+                    } else {
+                        false
+                    }
+                });
+                if !allowed {
+                    return false;
+                }
             }
             self.shared.metrics.bytes("out", Self::kind_of(data), data.len());
             true
@@ -455,8 +461,13 @@ mod tests {
         assert!(!allowed(&peer, MessageIntent::PeriodicRebroadcast, &NULL_TOPIC, &data));
         drop(allowed);
         *v.next_rebroadcast.lock() = Instant::now();
+        // A pass with only new messages leaves the allowance for the next periodic pass.
+        let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+        assert!(allowed(&peer, MessageIntent::Broadcast, &NULL_TOPIC, &data));
+        drop(allowed);
         let mut allowed = Validator::<TestBlock>::message_allowed(&v);
         assert!(allowed(&peer, MessageIntent::PeriodicRebroadcast, &NULL_TOPIC, &data));
+        assert!(allowed(&peer, MessageIntent::PeriodicRebroadcast, &NULL_TOPIC, &data), "whole pass resends");
         drop(allowed);
         assert!(*v.next_rebroadcast.lock() > Instant::now() + REBROADCAST_AFTER / 2);
     }
