@@ -37,7 +37,7 @@ In Silt v2, each block's subsidy and all transaction fees go into a pot for that
 
 For example, in the first halving period about 300 SILT is created per hour. With 100 active seats, each earns about 3 SILT per hour, plus a share of fees. With 1,000 seats, each earns about 0.3 SILT per hour. [How seats work and why](silt-consensus.md)
 
-**Why does SILT only pay for security?** SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can capture SILT emission, and SILT holders aren't diluted to subsidize any particular subnet.
+**Why does SILT only pay for security?** SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can claim a share of new SILT. Every new SILT goes to the people who secure the chain, never to pay one subnet's workers.
 
 ## Burns
 
@@ -50,7 +50,7 @@ A burn removes SILT permanently. The main burn is subnet registration.
 
 Registering a miner or validator on a subnet (a neuron) also burns SILT. [Registration pricing code](../substrate/runtime/src/subnets.rs)
 
-**Why burn instead of lock?** A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. It also returns value to all SILT holders by reducing supply.
+**Why burn instead of lock?** A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. Burned SILT is gone for good, so it also shrinks the total supply.
 
 **Why does the price double and then decay?** It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.
 

@@ -75,7 +75,7 @@
 <h2 id="seat-rewards-from-block-400001">Seat rewards (from block 400,001)</h2>
 <p>In Silt v2, each block's subsidy and all transaction fees go into a pot for that epoch (about an hour). At the end of the epoch, the pot is split equally among every seat that was active during it. A seat costs a permanent 10 SILT bond.</p>
 <p>For example, in the first halving period about 300 SILT is created per hour. With 100 active seats, each earns about 3 SILT per hour, plus a share of fees. With 1,000 seats, each earns about 0.3 SILT per hour. <a href="silt-consensus.html">How seats work and why</a></p>
-<p><strong>Why does SILT only pay for security?</strong> SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can capture SILT emission, and SILT holders aren't diluted to subsidize any particular subnet.</p>
+<p><strong>Why does SILT only pay for security?</strong> SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can claim a share of new SILT. Every new SILT goes to the people who secure the chain, never to pay one subnet's workers.</p>
 <h2 id="burns">Burns</h2>
 <p>A burn removes SILT permanently. The main burn is subnet registration.</p>
 <ul>
@@ -85,7 +85,7 @@
 <li>The SILT is burned, not locked. It is never refunded, even to the subnet's owner.</li>
 </ul>
 <p>Registering a miner or validator on a subnet (a neuron) also burns SILT. <a href="https://github.com/project-silt/silt/blob/main/substrate/runtime/src/subnets.rs" target="_blank" rel="noopener" aria-description="Opens in a new tab">Registration pricing code</a></p>
-<p><strong>Why burn instead of lock?</strong> A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. It also returns value to all SILT holders by reducing supply.</p>
+<p><strong>Why burn instead of lock?</strong> A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. Burned SILT is gone for good, so it also shrinks the total supply.</p>
 <p><strong>Why does the price double and then decay?</strong> It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.</p>
 <h2 id="subnet-tokens-alpha">Subnet tokens (alpha)</h2>
 <p>Each subnet has its own token, called <strong>alpha</strong>, with its own ticker. Every alpha has the same rules as SILT, counted from the block its subnet was registered: a 21,000,000 cap, 9 decimals, 0.25 per block to start and a halving every 42,000,000 blocks.</p>
