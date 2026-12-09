@@ -35,7 +35,7 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 
 ## Founding seats
 
-Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
+Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000) · [Founding seat grants](founding-seat-grants.md)
 
 **Seat keys.** A founding seat is eligible from the first v2 block if its owner declared a seat key before block 400,000. A founding seat without a key starts inactive. Its owner registers a key (signed with the account's existing key) and starts a node that checks in. If the first check-in comes within 7 days (168 epochs) of the switch, the seat becomes eligible at the start of the next epoch. It skips probation and the growth limit, once only. After 7 days, it joins like any new seat. The bond stays either way.
 

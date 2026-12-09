@@ -147,6 +147,8 @@ Paste your address into **Accounts** on Siltapp. It shows each block you mined, 
 
 From block 300,000, you can permanently bond 10 SILT for a **founding seat**. Under v46 it gives no vote, but it carries over as an eligible Silt v2 seat at block 400,001. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
 
+No SILT? The founder gives 11 SILT per person to help people run founding seats. [Founding seat grants](founding-seat-grants.md)
+
 **Before you start:**
 
 - The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v47 node (Step 3) is synced.

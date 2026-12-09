@@ -29,6 +29,8 @@ From block 300,000, anyone can permanently bond 10 SILT on the current chain. Un
 
 **How to bond:** once the chain passes block 300,000, run `siltcli --account miner participate` against your synced v47 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and `siltcli --account miner status` then shows `Seat bond  10 SILT, bonded at block …`. [Step-by-step bonding instructions](join.md#bond-a-founding-seat-from-block-300000)
 
+**Grants:** to help people run founding seats, the founder gives 11 SILT per person, 10 for the bond and 1 for fees, and pledges to run at most 3 seats. [Founding seat grants](founding-seat-grants.md)
+
 ## At block 400,000: mining ends
 
 **Why end mining at all?** Proof of work was chosen to hand out the first coins fairly: anyone with a CPU could earn them, with no presale and no founder allocation. It is a poor long-term way to secure a small chain. Whoever rents the most CPU can rewrite recent blocks, and energy goes into hashing instead of useful work. Once enough SILT is spread among many holders, bonded seats can secure the chain more cheaply and give faster, final confirmations.
