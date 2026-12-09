@@ -73,7 +73,7 @@
 </tr>
 <tr>
 <td>Accounts</td>
-<td>Post-quantum signatures (ML-DSA-65) for accounts and consensus. No EVM.</td>
+<td>Post-quantum signatures (ML-DSA-65) for accounts and consensus. At the switch to Silt v2, your address, key and balance carry over unchanged. Bittensor and Polkadot keys don't work on Silt. No EVM.</td>
 <td>Now (accounts), Silt v2 (consensus)</td>
 </tr>
 <tr>
@@ -124,7 +124,7 @@
 <p><strong>Planned: a maximum price.</strong> Because the price can double between signing and inclusion, registration will take an optional maximum. If the burn is higher when the transaction runs, it fails and nothing is burned.</p>
 <p><strong>Why?</strong> Without a limit, someone could register just ahead of you and double your cost without warning.</p>
 <h2 id="post-quantum-accounts">Post-quantum accounts</h2>
-<p>Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block seals, finality votes, check-ins and seat keys use it too. Every existing address and balance carries over unchanged. Silt has no EVM.</p>
+<p>Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block seals, finality votes, check-ins and seat keys use it too. At the switch to Silt v2, your address, key and balance carry over unchanged, so there is nothing to migrate. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.</p>
 <p><strong>Why?</strong> A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using one post-quantum scheme everywhere means no part of the chain depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. <a href="network.html#accounts-are-post-quantum">Accounts are post-quantum</a></p>
 <h2 id="trust-assumptions">Trust assumptions</h2>
 <p>These are the places where Silt relies on people instead of rules. Each one is limited and public.</p>

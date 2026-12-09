@@ -14,7 +14,7 @@ This page lists every protection Silt uses against known exploits, with the reas
 | Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it | Silt v2 |
 | Fees | Every fee is in SILT | Now and Silt v2 |
 | Subnets | Permanent. Registration burns SILT, doubling with each registration | Silt v2 |
-| Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. No EVM. | Now (accounts), Silt v2 (consensus) |
+| Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. At the switch to Silt v2, your address, key and balance carry over unchanged. Bittensor and Polkadot keys don't work on Silt. No EVM. | Now (accounts), Silt v2 (consensus) |
 | Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at v2 block 2,592,000. An emergency key that can only redraw a stalled committee. [Governance](../GOVERNANCE.md) | Silt v2 |
 
 ## Mining
@@ -90,7 +90,7 @@ Every transaction fee is set and paid in SILT. There is no paying a fee by selli
 
 ## Post-quantum accounts
 
-Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block seals, finality votes, check-ins and seat keys use it too. Every existing address and balance carries over unchanged. Silt has no EVM.
+Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block seals, finality votes, check-ins and seat keys use it too. At the switch to Silt v2, your address, key and balance carry over unchanged, so there is nothing to migrate. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using one post-quantum scheme everywhere means no part of the chain depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
 
