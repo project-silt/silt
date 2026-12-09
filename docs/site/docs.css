@@ -755,3 +755,13 @@ main footer a {
   }
 }
 @keyframes fade-previous-theme { from { opacity: 1; } to { opacity: 0; } }
+
+blockquote {
+  margin: 1.25rem 0;
+  padding: .85rem 1rem;
+  border-left: 4px solid var(--link);
+  border-radius: 0 8px 8px 0;
+  background: var(--soft);
+  color: var(--ink);
+}
+blockquote p { margin: 0; }

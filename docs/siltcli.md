@@ -1,5 +1,7 @@
 # Use siltcli
 
+> **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
+
 Use the released CLI to create an account, check your balance and mining rewards, and send SILT on mainnet. On a local practice network, it also covers subnets, alpha staking and trading. Silt v2 will bring an updated CLI with seat commands. [The plan](roadmap.md) · [Browser wallet](browser-wallet.md)
 
 ## Install and create an account
@@ -74,6 +76,8 @@ siltcli wallet transfer --dest secondary --amount 1
 
 ## Review staking and alpha transactions
 
+The `stake` commands below nominate SILT to a chain validator, which is *founding software only*. The `subnet` commands stake alpha, which Silt v2 keeps.
+
 ```sh
 siltcli stake list
 siltcli stake add
@@ -105,7 +109,7 @@ The CLI can show what you have earned. Run `siltcli status --address YOUR_PUBLIC
 
 Mainnet doesn't accept new chain validators or SILT nominations. In v47, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 replaces validator elections and nominations with **seats**: anyone can bond 10 SILT for one seat, and active seats share block rewards equally. The CLI will get seat commands with the Silt v2 release. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
 
-The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's elections. They work only on local practice networks running that software.
+The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's NPoS elections (*founding software only*). They work only on local practice networks running that software. Silt v2 has no elections or nominations.
 
 ## Hold or stake alpha
 
@@ -120,6 +124,6 @@ siltcli --account backer subnet unstake GAMMA "$SUBNET_VALIDATOR" all
 siltcli --account backer subnet balance GAMMA
 ```
 
-Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still needs a fee source. A fee paid by selling alpha needs funded bids. See the [Alpha Market](alpha-markets.md) for prices, lot sizes and fees, and the [subnet migration guide](bittensor-pilot.md) for a complete worked example.
+Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still pays its network fee in SILT, so keep a little SILT in the account. See the [Alpha Market](alpha-markets.md) for prices and fees, and the [subnet migration guide](bittensor-pilot.md) for a complete worked example.
 
 To start your own local network, use the [personal Docker guide](../packages/silt-testnet/PERSONAL-LOCALNET.md). Keep practice wallets and chain data in their own directory.

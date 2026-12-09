@@ -1,6 +1,6 @@
 # Mainnet verification
 
-Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining. Its signed founding release contains the chain specification and mining node. The first accepted block earned 0.25 SILT and its reward matured at block 101. The public checks below took place during mining. The validator handoff, subnet payouts and trading checks used local networks running the founding software. Silt v2 will need its own tests before release. [The plan](roadmap.md) [Signed founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [First mainnet block](https://siltapp.io/#explorer/1)
+Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining. Its signed founding release contains the chain specification and mining node. The first accepted block earned 0.25 SILT and its reward matured at block 101. The public checks below took place during mining. The validator handoff, subnet payouts and trading checks used local networks running the founding software. Silt v2 will need its own tests before release. The rehearsals below describe the founding software. Its NPoS elections, nominations, alpha-funded fees and automatic purchase plans are not part of Silt v2. [The plan](roadmap.md) [Signed founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [First mainnet block](https://siltapp.io/#explorer/1)
 
 ## Public observer and history
 
@@ -22,7 +22,7 @@ In a migration test on a local Silt network, an upstream miner served forecasts 
 
 ## Wallet and CLI
 
-On a local network, the browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, funded limit orders and automatic purchase plans. With zero SILT, a sender sold 0.01 GAMMA into a funded bid to pay for a one-grain transfer. With an empty book the wallet stopped before signing. Nonce and balances stayed intact. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-seat chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](siltcli.md)
+On a local network, the browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, funded limit orders and automatic purchase plans, all on the founding software. That build could also pay a fee by selling alpha; Silt v2 removed this, and fees are SILT only. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-validator founding-software practice chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](siltcli.md)
 
 In a separate transport rehearsal, the browser rejected a mismatched genesis or certificate. The signed mainnet wallet pins the founding genesis and connects to the public HTTPS endpoint. Users can verify its checksum signature before loading it into Chrome. [Transport rehearsal](../substrate/localnet/verified-wallet-mainnet-profile-transport.json) · [Signed wallet releases](https://github.com/project-silt/wallet/releases/latest)
 

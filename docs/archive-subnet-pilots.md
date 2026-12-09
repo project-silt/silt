@@ -1,5 +1,7 @@
 # Archived subnet rehearsals
 
+> **Historical records of the founding software.** These rehearsals cover the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments, automatic buy plans and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
+
 These procedures reproduce recorded local networks with the exact software versions used for each test. To bring a running subnet to Silt, follow the [migration guide](bittensor-pilot.md#start-here-with-your-own-subnet).
 
 ## Reproduce the Stocktensor run
