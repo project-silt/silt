@@ -47,7 +47,7 @@ The bond is permanent. The 10 SILT stays bonded to your seat and can't be withdr
 
 ## The founder's pledge
 
-The founder will run **at most 3 seats**. Grants never go to accounts the founder controls.
+The founder will run **at most 3 seats**. Grants never go to accounts the founder controls. For the first year, one of those seats is the safeguard seat, which carries extra finality votes but earns the same single reward share as any seat. [The founder safeguard seat](silt-consensus.md#the-founder-safeguard-seat-first-year)
 
 **Why publish the grant addresses?** So anyone can check where the grants went, and that grant seats are separate from the founder's. The list is published after block 400,000.
 

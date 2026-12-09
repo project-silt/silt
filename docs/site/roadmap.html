@@ -70,7 +70,7 @@
 <h2 id="at-block-400001-silt-v2">At block 400,001: Silt v2</h2>
 <p>Silt v2 is Silt's next chain software. It is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a>, the chain that runs Bittensor. It keeps all of Silt's mainnet history: every address, balance and mined block carries over. It changes three things.</p>
 <ul>
-<li><strong>Consensus.</strong> Miners are replaced by <strong>seats</strong>. Anyone can bond 10 SILT for one seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them. <a href="silt-consensus.html">How Silt v2 consensus works</a></li>
+<li><strong>Consensus.</strong> Miners are replaced by <strong>seats</strong>. Anyone can bond 10 SILT for one seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them. For the first year, a founder safeguard seat also controls finality, so a takeover is impossible while the seat pool grows. <a href="silt-consensus.html">How Silt v2 consensus works</a> · <a href="silt-consensus.html#the-founder-safeguard-seat-first-year">The safeguard seat</a></li>
 <li><strong>Markets.</strong> Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. <a href="network.html">How Silt works</a></li>
 <li><strong>Subnets.</strong> Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.</li>
 </ul>
@@ -98,6 +98,10 @@
 <tr>
 <td>Seats, block production and the 150-seat finality committee with post-quantum keys</td>
 <td>Specified, in development</td>
+</tr>
+<tr>
+<td>Founder safeguard seat for the first year</td>
+<td>Decided, being built</td>
 </tr>
 <tr>
 <td>Migration that keeps all mainnet history</td>
