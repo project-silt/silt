@@ -91,6 +91,57 @@
 <p><strong>Why 10 SILT?</strong> It is small enough that an early miner could earn it in about 40 blocks, so taking part isn't reserved for large holders. It is large enough that creating thousands of fake seats costs real money. It is also the penalty for double-signing, so it has to hurt.</p>
 <p><strong>Why is the bond permanent?</strong> A bond that can be withdrawn can be pulled out just before misbehaving, which leaves nothing to punish. A permanent bond also shows long-term commitment. If a seat goes quiet, the bond stays, and the seat can come back by checking in again.</p>
 <p><strong>Why one seat per account?</strong> It keeps the accounting simple. One account maps to one seat, one key and one reward share. An operator who wants more seats uses more accounts, each with its own bond.</p>
+<h2 id="what-a-seat-node-needs">What a seat node needs</h2>
+<p>A seat doesn't hash. Its node produces a block when it's picked as leader and signs finality votes when it's on the committee, so an ordinary computer is enough. What matters most is staying online: a seat that misses its blocks or votes for a while becomes inactive and earns nothing until it checks in again. Its bond is never burned for being offline. Only double-signing burns it.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Minimum</th>
+<th>Recommended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>2 cores, 64-bit (x86-64 or ARM64)</td>
+<td>4 cores</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>2 GB</td>
+<td>4 GB</td>
+</tr>
+<tr>
+<td>Disk</td>
+<td>100 GB free, SSD</td>
+<td>250 GB free, SSD</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Broadband, 10 Mbit/s up and down, no tight data cap</td>
+<td>25 Mbit/s or more, wired</td>
+</tr>
+<tr>
+<td>Uptime</td>
+<td>Online around the clock</td>
+<td>The same, with automatic restart after a reboot</td>
+</tr>
+<tr>
+<td>SILT</td>
+<td>10 SILT for the bond, plus a little for fees</td>
+<td>The same</td>
+</tr>
+</tbody>
+</table>
+<p>These are early figures from local test networks and design estimates. Final figures will follow the v2 rehearsal.</p>
+<ul>
+<li><strong>Memory:</strong> a node used about 400–500 MB in a 24-hour test run. The rest is headroom for the operating system and peaks.</li>
+<li><strong>Disk:</strong> consensus data adds about 0.16 GB a day at 150 seats, about 60 GB a year, plus ordinary transactions. The chain's history keeps growing.</li>
+<li><strong>Network:</strong> finality votes are post-quantum signatures of about 3.3 KB each, and a committee node exchanges them every round. Traffic is steady and can reach hundreds of GB a month, so avoid metered or capped connections.</li>
+<li><strong>One key, one machine.</strong> Never run the same seat key on two machines. The node refuses to sign if it sees its key in use elsewhere, but running one key twice can still get the bond burned.</li>
+<li><strong>Home computers work.</strong> A desktop or laptop that stays awake and connected is fine. On a Mac or Windows PC the node runs in Docker, as mining does today. Turn off sleep while it runs.</li>
+</ul>
 <h2 id="founding-seats">Founding seats</h2>
 <p>Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. <a href="roadmap.html#founding-seats-from-block-300000">Why founding seats matter</a> · <a href="founding-seat-grants.html">Founding seat grants</a></p>
 <p><strong>Seat keys.</strong> A founding seat is eligible from the first v2 block if its owner declared a seat key before block 400,000. A founding seat without a key starts inactive. Its owner registers a key (signed with the account's existing key) and starts a node that checks in. If the first check-in comes within 7 days (168 epochs) of the switch, the seat becomes eligible at the start of the next epoch. It skips probation and the growth limit, once only. After 7 days, it joins like any new seat. The bond stays either way.</p>
@@ -190,4 +241,4 @@
 <p>Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works well for Stellar's known institutions, but it is hard to combine with open entry, where anyone can join without being trusted by name, and with equal rewards. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. So v46 closes validator joining at the handoff. Silt v2 uses a random committee with a fixed threshold instead. That model is well understood and fits open seats. Silt still credits Stellar for the design of its order book. <a href="alpha-markets.html">How the order book works</a></p>
 <h2 id="credits">Credits</h2>
 <p>Silt v2 is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a> by the Opentensor Foundation (Apache-2.0). Block production follows the shape of Aura, and finality uses the <code>finality-grandpa</code> voter from Parity's <a href="https://github.com/paritytech/polkadot-sdk" target="_blank" rel="noopener" aria-description="Opens in a new tab">polkadot-sdk</a>. The doppelganger check, which stops a node from signing if its key is already active elsewhere, follows an idea from Ethereum consensus clients.</p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#seats">Seats</a><a href="#founding-seats">Founding seats</a><a href="#joining-probation-and-the-growth-limit">Joining: probation and the growth limit</a><a href="#block-production">Block production</a><a href="#finality-the-150-seat-committee">Finality: the 150-seat committee</a><a href="#the-founder-safeguard-seat-first-year">The founder safeguard seat (first year)</a><a href="#inactivity-and-double-signing">Inactivity and double-signing</a><a href="#rewards">Rewards</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#emergency-fallback">Emergency fallback</a><a href="#tests-before-release">Tests before release</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#seats">Seats</a><a href="#what-a-seat-node-needs">What a seat node needs</a><a href="#founding-seats">Founding seats</a><a href="#joining-probation-and-the-growth-limit">Joining: probation and the growth limit</a><a href="#block-production">Block production</a><a href="#finality-the-150-seat-committee">Finality: the 150-seat committee</a><a href="#the-founder-safeguard-seat-first-year">The founder safeguard seat (first year)</a><a href="#inactivity-and-double-signing">Inactivity and double-signing</a><a href="#rewards">Rewards</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#emergency-fallback">Emergency fallback</a><a href="#tests-before-release">Tests before release</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>

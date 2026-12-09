@@ -34,6 +34,27 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 
 **Why one seat per account?** It keeps the accounting simple. One account maps to one seat, one key and one reward share. An operator who wants more seats uses more accounts, each with its own bond.
 
+## What a seat node needs
+
+A seat doesn't hash. Its node produces a block when it's picked as leader and signs finality votes when it's on the committee, so an ordinary computer is enough. What matters most is staying online: a seat that misses its blocks or votes for a while becomes inactive and earns nothing until it checks in again. Its bond is never burned for being offline. Only double-signing burns it.
+
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | 2 cores, 64-bit (x86-64 or ARM64) | 4 cores |
+| Memory | 2 GB | 4 GB |
+| Disk | 100 GB free, SSD | 250 GB free, SSD |
+| Network | Broadband, 10 Mbit/s up and down, no tight data cap | 25 Mbit/s or more, wired |
+| Uptime | Online around the clock | The same, with automatic restart after a reboot |
+| SILT | 10 SILT for the bond, plus a little for fees | The same |
+
+These are early figures from local test networks and design estimates. Final figures will follow the v2 rehearsal.
+
+- **Memory:** a node used about 400–500 MB in a 24-hour test run. The rest is headroom for the operating system and peaks.
+- **Disk:** consensus data adds about 0.16 GB a day at 150 seats, about 60 GB a year, plus ordinary transactions. The chain's history keeps growing.
+- **Network:** finality votes are post-quantum signatures of about 3.3 KB each, and a committee node exchanges them every round. Traffic is steady and can reach hundreds of GB a month, so avoid metered or capped connections.
+- **One key, one machine.** Never run the same seat key on two machines. The node refuses to sign if it sees its key in use elsewhere, but running one key twice can still get the bond burned.
+- **Home computers work.** A desktop or laptop that stays awake and connected is fine. On a Mac or Windows PC the node runs in Docker, as mining does today. Turn off sleep while it runs.
+
 ## Founding seats
 
 Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000) · [Founding seat grants](founding-seat-grants.md)
