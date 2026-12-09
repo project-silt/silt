@@ -135,6 +135,11 @@ def main(argv=None) -> int:
           f"every old account is a legacy ML-DSA account ({len(plan['legacy_accounts'])}), nonce 1, no others"
           + ("" if not bad and not extra else f": {bad[:5]} extra {extra[:5]}"))
 
+    enabled = get(storage_prefix("AdminUtils", "HashedAccountsEnabled"))
+    check(enabled == b"\x01" or not plan["legacy_accounts"],
+          "AdminUtils::HashedAccountsEnabled is on, so legacy accounts can sign"
+          + ("" if enabled == b"\x01" or not plan["legacy_accounts"] else f": got {enabled!r}"))
+
     sudo = get(storage_prefix("Sudo", "Key"))
     want_sudo = ss58_decode(plan["sudo"]["account"]) if plan["sudo"] else None
     check(sudo == want_sudo, f"Sudo::Key == {plan['sudo']['account'] if plan['sudo'] else None}"

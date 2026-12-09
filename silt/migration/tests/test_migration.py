@@ -429,6 +429,12 @@ class Genesis(unittest.TestCase):
         self.assertEqual(by_owner[h(acct(2))]["key_source"], "declaration (verified)")
         self.assertEqual(by_owner[h(acct(1))]["key"], "")
 
+    def test_hashed_accounts_switch_key(self):
+        # Without this switch the runtime refuses every legacy signature (BadProof),
+        # so the builder writes it whenever there are legacy accounts.
+        self.assertEqual(gen.HASHED_ACCOUNTS_ENABLED_KEY,
+                         twox128(b"AdminUtils") + twox128(b"HashedAccountsEnabled"))
+
     def test_genesis_hash_of_raw(self):
         top = {"0x3a636f6465": "0x00", h(gen.PREDECESSOR_KEY): "0x01"}
         raw = {"genesis": {"raw": {"top": top, "childrenDefault": {}}}}

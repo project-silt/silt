@@ -50,6 +50,10 @@ POT_ACCOUNT = b"modl" + b"silt/sts" + b"\0" * 20  # PalletId(*b"silt/sts").into_
 V2_STATE_VERSION = 1  # runtime system_version 1
 
 SILT_MINTED_KEY = storage_prefix("SubtensorModule", "SiltMinted")
+# The legacy signer and every hashed-account call are refused while this is false
+# (it defaults to false and no pallet genesis config writes it), so a v2 genesis
+# with legacy accounts must switch it on or no migrated wallet can sign anything.
+HASHED_ACCOUNTS_ENABLED_KEY = storage_prefix("AdminUtils", "HashedAccountsEnabled")
 PREDECESSOR_KEY = b"silt:v2:predecessor"
 PREDECESSOR_FORMAT = 1
 
@@ -458,11 +462,16 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
                                                "--disable-default-bootnode"]))
 
     top = raw["genesis"]["raw"]["top"]
-    for key, value in ((SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
-                       (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256))):
+    writes = [(SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
+              (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256))]
+    if plan["legacy_accounts"]:
+        writes.append((HASHED_ACCOUNTS_ENABLED_KEY, b"\x01"))
+    for key, value in writes:
         if h(key) in top:
             raise GenesisError(f"runtime genesis already wrote {h(key)}")
         top[h(key)] = h(value)
+    if plan["legacy_accounts"] and top.get(h(HASHED_ACCOUNTS_ENABLED_KEY)) != "0x01":
+        raise GenesisError("legacy accounts at genesis but AdminUtils::HashedAccountsEnabled is off")
     raw["genesis"]["raw"]["top"] = dict(sorted(top.items()))
     raw_bytes = (json.dumps(raw, indent=2, sort_keys=True) + "\n").encode()
     raw_path = os.path.join(out_dir, "silt-v2.raw.json")
