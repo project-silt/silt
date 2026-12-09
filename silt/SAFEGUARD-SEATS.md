@@ -68,6 +68,15 @@ In short: **governance is decentralized after about 3 months, and chain security
 
 Don't publish operational details (servers, providers, regions, addresses of the safeguard nodes, or where keys are kept).
 
+## Where the three seats run (private; keep out of public docs)
+
+- **Seat 1:** the existing founding-validator server.
+- **Seat 2:** the existing cross-region standby server. It stays a key-less standby for the v47 founding validator until Silt v2 is live, because it is still needed if the v47 bridge runs longer. It becomes seat 2 at the switch. Resize it to at least 2 vCPU / 4 GB beforehand (it is the smallest size today). The resize needs Lee's go-ahead.
+- **Seat 3:** a new server at a second cloud provider, in a third location, so one provider's outage can't take out two seats. At least 2 vCPU / 4 GB, Debian 13. Check the provider's terms allow blockchain nodes before signing up.
+- **Spare:** Lee's Mac keeps a full copy of the chain. It drops offline now and then, so it isn't one of the three.
+- **One key, one machine.** Each seat key lives on exactly one server. If a server dies, rebuild it; never start a copy of its key on another machine while the original could still be running, because two signers count as double-signing and burn the bond. With three seats, losing one doesn't stop finality, so there is no need to rush a failover.
+- **Rough cost:** about $70–90 a month for all three, against about $53 today.
+
 ## Build notes
 
 - GRANDPA supports weighted voters natively, so the committee is the 150 drawn seats at weight 1 plus the 3 safeguard seats at the current weight.
