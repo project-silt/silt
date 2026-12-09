@@ -31,6 +31,7 @@ PAGES = [
     ("subnet-guide", "Subnet participants", "Build a subnet"),
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build a subnet"),
     ("developers", "RPC & extrinsics", "Build a subnet"),
+    ("governance", "Governance", "Protocol"),
     ("security", "Security model", "Protocol"),
     ("review", "Audit & readiness", "Protocol"),
 ]
@@ -38,6 +39,9 @@ PAGES = [
 # and pinned reproduction commands in the audit record or linked archives.
 SOURCE = {DOCS / (slug + ".md"): slug + ".html" for slug, _, _ in PAGES}
 SOURCE[ROOT / "OVERVIEW.md"] = "litepaper.html"
+# GOVERNANCE.md lives at the repository root, so GitHub shows it with the project.
+del SOURCE[DOCS / "governance.md"]
+SOURCE[ROOT / "GOVERNANCE.md"] = "governance.html"
 READER = MarkdownIt("commonmark", {"html": False}).enable("table")
 NOTICES = {
     ROOT / "LICENSE": ("silt-license.txt", "Silt license"),
@@ -56,6 +60,7 @@ ICONS = {
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
     "subnet-guide": "M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4",
     "bittensor-pilot": "M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3",
+    "governance": "M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z",
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
@@ -304,6 +309,7 @@ def main():
     cards = [("join","Mine SILT","Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
              ("roadmap","The plan","Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
              ("silt-consensus","Silt v2 consensus","Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
+             ("governance","Who controls Silt?","Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
              ("security","Security model","Every anti-exploit protection with its reason, and what you still have to trust."),
              ("network","How Silt works","Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
              ("tokenomics","SILT supply","21M cap, halvings by block height, burns and how seats are paid."),

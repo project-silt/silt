@@ -64,7 +64,7 @@ The launcher restarts the node if it crashes. Keep `--base-path` and `--state` o
 
 ## How upgrades are approved
 
-The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. Block 300,000 is the exception: during mining, the signed node release itself carries the new runtime and installs it at that height, which is why every node must run v47 before then. Node releases are signed by the release key. Before installing one, check its signature and manifest hash. [v47 release notes](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
+The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code (today the founder holds all three, and in Silt v2 the keys switch off at v2 block 2,592,000; [Governance](../GOVERNANCE.md)), and the upgrade activates at a fixed height announced in advance. Block 300,000 is the exception: during mining, the signed node release itself carries the new runtime and installs it at that height, which is why every node must run v47 before then. Node releases are signed by the release key. Before installing one, check its signature and manifest hash. [v47 release notes](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
 
 **Why stewards?** An unscheduled or unsigned change to the rules would be a way to take over the chain. Requiring a signed, published, scheduled upgrade gives every operator time to check the code and decide before it runs.
 
