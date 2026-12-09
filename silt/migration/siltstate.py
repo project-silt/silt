@@ -371,6 +371,95 @@ def genesis_block_hash(state_root: bytes) -> bytes:
 # ----------------------------------------------------------------------------- JSON
 
 
+# ----------------------------------------------------------------------------- curve checks
+#
+# `subtensor_hashed::mldsa::rejects_legacy_public_keys`: an account ID that neither
+# curve25519-dalek 4.1.3 decoder accepts (permissive Edwards decompression, canonical
+# Ristretto decoding). Used by the "safe" multisig derivation (`subtensor_hashed::safe`).
+
+_P = 2**255 - 19
+_D = (-121665 * pow(121666, _P - 2, _P)) % _P
+_SQRT_M1 = pow(2, (_P - 1) // 4, _P)
+
+
+def _is_negative(x: int) -> bool:
+    return (x % _P) & 1 == 1
+
+
+def _sqrt_ratio_i(u: int, v: int) -> tuple[bool, int]:
+    u %= _P
+    v %= _P
+    v3 = v * v * v % _P
+    v7 = v3 * v3 * v % _P
+    r = (u * v3) * pow(u * v7, (_P - 5) // 8, _P) % _P
+    check = v * r * r % _P
+    correct = check == u
+    flipped = check == (-u) % _P
+    flipped_i = check == (-u * _SQRT_M1) % _P
+    if flipped or flipped_i:
+        r = r * _SQRT_M1 % _P
+    if _is_negative(r):
+        r = (-r) % _P
+    return correct or flipped, r
+
+
+def edwards_decompresses(b: bytes) -> bool:
+    y = int.from_bytes(b, "little") & ((1 << 255) - 1)
+    yy = y * y % _P
+    ok, _ = _sqrt_ratio_i(yy - 1, _D * yy + 1)
+    return ok
+
+
+def ristretto_decompresses(b: bytes) -> bool:
+    s_raw = int.from_bytes(b, "little")
+    if s_raw >= _P or s_raw & 1:  # non-canonical (incl. the high bit) or negative
+        return False
+    s = s_raw
+    ss = s * s % _P
+    u1 = (1 - ss) % _P
+    u2 = (1 + ss) % _P
+    u2_sqr = u2 * u2 % _P
+    v = (-(_D * u1 * u1) - u2_sqr) % _P
+    ok, inv = _sqrt_ratio_i(1, v * u2_sqr)
+    dx = inv * u2 % _P
+    dy = inv * dx * v % _P
+    x = 2 * s * dx % _P
+    if _is_negative(x):
+        x = (-x) % _P
+    y = u1 * dy % _P
+    t = x * y % _P
+    return ok and not _is_negative(t) and y != 0
+
+
+def rejects_legacy_public_keys(account: bytes) -> bool:
+    return not edwards_decompresses(account) and not ristretto_decompresses(account)
+
+
+SAFE_MULTISIG_DOMAIN = b"subtensor/safe-multisig/v1"
+
+
+def safe_derived_account(domain: bytes, manifest: bytes) -> bytes:
+    """`subtensor_hashed::safe::safe_derived_account` for an already SCALE-encoded manifest."""
+    base = compact(len(domain)) + domain + manifest
+    for attempt in range(64):
+        account = blake2_256(base + bytes([attempt]))
+        if rejects_legacy_public_keys(account):
+            return account
+    raise ValueError("safe derivation exhausted")
+
+
+def safe_multisig_account(signatories: list[bytes], threshold: int) -> bytes:
+    """`pallet_multisig::safe_multi_account_id`: sorted, distinct signatories (2..=100)."""
+    who = sorted(signatories)
+    if len(who) < 2 or len(who) > 100 or len(set(who)) != len(who):
+        raise ValueError("a multisig needs 2..=100 distinct signatories")
+    if not 0 < threshold <= len(who):
+        raise ValueError("threshold must be in 1..=signatories")
+    return safe_derived_account(
+        SAFE_MULTISIG_DOMAIN, compact(len(who)) + b"".join(who) + threshold.to_bytes(2, "little")
+    )
+
+
 def canonical_json(obj) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
 

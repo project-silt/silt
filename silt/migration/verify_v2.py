@@ -6,13 +6,15 @@
 
 Reads the node's state at block 0 and checks every rule: the genesis hash, every account's
 balance (free + held), that no other account exists, the seat bonds and keys, the total
-issuance, `SiltMinted`, `SiltHeightOffset` and the predecessor record. Then reports the best
+issuance, `SiltMinted`, `SiltHeightOffset`, the predecessor record, the legacy ML-DSA records
+of every old account, the sudo key and the founding-seat key window. Then reports the best
 and finalized heights and the SILT minted since genesis. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -20,13 +22,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from genesis import (  # noqa: E402
+    FOUNDING_KEY_WINDOW,
     PREDECESSOR_KEY,
     SEAT_BOND,
     SILT_MINTED_KEY,
     decode_predecessor,
     plan_genesis,
 )
-from siltstate import Reader, Rpc, account_hex, blake2_128, h, storage_prefix, unhex  # noqa: E402
+from siltstate import Reader, Rpc, account_hex, blake2_128, h, ss58_decode, storage_prefix, unhex  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -41,7 +44,8 @@ def main(argv=None) -> int:
     export = json.load(open(args.export))
     params = json.load(open(args.params))
     report = json.load(open(args.report))
-    plan = plan_genesis(export, params)
+    declared = {s["owner"]: s["key"] for s in report["seats"] if s["key_source"] == "declaration (verified)"}
+    plan = plan_genesis(export, params, declared)
     failures: list[str] = []
 
     def check(ok: bool, what: str) -> None:
@@ -67,17 +71,19 @@ def main(argv=None) -> int:
 
     # Balances: every account, and nothing else.
     acct_prefix = storage_prefix("System", "Account")
-    on_chain = {}
+    on_chain, nonces = {}, {}
     for k in keys(acct_prefix):
         a = k[len(acct_prefix) + 16:]
         r = Reader(get(k))
-        r.take(16)  # nonce, consumers, providers, sufficients
+        nonces[h(a)] = r.u32()
+        r.take(12)  # consumers, providers, sufficients
         rest = r.data[r.pos:]
         width = (len(rest) - 16) // 3  # free, reserved, frozen + u128 flags
         free = int.from_bytes(rest[:width], "little")
         reserved = int.from_bytes(rest[width:2 * width], "little")
         on_chain[h(a)] = (free, reserved)
-    expected = plan["balances"]
+    # Legacy accounts without a balance (dust) still exist: retained, nonce 1, zero balance.
+    expected = {a: 0 for a in plan["legacy_accounts"]} | plan["balances"]
     check(set(on_chain) == set(expected),
           f"account set: {len(on_chain)} on chain, {len(expected)} expected"
           + ("" if set(on_chain) == set(expected) else
@@ -113,6 +119,28 @@ def main(argv=None) -> int:
           and p.get("params_sha256") == report["params_sha256"],
           "predecessor record names the old block, state root, export and params")
 
+    # Legacy ML-DSA records: exactly the old accounts, each with its marker, nonce 1.
+    ms_prefix = storage_prefix("HashedAccounts", "MlDsaAccounts")
+    records = {h(k[len(ms_prefix) + 16:]): get(k) for k in keys(ms_prefix)}
+    bad = []
+    for a in plan["legacy_accounts"]:
+        marker = hashlib.shake_256(b"silt-ml-dsa-65-account-v9\0" + b"/v2-genesis-record" + account_hex(a)).digest(64)
+        want = bytes([2, 11]) + marker + (0).to_bytes(8, "little") + marker
+        if records.get(a) != want:
+            bad.append(f"{a}: record")
+        if nonces.get(a) != 1:
+            bad.append(f"{a}: nonce {nonces.get(a)}")
+    extra = sorted(set(records) - set(plan["legacy_accounts"]))
+    check(not bad and not extra,
+          f"every old account is a legacy ML-DSA account ({len(plan['legacy_accounts'])}), nonce 1, no others"
+          + ("" if not bad and not extra else f": {bad[:5]} extra {extra[:5]}"))
+
+    sudo = get(storage_prefix("Sudo", "Key"))
+    want_sudo = ss58_decode(plan["sudo"]["account"]) if plan["sudo"] else None
+    check(sudo == want_sudo, f"Sudo::Key == {plan['sudo']['account'] if plan['sudo'] else None}"
+          + (f" ({plan['sudo']['multisig']['threshold']}-of-{len(plan['sudo']['multisig']['signatories'])} multisig)"
+             if plan["sudo"] and plan["sudo"].get("multisig") else ""))
+
     # Seats.
     seat_of = storage_prefix("Seats", "SeatOf")
     missing = [s["owner"] for s in plan["seats"]
@@ -124,6 +152,10 @@ def main(argv=None) -> int:
     key_values = [get(k) for k in keys(storage_prefix("Seats", "SeatKeys"))]
     lost = [s["owner"] for s in plan["seats"] if s["key"] and not any(unhex(s["key"]) in v for v in key_values)]
     check(not lost, "every keyed seat holds its key" + (f": {lost}" if lost else ""))
+    deadlines = [get(k) for k in keys(storage_prefix("Seats", "FoundingDeadline"))]
+    keyless = sum(1 for s in plan["seats"] if not s["key"])
+    check(len(deadlines) == keyless and all(d == FOUNDING_KEY_WINDOW.to_bytes(8, "little") for d in deadlines),
+          f"every keyless founding seat has the {FOUNDING_KEY_WINDOW}-epoch key window ({keyless})")
 
     best = rpc("chain_getHeader")
     fin = rpc("chain_getHeader", rpc("chain_getFinalizedHead"))

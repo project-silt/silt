@@ -76,6 +76,10 @@ pub enum Subcommand {
     #[command(subcommand)]
     Emergency(crate::seat_cli::EmergencyCmd),
 
+    /// Silt v2 migration: seat-key declarations (silt/V2-MIGRATION.md section 8).
+    #[command(subcommand, name = "v2-migration")]
+    V2Migration(crate::v2_migration_cli::V2MigrationCmd),
+
     /// Measure the bytes consensus adds to blocks between two heights.
     #[command(name = "measure-consensus-bytes")]
     MeasureConsensusBytes(crate::measure::MeasureCmd),

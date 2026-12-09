@@ -89,7 +89,7 @@ pub enum EmergencyCmd {
     },
 }
 
-fn h256(s: &str) -> Result<H256, String> {
+pub(crate) fn h256(s: &str) -> Result<H256, String> {
     let raw = hex::decode(s.trim().trim_start_matches("0x")).map_err(|e| e.to_string())?;
     if raw.len() != 32 {
         return Err("expected 32 bytes of hex".into());
@@ -97,7 +97,7 @@ fn h256(s: &str) -> Result<H256, String> {
     Ok(H256::from_slice(&raw))
 }
 
-fn read_seed(path: &PathBuf) -> Result<[u8; 32], String> {
+pub(crate) fn read_seed(path: &PathBuf) -> Result<[u8; 32], String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(h256(&text)?.0)
 }
@@ -107,7 +107,7 @@ pub fn keystore_dir(base: &std::path::Path, chain_id: &str) -> PathBuf {
     base.join("chains").join(chain_id).join("seat-keys")
 }
 
-fn open(ks: &KeystoreArgs, chain_id: impl FnOnce(&str) -> Result<String, String>) -> Result<SeatKeystore, String> {
+pub(crate) fn open(ks: &KeystoreArgs, chain_id: impl FnOnce(&str) -> Result<String, String>) -> Result<SeatKeystore, String> {
     let dir = match (&ks.seat_keystore_path, &ks.base_path) {
         (Some(p), _) => p.clone(),
         (None, Some(base)) => keystore_dir(base, &chain_id(&ks.chain)?),
@@ -116,7 +116,7 @@ fn open(ks: &KeystoreArgs, chain_id: impl FnOnce(&str) -> Result<String, String>
     SeatKeystore::open(&dir)
 }
 
-fn signer(ks: &SeatKeystore, key_hash: &str) -> Result<std::sync::Arc<Signer>, String> {
+pub(crate) fn signer(ks: &SeatKeystore, key_hash: &str) -> Result<std::sync::Arc<Signer>, String> {
     let kh: KeyHash = h256(key_hash)?;
     ks.signer(&kh).ok_or_else(|| format!("no key {kh:?} in the seat keystore"))
 }
