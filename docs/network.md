@@ -9,7 +9,7 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Topic | Silt v2 rule |
 | --- | --- |
 | Base | A fork of Subtensor (Bittensor's chain), keeping all Silt mainnet history |
-| Consensus | Anyone can bond 10 SILT for a seat. Seats produce blocks, and a 150-seat committee finalizes them. |
+| Consensus | Anyone can bond 10 SILT for a seat. Seats produce blocks, and a 150-seat committee finalizes them. For the first year, a founder safeguard seat also controls finality. [Why](silt-consensus.md#the-founder-safeguard-seat-first-year) |
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
 | Alpha | One token per subnet, held free or staked (staked by default) |
 | Trading | One order book per alpha against SILT. No liquidity pools. |

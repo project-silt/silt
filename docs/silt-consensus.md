@@ -1,6 +1,6 @@
 # Silt v2 consensus: seats and the finality committee
 
-From block 400,001, Silt is secured by **seats** instead of miners. Anyone can bond 10 SILT to take a seat. Seats take turns producing blocks, and a randomly drawn **committee of 150 seats** finalizes them. Every active seat gets an equal share of the block rewards. All consensus signatures are post-quantum.
+From block 400,001, Silt is secured by **seats** instead of miners. Anyone can bond 10 SILT to take a seat. Seats take turns producing blocks, and a randomly drawn **committee of 150 seats** finalizes them. Every active seat gets an equal share of the block rewards. All consensus signatures are post-quantum. For the first year, one founder seat also carries extra finality votes as a safeguard against a takeover, so finality works like proof of authority while seats stay open and rewards stay equal. [The founder safeguard seat](#the-founder-safeguard-seat-first-year)
 
 The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are produced Aura-style, one leader per slot, and finalized GRANDPA-style. Silt changes who may take part (anyone with a seat) and which keys they sign with (ML-DSA-65). This page gives each rule and the reason for it. [The plan and timeline](roadmap.md)
 
@@ -15,7 +15,8 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 | Growth limit | Eligible seats grow by at most 10% per hour (at least 4 per hour) |
 | Block time | 3 seconds, one leader per slot |
 | Finality committee | 150 seats, drawn at random every epoch (about 1 hour) |
-| Finality threshold | 101 of 150 votes (more than two-thirds). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule. |
+| Finality threshold | 101 of 150 votes (more than two-thirds). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule. In the first year, 401 of 600 with the safeguard seat. |
+| Founder safeguard seat (first year) | One founder seat has 450 finality votes next to the 150 drawn votes, so it alone can finalize. It earns one normal reward share. It ends by itself at v2 block 10,512,000 (about 1 year). Being built. |
 | Rewards | Block subsidy plus all fees, split equally among the seats active that epoch |
 | Double-signing | The 10 SILT bond is burned and the seat is removed |
 | Signatures | ML-DSA-65 (FIPS 204) for block seals, votes, check-ins and seat keys |
@@ -42,6 +43,8 @@ Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 a
 **Why the 7-day window?** Every bonder gets time to set up a node and join at full weight, without racing the 10% growth limit. A seat that turns up much later grows in at the normal rate, like any new seat. Activation waits for the next epoch, so the timing of a check-in can't change who leads blocks in the current epoch.
 
 ### The founding-seat risk, in numbers
+
+During the first year, the [founder safeguard seat](#the-founder-safeguard-seat-first-year) blocks the attacks below. These numbers matter when it ends, so the pool of honest, independent seats needs to grow during that year.
 
 Founding seats skip probation and the growth limit, and bonding is open to anyone. One account gets one seat, but one person can open many accounts. **About 1,000 SILT buys about 100 founding seats.** That is roughly 1% of the 100,000 SILT that exists at the switch.
 
@@ -89,6 +92,32 @@ Producing a block doesn't make it final. Every epoch (about an hour), 150 seats 
 
 **Why redraw every hour?** A committee that stays the same for a long time is an easier target for bribes or attacks. Hourly draws also spread voting work fairly across all seats.
 
+## The founder safeguard seat (first year)
+
+**Status: decided, being built.**
+
+Open seats have one weak spot at the start. Nobody can tell one person with many accounts from many different people, so the only defence against a takeover is cost: an attacker needs more than two-thirds of the committee's votes. At block 400,001 there are few honest seats yet, so a few hundred attacker seats could stall finality or finalize a false history. To close that gap, one founder seat carries extra finality votes for the first year:
+
+- **450 finality votes**, next to the 150 drawn seats at 1 vote each. A block needs 401 of the 600 votes, so the safeguard seat alone can finalize, and no number of attacker seats can finalize a block or stall finality.
+- **Votes only, no extra money.** It earns one equal share of the rewards, like any other seat, and only while it is active. Its chance to lead a block is the same as any seat's.
+- **Always on the committee,** outside the random draw, so it is never counted twice.
+- **It ends by itself** at v2 block 10,512,000 (about 1 year). The seat then has 1 vote, like every other seat. Nobody has to act.
+- **Revoke and replace.** For the same year, 2 of the 3 offline steward keys can switch off the safeguard seat's voting key or replace it, for example if it is stolen. They can do nothing else with it, and this power also ends at block 10,512,000.
+
+**In plain terms:** for the first year, finality works like proof of authority: the founder's seat decides which blocks become final. Everything else stays open. Anyone can bond a seat, every seat takes turns producing blocks, and every active seat earns an equal share.
+
+**What it can't do.** Every node still checks every block. The safeguard seat can't make an invalid block valid, so it can't forge signatures, move anyone else's funds or create extra SILT. It decides which valid history becomes final.
+
+**If its node is down,** finality pauses until the node returns. Blocks and transactions continue.
+
+**Why the founder?** At the switch, the founder has mined most of the SILT that exists. In any open chain, early security comes from whoever holds the scarce resource. Using it to make a takeover impossible in the first year is safer than hoping enough independent seats show up on day one.
+
+**Why extra votes on one seat?** Running hundreds of nodes isn't practical. Extra votes on one seat give the same protection with one node.
+
+**Why equal rewards?** The safeguard protects the chain. It must not pay the founder more than any other operator.
+
+**Why a fixed end?** The honest seat pool needs time to grow, and the end date is in the code, so nobody has to trust the founder to give the power up. When it ends, security rests on the seat pool alone, as shown in [the founding-seat risk](#the-founding-seat-risk-in-numbers).
+
 ## Inactivity and double-signing
 
 A seat that misses its block slots or its committee votes for a set period becomes **inactive**. It isn't picked to lead or drawn for the committee, and it earns nothing until it checks in again. Its bond stays.
@@ -115,13 +144,13 @@ Block seals, finality votes, check-ins and seat keys all use **ML-DSA-65**, the 
 
 ## Emergency fallback
 
-If nothing is finalized for 24 hours, one offline emergency key, held by the founder, may sign a single kind of message. It tells the chain to redraw the committee from seats that produced blocks in the last 2 hours. The chain accepts the message only in that stalled state, at most once per 24 hours of stall. The key can't move funds, change seats, change any setting or do anything else. It can be changed only by a chain upgrade.
+If nothing is finalized for 24 hours, one offline emergency key, held by the founder, may sign a single kind of message. It tells the chain to redraw the committee from seats that produced blocks in the last 2 hours. The chain accepts the message only in that stalled state, at most once per 24 hours of stall. The key can't move funds, change seats, change any setting or do anything else. It ends by itself at v2 block 10,512,000 (about 1 year), together with the founder safeguard seat.
 
 **Why?** If most of a committee disappears at once, for example because of a network split or a bad release, GRANDPA-style finality can't continue on its own. The fallback is a narrow, visible way to restart it with seats that are provably online. It is a trust assumption, so its powers are as small as possible and the rules are public.
 
 ## Tests before release
 
-Silt v2 consensus ships only after these pass: silent voters, a sudden flood of new seats, network partitions, double-signing, a stall followed by an emergency redraw, and a long run on a multi-node local network.
+Silt v2 consensus ships only after these pass: silent voters, a sudden flood of new seats, network partitions, double-signing, a stall followed by an emergency redraw, the safeguard seat offline, revoked and reaching its end height, and a long run on a multi-node local network.
 
 ## Why not the Stellar Consensus Protocol?
 

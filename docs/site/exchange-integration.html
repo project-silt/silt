@@ -58,7 +58,7 @@
 </tr>
 <tr>
 <td>Finality</td>
-<td>A committee of up to 150 seats; a block is final with votes from more than two-thirds (101 of 150)</td>
+<td>A committee of up to 150 seats; a block is final with votes from more than two-thirds (101 of 150). In the first year, a founder safeguard seat also votes with 450 votes (401 of 600 needed).</td>
 </tr>
 <tr>
 <td>When to credit a deposit</td>
@@ -168,11 +168,12 @@
 <p><strong>Free and held balances.</strong> Only the <code>free</code> balance can be spent. Other parts of an account can be held, for example an open order on the Alpha Market or a seat bond. Never credit held funds.</p>
 <p><strong>Alpha is not SILT.</strong> Each subnet has its own token, alpha, held in separate storage with its own events. A <code>Balances.Transfer</code> event is always SILT. Ignore alpha events unless you list a specific alpha.</p>
 <h2 id="when-a-deposit-is-final">When a deposit is final</h2>
-<p><strong>Credit a deposit only once its block is finalized on your own node.</strong> On Silt v2, a finalized block can't be reverted unless more than one third of the committee is malicious. Before finality, a block can still be replaced by a competing chain.</p>
+<p><strong>Credit a deposit only once its block is finalized on your own node.</strong> On Silt v2, a finalized block can't be reverted unless more than one third of the committee's votes are malicious. In the first year, the founder safeguard seat holds most of the votes, so this rests on the founder's seat. <a href="silt-consensus.html#the-founder-safeguard-seat-first-year">The founder safeguard seat</a> Before finality, a block can still be replaced by a competing chain.</p>
 <p><strong>Why finality and not a block count?</strong> Blocks are produced by one leader per 3-second slot, and the longest chain built on the latest finalized block wins. Two leaders can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the committee, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.</p>
 <p>How finality works:</p>
 <ul>
 <li><strong>The committee.</strong> Every epoch (1,200 blocks, about 1 hour), up to 150 seats are drawn at random from the eligible seats. A block is final once more than two-thirds of them vote for it (101 of 150). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule.</li>
+<li><strong>The safeguard seat (first year).</strong> Until v2 block 10,512,000, one founder seat sits on every committee with 450 votes, so a block is final with 401 of 600 votes. If that seat's node is down, finality pauses; blocks and transactions continue.</li>
 <li><strong>Voting rounds</strong> run about every 30 seconds, so committee members finalize a block about 30 to 60 seconds after it is produced.</li>
 <li><strong>Your node is probably not in the committee.</strong> A node that doesn't vote learns about finality from commit messages, which are broadcast every 10 rounds. Expect your finalized head to trail the newest block by up to about 5 minutes.</li>
 <li><strong>Finality proofs are on chain too.</strong> At least every 400 blocks (20 minutes), and at every committee change, a block includes a finality certificate that every node checks. <code>siltConsensus_proveFinality(block_number)</code> returns the certificate that covers a block.</li>

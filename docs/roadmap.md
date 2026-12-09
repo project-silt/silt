@@ -43,7 +43,7 @@ From block 300,000, anyone can permanently bond 10 SILT on the current chain. Un
 
 Silt v2 is Silt's next chain software. It is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain that runs Bittensor. It keeps all of Silt's mainnet history: every address, balance and mined block carries over. It changes three things.
 
-- **Consensus.** Miners are replaced by **seats**. Anyone can bond 10 SILT for one seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them. [How Silt v2 consensus works](silt-consensus.md)
+- **Consensus.** Miners are replaced by **seats**. Anyone can bond 10 SILT for one seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them. For the first year, a founder safeguard seat also controls finality, so a takeover is impossible while the seat pool grows. [How Silt v2 consensus works](silt-consensus.md) · [The safeguard seat](silt-consensus.md#the-founder-safeguard-seat-first-year)
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
 - **Subnets.** Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.
 
@@ -55,6 +55,7 @@ The v2 code is in development and is not public yet. It will be published, with 
 | Remove pools, add the order book, Silt's halvings and 3-second blocks | Done, tested locally |
 | Permanent subnets with a SILT burn to register | Done, tested locally |
 | Seats, block production and the 150-seat finality committee with post-quantum keys | Specified, in development |
+| Founder safeguard seat for the first year | Decided, being built |
 | Migration that keeps all mainnet history | To do |
 | Updated wallets, CLI and docs | To do |
 
