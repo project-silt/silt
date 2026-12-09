@@ -196,6 +196,21 @@ def render(path, tokens, destinations, checkout):
                 child.attrSet("aria-description", "Opens in a new tab")
     return title, toc, READER.renderer.render(tokens, READER.options, {}), " ".join(body)
 
+# One shared picture of the launch plan: mining, the v47 switch, the end of mining, Silt v2.
+STAGES = [
+    ("mine", "Block 0", "Mining", "Anyone can mine SILT with a CPU.", "Dec 4"),
+    ("v47", "Block 300,000", "v47 rules", "Install v47 before this block. Seat bonds open.", "About Dec 15"),
+    ("end", "Block 400,000", "Mining ends", "About 100,000 SILT mined in total.", "About Dec 19"),
+    ("v2", "Block 400,001", "Silt v2", "Bonded seats run the chain.", "Right after"),
+]
+
+def timeline():
+    steps = "".join(
+        f'<li class="tl-{key}"><span class="tl-dot" aria-hidden="true"></span><span class="tl-when">{escape(when)}</span>'
+        f'<strong>{escape(name)}</strong><span class="tl-note">{escape(note)}</span><span class="tl-date">{escape(date)}</span></li>'
+        for key, when, name, note, date in STAGES)
+    return f'<figure class="timeline"><figcaption class="sr">Silt launch timeline</figcaption><ol>{steps}</ol></figure>'
+
 def navbar(active):
     nav = '<a href="index.html" class="home-nav' + (' active' if active == 'index' else '') + '">Documentation home</a>'
     nav += '<a class="nav-litepaper" href="litepaper.html">Litepaper</a>'
@@ -212,7 +227,7 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=6"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
@@ -232,7 +247,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>{escape(title)}</div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -298,6 +313,8 @@ def main():
         title, toc, body, preview = render(p, parsed[p], links, checkout)
         title = title or p.stem
         slug = filename[:-5]
+        if slug == "roadmap":
+            body = body.replace('<h2 id="timeline">Timeline</h2>', '<h2 id="timeline">Timeline</h2>' + timeline(), 1)
         (SITE / filename).write_text(frame(slug, title, "<article>" + body + "</article>", toc))
         entries.append({"title": title if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
     for p, filename in files.items():
@@ -320,6 +337,7 @@ def main():
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
     home += ('<h2 class="section-title">Bond a founding seat</h2><p>From block 300,000, any account can permanently bond 10 SILT with '
              '<code>siltcli participate</code>. The bond gives no vote under v47 but carries over as an eligible Silt v2 seat at block 400,001. '
              '<a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a></p>'
