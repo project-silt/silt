@@ -413,9 +413,15 @@ passes 300,000.
   `ScpBondCustody`, the roster commitment and the bridge record are covered only by synthetic
   states until then. Re-run the exporter on a copy at about 300,100 and again a day before
   400,000.
-- Sudo removal after 3 months is a promise the stewards keep (`sudo.remove_key` through the
-  multisig). The runtime does not enforce it. Enforcing it would take a runtime change (for
-  example a fixed height at which `Sudo::Key` is cleared). Lee to decide.
+- **To do (Lee, Dec 8): the runtime removes sudo itself.** Sudo removal after 3 months must
+  be enforced, not promised. Add a runtime constant `SudoRemovalBlock = 2_592_000` (90 days
+  of 3-second blocks after v2 genesis) and an `on_initialize` hook that, at that block, clears
+  `Sudo::Key` (and emits `KeyRemoved`) if it is still set. From then on, no call can set a
+  new sudo key except a runtime upgrade, which itself needs sudo or governance. The genesis
+  builder records the removal block in the report. Tests: the key is cleared at exactly that
+  block, an earlier `sudo.remove_key` makes the hook a no-op, and the steward multisig can't
+  call sudo after it. The user docs (`docs/security.md`, Trust assumptions) already describe
+  the enforced rule.
 - siltcli `seat declare` and legacy signing in siltcli and the wallet are built by their own
   sessions against the formats in sections 6 and 8.
 - `SiltMinted` and the predecessor record are written as raw keys. A later runtime could add
