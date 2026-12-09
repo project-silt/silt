@@ -24,7 +24,8 @@ impl<T> WeightInfo for SubstrateWeight<T> {
         MLDSA_VERIFY.saturating_add(RocksDbWeight::get().reads_writes(6, 8))
     }
     fn check_in() -> Weight {
-        MLDSA_VERIFY.saturating_add(RocksDbWeight::get().reads_writes(6, 6))
+        // + FoundingDeadline take, + the founding queue entry and tail (hand-added, Dec 8).
+        MLDSA_VERIFY.saturating_add(RocksDbWeight::get().reads_writes(7, 8))
     }
     fn rotate_seat_key() -> Weight {
         MLDSA_VERIFY.saturating_add(RocksDbWeight::get().reads_writes(6, 5))
