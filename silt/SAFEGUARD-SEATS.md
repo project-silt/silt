@@ -65,7 +65,7 @@ In short: **governance is decentralized after about 3 months, and chain security
 - If the founder's node is offline during the first year, finality pauses until it returns. Blocks and transactions continue.
 - The safeguard seat key gives full control of finality while its weight is high. Whoever steals it has that control until the end height or until the 2-of-3 revoke shuts it out. A thief who uses the key at once could try to keep the revoke from taking effect, so the revoke protects best against a theft that is spotted quickly. The key's own protection still matters most.
 
-## Docs to update when final
+## Public docs (published Dec 9, silt PR #34, Pages PR #14)
 
 - Consensus page: the safeguard seat, the 1-year end and the reasons.
 - Security model: the new trust assumptions and their end dates.
