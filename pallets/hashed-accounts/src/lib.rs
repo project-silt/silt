@@ -204,6 +204,27 @@ pub mod pallet {
     pub type DerivedAuthorities<T: Config> =
         StorageMap<_, Blake2_128Concat, AccountId32, DerivedAuthorityRecord>;
 
+    /// Silt v2 genesis: every account carried over from Silt v1 (silt/V2-MIGRATION.md
+    /// section 6). Each gets a permanent legacy ML-DSA record, so it is protected from
+    /// ordinary signatures and can be authorized only by its v1 ML-DSA-65 key
+    /// (`subtensor_hashed::mldsa::LEGACY_ALGORITHM`).
+    #[pallet::genesis_config]
+    #[derive(frame_support::DefaultNoBound)]
+    pub struct GenesisConfig<T: Config> {
+        pub legacy_accounts: alloc::vec::Vec<AccountId32>,
+        #[serde(skip)]
+        pub _config: core::marker::PhantomData<T>,
+    }
+
+    #[pallet::genesis_build]
+    impl<T: Config> BuildGenesisConfig for GenesisConfig<T> {
+        fn build(&self) {
+            for account in &self.legacy_accounts {
+                Pallet::<T>::mark_legacy_account(account);
+            }
+        }
+    }
+
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {

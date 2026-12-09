@@ -19,6 +19,8 @@ mod mldsa;
 mod mldsa_benchmarks;
 #[path = "mldsa_dispatch_matrix_tests.rs"]
 mod mldsa_dispatch_matrix;
+#[path = "mldsa_legacy_tests.rs"]
+mod mldsa_legacy;
 fn ext() -> sp_io::TestExternalities {
     let mut ext = sp_io::TestExternalities::default();
     ext.execute_with(|| frame_system::BlockHash::<Runtime>::insert(0, H256::zero()));

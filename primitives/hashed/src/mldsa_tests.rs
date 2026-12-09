@@ -487,3 +487,171 @@ fn pinned_nist_keygen_sign_and_positive_negative_verification_vectors() {
     assert_eq!(cases, 15);
     assert!(positive > 0 && positive < cases);
 }
+
+// ---- Silt v1 ("legacy") accounts (silt/V2-MIGRATION.md section 6) -------------------------
+
+/// Seed 0x01..0x20: public key and v1 address from the v1 node (`seat-key insert` +
+/// `inspect`, the same fips204 keygen) and v1's `src/ss58.mjs`
+/// (`5D6FeUcf4HZVV7oJq6FaGoHKwCjjWSPgvoDyu5fUtLXBugsH`).
+const LEGACY_SEED: [u8; 32] = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+    27, 28, 29, 30, 31, 32,
+];
+const LEGACY_PUBLIC_SHA256: &str =
+    "e933697f7a3d671b8c294452465230d4d433d337afd25b99dba884175541a855";
+const LEGACY_ACCOUNT: &str = "2d6a7e2b78318f8d66b0112518e2802830b1d38629c288c43023e02ecc4a2c2c";
+
+fn legacy_header(seed: &[u8; 32]) -> Header {
+    let public_key = public_key_from_seed(seed).unwrap();
+    Header {
+        account: legacy_account_id(&public_key),
+        version: VERSION,
+        algorithm: LEGACY_ALGORITHM,
+        generation: 0,
+        public_key,
+        next_commitment: commitment(&public_key),
+    }
+}
+
+fn fixed_header(seed: &[u8; 32]) -> Header {
+    let public_key = public_key_from_seed(seed).unwrap();
+    let descriptor = Descriptor {
+        version: VERSION,
+        algorithm: FIXED_ALGORITHM,
+        initial_commitment: commitment(&public_key),
+    };
+    Header {
+        account: account_id(&descriptor),
+        version: VERSION,
+        algorithm: FIXED_ALGORITHM,
+        generation: 0,
+        public_key,
+        next_commitment: commitment(&public_key),
+    }
+}
+
+#[test]
+fn legacy_account_id_matches_silt_v1() {
+    let public_key = public_key_from_seed(&LEGACY_SEED).unwrap();
+    assert_eq!(
+        hex::encode(sp_core::hashing::sha2_256(&public_key)),
+        LEGACY_PUBLIC_SHA256
+    );
+    assert_eq!(hex::encode(legacy_account_id(&public_key)), LEGACY_ACCOUNT);
+    assert_eq!(LEGACY_ACCOUNT_DOMAIN, b"silt-ml-dsa-65-account-v9\0");
+    let header = legacy_header(&LEGACY_SEED);
+    assert!(header.is_supported() && header.is_valid_stateless());
+}
+
+#[test]
+fn legacy_round_trip_and_strict_header() {
+    let header = legacy_header(&LEGACY_SEED);
+    let signed = header.sign(&LEGACY_SEED, b"payload", &[0; 32]).unwrap();
+    let encoded = signed.encode();
+    assert_eq!(encoded.len(), SignerAddress::ENCODED_LEN);
+    assert_eq!(&encoded[32..34], &[VERSION, LEGACY_ALGORITHM]);
+    assert_eq!(SignerAddress::from_bytes(&encoded).unwrap(), signed);
+    assert!(signed.verify(b"payload"));
+    assert!(!signed.verify(b"payloae"));
+    // Every header field is bound: account, generation, commitment.
+    let mut bad = header.clone();
+    bad.account[0] ^= 1;
+    assert!(!bad.is_valid_stateless());
+    assert!(bad.sign(&LEGACY_SEED, b"payload", &[0; 32]).is_err());
+    let mut bad = header.clone();
+    bad.generation = 1;
+    assert!(!bad.is_valid_stateless());
+    let mut bad = header.clone();
+    bad.next_commitment[0] ^= 1;
+    assert!(!bad.is_valid_stateless());
+    let mut bad_signed = signed.clone();
+    bad_signed.generation = 1;
+    assert!(!bad_signed.verify(b"payload"));
+    // A key that is not the account's key cannot sign for it.
+    let mut other = header.clone();
+    other.public_key = public_key_from_seed(&[9; 32]).unwrap();
+    other.next_commitment = commitment(&other.public_key);
+    assert!(!other.is_valid_stateless());
+    // Never a registration descriptor.
+    assert!(!is_account_profile(LEGACY_ALGORITHM));
+    assert!(
+        !Descriptor {
+            version: VERSION,
+            algorithm: LEGACY_ALGORITHM,
+            initial_commitment: [7; 64],
+        }
+        .is_supported()
+    );
+}
+
+#[test]
+fn legacy_and_native_accounts_are_domain_separated() {
+    // The same ML-DSA key yields unrelated legacy and native accounts.
+    let legacy = legacy_header(&LEGACY_SEED);
+    let fixed = fixed_header(&LEGACY_SEED);
+    assert_ne!(legacy.account, fixed.account);
+    // A native header relabelled as legacy (or the reverse) fails the account binding.
+    let mut relabelled = fixed.clone();
+    relabelled.algorithm = LEGACY_ALGORITHM;
+    assert!(!relabelled.is_valid_stateless());
+    let mut relabelled = legacy.clone();
+    relabelled.algorithm = FIXED_ALGORITHM;
+    assert!(!relabelled.is_valid_stateless());
+    // Native derivation is blake2 over its own domain; legacy is SHA-384 over the v1 domain.
+    let mut native = ACCOUNT_DOMAIN.to_vec();
+    Descriptor {
+        version: VERSION,
+        algorithm: FIXED_ALGORITHM,
+        initial_commitment: commitment(&legacy.public_key),
+    }
+    .encode_to(&mut native);
+    assert_eq!(fixed.account, sp_core::hashing::blake2_256(&native));
+    assert_ne!(ACCOUNT_DOMAIN, LEGACY_ACCOUNT_DOMAIN);
+}
+
+#[test]
+fn legacy_context_is_bound_into_the_signature() {
+    let header = legacy_header(&LEGACY_SEED);
+    let payload = b"call, extensions and implicit data";
+    let signed = header.sign(&LEGACY_SEED, payload, &[0; 32]).unwrap();
+    assert!(signed.verify(payload));
+    let mut transcript = TRANSACTION_DOMAIN.to_vec();
+    header.encode_to(&mut transcript);
+    transcript.extend_from_slice(payload);
+    // The signature is exactly ML-DSA-65 under the legacy context...
+    assert!(verify_message(
+        &header.public_key,
+        &transcript,
+        LEGACY_TRANSACTION_CONTEXT,
+        &signed.signature
+    ));
+    // ...and not under the native transaction context, or a v1 context.
+    assert!(!verify_message(
+        &header.public_key,
+        &transcript,
+        TRANSACTION_CONTEXT,
+        &signed.signature
+    ));
+    // A signature made over the same transcript under the native context is refused.
+    let native_ctx =
+        sign_message(&LEGACY_SEED, &transcript, TRANSACTION_CONTEXT, &[0; 32]).unwrap();
+    let mut forged = signed.clone();
+    forged.signature = native_ctx;
+    assert!(!forged.verify(payload));
+    // A signature by the same key for the native fixed account does not carry over.
+    // (Signed directly: this seed's native account happens to be a curve point, which the
+    // fixed profile refuses to sign for.)
+    let fixed = fixed_header(&LEGACY_SEED);
+    let mut fixed_transcript = TRANSACTION_DOMAIN.to_vec();
+    fixed.encode_to(&mut fixed_transcript);
+    fixed_transcript.extend_from_slice(payload);
+    let mut swapped = signed.clone();
+    swapped.signature = sign_message(
+        &LEGACY_SEED,
+        &fixed_transcript,
+        TRANSACTION_CONTEXT,
+        &[0; 32],
+    )
+    .unwrap();
+    assert!(!swapped.verify(payload));
+}
