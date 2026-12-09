@@ -21,9 +21,12 @@ from siltstate import (  # noqa: E402
     blake2_256,
     canonical_json,
     compact,
+    edwards_decompresses,
     h,
     header_hash,
     old_account_id,
+    rejects_legacy_public_keys,
+    ristretto_decompresses,
     sha256_hex,
     ss58_decode,
     ss58_encode,
@@ -31,6 +34,7 @@ from siltstate import (  # noqa: E402
     trie_root,
     twox64,
     twox128,
+    unhex,
 )
 
 GRAIN = 10**9
@@ -325,20 +329,34 @@ class Genesis(unittest.TestCase):
         e = copy.deepcopy(self.e)
         e["bonds"][0]["voting_key"] = h(mldsa_key(7))
         e["bonds"][0]["voting_key_source"] = "current"
-        with self.assertRaisesRegex(gen.GenesisError, "differs"):
+        with self.assertRaisesRegex(gen.GenesisError, "differ"):
             gen.plan_genesis(e, params_for(e))
+        # A declared key that differs from params, and a declaration for a non-bonder.
+        with self.assertRaisesRegex(gen.GenesisError, "differ"):
+            gen.plan_genesis(self.e, params_for(self.e), {h(acct(1)): h(mldsa_key(8))})
+        with self.assertRaisesRegex(gen.GenesisError, "no old-chain bond"):
+            gen.plan_genesis(self.e, params_for(self.e), {h(acct(4)): h(mldsa_key(8))})
         dup = params_for(self.e, seat_keys={h(acct(1)): h(mldsa_key(1)), h(acct(2)): h(mldsa_key(1))})
         with self.assertRaisesRegex(gen.GenesisError, "used twice"):
             gen.plan_genesis(self.e, dup)
 
     def test_mainnet_guards(self):
-        base = params_for(self.e, network="mainnet", id="silt-v2", runtime_code_sha256="00" * 32)
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(self.e, network="mainnet", id="silt-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seat_keys={}, seat_key_declarations={"file": "d.json", "sha256": "ab" * 32})
         base["expect"] |= {"block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
         gen.check_params(base, self.e, self.sha)
         for over, why in (
             ({"rehearsal_bonds": [h(acct(4))]}, "rehearsal_bonds"),
             ({"id": "silt-v2-rehearsal-x"}, "rehearsal id"),
             ({"runtime_code_sha256": None}, "runtime_code_sha256"),
+            ({"sudo": None}, "2-of-3"),
+            ({"sudo": stewards[0]}, "2-of-3"),
+            ({"sudo": {"multisig": {"threshold": 3, "signatories": stewards}}}, "2-of-3"),
+            ({"sudo": {"multisig": {"threshold": 2, "signatories": stewards[:2]}}}, "2-of-3"),
+            ({"seat_keys": {h(acct(1)): h(mldsa_key(1))}}, "verified declarations"),
+            ({"seat_key_declarations": None}, "seat_key_declarations"),
         ):
             with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
                 gen.check_params(base | over, self.e, self.sha)
@@ -369,6 +387,47 @@ class Genesis(unittest.TestCase):
         self.assertEqual(len(rec), 1 + 32 + 4 + 32 * 4)
         d = gen.decode_predecessor(rec)
         self.assertEqual((d["height"], d["export_sha256"], d["params_sha256"]), (400_000, self.sha, "ab" * 32))
+
+    def test_sudo_multisig_is_the_safe_derivation(self):
+        # Rust vector (primitives/hashed/src/safe.rs): signatories [1;32], [2;32], threshold 2.
+        want = bytes([42, 34, 149, 134, 241, 8, 13, 143, 224, 200, 176, 5, 78, 113, 69, 82, 238,
+                      255, 93, 28, 133, 45, 147, 28, 7, 7, 92, 60, 90, 205, 95, 109])
+        sigs = [ss58_encode(bytes([2]) * 32), ss58_encode(bytes([1]) * 32)]  # any order
+        plan = gen.sudo_plan({"multisig": {"threshold": 2, "signatories": sigs}})
+        self.assertEqual(ss58_decode(plan["account"]), want)
+        self.assertTrue(rejects_legacy_public_keys(want))
+        self.assertEqual(plan["remove_by_block"], 90 * 28_800)
+        self.assertEqual(gen.sudo_plan(None), None)
+        for bad in ({"multisig": {"threshold": 3, "signatories": sigs}},
+                    {"multisig": {"threshold": 1, "signatories": sigs[:1]}},
+                    {"multisig": {"threshold": 2, "signatories": [sigs[0], sigs[0]]}},
+                    {"multisig": {"threshold": 2}}, {"other": 1}):
+            with self.subTest(bad), self.assertRaises((gen.GenesisError, ValueError)):
+                gen.sudo_plan(bad)
+        # The patch uses the derived account.
+        p = params_for(self.e, sudo={"multisig": {"threshold": 2, "signatories": sigs}})
+        patch = gen.make_patch(self.e, p, gen.plan_genesis(self.e, p))
+        self.assertEqual(patch["sudo"]["key"], plan["account"])
+
+    def test_curve_checks(self):
+        self.assertTrue(edwards_decompresses(bytes(32)))
+        self.assertTrue(ristretto_decompresses(bytes(32)))
+        basepoint = bytes.fromhex("e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76")
+        self.assertTrue(ristretto_decompresses(basepoint))
+        self.assertFalse(ristretto_decompresses(bytes([1]) + bytes(31)))  # negative s
+        self.assertFalse(ristretto_decompresses(b"\xff" * 32))  # non-canonical
+
+    def test_legacy_accounts_and_declared_keys(self):
+        p = params_for(self.e, seat_keys={})
+        plan = gen.plan_genesis(self.e, p, {h(acct(2)): h(mldsa_key(2))})
+        # Every old account (dust acct(5) included, the pot excluded) is a legacy account.
+        self.assertEqual(plan["legacy_accounts"], sorted(h(acct(i)) for i in (1, 2, 3, 4, 5)))
+        patch = gen.make_patch(self.e, p, plan)
+        self.assertEqual(patch["hashedAccounts"]["legacyAccounts"],
+                         [ss58_encode(acct_hex) for acct_hex in map(unhex, plan["legacy_accounts"])])
+        by_owner = {s["owner"]: s for s in plan["seats"]}
+        self.assertEqual(by_owner[h(acct(2))]["key_source"], "declaration (verified)")
+        self.assertEqual(by_owner[h(acct(1))]["key"], "")
 
     def test_genesis_hash_of_raw(self):
         top = {"0x3a636f6465": "0x00", h(gen.PREDECESSOR_KEY): "0x01"}

@@ -28,6 +28,7 @@ from siltstate import (  # noqa: E402
     canonical_json,
     genesis_block_hash,
     h,
+    safe_multisig_account,
     sha256_hex,
     ss58_decode,
     ss58_encode,
@@ -43,6 +44,7 @@ REPORT_FORMAT = "silt-v2-genesis-report/1"
 # v2 runtime constants (runtime/src/lib.rs, pallets/seats).
 EXISTENTIAL_DEPOSIT = 500
 SEAT_BOND = 10_000_000_000
+FOUNDING_KEY_WINDOW = 168  # pallets/seats FOUNDING_KEY_WINDOW (epochs)
 MLDSA65_PUBLIC_KEY_LEN = 1952
 POT_ACCOUNT = b"modl" + b"silt/sts" + b"\0" * 20  # PalletId(*b"silt/sts").into_account_truncating()
 V2_STATE_VERSION = 1  # runtime system_version 1
@@ -58,7 +60,14 @@ SEAT_PARAM_FIELDS = (
 PARAM_FIELDS = {
     "format", "network", "id", "name", "protocol_id", "boot_nodes", "expect",
     "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "seat_keys", "rehearsal_bonds",
+    "seat_key_declarations",
 }
+VERIFIED_DECLARATIONS_FORMAT = "silt-v2-verified-declarations/1"
+# Lee, Dec 8 (V2-MIGRATION.md decision 6): mainnet sudo is a 2-of-3 steward multisig,
+# removed after 3 months (90 days of 3-second blocks).
+MAINNET_SUDO_THRESHOLD, MAINNET_SUDO_SIGNATORIES = 2, 3
+SUDO_REMOVE_AFTER_DAYS = 90
+BLOCKS_PER_DAY = 86_400 // 3
 
 
 class GenesisError(Exception):
@@ -138,19 +147,60 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     if missing or extra:
         raise GenesisError(f"params.seats: missing {missing}, unknown {sorted(extra)}")
     _key(params["seats"]["emergencyKey"], "params.seats.emergencyKey")
-    if params["sudo"] is not None:
-        ss58_decode(params["sudo"])
+    sudo = sudo_plan(params["sudo"])
+    if network == "mainnet":
+        ms = sudo and sudo.get("multisig")
+        if not ms or (ms["threshold"], len(ms["signatories"])) != (MAINNET_SUDO_THRESHOLD, MAINNET_SUDO_SIGNATORIES):
+            raise GenesisError("mainnet sudo must be the 2-of-3 steward multisig (decision 6)")
+        if params.get("seat_keys"):
+            raise GenesisError("mainnet seat keys come only from verified declarations, not params.seat_keys")
+        if not params.get("seat_key_declarations"):
+            raise GenesisError("mainnet params must name seat_key_declarations")
     account_hex(params["ed_sponsor"])
     for a, k in params.get("seat_keys", {}).items():
         account_hex(a)
         _key(k, f"params.seat_keys[{a}]")
+    decl = params.get("seat_key_declarations")
+    if decl is not None and (set(decl) != {"file", "sha256"} or len(decl["sha256"]) != 64):
+        raise GenesisError("params.seat_key_declarations must be {file, sha256}")
+
+
+def sudo_plan(sudo) -> dict | None:
+    """`params.sudo`: null, an SS58 account, or {"multisig": {"threshold", "signatories"}}.
+
+    A multisig's account is pallet-multisig's *safe* derivation (never a curve point, so no
+    classical key can ever sign for it)."""
+    if sudo is None:
+        return None
+    if isinstance(sudo, str):
+        return {"account": ss58_encode(ss58_decode(sudo))}
+    if not isinstance(sudo, dict) or set(sudo) != {"multisig"} or set(sudo["multisig"]) != {"threshold", "signatories"}:
+        raise GenesisError("params.sudo must be null, an SS58 account or {multisig: {threshold, signatories}}")
+    ms = sudo["multisig"]
+    ids = [ss58_decode(a) for a in ms["signatories"]]
+    if not isinstance(ms["threshold"], int):
+        raise GenesisError("params.sudo.multisig.threshold must be an integer")
+    try:
+        account = safe_multisig_account(ids, ms["threshold"])
+    except ValueError as e:
+        raise GenesisError(f"params.sudo.multisig: {e}") from e
+    return {
+        "account": ss58_encode(account),
+        "multisig": {"threshold": ms["threshold"], "signatories": [ss58_encode(a) for a in sorted(ids)],
+                     "derivation": "pallet-multisig safe_multi_account_id"},
+        "remove_after_days": SUDO_REMOVE_AFTER_DAYS,
+        "remove_by_block": SUDO_REMOVE_AFTER_DAYS * BLOCKS_PER_DAY,
+    }
 
 
 # ----------------------------------------------------------------------------- rules
 
 
-def plan_genesis(export: dict, params: dict) -> dict:
-    """Balances, founding seats and the report: V2-MIGRATION.md section 8, steps 1-4."""
+def plan_genesis(export: dict, params: dict, declared: dict[str, str] | None = None) -> dict:
+    """Balances, founding seats and the report: V2-MIGRATION.md section 8, steps 1-4.
+
+    `declared` is account -> seat key from verified seat-key declarations."""
+    declared = dict(declared or {})
     balance: dict[str, int] = {}
     for a in export["accounts"]:
         balance[a["account"]] = int(a["free"]) + int(a["immature"])
@@ -175,13 +225,16 @@ def plan_genesis(export: dict, params: dict) -> dict:
     for a in seat_keys:
         if a not in seat_owners:
             raise GenesisError(f"params.seat_keys names {a}, which has no old-chain bond")
+    for a in declared:
+        if a not in seat_owners:
+            raise GenesisError(f"a seat-key declaration names {a}, which has no old-chain bond")
     seats, used_keys = [], set()
     for b in bonds:
         a = b["account"]
-        exported, given = b.get("voting_key"), seat_keys.get(a)
-        if exported and given and exported != given:
-            raise GenesisError(f"seat {a}: params key differs from its exported voting key")
-        key = exported or given
+        exported, dec, given = b.get("voting_key"), declared.get(a), seat_keys.get(a)
+        if len({k for k in (exported, dec, given) if k}) > 1:
+            raise GenesisError(f"seat {a}: its exported, declared and params keys differ")
+        key = exported or dec or given
         if key:
             _key(key, f"seat key of {a}")
             if key in used_keys:
@@ -192,6 +245,7 @@ def plan_genesis(export: dict, params: dict) -> dict:
         seats.append({
             "owner": a, "bonded_at": b["bonded_at"], "key": key or "",
             "key_source": ("exported:" + b["voting_key_source"]) if exported else
+                          "declaration (verified)" if dec else
                           ("params (unverified)" if given else None),
             "rehearsal": b.get("rehearsal", False),
         })
@@ -236,8 +290,14 @@ def plan_genesis(export: dict, params: dict) -> dict:
     supply = int(export["totals"]["supply"])
     if sum(balance.values()) != supply:
         raise GenesisError(f"genesis balances sum to {sum(balance.values())}, not the supply {supply}")
+    # Every old-chain account (dust included) is a legacy ML-DSA account on v2: protected
+    # from ordinary signatures, spendable only with its v1 key (section 6).
+    legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
+    if pot_hex in legacy:
+        raise GenesisError("the seat pot account cannot be a legacy account")
     return {"balances": dict(sorted(balance.items())), "seats": seats, "dust": dust,
-            "sponsored": sponsored, "supply": supply}
+            "sponsored": sponsored, "supply": supply, "legacy_accounts": legacy,
+            "sudo": sudo_plan(params["sudo"])}
 
 
 def make_patch(export: dict, params: dict, plan: dict) -> dict:
@@ -254,7 +314,8 @@ def make_patch(export: dict, params: dict, plan: dict) -> dict:
             "subnetRegistrationStartBlock": 0,
             "balancesIssuance": plan["supply"],
         },
-        "sudo": {"key": params["sudo"]},
+        "sudo": {"key": plan["sudo"]["account"] if plan["sudo"] else None},
+        "hashedAccounts": {"legacyAccounts": [ss58_encode(account_hex(a)) for a in plan["legacy_accounts"]]},
     }
 
 
@@ -317,19 +378,40 @@ class Node:
         self.binary = os.path.abspath(binary)
         self.image = docker_image
 
-    def build_spec(self, work_dir: str, args: list[str]) -> bytes:
+    def run(self, work_dir: str, args: list[str]) -> bytes:
+        """`node <args>`; paths under `work_dir` are mapped into the container."""
         work_dir = os.path.abspath(work_dir)
         if self.image:
             inner = ["/work" + a[len(work_dir):] if a.startswith(work_dir + os.sep) else a for a in args]
             cmd = ["docker", "run", "--rm", "--network", "none",
                    "-v", f"{work_dir}:/work", "-v", f"{os.path.dirname(self.binary)}:/bin-v2:ro",
-                   self.image, f"/bin-v2/{os.path.basename(self.binary)}", "build-spec", *inner]
+                   self.image, f"/bin-v2/{os.path.basename(self.binary)}", *inner]
         else:
-            cmd = [self.binary, "build-spec", *args]
+            cmd = [self.binary, *args]
         out = subprocess.run(cmd, capture_output=True)
         if out.returncode != 0:
-            raise GenesisError(f"node build-spec failed: {out.stderr.decode(errors='replace')[-2000:]}")
+            raise GenesisError(f"node {args[0]} failed: {out.stderr.decode(errors='replace')[-2000:]}")
         return out.stdout
+
+    def build_spec(self, work_dir: str, args: list[str]) -> bytes:
+        return self.run(work_dir, ["build-spec", *args])
+
+
+def verified_declarations(node: Node, work_dir: str, params_dir: str, decl: dict, old_genesis: str) -> tuple[dict, str]:
+    """Verify the declarations file with the node (ML-DSA-65); returns (account -> key, sha256)."""
+    path = os.path.join(params_dir, decl["file"])
+    with open(path, "rb") as f:
+        data = f.read()
+    digest = sha256_hex(data)
+    if digest != decl["sha256"]:
+        raise GenesisError(f"seat-key declarations sha256 {digest} != params {decl['sha256']}")
+    copy = os.path.join(os.path.abspath(work_dir), "seat-key-declarations.json")
+    with open(copy, "wb") as f:
+        f.write(data)
+    out = json.loads(node.run(work_dir, ["v2-migration", "verify-declarations", "--old-genesis", old_genesis, copy]))
+    if out.get("format") != VERIFIED_DECLARATIONS_FORMAT or out.get("old_genesis") != old_genesis:
+        raise GenesisError("unexpected verify-declarations output")
+    return {a.lower(): k.lower() for a, k in out["seat_keys"].items()}, digest
 
 
 def runtime_code(node: Node, work_dir: str) -> str:
@@ -354,9 +436,14 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
 
     check_export(export)
     check_params(params, export, export_sha256)
-    plan = plan_genesis(export, params)
-
     os.makedirs(out_dir, exist_ok=True)
+    declared, declarations_sha256 = {}, None
+    if params.get("seat_key_declarations"):
+        declared, declarations_sha256 = verified_declarations(
+            node, out_dir, os.path.dirname(os.path.abspath(params_path)),
+            params["seat_key_declarations"], export["source"]["genesis_hash"])
+    plan = plan_genesis(export, params, declared)
+
     code = runtime_code(node, out_dir)
     code_sha256 = sha256_hex(unhex(code))
     if params.get("runtime_code_sha256") and params["runtime_code_sha256"] != code_sha256:
@@ -402,6 +489,10 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "dust": plan["dust"],
         "sponsored": plan["sponsored"],
         "pot_account": h(POT_ACCOUNT),
+        "legacy_accounts": len(plan["legacy_accounts"]),
+        "declarations_sha256": declarations_sha256,
+        "declared_seats": len(declared),
+        "sudo": plan["sudo"],
     }
     with open(os.path.join(out_dir, "genesis-report.json"), "wb") as f:
         f.write(canonical_json(report))

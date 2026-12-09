@@ -123,17 +123,27 @@ classes v2 accepts:
 - An old ML-DSA-65 account ID is `SHA-384("silt-ml-dsa-65-account-v9\0" ‖ public_key)[..32]`
   (`substrate/consensus/src/lib.rs`, `account_id`). The genesis builder never needs the key. It
   places balances by ID.
-- **Missing runtime piece (blocks spending, not the genesis):** v2's `hashed-accounts` derives IDs
-  as `blake2_256("bittensor/hashed/v1/account" ‖ descriptor)`, so it cannot authorize an old
-  account. v2 needs a **legacy ML-DSA-65 signer**. The signer carries the full 1,952-byte public
-  key and a signature, made with the same `fips204 0.4.6` ML-DSA-65 that both chains vendor.
-  The runtime accepts it iff `SHA-384(v9 domain ‖ pk)[..32]` equals the account, and the
-  signature verifies over the v2 signing payload under the context
-  `"silt-v2/legacy-mldsa65/v1"`. The payload includes the v2 genesis hash, so no old-chain
-  signature can be replayed.
-  It must also be usable for `rotate_seat_key`, because that is how keyless founding seats
-  register (section 8). siltcli-v2 and the wallet sign with it. Owner: the runtime session
-  (phase 3 tree), before Dec 12.
+- **Legacy signer (built, commit 9f1df69e8).** v2's native accounts derive IDs differently
+  (`blake2_256("bittensor/hashed/v1/account" ‖ descriptor)`), so v2 has a **legacy ML-DSA-65
+  profile** (algorithm 11) in its existing ML-DSA signer wire format. It is
+  `Address::Raw(SignerAddress)` (5,367 bytes): `account ‖ version 2 ‖ algorithm 11 ‖ generation 0 ‖
+  public key ‖ next_commitment ‖ signature`, with the 64-byte `0x4d` Ed25519 carrier signature.
+  - The runtime accepts it iff `account == SHA-384(v9 domain ‖ pk)[..32]`, the generation is 0,
+    `next_commitment` is the key's commitment (`SHAKE256-64("bittensor/ms/v2/key" ‖ [2, 4] ‖ pk)`),
+    and the signature verifies. The signature is pure ML-DSA-65 under the context
+    `"silt-v2/legacy-mldsa65/v1"` over `"bittensor/ms/v2/transaction" ‖ header ‖ SCALE(call,
+    extensions, implicit)`. The payload includes the v2 genesis hash, so no old-chain signature
+    can be replayed, and the algorithm byte and context keep it apart from native accounts.
+  - Only accounts listed in the genesis field `hashedAccounts.legacyAccounts` may use it. The
+    builder lists every old account there (dust included; section 8). Each gets a permanent
+    legacy record, which makes it **protected**: ordinary sr25519/ed25519 signatures can never act
+    for it, even when its ID happens to be a curve point. Each is also **retained**: its nonce
+    starts at 1 and never returns to 0, so a signed transaction cannot be replayed after the
+    account empties.
+  - It works for every call, including `rotate_seat_key`.
+  - Reference: `primitives/hashed/src/mldsa.rs`, `runtime/src/mldsa_legacy_tests.rs`. The v1
+    address vector (seed `0x01..0x20` → `5D6FeUc…ugsH`) is a test.
+  - siltcli-v2 and the wallet sign with it.
 - Old mainnet launched at spec 33 (`silt-pq`), after sr25519 spending was removed in v32, so
   every mainnet account is an ML-DSA-65 account. The exporter does not need to tell them apart.
 - **Nonces** are exported for the record but not applied. v2 nonces start at 0. Old signatures
@@ -177,18 +187,35 @@ The builder computes the following, all deterministic and in this order:
    - `key` = the exported `voting_key`, else `params.seat_keys[owner]`, else empty (keyless).
      Setting both to different keys is an error. A `params.seat_keys` entry for an account
      without a bond is an error: only an old-chain bond creates a seat.
+   - `key` = the exported `voting_key`, else the key from a verified **seat-key declaration**,
+     else `params.seat_keys[owner]` (rehearsals only; reported `"unverified"`). Two different
+     keys for one seat is an error.
    - The pallet imports keyed seats as `Active` with no probation and outside the growth cap.
-     Keyless seats start `Inactive` until the owner calls `rotate_seat_key`
-     (PHASE3.md 3.8). Genesis needs at least one keyed seat, or the build fails.
+     Keyless seats start `Inactive` with a `FoundingDeadline` of 168 epochs (7 days). The owner
+     registers a key with `rotate_seat_key`, signed by the old account through the legacy
+     signer. If the seat's first check-in comes before the deadline, the seat joins the eligible
+     set at the next epoch start, outside the normal queue and cap, exactly once (commit
+     f731aa883). Otherwise the normal rules apply. Genesis needs at least one keyed seat, or the
+     build fails.
 5. **Seat parameters** come from `params.seats` (mainnet: PHASE3.md section 2 values; 30 s
    rounds per decision 2), plus `emergencyKey`.
-6. `sudo.key` = `params.sudo` (required field; `null` means no sudo).
-7. Chain spec: `id` and `name` from params, `chainType: "Live"`, `protocolId` from params,
+6. `sudo.key` = `params.sudo`: `null`, an account, or `{"multisig": {"threshold", "signatories"}}`.
+   A multisig's account is pallet-multisig's **safe** derivation (`safe_multi_account_id`:
+   `blake2_256(SCALE("subtensor/safe-multisig/v1", (sorted signatories, threshold)) ‖ attempt)`,
+   the first candidate that is not a curve point). So no classical key can ever sign for it, and
+   the signatories act through `as_multi` in safe mode. **Mainnet (decision 6):** this must be the
+   2-of-3 steward multisig, and the builder refuses anything else. It is **removed after 3
+   months**: the report gives `remove_by_block` = 90 days of 3-second blocks = block 2,592,000.
+   By then the stewards call `sudo.remove_key` through the multisig. The runtime does not
+   enforce it (section 14).
+7. Every old account (every exported account and bond owner, dust included) goes into
+   `hashedAccounts.legacyAccounts` (section 6).
+8. Chain spec: `id` and `name` from params, `chainType: "Live"`, `protocolId` from params,
    `properties` `{ss58Format: 42, tokenDecimals: 9, tokenSymbol: "SILT"}`, `bootNodes` from
    params, no `badBlocks`, no code substitutes. The runtime code is the one built into the
    release node. Its SHA-256 must equal `params.runtime_code_sha256` when that is set
    (mainnet: always).
-8. **Predecessor record** (raw key `silt:v2:predecessor`, like the old chain's
+9. **Predecessor record** (raw key `silt:v2:predecessor`, like the old chain's
    `silt:genesis:message`; keys starting with `:` are reserved by Substrate), SCALE-encoded:
    `(format: u8 = 1, old_genesis: [u8;32], height: u32, block_hash: [u8;32], state_root: [u8;32],
    export_sha256: [u8;32], params_sha256: [u8;32])`. It is in the genesis state, so the v2
@@ -196,22 +223,40 @@ The builder computes the following, all deterministic and in this order:
    Anyone can read it with `state_getStorage`.
 
 **Founding-seat keys at N = 400,000.** No v46 bond has a voting key at 400,000 (section 3), so
-only `params.seat_keys` can make seats Active at block 1. Without it, v2 starts with a committee
-of one, which is the risk DESIGN.md "Founding seats" warns about. So:
+only declarations can make seats Active at block 1. Without them, v2 starts with a committee of
+one, the risk DESIGN.md "Founding seats" warns about. Keyless seats still join within 7 days
+through the founding fast path, once their owners register a key and check in. So:
 
 - **Required (Lee):** the founder bonds once with `BondScpParticipation` from the founder
-  account before 400,000. `params.seat_keys` then maps that account to the founding roster's
-  voting key (`founder-public.json`). This is the founder's seat (decision 3).
-- **Recommended (decision 5 below), seat-key declarations:** before 400,000, each bonder signs
-  `("silt-v2/seat-key/v1", old_genesis, account, seat_public_key)` with their old account key
-  (ML-DSA-65, context `"silt-v2/seat-key/v1"`) and sends it to Lee. Each declaration also
-  carries the account's public key. Lee puts the declarations in `params.seat_keys`, and every
-  builder must verify each one: the account ID derives from the public key, and the signature
-  verifies. Then every declared founding seat is Active at block 1. **Not built yet:** the
-  stdlib-only tools have no ML-DSA verifier, so the check would be a
-  `node-subtensor v2-migration verify-declarations` subcommand. Until it exists, the builder
-  accepts only bare keys and marks them `"unverified"` in the report. Mainnet must not ship that
-  way.
+  account before 400,000, and declares the founding roster's voting key (`founder-public.json`)
+  for it. This is the founder's seat (decision 3). On a rehearsal, `params.seat_keys` may give
+  the key directly instead.
+- **Seat-key declarations (decision 5; built).** Before 400,000, each bonder declares the
+  ML-DSA-65 seat key of its founding seat. A declaration (`silt-v2-seat-key-declaration/1`) is
+  two signatures over `m = "silt-v2/seat-key/v1" ‖ old_genesis ‖ account ‖ seat_key`:
+  - the **old account** signs `m` with its v1 key (pure ML-DSA-65, context
+    `"silt-v2/seat-key/v1"`) and includes its public key, so the verifier checks that the
+    account ID derives from it;
+  - the **seat key** signs `m` (context `"silt-v2/seat-key-pop/v1"`), its proof of possession, so
+    nobody can declare someone else's key or make two seats share one.
+
+  The seat key may not be the account key. Fields are strict:
+  `{format, old_genesis, account, address?, account_public_key, seat_key, account_signature,
+  seat_pop}`, all `0x` hex.
+
+  How a bonder makes one:
+  1. `node-subtensor seat-key generate --seat-keystore-path DIR`.
+  2. `node-subtensor v2-migration sign-declaration-pop --seat-keystore-path DIR --key-hash H
+     --account <ss58>`, which prints the seat key and its PoP.
+  3. `siltcli seat declare`, which signs the account half from the v1 key file and writes the
+     declaration. `node-subtensor v2-migration declare` does both halves from a raw v1 seed.
+
+  Lee collects the files into one JSON array, and `params.seat_key_declarations` pins it by
+  `{file, sha256}`. Every builder runs `node-subtensor v2-migration verify-declarations` on it
+  (`genesis.py` does this itself). That fails on any invalid declaration, a repeated account or
+  a repeated seat key. Every declared seat is Active at block 1. **Mainnet keys come only from
+  declarations**: `params.seat_keys` is refused there. The founder declares too.
+  Reference: `primitives/silt-consensus/src/v2_declaration.rs`, `node/src/v2_migration_cli.rs`.
 
 ## 9. `params.json`
 
@@ -224,10 +269,11 @@ of one, which is the risk DESIGN.md "Founding seats" warns about. So:
   "expect": { "old_genesis": "0x3ba9…3b0b", "block_number": 400000,
               "block_hash": "0x…", "export_sha256": "…" },
   "runtime_code_sha256": "…",
-  "sudo": null | "<ss58>",
+  "sudo": null | "<ss58>" | { "multisig": { "threshold": 2, "signatories": [ "<ss58>", … ] } },
   "ed_sponsor": "0x<account>",
   "seats": { "epochLength": 1200, …, "emergencyKey": "0x…" },
-  "seat_keys": { "0x<account>": "0x<1952-byte ML-DSA-65 key>" },
+  "seat_key_declarations": { "file": "declarations.json", "sha256": "…" },   // relative to params
+  "seat_keys": { "0x<account>": "0x<1952-byte ML-DSA-65 key>" },             // rehearsal only
   "rehearsal_bonds": [ "0x<account>", … ]          // rehearsal only
 }
 ```
@@ -259,7 +305,13 @@ python3 -I silt/migration/genesis.py build --export export.json --params params.
 # Check any raw spec's genesis hash without a node
 python3 -I silt/migration/genesis.py hash out/silt-v2.raw.json
 
-# 3. Check a running v2 node: every balance, the seats, issuance, offset, SiltMinted, record
+# Before the halt: bonders make declarations; Lee and every builder verify them
+node-subtensor v2-migration sign-declaration-pop --seat-keystore-path DIR --key-hash 0x… --account <ss58>
+node-subtensor v2-migration declare --seat-keystore-path DIR --key-hash 0x… --legacy-seed-file seed.hex --out d.json
+node-subtensor v2-migration verify-declarations declarations.json
+
+# 3. Check a running v2 node: balances, seats, issuance, offset, SiltMinted, record,
+#    legacy records and nonces, sudo, founding key windows
 python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
     --params params.json --report out/genesis-report.json
 ```
@@ -356,8 +408,10 @@ passes 300,000.
   `ScpBondCustody`, the roster commitment and the bridge record are covered only by synthetic
   states until then. Re-run the exporter on a copy at about 300,100 and again a day before
   400,000.
-- Legacy ML-DSA account authorization in the v2 runtime (section 6) is not built, and nobody can
-  spend or register a seat key on v2 without it.
-- The declaration verifier (section 8) is not built.
+- Sudo removal after 3 months is a promise the stewards keep (`sudo.remove_key` through the
+  multisig). The runtime does not enforce it. Enforcing it would take a runtime change (for
+  example a fixed height at which `Sudo::Key` is cleared). Lee to decide.
+- siltcli `seat declare` and legacy signing in siltcli and the wallet are built by their own
+  sessions against the formats in sections 6 and 8.
 - `SiltMinted` and the predecessor record are written as raw keys. A later runtime could add
   typed genesis fields instead. The genesis hash would not change if the encoding is the same.
