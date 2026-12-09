@@ -743,6 +743,14 @@ Remaining price readers (all read the TWAP):
     change. Validation runs the same sale in a rolled-back layer.
 - `CheckNonce`: the reference-less exemption now covers free alpha too. A signer that cannot
   pay is rejected in validation, so it never reaches dispatch.
+- **To do (Lee, Dec 8): no price-based nomination clearing.** `clear_small_nomination_if_required`
+  (`staking/helpers.rs`) sets its threshold as `get_nominator_min_required_stake() /
+  PriceOracle::alpha_price(netuid)`, so pushing the order-book price can move someone's
+  stake to free alpha. Replace it with a fixed alpha amount (`NominatorMinRequiredAlpha`,
+  in alpha rao, the same for every subnet) and drop the oracle read. Goal: the alpha price
+  sets no amount anywhere in the runtime. It stays only as the fee sale's price floor (a
+  guard, not a driver) and in RPC and display values. Tests: a price change never clears a
+  nomination; stake below the fixed amount is still cleared to free alpha.
 
 ### C6. 3-second blocks
 
