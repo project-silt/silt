@@ -13,6 +13,9 @@ HOURS="${HOURS:-24}"
 OUT=state/long; mkdir -p "$OUT"
 CHAIN=silt-local-long
 N1_EXTRA="--state-pruning archive --blocks-pruning archive"
+# Substrate's default trie cache and database cache are 1 GiB each and fill as blocks are
+# imported; in 1 GB containers that ends in an OOM kill after about 7 hours (first attempt).
+NODE_ARGS="${NODE_ARGS:---trie-cache-size 67108864 --db-cache 64}"
 unset SEATS_1 SEATS_2 SEATS_3 SEATS_4 SEATS_5 SEATS_6
 tx() { docker exec silt-p3-py python /tx.py "$@"; }
 hourly() {
@@ -27,7 +30,7 @@ hourly() {
   done >> "$OUT/hourly.jsonl"
 }
 
-PERSIST=1 EXTRA_1="$N1_EXTRA" ./up.sh "$CHAIN" > /dev/null
+PERSIST=1 EXTRA_1="$N1_EXTRA" ./up.sh "$CHAIN" $NODE_ARGS > /dev/null
 date +%s > "$OUT/start"
 sleep 60
 python3 check.py watch $((HOURS * 3600)) "$OUT/watch.jsonl" > "$OUT/watch.out" 2>&1 &
@@ -41,7 +44,7 @@ for h in $(seq 1 "$HOURS"); do
   if [ $((h % 2)) -eq 0 ] && [ "$h" -lt "$HOURS" ]; then
     i=$((RANDOM % 6 + 1)); extra=""; [ "$i" = 1 ] && extra="$N1_EXTRA"
     echo "$(date +%s) hour $h restart n$i" >> "$OUT/restarts.txt"
-    PERSIST=1 NODES="$i" EXTRA_1="$extra" ./up.sh "$CHAIN" > /dev/null
+    PERSIST=1 NODES="$i" EXTRA_1="$extra" ./up.sh "$CHAIN" $NODE_ARGS > /dev/null
   fi
 done
 kill "$LOAD" 2>/dev/null
@@ -62,6 +65,6 @@ date +%s > "$OUT/end"
   docker run --rm -v silt-subtensor-target:/target:ro -v "$PWD/state:/state:ro" -v silt-p3-data-n1:/data \
     silt-subtensor-toolchain:1.89 /target/release/node-subtensor measure-consensus-bytes \
     --chain "/state/$CHAIN.json" --base-path /data $N1_EXTRA --from "$((B0 + 1))" --to "$HEAD"
-  PERSIST=1 NODES=1 EXTRA_1="$N1_EXTRA" ./up.sh "$CHAIN" > /dev/null
+  PERSIST=1 NODES=1 EXTRA_1="$N1_EXTRA" ./up.sh "$CHAIN" $NODE_ARGS > /dev/null
 } > "$OUT/summary.txt" 2>&1
 echo LONGRUN-DONE >> "$OUT/summary.txt"
