@@ -6,7 +6,8 @@
 # Usage: up.sh [chain] [extra node args...]
 #   chain: silt-local-fast (default) or silt-local-long
 # Env: NODES="1 2 3 4 5 6" (which nodes to start), SEATS_<i>="Node1-Seat1 …" (override a
-#      node's seats), EXTRA_<i>="--flag" (extra args for one node), MEM=1g, CPUS=1,
+#      node's seats; the keystore is rebuilt from this list on every start, so no test key
+#      lingers on a node), EXTRA_<i>="--flag" (extra args for one node), MEM=1g, CPUS=1,
 #      PERSIST=1 (keep each node's database and vote journal in the Docker volume
 #      silt-p3-data-n<i> across restarts, as a real node does; default: a restart starts
 #      from an empty database, the harder case).
@@ -58,7 +59,7 @@ for i in $NODES; do
   docker run -d --name "$name" --network silt-p3 --hostname "$name" -m "$MEM" --cpus "$CPUS" --cap-add NET_ADMIN \
     -p "127.0.0.1:$((29940 + i)):9944" -p "127.0.0.1:$((29610 + i)):9615" \
     -v silt-subtensor-target:/target:ro -v "$STATE:/state:ro" ${PERSIST:+-v "silt-p3-data-n$i:/data"} \
-    --entrypoint sh "$NODE_IMAGE" -c "mkdir -p /data && $inserts exec $BIN \
+    --entrypoint sh "$NODE_IMAGE" -c "mkdir -p /data && rm -rf /data/seat-keys && $inserts exec $BIN \
       --chain /state/$CHAIN.json --base-path /data --validator --name n$i \
       --node-key $(node_key "$i") --seat-keystore-path /data/seat-keys \
       --reserved-only --reserved-nodes $RESERVED \
