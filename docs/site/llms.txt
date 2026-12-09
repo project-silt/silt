@@ -25,7 +25,7 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - Silt v2 finality: a committee of 150 seats drawn at random every epoch (about 1 hour). 101 of 150 votes finalize, GRANDPA-style. Block production continues if finality stalls.
 - Founding-seat risk: one seat per account, so about 1,000 SILT buys about 100 founding seats. With fewer than about 50 honest founding seats, 100 attacker seats can finalize anything; with 900 honest seats, stalling finality has odds of about 1 in 10^18 per draw. A founding seat without a declared key that registers a key and checks in within 7 days (168 epochs) of the switch becomes eligible at the next epoch, no probation, outside the growth limit, once.
 - Silt v2 rewards: each epoch's subsidy plus all fees, split equally among active seats. Double-signing burns the 10 SILT bond.
-- Silt v2 keys: ML-DSA-65 (FIPS 204) for accounts and consensus. No EVM.
+- Accounts: post-quantum ML-DSA-65 (FIPS 204) since launch. At the switch to Silt v2, every address, key and balance carries over unchanged; holders do nothing. Bittensor and Polkadot (classical sr25519/ed25519) keys don't work on Silt. New v2 wallets get a newer ML-DSA-65 address type. In v2, consensus keys are ML-DSA-65 too. Post-quantum networking and RPC are planned to follow. No EVM.
 - Subnets: permanent (never removed, unlimited). Registration burns SILT: 1 SILT first, doubling per registration, decaying back to 1.
 - Alpha: one per subnet, 21,000,000 cap, own halving schedule from registration. Held free or staked (staked by default). Default split: 41% miners, 41% validators, 18% owner.
 - Trading: no liquidity pools. One order book per alpha against SILT, modelled on Stellar's SDEX. Partial fills. No trading fee.
