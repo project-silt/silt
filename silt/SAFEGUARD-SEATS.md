@@ -10,14 +10,14 @@ At block 400,001 very little SILT is bonded. If only a few dozen honest founding
 
 ## The decision
 
-For the first year of Silt v2, two of the founder's seats carry extra **finality** weight. That weight shrinks to normal on a fixed schedule enforced by the runtime.
+For the first year of Silt v2, two of the founder's seats carry extra **finality** weight. At 1 year it returns to normal, enforced by the runtime.
 
 - **Two safeguard seats.** Two of the founder's seats (within the founder's pledge of at most 3 seats). Each is an ordinary seat: a permanent 10 SILT bond, one account each, its own post-quantum seat key, and its own node on its own host.
 - **Extra voting power, no extra money.** Each safeguard seat earns exactly one equal share of each epoch's rewards, like any other seat, and only while active under the normal rules. Its leader chance for block production is the same as any seat's. Only its **finality vote weight** is higher.
 - **Weight:** 75 votes per safeguard seat (150 in total), alongside the 150 randomly drawn seats at 1 vote each.
 - **Always on the committee.** Safeguard seats sit on every committee and are left out of the random draw, so they are never counted twice. While fewer than 150 other seats are eligible, all of those seats join the committee as usual, plus the safeguard seats.
 - **Threshold:** unchanged rule, more than two-thirds of all committee votes. At full weight: 300 votes, 201 needed.
-- **Schedule:** full weight (75 each) for the first 5,256,000 blocks (about 6 months at 3 seconds). Then a straight line down to 1 vote each by block 10,512,000 (about 1 year), recalculated each epoch. After that, safeguard seats are ordinary seats with 1 vote and join the random draw like everyone else.
+- **Schedule:** full weight (75 each) for 10,512,000 blocks (about 1 year at 3 seconds). At that block, both drop to 1 vote and become ordinary seats that join the random draw like everyone else. No action from anyone is needed.
 - **Fixed at the switch.** The two safeguard seats are named in the v2 migration. They can't be added to, swapped or given more weight later, except by a runtime upgrade during the steward window.
 - **Same punishments.** A safeguard seat that double-signs loses its bond and is removed, like any seat.
 - **Separate keys.** Safeguard seat keys are online voting keys, separate from the offline steward (upgrade) keys and from the emergency key.
@@ -33,44 +33,44 @@ With two hosts, the founder can't have both "full control" and "one host can fai
 
 ## What it means over time
 
-| | Months 0–6 (full weight) | Months 6–9 (decaying) | Months 9–12 | After 12 |
-| --- | --- | --- | --- | --- |
-| Both safeguard seats online | Finalize with 51 of 150 drawn seats | Needs more drawn seats as the weight falls | Mostly the drawn seats | Ordinary rules |
-| One safeguard seat down | Finalize with 126 of 150 drawn seats | Gets easier as the weight falls | Little effect | n/a |
-| Both down | Finality pauses until one is back, or the emergency redraw after 24 hours | Same | Little effect | n/a |
-| Attacker holding every drawn seat | Can't finalize a false block. Stalling needs 100 drawn seats | Can't finalize a false block | Safety rests on the honest seat pool | Ordinary rules |
-| Founder alone | Can block finality, can't finalize alone | Blocking power shrinks | Small | None |
+| | First year (full weight) | After 1 year |
+| --- | --- | --- |
+| Both safeguard seats online | Finalize with 51 of 150 drawn seats | Ordinary rules |
+| One safeguard seat down | Finalize with 126 of 150 drawn seats | n/a |
+| Both down | Finality pauses until one is back, or the emergency redraw after 24 hours | n/a |
+| Attacker holding every drawn seat | Can't finalize a false block. Stalling needs 100 drawn seats | Safety rests on the honest seat pool |
+| Founder alone | Can block finality, can't finalize alone | Ordinary seats |
 
-Blocks and transactions keep going whenever finality pauses.
+Blocks and transactions keep going whenever finality pauses. The honest seat pool must be large enough by the end of the first year to stand on its own; track it during the year.
 
 ## Founder powers, all with end dates
 
 | Power | What it can do | Ends |
 | --- | --- | --- |
 | Steward keys (2 of 3) | Upgrade the runtime | v2 block 2,592,000 (about 90 days), removed by the runtime itself |
-| Safeguard seats | Extra finality weight: full for 6 months, then decaying | About 1 year (10,512,000 blocks) |
-| Emergency key | After 24 hours with no finality, redraw the committee from seats that produced blocks in the last 2 hours (offline safeguard seats are left out). Nothing else. | About 1 year, the same height as the safeguard decay (new: previously it had no end) |
+| Safeguard seats | Extra finality weight (75 votes each), full for the whole period | About 1 year (10,512,000 blocks) |
+| Emergency key | After 24 hours with no finality, redraw the committee from seats that produced blocks in the last 2 hours (offline safeguard seats are left out). Nothing else. | About 1 year, the same height as the safeguard seats (new: previously it had no end) |
 
 In short: **governance is decentralized after about 3 months, and chain security over about 1 year.**
 
 ## Why
 
 - **Why the founder?** At the switch, the founder has mined most of the SILT in existence. In any open chain, early security comes from whoever holds the scarce resource. Using it to make a takeover impossible for everyone else is safer than hoping enough independent seats turn up on day one.
-- **Why extra weight instead of many seats?** Running hundreds of nodes isn't practical. Weight gives the same protection with two nodes, and it can decay automatically.
+- **Why extra weight instead of many seats?** Running hundreds of nodes isn't practical. Weight gives the same protection with two nodes, and it ends automatically.
 - **Why no extra rewards?** The safeguard protects the chain. It must not pay the founder more than any other operator.
 - **Why two seats on two hosts?** One host going down shouldn't pause finality, and one stolen key gives a thief half the safeguard weight, not all of it. A third host would add a little more resilience at extra cost; two hosts kept running properly is the operator's job, like any other operator.
-- **Why hold for 6 months, then decay?** The first months are when the honest seat pool is smallest. Holding full weight covers that period, and the straight-line decay after it hands security over gradually and visibly. Nobody has to trust the founder to give power back.
+- **Why full weight for a year, then a fixed end?** The honest seat pool needs time to grow, and a whole year of full protection gives it that. The end height is written into the runtime, so it happens on its own and nobody has to trust the founder to give power back. The end is a single step, so the honest seat pool must be checked well before it.
 - **Why end the emergency key at 1 year?** It exists because a GRANDPA-style committee hands over to the next one through a finalized block. If more than a third of a committee's votes vanish, the handover itself can't be finalized and finality can't restart on its own. In the first year the network is small and that risk is highest. After that, the founder should hold no special power at all.
 
 ## Trust assumptions to state in the docs
 
-- For about the first 9 months, the founder can stall finality. The founder can't finalize a block without drawn seats agreeing.
-- If both safeguard nodes are offline in the first months, finality pauses until one returns or the emergency redraw runs. Blocks and transactions continue.
+- For the first year, the founder can stall finality. The founder can't finalize a block without drawn seats agreeing.
+- If both safeguard nodes are offline during the first year, finality pauses until one returns or the emergency redraw runs. Blocks and transactions continue.
 - The safeguard seat keys are valuable while their weight is high and must be protected accordingly.
 
 ## Docs to update when final
 
-- Consensus page: the safeguard seats, the schedule and the reasons.
+- Consensus page: the safeguard seats, the 1-year end and the reasons.
 - Security model: the new trust assumptions and their end dates.
 - Governance page: the "3 months governance, 1 year security" summary and the emergency key's end date.
 - Founding seat grants page: two of the founder's 3 seats carry extra finality weight for 1 year and earn a normal share.
@@ -90,5 +90,5 @@ Don't publish operational details (servers, providers, regions, addresses of the
 ## Build notes
 
 - GRANDPA supports weighted voters natively, so the committee is the 150 drawn seats at weight 1 plus the 2 safeguard seats at the current weight.
-- The weight is a pure function of the v2 block height: 75 until block 5,256,000, then a straight line to 1 at block 10,512,000. Compute it once per epoch, as an integer that rounds down and never goes below 1.
-- Add to the required tests: the schedule at its boundaries (start, 6 months, about 9 months, end); one and both safeguard nodes offline; a safeguard seat double-signing; an attacker holding every drawn seat at each stage; emergency redraw with offline safeguard seats, before and after its end height.
+- The weight is a pure function of the v2 block height: 75 before block 10,512,000, 1 from then on. Apply the change at the first epoch boundary at or after that block.
+- Add to the required tests: the switch to normal weight at block 10,512,000; one and both safeguard nodes offline; a safeguard seat double-signing; an attacker holding every drawn seat at each stage; emergency redraw with offline safeguard seats, before and after its end height.
