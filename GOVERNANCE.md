@@ -36,7 +36,7 @@ At v2 block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo 
 
 ### The first year: a safeguard on finality
 
-Open seats can't tell one person with many accounts from many people, and at the start few honest seats exist. So for the first year one founder seat has enough finality votes to finalize on its own, which makes a takeover impossible. It earns the same single reward share as any seat, and it ends by itself at v2 block 10,512,000. In plain terms, finality works like proof of authority for that year, while seats, block production and rewards stay open and equal. [The founder safeguard seat](docs/silt-consensus.md#the-founder-safeguard-seat-first-year)
+Open seats can't tell one person with many accounts from many people, and at the start few honest seats exist. So for the first year one founder seat has enough finality votes to finalize on its own, which makes a takeover impossible. It earns no SILT until then, and it ends by itself at v2 block 10,512,000. In plain terms, finality works like proof of authority for that year, while seats, block production and rewards stay open, and every other seat earns an equal share. [The founder safeguard seat](docs/silt-consensus.md#the-founder-safeguard-seat-first-year)
 
 ### After block 2,592,000: releases, not upgrades
 
