@@ -10,6 +10,8 @@ extern crate alloc;
 pub mod falcon;
 /// Quantum-resistant account protocol, independent of the immutable v1 format.
 pub mod mldsa;
+/// Off-chain post-quantum signatures (signed messages and HTTP requests).
+pub mod offchain;
 
 /// Registration-free composite address derivation.
 pub mod safe;

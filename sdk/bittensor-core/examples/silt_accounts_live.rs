@@ -7,7 +7,9 @@
 //! transfers out of it twice. For rotating accounts it checks that each transfer rotated the
 //! key (the on-chain generation and commitment advance). Then the Silt v1 ("legacy")
 //! ML-DSA-65 test account from the dev genesis transfers out with its v1 key.
-//! Test keys only; exits non-zero on any failure.
+//! Last, classical signers (sr25519, ed25519), funded first, must be refused for their signer
+//! (`Custom error: 28`, silt/NPOS.md 6.6), not for fees. Sponsor and funder is the fixed
+//! ML-DSA-65 dev key `//Alice`. Test keys only; exits non-zero on any failure.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use bittensor_core::client::{as_u128, field, value_bytes, Client};
@@ -15,7 +17,7 @@ use bittensor_core::codec::extrinsic::TxParams;
 use bittensor_core::codec::Value;
 use bittensor_core::keys::{
     Keypair, CRYPTO_FALCON1024, CRYPTO_FALCON1024_HASHED, CRYPTO_FALCON512,
-    CRYPTO_FALCON512_HASHED, CRYPTO_MLDSA65, CRYPTO_MLDSA65_FIXED, CRYPTO_SR25519,
+    CRYPTO_ED25519, CRYPTO_FALCON512_HASHED, CRYPTO_MLDSA65, CRYPTO_MLDSA65_FIXED, CRYPTO_SR25519,
 };
 use codec::{Compact, Encode};
 use sp_core::crypto::{AccountId32, Ss58Codec};
@@ -142,11 +144,26 @@ fn legacy(c: &Client, bob: &str) {
     println!("ok    Silt v1 legacy account spent with its v1 key");
 }
 
+/// Fund classical accounts, then try to spend from them: refused for the signer.
+fn classical_refused(c: &Client, bob: &str, alice: &Keypair) {
+    for (name, key) in [
+        ("sr25519", Keypair::from_uri("//Classical", CRYPTO_SR25519).unwrap()),
+        ("ed25519", Keypair::from_uri("//Classical", CRYPTO_ED25519).unwrap()),
+    ] {
+        let who = key.ss58_address();
+        submit(c, &transfer(c, &who, 10 * SILT), alice, &format!("{name} {who}: funded 10 SILT"));
+        let out = c.submit(&transfer(c, bob, SILT), &key, None, None, false).unwrap();
+        assert!(!out.success, "{name}: a classical signer was accepted");
+        assert!(out.message.contains("28"), "{name}: refused for another reason: {}", out.message);
+        println!("ok    {name}: refused for its signer ({})", out.message);
+    }
+}
+
 fn main() {
     let url = std::env::args().nth(1).unwrap_or_else(|| "ws://127.0.0.1:9944".into());
     let c = Client::connect(url).unwrap();
-    let alice = Keypair::from_uri("//Alice", CRYPTO_SR25519).unwrap();
-    let bob = Keypair::from_uri("//Bob", CRYPTO_SR25519).unwrap().ss58_address();
+    let alice = Keypair::from_dev_uri("//Alice", CRYPTO_MLDSA65_FIXED).unwrap();
+    let bob = Keypair::from_dev_uri("//Bob", CRYPTO_MLDSA65_FIXED).unwrap().ss58_address();
     let enabled = c.query("AdminUtils", "HashedAccountsEnabled", &[], None).unwrap();
     assert_eq!(enabled, Value::Bool(true), "accounts must be on from genesis");
     println!("ok    AdminUtils::HashedAccountsEnabled is true at genesis");
@@ -165,5 +182,6 @@ fn main() {
         account_type(&c, name, crypto, seed, &bob, &alice);
     }
     legacy(&c, &bob);
+    classical_refused(&c, &bob, &alice);
     println!("all account types passed");
 }

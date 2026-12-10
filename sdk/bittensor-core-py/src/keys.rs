@@ -370,6 +370,25 @@ impl Keypair {
         self.inner.verify(message, signature).map_err(to_py_err)
     }
 
+    /// Off-chain post-quantum proof (fixed ML-DSA-65 or Falcon key) of ``message`` in
+    /// ``domain`` (``b"silt/msg/v1"`` or ``b"silt/http/v1"``):
+    /// ``1 ‖ profile ‖ public key ‖ signature`` (docs/design/pq-offchain-signatures.md).
+    #[pyo3(signature = (domain, message, randomness=None))]
+    fn sign_offchain<'py>(
+        &self,
+        py: Python<'py>,
+        domain: &[u8],
+        message: &[u8],
+        randomness: Option<[u8; 32]>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let proof = match randomness {
+            Some(r) => self.inner.sign_offchain_with_randomness(domain, message, &r),
+            None => self.inner.sign_offchain(domain, message),
+        }
+        .map_err(to_py_err)?;
+        Ok(PyBytes::new(py, &proof))
+    }
+
     /// Encrypt a message to this keypair's ed25519 public key (sealed box).
     fn encrypt<'py>(&self, py: Python<'py>, message: &[u8]) -> PyResult<Bound<'py, PyBytes>> {
         let ciphertext = self.inner.encrypt(message).map_err(to_py_err)?;
@@ -402,6 +421,13 @@ impl Keypair {
 #[pyo3(signature = (message, signature, ss58_address, crypto_type=CRYPTO_SR25519))]
 fn verify(message: &[u8], signature: &[u8], ss58_address: &str, crypto_type: u8) -> PyResult<bool> {
     keys::verify(message, signature, ss58_address, crypto_type).map_err(to_py_err)
+}
+
+/// Verify an off-chain post-quantum proof: did ``ss58_address`` sign ``message`` in
+/// ``domain``? The account is recomputed from the public key in the proof.
+#[pyfunction]
+fn verify_offchain(domain: &[u8], ss58_address: &str, message: &[u8], proof: &[u8]) -> bool {
+    keys::verify_offchain(domain, ss58_address, message, proof)
 }
 
 /// Verify exactly the supplied bytes without a `<Bytes>` wrapper retry.
@@ -592,6 +618,9 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Keypair>()?;
     m.add_function(wrap_pyfunction!(verify, m)?)?;
     m.add_function(wrap_pyfunction!(verify_strict, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_offchain, m)?)?;
+    m.add("OFFCHAIN_MESSAGE_DOMAIN", keys::OFFCHAIN_MESSAGE_DOMAIN)?;
+    m.add("OFFCHAIN_HTTP_DOMAIN", keys::OFFCHAIN_HTTP_DOMAIN)?;
     m.add_function(wrap_pyfunction!(ss58_decode, m)?)?;
     m.add_function(wrap_pyfunction!(ss58_encode, m)?)?;
     m.add_function(wrap_pyfunction!(encode_hashed_receiving_address, m)?)?;

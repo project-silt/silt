@@ -59,6 +59,35 @@ pub const CRYPTO_FALCON512_HASHED: u8 = 10;
 pub const CRYPTO_FALCON1024: u8 = 11;
 pub const CRYPTO_FALCON1024_HASHED: u8 = 12;
 
+pub use subtensor_hashed::offchain::{
+    HTTP_DOMAIN as OFFCHAIN_HTTP_DOMAIN, MESSAGE_DOMAIN as OFFCHAIN_MESSAGE_DOMAIN,
+};
+
+/// Verify an off-chain post-quantum proof from [`Keypair::sign_offchain`]: did the account
+/// `ss58` sign `message` in `domain` (`subtensor_hashed::offchain::{MESSAGE_DOMAIN,
+/// HTTP_DOMAIN}`)? The account id is recomputed from the public key in the proof.
+pub fn verify_offchain(domain: &[u8], ss58: &str, message: &[u8], proof: &[u8]) -> bool {
+    let Ok(account) = AccountId32::from_ss58check(ss58) else {
+        return false;
+    };
+    subtensor_hashed::offchain::verify(domain, account.as_ref(), message, proof)
+}
+
+/// Domain of [`dev_uri_seed`].
+pub const DEV_URI_DOMAIN: &[u8] = b"silt/dev-uri/v1";
+
+/// TEST KEYS ONLY. The 32-byte master seed of a dev URI such as `//Alice`, `//A13-3` or
+/// `//silt-tn//role//7`: `blake2_256("silt/dev-uri/v1" ‖ uri)`. Anyone can recompute it, so a
+/// key made this way protects nothing; Silt's built-in test chains fund them, testnet and
+/// mainnet never do. From the master seed on, the key is derived exactly as a wallet's
+/// (`Keypair::from_seed`). Silt accepts only post-quantum signers (silt/NPOS.md 6.6), so the
+/// old sr25519 `//Alice` keys can no longer sign anything; these replace them.
+pub fn dev_uri_seed(uri: &str) -> [u8; 32] {
+    let mut data = DEV_URI_DOMAIN.to_vec();
+    data.extend_from_slice(uri.as_bytes());
+    sp_core::hashing::blake2_256(&data)
+}
+
 pub fn is_falcon_crypto(crypto_type: u8) -> bool {
     matches!(
         crypto_type,
@@ -479,6 +508,15 @@ impl Keypair {
             mnemonic: None,
             seed: Some(Zeroizing::new(seed.to_vec())),
         })
+    }
+
+    /// TEST KEYS ONLY: the post-quantum dev key of `uri` (see [`dev_uri_seed`]); crypto type
+    /// e.g. [`CRYPTO_MLDSA65_FIXED`], which needs no registration.
+    pub fn from_dev_uri(uri: &str, crypto_type: u8) -> Result<Self, CoreError> {
+        if !is_pq_crypto(crypto_type) {
+            return Err(crypto_err("dev URIs make post-quantum keys only"));
+        }
+        Self::from_seed(&dev_uri_seed(uri), crypto_type)
     }
 
     /// Derive a keypair from a secret URI (e.g. "//Alice" or "<mnemonic>//hard/soft").

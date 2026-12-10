@@ -332,6 +332,32 @@ impl Keypair {
             .encode())
     }
 
+    /// Off-chain signature (signed message or HTTP request) with a fixed ML-DSA-65 or Falcon
+    /// key: the proof `1 ‖ profile ‖ public key ‖ signature` of
+    /// `subtensor_hashed::offchain` (docs/design/pq-offchain-signatures.md). `domain` is
+    /// `offchain::MESSAGE_DOMAIN` or `offchain::HTTP_DOMAIN`. Rotating keys are refused.
+    pub fn sign_offchain(&self, domain: &[u8], message: &[u8]) -> Result<Vec<u8>, CoreError> {
+        self.sign_offchain_with_randomness(domain, message, &*randomness()?)
+    }
+
+    /// Deterministic variant for test vectors (`random` all zero).
+    pub fn sign_offchain_with_randomness(
+        &self,
+        domain: &[u8],
+        message: &[u8],
+        random: &[u8; 32],
+    ) -> Result<Vec<u8>, CoreError> {
+        let key = self.mldsa()?;
+        if key.descriptor.is_rotating() {
+            return Err(crypto_err(
+                "off-chain signatures need a fixed ML-DSA-65 or Falcon key; rotating keys change with every transaction",
+            ));
+        }
+        let seed = key.seed_at(ROLE_TRANSACTION, 0)?;
+        subtensor_hashed::offchain::sign(key.descriptor.algorithm, &seed, domain, message, random)
+            .map_err(crypto_err)
+    }
+
     /// Variable-width authorization APIs support classical and post-quantum profiles without changing
     /// the historical fixed-width Rust v1 APIs.
     pub fn authorization_descriptor(&self) -> Result<Vec<u8>, CoreError> {

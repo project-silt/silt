@@ -1,0 +1,93 @@
+//! `silt_pq`: post-quantum dev signer for scripts on Silt test chains (TEST KEYS ONLY).
+//!
+//! Silt accepts only post-quantum signers (silt/NPOS.md 6.6), so test scripts can no longer
+//! sign with substrateinterface's sr25519 `Keypair`. They compose the call as before, then hand
+//! its bytes to this tool, which signs as a fixed ML-DSA-65 dev key and submits.
+//!
+//!     silt_pq address <uri>                      -> {"uri", "ss58", "crypto"}
+//!     silt_pq seed <uri>                         -> {"uri", "seed"}   (the 32-byte master seed)
+//!     silt_pq submit <ws> <uri> <call-hex> [--finalized]
+//!                                                -> {"success", "block_number", "message", ...}
+//!
+//! `<uri>` is a dev URI (`//Alice`, `//A13-3`, `//silt-tn//role//7`): master seed
+//! `blake2_256("silt/dev-uri/v1" ‖ uri)` (`keys::dev_uri_seed`), then the wallet's own
+//! derivation. Or `0x<64 hex>`, a master seed. Env `SILT_PQ_CRYPTO` picks the account type:
+//! `mldsa65-fixed` (default), `mldsa65`, `falcon512`, `falcon512-hashed`, `falcon1024`,
+//! `falcon1024-hashed`. Rotating ones must be registered first (HashedAccounts.register).
+//! Exit status 0 only if the transaction was included and succeeded.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use bittensor_core::client::Client;
+use bittensor_core::keys::{
+    dev_uri_seed, Keypair, CRYPTO_FALCON1024, CRYPTO_FALCON1024_HASHED, CRYPTO_FALCON512,
+    CRYPTO_FALCON512_HASHED, CRYPTO_MLDSA65, CRYPTO_MLDSA65_FIXED,
+};
+use serde_json::json;
+
+fn crypto() -> (u8, String) {
+    let name = std::env::var("SILT_PQ_CRYPTO").unwrap_or_else(|_| "mldsa65-fixed".into());
+    let c = match name.as_str() {
+        "mldsa65-fixed" => CRYPTO_MLDSA65_FIXED,
+        "mldsa65" => CRYPTO_MLDSA65,
+        "falcon512" => CRYPTO_FALCON512,
+        "falcon512-hashed" => CRYPTO_FALCON512_HASHED,
+        "falcon1024" => CRYPTO_FALCON1024,
+        "falcon1024-hashed" => CRYPTO_FALCON1024_HASHED,
+        other => fail(&format!("unknown SILT_PQ_CRYPTO {other}")),
+    };
+    (c, name)
+}
+
+fn seed(uri: &str) -> [u8; 32] {
+    if let Some(h) = uri.strip_prefix("0x") {
+        let bytes = hex::decode(h).unwrap_or_else(|_| fail("bad seed hex"));
+        return bytes.try_into().unwrap_or_else(|_| fail("a seed is 32 bytes"));
+    }
+    if !uri.starts_with("//") {
+        fail("a dev URI starts with // (or give a 0x master seed)");
+    }
+    dev_uri_seed(uri)
+}
+
+fn fail(msg: &str) -> ! {
+    println!("{}", json!({ "success": false, "message": msg }));
+    std::process::exit(2)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (crypto, crypto_name) = crypto();
+    match args.first().map(String::as_str) {
+        Some("address") if args.len() == 2 => {
+            let key = Keypair::from_seed(&seed(&args[1]), crypto).unwrap();
+            println!("{}", json!({ "uri": args[1], "ss58": key.ss58_address(), "crypto": crypto_name }));
+        }
+        Some("seed") if args.len() == 2 => {
+            println!("{}", json!({ "uri": args[1], "seed": format!("0x{}", hex::encode(seed(&args[1]))) }));
+        }
+        Some("submit") if args.len() >= 4 => {
+            let finalized = args.iter().any(|a| a == "--finalized");
+            let key = Keypair::from_seed(&seed(&args[2]), crypto).unwrap();
+            let call = hex::decode(args[3].trim_start_matches("0x"))
+                .unwrap_or_else(|_| fail("bad call hex"));
+            let client = Client::connect(args[1].clone()).unwrap_or_else(|e| fail(&e.to_string()));
+            let out = client
+                .submit(&call, &key, None, None, finalized)
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            println!(
+                "{}",
+                json!({
+                    "success": out.success,
+                    "signer": key.ss58_address(),
+                    "extrinsic_hash": out.extrinsic_hash,
+                    "block_hash": out.block_hash,
+                    "block_number": out.block_number,
+                    "message": out.message,
+                    "error": out.error.map(|e| format!("{e:?}")),
+                })
+            );
+            std::process::exit(if out.success { 0 } else { 1 });
+        }
+        _ => fail("usage: silt_pq address <uri> | seed <uri> | submit <ws> <uri> <call-hex> [--finalized]"),
+    }
+}
