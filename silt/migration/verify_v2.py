@@ -150,6 +150,10 @@ def main(argv=None) -> int:
     stash = account_hex(v["stash"])
     bonded = get(storage_prefix("Staking", "Bonded") + twox64(stash) + stash)
     check(bonded == stash, f"Staking::Bonded({v['stash']}) is its own controller")
+    # Staking::Validators is a ValueQuery map: reading an absent stash returns default prefs,
+    # so "is a validator" must be storage-exists (a raw read that is not None), never the value.
+    check(get(storage_prefix("Staking", "Validators") + twox64(stash) + stash) is not None,
+          f"Staking::Validators contains {v['stash']} (storage exists)")
     vals = get(storage_prefix("Session", "Validators")) or b""
     check(vals == b"\x04" + stash, "Session::Validators == [the validator]")
     seat_of = storage_prefix("Seats", "SeatOf")
