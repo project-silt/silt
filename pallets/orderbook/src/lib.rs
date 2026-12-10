@@ -45,11 +45,11 @@ use frame_support::{
         tokens::{Fortitude, Precision, Restriction},
     },
 };
-use silt_market_interface::{AlphaLedger, AlphaPriceOracle, AlphaSource, FeeMarket, Price, Side};
+use silt_market_interface::{AlphaLedger, AlphaPriceOracle, Price, Side};
 use sp_runtime::traits::UniqueSaturatedInto;
 use sp_std::vec::Vec;
 use substrate_fixed::types::U64F64;
-use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
+use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
 
 /// Helpers the benchmarks need from the runtime: a tradable subnet and free alpha.
 #[cfg(feature = "runtime-benchmarks")]
@@ -242,15 +242,6 @@ pub mod pallet {
             taker_offer: u64,
             cancelled_offer: u64,
         },
-        /// A transaction fee was raised by selling `who`'s alpha into resting bids (a fee
-        /// sale, see `FeeMarket`). Each bid it filled also has a `Trade` event with
-        /// `taker_offer_id` [`FEE_SALE_OFFER_ID`].
-        FeePaidWithAlpha {
-            who: T::AccountId,
-            netuid: NetUid,
-            alpha_sold: AlphaBalance,
-            silt_received: TaoBalance,
-        },
     }
 
     #[pallet::error]
@@ -270,8 +261,6 @@ pub mod pallet {
         NotOfferOwner,
         /// `stake_to` is only for buy offers and `from_hotkey` only for sell offers.
         ArgumentNotForSide,
-        /// A fee sale could not raise the SILT it needed from the bids it may use.
-        FeeNotCovered,
     }
 
     #[pallet::call]
@@ -349,9 +338,6 @@ pub mod pallet {
         }
     }
 }
-
-/// The `taker_offer_id` of the `Trade` events of a fee sale: the taker has no offer.
-pub const FEE_SALE_OFFER_ID: u64 = u64::MAX;
 
 /// One trade's quantities: `alpha` moves seller to buyer, `silt` buyer to seller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1015,153 +1001,5 @@ impl<T: Config> AlphaPriceOracle for Pallet<T> {
     /// For display only: consensus code reads `alpha_price`.
     fn last_trade_price(netuid: NetUid) -> Option<Price> {
         Self::last_price(netuid)
-    }
-}
-
-impl<T: Config> Pallet<T> {
-    /// The fee sale behind [`FeeMarket::sell_alpha_for_silt`]: plan the fills (read only),
-    /// then move the alpha and SILT. Runs in its own storage layer, so a failure changes
-    /// nothing.
-    fn do_fee_sale(
-        seller: &T::AccountId,
-        netuid: NetUid,
-        source: AlphaSource<T::AccountId>,
-        silt_needed: u64,
-        max_crossings: u32,
-        price_floor: U64F64,
-    ) -> Result<(u64, u64), DispatchError> {
-        ensure!(
-            T::AlphaLedger::subnet_tradable(netuid),
-            Error::<T>::SubnetNotTradable
-        );
-        let floor = price_floor.to_bits();
-        ensure!(silt_needed > 0 && floor > 0, Error::<T>::FeeNotCovered);
-
-        // Plan: the best bids first, own bids skipped (each visit counts toward
-        // `max_crossings`), none below the floor.
-        let book = (netuid, Side::Buy);
-        let mut remaining = silt_needed;
-        let mut visited: u32 = 0;
-        let mut fills: Vec<(BookKey, Offer<T::AccountId>, Fill)> = Vec::new();
-        for (key, maker_id) in Book::<T>::iter_prefix(book) {
-            if remaining == 0 || visited >= max_crossings {
-                break;
-            }
-            visited = visited.saturating_add(1);
-            let Some(maker) = Offers::<T>::get(maker_id) else {
-                continue;
-            };
-            if sort_price(&maker.price) < floor {
-                // Bids are sorted best first: every later bid is lower still.
-                break;
-            }
-            if maker.owner == *seller {
-                // Self-trade prevention: the seller's own bids are never used.
-                continue;
-            }
-            // The alpha that raises `want` SILT at the bid's price, rounded up.
-            let want = remaining.min(maker.amount);
-            let alpha = to_u64(mul_div_ceil(want, maker.price.d, maker.price.n));
-            let Some(fill) = compute_fill(Side::Sell, alpha, maker.amount, maker.price) else {
-                continue;
-            };
-            remaining = remaining.saturating_sub(fill.silt);
-            fills.push((key, maker, fill));
-        }
-        ensure!(remaining == 0, Error::<T>::FeeNotCovered);
-
-        let alpha_sold = fills
-            .iter()
-            .fold(0u64, |total, (_, _, fill)| total.saturating_add(fill.alpha));
-        let silt_received = fills
-            .iter()
-            .fold(0u64, |total, (_, _, fill)| total.saturating_add(fill.silt));
-
-        // Alpha: from the source into the sale (out of the ledger).
-        if let AlphaSource::Stake(hotkey) = &source {
-            T::AlphaLedger::unstake_to_free(
-                seller,
-                hotkey,
-                netuid,
-                AlphaBalance::from(alpha_sold),
-            )?;
-        }
-        T::AlphaLedger::withdraw_free(seller, netuid, AlphaBalance::from(alpha_sold))?;
-
-        for (key, mut maker, fill) in fills {
-            // SILT: out of the bid's escrow; credited to the seller in one deposit below
-            // (a payer with no SILT may need more than one bid to reach the existential
-            // deposit).
-            T::Currency::burn_held(
-                &HoldReason::OfferEscrow.into(),
-                &maker.owner,
-                TaoBalance::from(fill.silt),
-                Precision::Exact,
-                Fortitude::Polite,
-            )?;
-            let staked_to = T::AlphaLedger::credit_bought(
-                &maker.owner,
-                maker.stake_to.as_ref(),
-                netuid,
-                AlphaBalance::from(fill.alpha),
-            )?;
-            maker.amount = maker.amount.saturating_sub(fill.silt);
-            Self::record_trade(netuid, maker.price);
-            Self::deposit_event(Event::Trade {
-                netuid,
-                price: maker.price,
-                alpha: AlphaBalance::from(fill.alpha),
-                silt: TaoBalance::from(fill.silt),
-                maker_offer_id: maker.id,
-                maker: maker.owner.clone(),
-                taker_offer_id: FEE_SALE_OFFER_ID,
-                taker: seller.clone(),
-                taker_side: Side::Sell,
-                staked_to,
-            });
-            if maker.amount == 0 || is_dust(maker.side, maker.amount, &maker.price) {
-                Book::<T>::remove(book, key);
-                let reason = if maker.amount == 0 {
-                    CloseReason::Filled
-                } else {
-                    CloseReason::Dust
-                };
-                Self::close(&maker, reason)?;
-            } else {
-                Offers::<T>::insert(maker.id, &maker);
-            }
-        }
-        T::Currency::mint_into(seller, TaoBalance::from(silt_received))?;
-
-        Self::deposit_event(Event::FeePaidWithAlpha {
-            who: seller.clone(),
-            netuid,
-            alpha_sold: AlphaBalance::from(alpha_sold),
-            silt_received: TaoBalance::from(silt_received),
-        });
-        Ok((alpha_sold, silt_received))
-    }
-}
-
-impl<T: Config> FeeMarket<T::AccountId> for Pallet<T> {
-    fn sell_alpha_for_silt(
-        seller: &T::AccountId,
-        netuid: NetUid,
-        source: AlphaSource<T::AccountId>,
-        silt_needed: TaoBalance,
-        max_crossings: u32,
-        price_floor: U64F64,
-    ) -> Result<(AlphaBalance, TaoBalance), DispatchError> {
-        frame_support::storage::with_storage_layer(|| {
-            Self::do_fee_sale(
-                seller,
-                netuid,
-                source,
-                silt_needed.to_u64(),
-                max_crossings,
-                price_floor,
-            )
-            .map(|(alpha, silt)| (AlphaBalance::from(alpha), TaoBalance::from(silt)))
-        })
     }
 }

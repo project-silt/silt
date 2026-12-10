@@ -47,30 +47,6 @@ impl<T: Config> CheckNonce<T> {
     }
 }
 
-impl<T: Config + pallet_subtensor::Config> CheckNonce<T> {
-    /// Whether `who` holds alpha, staked or free.
-    ///
-    /// A coldkey that received alpha (e.g. via `transfer_stake` or an order-book
-    /// trade) but never held SILT has no provider or sufficient reference, yet
-    /// the transaction-fee handler can raise its fee by selling that alpha into
-    /// the order book's bids. Without this escape hatch such an account is
-    /// stuck: every signed extrinsic dies here with `Payment` before fee logic
-    /// even runs.
-    ///
-    /// `StakingHotkeys` may retain hotkeys whose stake has since dropped to
-    /// zero, so this can over-approximate. That is safe: passing this guard
-    /// only admits the transaction to fee validation, which runs the same
-    /// alpha sale as dispatch and rolls it back; an account that cannot pay is
-    /// rejected there (`Payment`), so it never reaches dispatch and no nonce
-    /// storage is written.
-    fn holds_alpha_stake(who: &<T as Config>::AccountId) -> bool {
-        pallet_subtensor::StakingHotkeys::<T>::decode_len(who).unwrap_or(0) > 0
-            || pallet_subtensor::FreeAlpha::<T>::iter_prefix(who)
-                .next()
-                .is_some()
-    }
-}
-
 impl<T: Config> sp_std::fmt::Debug for CheckNonce<T> {
     #[cfg(feature = "std")]
     fn fmt(&self, f: &mut sp_std::fmt::Formatter) -> sp_std::fmt::Result {
@@ -117,11 +93,9 @@ where
     fn weight(&self, _: &<T as Config>::RuntimeCall) -> Weight {
         // Account for the account-nonce storage ops the extension performs on
         // signed transactions: one `Account::get` read in `validate`, plus one
-        // `Account::mutate` (read + write) in `prepare` to bump the nonce, plus
-        // the worst-case `StakingHotkeys` length read for reference-less
-        // signers. Non-signed calls refund this weight in full via
-        // `Val::Refund`.
-        <T as Config>::DbWeight::get().reads_writes(3, 1)
+        // `Account::mutate` (read + write) in `prepare` to bump the nonce.
+        // Non-signed calls refund this weight in full via `Val::Refund`.
+        <T as Config>::DbWeight::get().reads_writes(2, 1)
     }
 
     fn validate(
@@ -141,7 +115,6 @@ where
         if info.pays_fee == Pays::Yes
             && account.providers.is_zero()
             && account.sufficients.is_zero()
-            && !Self::holds_alpha_stake(who)
         {
             // Nonce storage not paid for
             return Err(InvalidTransaction::Payment.into());
@@ -197,8 +170,7 @@ where
             .ok_or(InvalidTransaction::ExhaustsResources)?;
         frame_system::Account::<T>::mutate(&who, |account| {
             if account.providers.is_zero() && account.sufficients.is_zero() {
-                // A signer admitted without a provider reference (`Pays::No` call or
-                // alpha-paid fee) would otherwise hold its nonce in an account that any
+                // A signer admitted without a provider reference (`Pays::No` call) would otherwise hold its nonce in an account that any
                 // balance write can remove, resetting the nonce and making its earlier
                 // signed extrinsics valid again. Hold a self-sufficient reference so the
                 // account, and with it the nonce, survives every balance change.
@@ -330,11 +302,10 @@ mod tests {
     fn check_nonce_weight_accounts_for_account_storage_ops() {
         let ext = CheckNonce::<Runtime>::from(<<Runtime as frame_system::Config>::Nonce>::zero());
         let call = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
-        // validate performs one `Account::get` read plus, for reference-less
-        // signers, one `StakingHotkeys` length read; prepare performs one
-        // `Account::mutate` (read + write). The declared extension weight must
-        // reflect those ops, not zero.
-        let expected = <Runtime as frame_system::Config>::DbWeight::get().reads_writes(3, 1);
+        // validate performs one `Account::get` read; prepare performs one
+        // `Account::mutate` (read + write). (Silt: no alpha-stake read, fees are SILT only.)
+        // The declared extension weight must reflect those ops, not zero.
+        let expected = <Runtime as frame_system::Config>::DbWeight::get().reads_writes(2, 1);
         assert_eq!(ext.weight(&call), expected);
         assert!(!ext.weight(&call).is_zero());
     }
