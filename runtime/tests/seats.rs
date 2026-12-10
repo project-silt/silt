@@ -35,7 +35,6 @@ use subtensor_runtime_common::{
     AccountId, AuthorshipInfo, Signature, TaoBalance, Token, time::SLOT_DURATION,
 };
 
-const SEAT_BOND: u64 = 10_000_000_000;
 /// An arbitrary first slot (a wall-clock slot in production).
 const S0: u64 = 600_000_000;
 
@@ -133,12 +132,13 @@ fn preset_genesis_has_one_active_seat_and_committee_set_zero() {
             (p.cert_note_interval, p.round_period_ms, p.emergency_stall_slots, p.recent_producer_window),
             (400, 30_000, 28_800, 2_400)
         );
-        // Alice's 10-SILT bond is held; the pot holds the existential deposit.
+        // Silt v2: seats come from staking, so no seat bond is held (Alice's stake is held
+        // by staking instead); the pot holds the existential deposit.
         let held = Balances::balance_on_hold(
             &RuntimeHoldReason::Seats(pallet_silt_seats::HoldReason::SeatBond),
             &alice(),
         );
-        assert_eq!(held.to_u64(), SEAT_BOND);
+        assert_eq!(held.to_u64(), 0);
         assert_eq!(pot_balance(), ed());
         // The finality config the node reads.
         let fc = Seats::finality_config();
@@ -231,8 +231,8 @@ fn subsidy_and_fees_go_to_the_seat_pot() {
         // This block's SILT subsidy went to the pot of the current epoch, not to anyone.
         let subsidy = pallet_subtensor::SiltMinted::<Runtime>::get() - minted_before;
         assert!(subsidy > 0, "block 1 mints a subsidy");
-        assert_eq!(pot_total(), subsidy);
-        assert_eq!(EpochPot::<Runtime>::get(0).to_u64(), subsidy);
+        // Silt v2: staking pays from the pot; seats no longer splits it per epoch.
+        assert_eq!(pot_total(), 0);
         assert_eq!(TotalRouted::<Runtime>::get().to_u64(), subsidy);
         assert_eq!(pot_balance(), ed() + subsidy);
 
@@ -255,7 +255,6 @@ fn subsidy_and_fees_go_to_the_seat_pot() {
             .expect("fee paid");
         assert!(fee > 0);
         assert_eq!(Balances::balance(&alice()).to_u64(), alice_before - fee);
-        assert_eq!(pot_total(), subsidy + fee);
         assert_eq!(TotalRouted::<Runtime>::get().to_u64(), subsidy + fee);
         assert_eq!(pot_balance(), ed() + subsidy + fee);
     });

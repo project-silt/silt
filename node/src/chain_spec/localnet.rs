@@ -156,8 +156,13 @@ pub fn silt_config(setup: SeatsSetup) -> Result<ChainSpec, String> {
     .build())
 }
 
-/// Endowment of a seat owner: the 10 SILT bond plus room for fees.
-const SEAT_OWNER_ENDOWMENT: u128 = 1_000_000_000_000; // 1,000 SILT
+/// Endowment of a validator: its 1,000 SILT self-stake plus room for fees.
+const SEAT_OWNER_ENDOWMENT: u128 = 2_000_000_000_000; // 2,000 SILT
+
+/// Each genesis validator's self-stake: the 1,000 SILT minimum (silt/NPOS.md 2A.3).
+const VALIDATOR_SELF_STAKE: u128 = 1_000_000_000_000;
+const MIN_VALIDATOR_BOND: u128 = 1_000_000_000_000; // 1,000 SILT
+const MIN_NOMINATOR_BOND: u128 = 1_000_000_000; // 1 SILT
 
 /// The genesis patch, including `seats` (PHASE3.md 11.1).
 pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
@@ -204,8 +209,41 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
         })
         .collect();
 
+    // Silt v2: every named seat is a genesis validator with the minimum self-stake, and its
+    // session key is the hash of its test seat key (silt/NPOS.md 5.6).
+    let stakers: Vec<serde_json::Value> = setup
+        .seats
+        .iter()
+        .map(|name| {
+            let who = get_account_id_from_seed::<sr25519::Public>(name);
+            serde_json::json!([who, who, VALIDATOR_SELF_STAKE, "Validator"])
+        })
+        .collect();
+    let session_keys: Vec<serde_json::Value> = setup
+        .seats
+        .iter()
+        .map(|name| {
+            let who = get_account_id_from_seed::<sr25519::Public>(name);
+            let key = sp_silt_consensus::ConsensusKey::mldsa65_from_slice(&dev_seat_public(name))
+                .expect("dev seat key is ML-DSA-65");
+            serde_json::json!([who, who, { "silt": key.key_hash() }])
+        })
+        .collect();
+
     serde_json::json!({
         "balances": { "balances": balances },
+        "autoBuy": { "endowPot": true },
+        "session": { "keys": session_keys },
+        "staking": {
+            "validatorCount": setup.seats.len(),
+            "minimumValidatorCount": 1,
+            "stakers": stakers,
+            "minValidatorBond": MIN_VALIDATOR_BOND,
+            "minNominatorBond": MIN_NOMINATOR_BOND,
+            "slashRewardFraction": 100_000_000, // 10%
+            "maxValidatorCount": 1_000,
+            "maxNominatorCount": 50_000,
+        },
         "sudo": {
             "key": Some(get_account_id_from_seed::<sr25519::Public>("Alice"))
         },

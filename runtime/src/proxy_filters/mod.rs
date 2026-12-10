@@ -413,6 +413,7 @@ mod tests {
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
                 SeatBondCalls,
+                NposCalls,
             )>();
         let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         // Silt: trading on the order book can move value; cancelling an offer stays.
@@ -450,6 +451,7 @@ mod tests {
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
                 SeatBondCalls,
+                NposCalls,
             )>();
         let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         let denied = &denied | &group_calls::<(OrderBookTradeCalls, OrderBookCancelCalls)>();
@@ -731,6 +733,7 @@ mod tests {
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
                 SeatBondCalls,
+                NposCalls,
             )>();
         let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         assert_eq!(

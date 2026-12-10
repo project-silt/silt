@@ -34,7 +34,7 @@ impl<T: Config + Send + Sync + TypeInfo> SudoTransactionExtension<T> {
     }
 }
 
-impl<T: Config + Send + Sync + TypeInfo + pallet_sudo::Config>
+impl<T: Config + Send + Sync + TypeInfo + pallet_sudo::Config<RuntimeCall = crate::RuntimeCall>>
     TransactionExtension<<T as Config>::RuntimeCall> for SudoTransactionExtension<T>
 where
     <T as Config>::RuntimeCall: Dispatchable<Info = DispatchInfo, PostInfo = PostDispatchInfo>,
@@ -65,7 +65,18 @@ where
         };
 
         // Check validity of the signer for sudo call
-        if let Some(_sudo_call) = IsSubType::<pallet_sudo::Call<T>>::is_sub_type(call) {
+        if let Some(sudo_call) = IsSubType::<pallet_sudo::Call<T>>::is_sub_type(call) {
+            // Silt v2: sudo ends at v2 block 2,592,000 (day 90), and never reaches the
+            // staking calls that stay closed (silt/NPOS.md 5.5).
+            let inner: Option<&crate::RuntimeCall> = match sudo_call {
+                pallet_sudo::Call::sudo { call } => Some(&**call),
+                pallet_sudo::Call::sudo_unchecked_weight { call, .. } => Some(&**call),
+                pallet_sudo::Call::sudo_as { call, .. } => Some(&**call),
+                _ => None,
+            };
+            if !crate::npos::sudo_allowed(inner) {
+                return Err(InvalidTransaction::Call.into());
+            }
             let sudo_key = pallet_sudo::pallet::Key::<T>::get();
 
             // No sudo key configured → reject

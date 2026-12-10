@@ -19,6 +19,9 @@ use pallet_safe_mode::Call as SafeModeCall;
 use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
 use pallet_silt_seats::Call as SeatsCall;
+use pallet_session::Call as SessionCall;
+use pallet_silt_autobuy::Call as AutoBuyCall;
+use pallet_staking::Call as StakingCall;
 use pallet_silt_orderbook::Call as OrderBookCall;
 use pallet_subtensor::Call as SubtensorCall;
 use pallet_subtensor_proxy::Call as ProxyCall;
@@ -71,6 +74,51 @@ call_filter_group!(
     [
         RuntimeCall::Seats(SeatsCall::bond_seat),
         RuntimeCall::Seats(SeatsCall::rotate_seat_key),
+    ]
+);
+
+// Silt v2 (NPoS): staking, session keys, validator keys and auto-buy plans move or lock
+// value or decide who signs. Inventory-only for now: only `Any` grants them (a Polkadot-style
+// `Staking` proxy type can come later).
+call_filter_group!(
+    NposCalls,
+    [
+        RuntimeCall::AutoBuy(AutoBuyCall::set_plan),
+        RuntimeCall::Seats(SeatsCall::set_validator_key),
+        RuntimeCall::Session(SessionCall::purge_keys),
+        RuntimeCall::Session(SessionCall::set_keys),
+        RuntimeCall::Staking(StakingCall::bond),
+        RuntimeCall::Staking(StakingCall::bond_extra),
+        RuntimeCall::Staking(StakingCall::cancel_deferred_slash),
+        RuntimeCall::Staking(StakingCall::chill),
+        RuntimeCall::Staking(StakingCall::chill_other),
+        RuntimeCall::Staking(StakingCall::deprecate_controller_batch),
+        RuntimeCall::Staking(StakingCall::force_apply_min_commission),
+        RuntimeCall::Staking(StakingCall::force_new_era),
+        RuntimeCall::Staking(StakingCall::force_new_era_always),
+        RuntimeCall::Staking(StakingCall::force_no_eras),
+        RuntimeCall::Staking(StakingCall::force_unstake),
+        RuntimeCall::Staking(StakingCall::increase_validator_count),
+        RuntimeCall::Staking(StakingCall::kick),
+        RuntimeCall::Staking(StakingCall::manual_slash),
+        RuntimeCall::Staking(StakingCall::migrate_currency),
+        RuntimeCall::Staking(StakingCall::nominate),
+        RuntimeCall::Staking(StakingCall::payout_stakers),
+        RuntimeCall::Staking(StakingCall::payout_stakers_by_page),
+        RuntimeCall::Staking(StakingCall::reap_stash),
+        RuntimeCall::Staking(StakingCall::rebond),
+        RuntimeCall::Staking(StakingCall::restore_ledger),
+        RuntimeCall::Staking(StakingCall::scale_validator_count),
+        RuntimeCall::Staking(StakingCall::set_controller),
+        RuntimeCall::Staking(StakingCall::set_invulnerables),
+        RuntimeCall::Staking(StakingCall::set_min_commission),
+        RuntimeCall::Staking(StakingCall::set_payee),
+        RuntimeCall::Staking(StakingCall::set_staking_configs),
+        RuntimeCall::Staking(StakingCall::set_validator_count),
+        RuntimeCall::Staking(StakingCall::unbond),
+        RuntimeCall::Staking(StakingCall::update_payee),
+        RuntimeCall::Staking(StakingCall::validate),
+        RuntimeCall::Staking(StakingCall::withdraw_unbonded),
     ]
 );
 
@@ -803,6 +851,7 @@ type WholesalePalletCalls = (
     ProtectedAccountCreationCalls,
     ContractsCalls,
     SeatBondCalls,
+    NposCalls,
 );
 
 // Balances + pallet-subtensor, split by proxy membership.

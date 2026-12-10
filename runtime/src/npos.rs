@@ -1,0 +1,414 @@
+//! Silt v2 consensus: Polkadot's NPoS wired to the phase-3 engine (silt/NPOS.md).
+//!
+//! - `pallet-session` rotates sessions with the seats epoch; `pallet-silt-seats` is the
+//!   session handler (ML-DSA-65 keys, Silt slots and Silt finality).
+//! - `pallet-staking` (vendored, silt/NPOS.md 2A.5) elects validators with on-chain
+//!   sequential Phragmén, pays rewards out of the seats reward pot and slashes validators.
+//! - `pallet-offences` receives equivocation reports from seats.
+
+use super::*;
+use frame_election_provider_support::{
+    SequentialPhragmen,
+    bounds::{ElectionBounds, ElectionBoundsBuilder},
+    onchain,
+};
+use frame_support::traits::{
+    Imbalance, OnUnbalanced, RewardsReporter,
+    fungible::Balanced,
+    tokens::{Fortitude, Precision, Preservation},
+};
+use pallet_session::historical::IdentificationTuple;
+use sp_staking::{
+    EraIndex, SessionIndex,
+    offence::{Kind, Offence, ReportOffence},
+};
+
+/// Slots per session: 4 hours of 3 s slots. A staking era is 6 sessions (24 h).
+pub const SESSION_SLOTS: u64 = 4_800;
+
+parameter_types! {
+    pub const SessionsPerEra: SessionIndex = 6;
+    /// Validators' unbonding delay (nominators unbond instantly), silt/NPOS.md 2A.2.
+    pub const BondingDuration: EraIndex = prod_or_fast!(28, 3);
+    /// Slashes wait this long so the stewards can cancel a wrong one.
+    pub const SlashDeferDuration: EraIndex = prod_or_fast!(27, 2);
+    pub const StakingHistoryDepth: u32 = 84;
+    pub const MaxExposurePageSize: u32 = 512;
+    /// Most validators the election may choose (silt/NPOS.md 3.2).
+    pub const MaxValidatorSet: u32 = 100;
+    pub const MaxElectingVoters: u32 = 22_500;
+    pub ElectionBoundsOnChain: ElectionBounds = ElectionBoundsBuilder::default()
+        .voters_count(22_500.into())
+        .targets_count(1_000.into())
+        .build();
+}
+
+pub struct OnChainSeqPhragmen;
+impl onchain::Config for OnChainSeqPhragmen {
+    type Sort = ConstBool<true>;
+    type System = Runtime;
+    type Solver = SequentialPhragmen<AccountId, Perbill>;
+    type DataProvider = Staking;
+    type WeightInfo = frame_election_provider_support::weights::SubstrateWeight<Runtime>;
+    type Bounds = ElectionBoundsOnChain;
+    type MaxBackersPerWinner = MaxElectingVoters;
+    type MaxWinnersPerPage = MaxValidatorSet;
+}
+
+impl pallet_session::Config for Runtime {
+    type RuntimeEvent = RuntimeEvent;
+    type ValidatorId = AccountId;
+    type ValidatorIdOf = sp_runtime::traits::ConvertInto;
+    type ShouldEndSession = Seats;
+    type NextSessionRotation = Seats;
+    type SessionManager = pallet_session::historical::NoteHistoricalRoot<Self, Staking>;
+    type SessionHandler = Seats;
+    type Keys = pallet_silt_seats::SiltSessionKeys;
+    type DisablingStrategy = pallet_session::disabling::UpToLimitWithReEnablingDisablingStrategy;
+    type WeightInfo = pallet_session::weights::SubstrateWeight<Runtime>;
+}
+
+impl pallet_session::historical::Config for Runtime {
+    type RuntimeEvent = RuntimeEvent;
+    type FullIdentification = ();
+    type FullIdentificationOf = pallet_staking::UnitIdentificationOf<Self>;
+}
+
+impl pallet_offences::Config for Runtime {
+    type RuntimeEvent = RuntimeEvent;
+    type IdentificationTuple = IdentificationTuple<Self>;
+    type OnOffenceHandler = Staking;
+}
+
+impl pallet_staking::Config for Runtime {
+    type OldCurrency = Balances;
+    type Currency = Balances;
+    type CurrencyBalance = Balance;
+    type UnixTime = Timestamp;
+    type CurrencyToVote = sp_staking::currency_to_vote::SaturatingCurrencyToVote;
+    type RewardRemainder = ();
+    type RuntimeEvent = RuntimeEvent;
+    type RuntimeHoldReason = RuntimeHoldReason;
+    type Slash = BurnSlashed;
+    type Reward = PayFromRewardPot;
+    type SessionsPerEra = SessionsPerEra;
+    type BondingDuration = BondingDuration;
+    type SlashDeferDuration = SlashDeferDuration;
+    // Root is sudo, the stewards' 2-of-3 multisig; only until day 90.
+    type AdminOrigin = RootUntilDay90;
+    type SessionInterface = Self;
+    type EraPayout = SiltEraPayout;
+    type NextNewSession = Session;
+    type MaxExposurePageSize = MaxExposurePageSize;
+    type ElectionProvider = onchain::OnChainExecution<OnChainSeqPhragmen>;
+    type GenesisElectionProvider = onchain::OnChainExecution<OnChainSeqPhragmen>;
+    // Silt: the plain maps instead of bags-list while voters are far below the snapshot
+    // bound (22,500); see silt/NPOS.md deviations.
+    type VoterList = pallet_staking::UseNominatorsAndValidatorsMap<Self>;
+    type TargetList = pallet_staking::UseValidatorsMap<Self>;
+    type NominationsQuota = pallet_staking::FixedNominationsQuota<16>;
+    type MaxUnlockingChunks = ConstU32<32>;
+    type MaxControllersInDeprecationBatch = ConstU32<100>;
+    type HistoryDepth = StakingHistoryDepth;
+    type EventListeners = ();
+    type WeightInfo = pallet_staking::weights::SubstrateWeight<Runtime>;
+    type BenchmarkingConfig = pallet_staking::TestBenchmarkingConfig;
+    type Filter = frame_support::traits::Nothing;
+    type MaxValidatorSet = MaxValidatorSet;
+    type RewardDivert = AutoBuy;
+}
+
+/// The era reward: everything in the seats reward pot (each block's 0.25 SILT subsidy plus
+/// all fees, silt/NPOS.md 5.4) that is not already owed to earlier eras. The remainder is 0:
+/// nothing is minted here and nothing goes to a treasury.
+///
+/// An earlier era's reward stays owed until it is paid or the era leaves the 84-era
+/// history; then what was not paid (unclaimed, forfeited by mid-era unstaking, rounding)
+/// is in the next era's reward.
+pub struct SiltEraPayout;
+impl pallet_staking::EraPayout<Balance> for SiltEraPayout {
+    fn era_payout(_staked: Balance, _issuance: Balance, _duration_ms: u64) -> (Balance, Balance) {
+        let ending = pallet_staking::ActiveEra::<Runtime>::get()
+            .map(|e| e.index)
+            .unwrap_or_default();
+        let current = pallet_staking::CurrentEra::<Runtime>::get().unwrap_or_default();
+        let oldest = current.saturating_sub(StakingHistoryDepth::get());
+        let mut owed = <Balance as From<u64>>::from(0);
+        let committed: Vec<(u32, Balance)> =
+            pallet_silt_seats::StakingCommitted::<Runtime>::iter().collect();
+        for (era, amount) in committed {
+            if era < oldest {
+                pallet_silt_seats::StakingCommitted::<Runtime>::remove(era);
+            } else {
+                let paid = pallet_staking::ErasRewardPaid::<Runtime>::get(era);
+                owed = owed.saturating_add(amount.saturating_sub(paid));
+            }
+        }
+        let pot = Seats::pot_account();
+        let free = Balances::free_balance(&pot).saturating_sub(ExistentialDeposit::get());
+        let payout = free.saturating_sub(owed);
+        pallet_silt_seats::StakingCommitted::<Runtime>::insert(ending, payout);
+        (payout, <Balance as From<u64>>::from(0))
+    }
+}
+
+/// Staking mints each payout to the staker; this takes the same amount out of the reward
+/// pot, so total issuance does not change (the subsidy was minted into the pot already).
+pub struct PayFromRewardPot;
+impl OnUnbalanced<pallet_staking::PositiveImbalanceOf<Runtime>> for PayFromRewardPot {
+    fn on_nonzero_unbalanced(minted: pallet_staking::PositiveImbalanceOf<Runtime>) {
+        let amount = minted.peek();
+        match <Balances as Balanced<AccountId>>::withdraw(
+            &Seats::pot_account(),
+            amount,
+            Precision::Exact,
+            Preservation::Preserve,
+            Fortitude::Polite,
+        ) {
+            Ok(credit) => {
+                let _ = minted.offset(credit);
+            }
+            Err(_) => {
+                // Cannot happen: `SiltEraPayout` never commits more than the pot holds.
+                log::error!(target: "runtime::npos", "reward pot short of a payout of {amount:?}");
+            }
+        }
+    }
+}
+
+/// Slashed SILT is burned (silt/NPOS.md deviation 11); pallet-subtensor's issuance counter
+/// follows.
+pub struct BurnSlashed;
+impl OnUnbalanced<pallet_staking::NegativeImbalanceOf<Runtime>> for BurnSlashed {
+    fn on_nonzero_unbalanced(slashed: pallet_staking::NegativeImbalanceOf<Runtime>) {
+        let amount = slashed.peek();
+        drop(slashed);
+        <SeatBurnLowersIssuance as pallet_silt_seats::OnSeatBurn<Balance>>::burned(amount);
+    }
+}
+
+/// Era points: 20 per authored block, as Polkadot.
+pub struct EraPoints;
+impl pallet_silt_seats::OnSeatAuthor<AccountId> for EraPoints {
+    fn authored(author: &AccountId) {
+        <Staking as RewardsReporter<AccountId>>::reward_by_ids(vec![(author.clone(), 20)]);
+    }
+}
+
+/// `set_validator_key` sets the session keys (the key hash) directly; the `set_keys` call
+/// itself is filtered out.
+pub struct SetSessionKeys;
+impl pallet_silt_seats::OnValidatorKey<AccountId> for SetSessionKeys {
+    fn key_set(who: &AccountId, key_hash: sp_silt_consensus::KeyHash) -> sp_runtime::DispatchResult {
+        pallet_session::Pallet::<Runtime>::set_keys(
+            RuntimeOrigin::signed(who.clone()),
+            pallet_silt_seats::SiltSessionKeys { silt: key_hash },
+            Vec::new(),
+        )
+    }
+}
+
+/// A proven block or vote equivocation by a validator (from seats).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct SiltEquivocationOffence {
+    pub session_index: SessionIndex,
+    pub validator_set_count: u32,
+    pub offender: IdentificationTuple<Runtime>,
+}
+
+impl Offence<IdentificationTuple<Runtime>> for SiltEquivocationOffence {
+    const ID: Kind = *b"silt:equivocatio";
+    type TimeSlot = SessionIndex;
+
+    fn offenders(&self) -> Vec<IdentificationTuple<Runtime>> {
+        vec![self.offender.clone()]
+    }
+
+    fn session_index(&self) -> SessionIndex {
+        self.session_index
+    }
+
+    fn validator_set_count(&self) -> u32 {
+        self.validator_set_count
+    }
+
+    fn time_slot(&self) -> SessionIndex {
+        self.session_index
+    }
+
+    /// `min((3k/n)², 1)`, as GRANDPA and BABE equivocation in Polkadot.
+    fn slash_fraction(&self, offenders_count: u32) -> Perbill {
+        let x = Perbill::from_rational(
+            offenders_count.saturating_mul(3),
+            self.validator_set_count.max(1),
+        );
+        x.square()
+    }
+}
+
+/// Seats reports equivocations here. The offence is dated to the current session (one
+/// offence per validator per session; `pallet-offences` drops duplicates).
+pub struct ReportEquivocation;
+impl pallet_silt_seats::SeatOffence<AccountId> for ReportEquivocation {
+    fn report(offender: AccountId, _kind: pallet_silt_seats::EquivocationKind) {
+        let offence = SiltEquivocationOffence {
+            session_index: Session::current_index(),
+            validator_set_count: (Session::validators().len() as u32).max(1),
+            offender: (offender, ()),
+        };
+        if let Err(e) = Offences::report_offence(Vec::new(), offence) {
+            log::debug!(target: "runtime::npos", "equivocation not reported: {e:?}");
+        }
+    }
+}
+
+/// The stewards' powers (sudo, deferred-slash cancellation) end at this v2 block (day 90).
+pub const STEWARD_UNTIL: BlockNumber = 2_592_000;
+
+/// Root, but only before [`STEWARD_UNTIL`]: staking's admin origin (cancelling a deferred
+/// slash, restoring a ledger). Root is sudo, the stewards' 2-of-3 multisig.
+pub struct RootUntilDay90;
+impl frame_support::traits::EnsureOrigin<RuntimeOrigin> for RootUntilDay90 {
+    type Success = ();
+
+    fn try_origin(o: RuntimeOrigin) -> Result<(), RuntimeOrigin> {
+        if System::block_number() >= STEWARD_UNTIL {
+            return Err(o);
+        }
+        EnsureRoot::<AccountId>::try_origin(o)
+    }
+
+    #[cfg(feature = "runtime-benchmarks")]
+    fn try_successful_origin() -> Result<RuntimeOrigin, ()> {
+        Ok(RuntimeOrigin::root())
+    }
+}
+
+/// Staking calls nobody may make, not even sudo: governance knobs that would change the rules
+/// (silt/NPOS.md 5.5).
+pub fn always_closed(call: &RuntimeCall) -> bool {
+    matches!(
+        call,
+        RuntimeCall::Staking(
+            pallet_staking::Call::set_invulnerables { .. }
+                | pallet_staking::Call::force_unstake { .. }
+                | pallet_staking::Call::set_staking_configs { .. }
+                | pallet_staking::Call::set_min_commission { .. }
+                | pallet_staking::Call::deprecate_controller_batch { .. }
+                | pallet_staking::Call::migrate_currency { .. }
+                | pallet_staking::Call::manual_slash { .. }
+        )
+    )
+}
+
+/// May a sudo call (with `inner`, if it wraps one) run now? Never from block
+/// [`STEWARD_UNTIL`]; never for [`always_closed`] calls, also inside a batch.
+pub fn sudo_allowed(inner: Option<&RuntimeCall>) -> bool {
+    if System::block_number() >= STEWARD_UNTIL {
+        return false;
+    }
+    !inner.is_some_and(contains_closed)
+}
+
+/// The call a sudo call wraps, if any.
+pub fn sudo_inner(call: &pallet_sudo::Call<Runtime>) -> Option<&RuntimeCall> {
+    match call {
+        pallet_sudo::Call::sudo { call } => Some(&**call),
+        pallet_sudo::Call::sudo_unchecked_weight { call, .. } => Some(&**call),
+        pallet_sudo::Call::sudo_as { call, .. } => Some(&**call),
+        _ => None,
+    }
+}
+
+fn contains_closed(call: &RuntimeCall) -> bool {
+    if always_closed(call) {
+        return true;
+    }
+    match call {
+        RuntimeCall::Utility(
+            pallet_utility::Call::batch { calls }
+            | pallet_utility::Call::batch_all { calls }
+            | pallet_utility::Call::force_batch { calls },
+        ) => calls.iter().any(contains_closed),
+        _ => false,
+    }
+}
+
+/// Signed calls that stay closed (silt/NPOS.md 5.5): the closed staking calls, direct
+/// session-key changes (validators use `Seats::set_validator_key`, which also registers the
+/// ML-DSA-65 key), and the phase-3 seat bonds.
+pub struct NposCallFilter;
+impl Contains<RuntimeCall> for NposCallFilter {
+    fn contains(call: &RuntimeCall) -> bool {
+        // Sudo reached through a multisig, proxy or batch (the stewards' multisig calls it
+        // this way) gets the same limits as a direct sudo transaction.
+        if let RuntimeCall::Sudo(sudo_call) = call {
+            return sudo_allowed(sudo_inner(sudo_call));
+        }
+        !always_closed(call)
+            && !matches!(
+                call,
+                RuntimeCall::Session(pallet_session::Call::set_keys { .. })
+                    | RuntimeCall::Seats(
+                        pallet_silt_seats::Call::bond_seat { .. }
+                            | pallet_silt_seats::Call::rotate_seat_key { .. }
+                    )
+            )
+    }
+}
+
+// ---------------------------------------------------------------- staker auto-buy
+
+/// Auto-buy trades through the order book as a taker that never rests (silt/NPOS.md 8).
+pub struct AutoBuyOnOrderBook;
+impl pallet_silt_autobuy::AutoBuyMarket<AccountId> for AutoBuyOnOrderBook {
+    fn twap(netuid: NetUid) -> U64F64 {
+        OrderBook::twap(netuid)
+    }
+
+    fn tradable(netuid: NetUid) -> bool {
+        <SubtensorModule as silt_market_interface::AlphaLedger<AccountId>>::subnet_tradable(netuid)
+    }
+
+    fn min_amount() -> u64 {
+        OrderBookMinOfferAmount::get()
+    }
+
+    fn buy(who: &AccountId, netuid: NetUid, silt: u64, limit: silt_market_interface::Price) -> sp_runtime::DispatchResult {
+        OrderBook::do_place_offer(
+            who,
+            netuid,
+            silt_market_interface::Side::Buy,
+            silt,
+            limit,
+            None,
+            None,
+            pallet_silt_orderbook::OnLimit::Cancel,
+        )
+        .map(|_| ())
+    }
+}
+
+parameter_types! {
+    /// One round per staking era (24 h of 3 s blocks).
+    pub const AutoBuyRoundPeriod: u32 = 28_800;
+    /// Each round spends over 6 hours.
+    pub const AutoBuyWindow: u32 = 7_200;
+    /// Never more than 5% over the 24-hour TWAP.
+    pub const AutoBuyMaxPremium: Perbill = Perbill::from_percent(5);
+    pub AutoBuySliceWeight: Weight = <pallet_silt_orderbook::weights::SubstrateWeight<Runtime>
+        as pallet_silt_orderbook::WeightInfo>::place_offer(OrderBookMaxCrossingsPerCall::get());
+}
+
+impl pallet_silt_autobuy::Config for Runtime {
+    type Currency = Balances;
+    type AlphaLedger = SubtensorModule;
+    type Market = AutoBuyOnOrderBook;
+    type RoundPeriod = AutoBuyRoundPeriod;
+    type BuyWindow = AutoBuyWindow;
+    type MaxPremium = AutoBuyMaxPremium;
+    type MaxSubnetsPerBlock = ConstU32<4>;
+    type MaxSettlementsPerBlock = ConstU32<64>;
+    type SliceWeight = AutoBuySliceWeight;
+    type WeightInfo = pallet_silt_autobuy::weights::SubstrateWeight<Runtime>;
+}
