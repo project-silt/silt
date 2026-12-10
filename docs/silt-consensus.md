@@ -12,12 +12,12 @@ From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** inste
 | Chain validators | Run a node, bond at least **1,000 SILT** of their own (being finalized) and set a commission from 0% to 100% |
 | Nominators | Back one or more chain validators with any amount of SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
-| Chain validators at launch | 1, run by the founder. More are added after multi-validator testing, target early January. |
+| Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
 | Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
 | Auto-buy alpha | Optional: put a share of staking rewards toward a subnet's alpha (being built) |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but you forfeit the current era's reward. Chain validators: an unbonding delay (being built). |
-| Double-signing | A chain validator's own stake is slashed. Nominators are never slashed. |
+| Double-signing | A chain validator's own stake is slashed, and the slashed SILT is burned. Nominators are never slashed. |
 | Block time | 3 seconds |
 | Signatures | ML-DSA-65 (FIPS 204) for blocks and finality votes |
 
@@ -39,13 +39,13 @@ The chain validator set is chosen by **sequential Phragmén**, the same election
 
 ## Launch: one chain validator first
 
-Silt v2 starts at block 400,001 with **one chain validator, run by the founder**. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
+Silt v2 starts at block 400,001 with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 
 ## Rewards
 
-All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. [SILT supply](tokenomics.md)
+All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. [SILT supply](tokenomics.md)
 
 **Why is early issuance high?** By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.
 
@@ -72,7 +72,7 @@ It's off unless you turn it on, and you choose the share and the subnet.
 
 ## Slashing
 
-A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and **its own stake is slashed**. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.
+A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and **its own stake is slashed**. Slashed SILT is burned, not paid to anyone. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.
 
 Until v2 block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. [Governance](../GOVERNANCE.md)
 

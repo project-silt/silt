@@ -49,7 +49,7 @@
 </tr>
 <tr>
 <td>Chain validators at launch</td>
-<td>1, run by the founder. More are added after multi-validator testing, target early January.</td>
+<td>1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January.</td>
 </tr>
 <tr>
 <td>Rewards</td>
@@ -69,7 +69,7 @@
 </tr>
 <tr>
 <td>Double-signing</td>
-<td>A chain validator's own stake is slashed. Nominators are never slashed.</td>
+<td>A chain validator's own stake is slashed, and the slashed SILT is burned. Nominators are never slashed.</td>
 </tr>
 <tr>
 <td>Block time</td>
@@ -90,10 +90,10 @@
 <p>The chain validator set is chosen by <strong>sequential Phragmén</strong>, the same election method Polkadot uses. It picks chain validators so that backing is spread as evenly as possible across the set, and it reflects every nominator's choices, including small ones.</p>
 <p><strong>Why Phragmén?</strong> A simple &quot;most stake wins&quot; election lets one large holder fill many places. Phragmén balances backing across the chosen chain validators, which makes it harder for any one party to control a large share of the set.</p>
 <h2 id="launch-one-chain-validator-first">Launch: one chain validator first</h2>
-<p>Silt v2 starts at block 400,001 with <strong>one chain validator, run by the founder</strong>. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.</p>
+<p>Silt v2 starts at block 400,001 with <strong>one chain validator, run by the founder</strong>, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.</p>
 <p><strong>What this means for trust.</strong> Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. <a href="governance.html">Governance</a></p>
 <h2 id="rewards">Rewards</h2>
-<p>All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid <strong>per era</strong>, which lasts 24 hours. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. <a href="tokenomics.html">SILT supply</a></p>
+<p>All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid <strong>per era</strong>, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. <a href="tokenomics.html">SILT supply</a></p>
 <p><strong>Why is early issuance high?</strong> By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.</p>
 <p>Fees are paid in SILT only. How fees are shared is being built.</p>
 <h2 id="auto-buy-subnet-alpha-being-built">Auto-buy subnet alpha (being built)</h2>
@@ -110,7 +110,7 @@
 <p><strong>Chain validators</strong> have an <strong>unbonding delay</strong> on their own stake (the length is being built). Their stake stays at risk of slashing for a while after they stop.</p>
 <p><strong>Why the difference?</strong> Only a chain validator can double-sign, so only its own stake needs to stay locked long enough for the proof to arrive. Nominators can't cause a double-sign, so they aren't slashed and don't need to wait. Polkadot's 2026 staking reforms made the same change.</p>
 <h2 id="slashing">Slashing</h2>
-<p>A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and <strong>its own stake is slashed</strong>. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.</p>
+<p>A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and <strong>its own stake is slashed</strong>. Slashed SILT is burned, not paid to anyone. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.</p>
 <p>Until v2 block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. <a href="governance.html">Governance</a></p>
 <p><strong>Why slash double-signing?</strong> Signing two conflicting things is the actual attack on safety. With correct software it never happens by accident, and it can be proven.</p>
 <h2 id="post-quantum-keys">Post-quantum keys</h2>

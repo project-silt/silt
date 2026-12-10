@@ -14,7 +14,7 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 - Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
 - Block 300,000 (around December 15, 2026): the v47 rules switch on. Nodes on v46 or older stop following the chain.
 - Before Silt v2: holders do nothing. Balances and accounts carry over unchanged. Do NOT bond on the current chain and do NOT use `siltcli participate`: it isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches.
-- SILT grants: the founder gives SILT to people who will stake it in Silt v2, as a chain validator or nominator. Amount being decided. One grant per person. Rewards start once Silt v2 is live. https://siltnetwork.org/docs/silt-grants.html
+- SILT grants: the founder sends small SILT grants after Silt v2 is live, for recipients to stake under NPoS (as a nominator or chain validator). Not founding seats; nothing opens before v2. Amount being decided. One grant per person. https://siltnetwork.org/docs/silt-grants.html
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
 - Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
 - Block 400,001: Silt v2 begins. Mining never resumes.
