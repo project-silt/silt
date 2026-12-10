@@ -14,6 +14,7 @@ pub mod check_nonzero_sender;
 mod fee_filters;
 pub mod hashed_auth;
 pub mod hashed_extrinsic;
+pub mod npos;
 mod hashed_owner;
 #[cfg(test)]
 mod hashed_tests;
@@ -330,7 +331,7 @@ impl Contains<RuntimeCall> for NoNestingCallFilter {
 
 impl frame_system::Config for Runtime {
     // The basic call filter to use in dispatchable.
-    type BaseCallFilter = InsideBoth<SafeMode, NoNestingCallFilter>;
+    type BaseCallFilter = InsideBoth<SafeMode, InsideBoth<NoNestingCallFilter, npos::NposCallFilter>>;
     // Block & extrinsics weights: base values and limits.
     type BlockWeights = BlockWeights;
     // The maximum length of a block (in bytes).
@@ -418,6 +419,11 @@ impl pallet_silt_seats::Config for Runtime {
     type SeatBond = SeatBond;
     type SlotDuration = ConstU64<SLOT_DURATION>;
     type OnBurn = SeatBurnLowersIssuance;
+    // Silt v2: membership from pallet-session and pallet-staking (silt/NPOS.md 5).
+    type SessionDriven = ConstBool<true>;
+    type OnOffence = npos::ReportEquivocation;
+    type OnAuthor = npos::EraPoints;
+    type OnValidatorKey = npos::SetSessionKeys;
     type WeightInfo = pallet_silt_seats::weights::SubstrateWeight<Runtime>;
 }
 
@@ -539,13 +545,11 @@ parameter_types! {
 
 impl pallet_transaction_payment::Config for Runtime {
     type RuntimeEvent = RuntimeEvent;
-    // Silt: a payer short of SILT pays by selling alpha into the order book's bids.
-    type OnChargeTransaction =
-        SubtensorTxFeeHandler<
-            Balances,
-            TransactionFeeHandler<Runtime, pallet_silt_seats::RewardSink<Runtime>>,
-            OrderBook,
-        >;
+    // Silt: fees are SILT only (DESIGN.md, Dec 8); a payer short of SILT cannot pay.
+    type OnChargeTransaction = SubtensorTxFeeHandler<
+        Balances,
+        TransactionFeeHandler<Runtime, pallet_silt_seats::RewardSink<Runtime>>,
+    >;
     // Convert dispatch weight to a chargeable fee.
     type WeightToFee = subtensor_transaction_fee::LinearWeightToFee;
     type OperationalFeeMultiplier = OperationalFeeMultiplier;
@@ -1188,6 +1192,16 @@ construct_runtime!(
         OrderBook: pallet_silt_orderbook = 34,
         // Silt: phase-3 seats (Silt slots and Silt finality).
         Seats: pallet_silt_seats = 35,
+        // Silt v2: Polkadot NPoS (silt/NPOS.md). Declaration order matters: Session comes
+        // after Seats (a session ends in the block where Seats starts a new epoch) and after
+        // Staking (Staking's genesis must exist before Session's genesis asks it for the
+        // first validators).
+        Staking: pallet_staking = 38,
+        Session: pallet_session = 36,
+        Historical: pallet_session::historical = 37,
+        Offences: pallet_offences = 39,
+        // Silt v2: staker auto-buy (silt/NPOS.md 8).
+        AutoBuy: pallet_silt_autobuy = 40,
     }
 );
 
@@ -1297,6 +1311,7 @@ mod benches {
         [pallet_subtensor_utility, Utility]
         [pallet_hashed_accounts, HashedAccounts]
         [pallet_silt_orderbook, OrderBook]
+        [pallet_silt_autobuy, AutoBuy]
     );
 }
 
@@ -1342,8 +1357,39 @@ pub fn seats_genesis_json() -> serde_json::Value {
     })
 }
 
+/// The session-key hash of a dev seat seed, as hex.
+fn dev_session_key_hex(name: &str) -> alloc::string::String {
+    let public = subtensor_hashed::mldsa::public_key_from_seed(&sp_silt_consensus::dev_seed(name))
+        .unwrap_or([0u8; sp_silt_consensus::PUBLIC_KEY_LEN]);
+    let hash = sp_silt_consensus::ConsensusKey::mldsa65_from_slice(&public)
+        .map(|k| k.key_hash())
+        .unwrap_or_default();
+    hex_0x(hash.as_bytes())
+}
+
+/// Silt v2: Alice is the one genesis validator, with the 1,000 SILT minimum self-stake and the
+/// dev key `//One` as session key (silt/NPOS.md 5.6).
+pub fn npos_genesis_json() -> (serde_json::Value, serde_json::Value) {
+    let alice = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
+    let session = serde_json::json!({
+        "keys": [[alice, alice, { "silt": dev_session_key_hex("//One") }]],
+    });
+    let staking = serde_json::json!({
+        "validatorCount": 1,
+        "minimumValidatorCount": 1,
+        "stakers": [[alice, alice, 1_000_000_000_000u64, "Validator"]],
+        "minValidatorBond": 1_000_000_000_000u64,
+        "minNominatorBond": 1_000_000_000u64,
+        "slashRewardFraction": 100_000_000u32,
+        "maxValidatorCount": 1_000,
+        "maxNominatorCount": 50_000,
+    });
+    (session, staking)
+}
+
 /// The `benchmark` genesis preset (also used by the runtime tests).
 pub fn generate_genesis_json() -> Vec<u8> {
+    let (session, staking) = npos_genesis_json();
     let genesis = serde_json::json!({
         "balances": {
             "balances": [
@@ -1351,7 +1397,10 @@ pub fn generate_genesis_json() -> Vec<u8> {
                 ["5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty", 1_000_000_000_000_000u64],
             ]
         },
+        "autoBuy": { "endowPot": true },
         "seats": seats_genesis_json(),
+        "session": session,
+        "staking": staking,
         "sudo": {
             "key": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
         },
