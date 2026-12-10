@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Silt v2 genesis builder (V2-MIGRATION.md, sections 6-9).
+"""Silt v2 genesis builder (V2-MIGRATION.md sections 6-9, as amended by NPOS.md 5.6).
 
     python3 -I genesis.py build --export export.json --params params.json \
         --node /path/node-subtensor [--docker-image IMAGE] --out-dir out/
-    python3 -I genesis.py hash out/silt-v2.raw.json
+    python3 -I genesis.py hash out/<chain id>.raw.json
 
-`build` turns an export and a params file into the v2 plain and raw chain specs and a
-genesis report, and prints the genesis hash. The released v2 node is run once, offline,
+`build` turns an export and a params file into the v2 plain and raw chain specs
+(`silt-mainnet-v2`, `silt-testnet` or a rehearsal) and a genesis report, and prints the
+genesis hash. Only balances migrate; the chain starts with one NPoS validator bonded with
+exactly the 1,000 SILT minimum. The released v2 node is run once, offline,
 to build the raw spec from the plain one. `hash` recomputes the genesis hash of any raw
 spec without a node. Standard library only.
 """
@@ -41,12 +43,20 @@ EXPORT_FORMAT = "silt-v2-export/1"
 PARAMS_FORMAT = "silt-v2-params/1"
 REPORT_FORMAT = "silt-v2-genesis-report/1"
 
-# v2 runtime constants (runtime/src/lib.rs, pallets/seats).
+# v2 runtime constants (runtime/src/lib.rs, runtime/src/npos.rs, pallets/seats, pallets/autobuy).
 EXISTENTIAL_DEPOSIT = 500
-SEAT_BOND = 10_000_000_000
-FOUNDING_KEY_WINDOW = 168  # pallets/seats FOUNDING_KEY_WINDOW (epochs)
+SILT = 1_000_000_000
+# Lee, Dec 10 (NPOS.md 5.6): the one genesis validator is backed by exactly the 1,000 SILT
+# minimum self-stake, with no other backing.
+VALIDATOR_SELF_STAKE = 1_000 * SILT
+MIN_VALIDATOR_BOND = 1_000 * SILT
+MIN_NOMINATOR_BOND = 1 * SILT
 MLDSA65_PUBLIC_KEY_LEN = 1952
+SCHEME_MLDSA65 = 0
+# The staking reward pot (seats pallet) and the auto-buy pot. Each must hold the ED at genesis,
+# or a pallet would mint it and break the exact supply.
 POT_ACCOUNT = b"modl" + b"silt/sts" + b"\0" * 20  # PalletId(*b"silt/sts").into_account_truncating()
+AUTOBUY_POT_ACCOUNT = b"modl" + b"silt/abu" + b"\0" * 20  # pallet-silt-autobuy POT_ID
 V2_STATE_VERSION = 1  # runtime system_version 1
 
 SILT_MINTED_KEY = storage_prefix("SubtensorModule", "SiltMinted")
@@ -54,21 +64,27 @@ SILT_MINTED_KEY = storage_prefix("SubtensorModule", "SiltMinted")
 # (it defaults to false and no pallet genesis config writes it), so a v2 genesis
 # with legacy accounts must switch it on or no migrated wallet can sign anything.
 HASHED_ACCOUNTS_ENABLED_KEY = storage_prefix("AdminUtils", "HashedAccountsEnabled")
+# NPOS.md deviation 16: ChillThreshold 90%. Staking's genesis config has no field for it.
+CHILL_THRESHOLD_KEY = storage_prefix("Staking", "ChillThreshold")
+CHILL_THRESHOLD_PERCENT = 90
 PREDECESSOR_KEY = b"silt:v2:predecessor"
 PREDECESSOR_FORMAT = 1
 
+# Engine parameters. In session-driven mode `epochLength` is the session length in slots.
 SEAT_PARAM_FIELDS = (
     "epochLength", "checkInWindow", "probationWindows", "committeeSize", "certNoteInterval",
-    "roundPeriodMs", "emergencyStallSlots", "recentProducerWindow", "emergencyKey",
+    "roundPeriodMs", "emergencyStallSlots", "recentProducerWindow",
 )
+# NPOS.md deviation 4: 4,800-slot sessions (4 h of 3 s slots), 6 sessions an era.
+MAINNET_SESSION_SLOTS = 4_800
 PARAM_FIELDS = {
     "format", "network", "id", "name", "protocol_id", "boot_nodes", "expect",
-    "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "seat_keys", "rehearsal_bonds",
-    "seat_key_declarations",
+    "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "validator", "testnet_transfers",
 }
-VERIFIED_DECLARATIONS_FORMAT = "silt-v2-verified-declarations/1"
+NETWORK_IDS = {"mainnet": "silt-mainnet-v2", "testnet": "silt-testnet"}
+PLACEHOLDER_PREFIX = "REPLACE-"
 # Lee, Dec 8 (V2-MIGRATION.md decision 6): mainnet sudo is a 2-of-3 steward multisig,
-# removed after 3 months (90 days of 3-second blocks).
+# removed at block 2,592,000 (90 days of 3-second blocks; NPOS.md 5.5 enforces it).
 MAINNET_SUDO_THRESHOLD, MAINNET_SUDO_SIGNATORIES = 2, 3
 SUDO_REMOVE_AFTER_DAYS = 90
 BLOCKS_PER_DAY = 86_400 // 3
@@ -79,10 +95,26 @@ class GenesisError(Exception):
 
 
 def _key(s: str, what: str) -> bytes:
+    if isinstance(s, str) and s.startswith(PLACEHOLDER_PREFIX):
+        raise GenesisError(f"{what} is still a placeholder ({s}); put the real public key in params")
     k = unhex(s)
     if len(k) != MLDSA65_PUBLIC_KEY_LEN:
         raise GenesisError(f"{what}: expected a {MLDSA65_PUBLIC_KEY_LEN}-byte ML-DSA-65 key, got {len(k)}")
     return k
+
+
+def _account(s: str, what: str) -> str:
+    if isinstance(s, str) and s.startswith(PLACEHOLDER_PREFIX):
+        raise GenesisError(f"{what} is still a placeholder ({s})")
+    try:
+        return h(account_hex(s) if s.startswith("0x") else ss58_decode(s))
+    except (ValueError, KeyError, AttributeError) as e:
+        raise GenesisError(f"{what}: not an account ({e})") from e
+
+
+def key_hash(key: bytes) -> str:
+    """`ConsensusKey::key_hash`: blake2_256(scheme ‖ public). The validator's session key."""
+    return h(hashlib.blake2b(bytes([SCHEME_MLDSA65]) + key, digest_size=32).digest())
 
 
 # ----------------------------------------------------------------------------- validation
@@ -115,25 +147,40 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     if params.get("format") != PARAMS_FORMAT:
         raise GenesisError(f"params format is {params.get('format')!r}, expected {PARAMS_FORMAT}")
     for field in ("network", "id", "name", "protocol_id", "boot_nodes", "expect", "sudo",
-                  "ed_sponsor", "seats"):
+                  "ed_sponsor", "seats", "validator"):
         if field not in params:
             raise GenesisError(f"params.{field} is required")
+    def placeholders(x, path="params"):
+        if isinstance(x, str) and x.startswith(PLACEHOLDER_PREFIX):
+            yield f"{path} ({x})"
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                yield from placeholders(v, f"{path}.{k}")
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                yield from placeholders(v, f"{path}[{i}]")
+    left = list(placeholders(params))
+    if left:
+        raise GenesisError("params still has placeholders: " + ", ".join(left))
     network = params["network"]
+    if network in NETWORK_IDS:
+        if params["id"] != NETWORK_IDS[network]:
+            raise GenesisError(f"a {network} chain id must be {NETWORK_IDS[network]!r}")
+    elif network == "rehearsal":
+        if not params["id"].startswith("silt-v2-rehearsal"):
+            raise GenesisError("a rehearsal chain id must start with 'silt-v2-rehearsal'")
+    else:
+        raise GenesisError(f"params.network must be 'mainnet', 'testnet' or 'rehearsal', not {network!r}")
     if network == "mainnet":
-        if params.get("rehearsal_bonds"):
-            raise GenesisError("rehearsal_bonds are not allowed on mainnet")
-        if params["id"].startswith("silt-v2-rehearsal"):
-            raise GenesisError("a mainnet chain id must not be a rehearsal id")
+        if params.get("testnet_transfers"):
+            raise GenesisError("testnet_transfers are not allowed on mainnet")
         if not params.get("runtime_code_sha256"):
             raise GenesisError("mainnet params must pin runtime_code_sha256")
         for field in ("block_hash", "export_sha256"):
             if not params["expect"].get(field):
                 raise GenesisError(f"mainnet params must pin expect.{field}")
-    elif network == "rehearsal":
-        if not params["id"].startswith("silt-v2-rehearsal"):
-            raise GenesisError("a rehearsal chain id must start with 'silt-v2-rehearsal'")
-    else:
-        raise GenesisError(f"params.network must be 'mainnet' or 'rehearsal', not {network!r}")
+        if params["seats"].get("epochLength") != MAINNET_SESSION_SLOTS:
+            raise GenesisError(f"mainnet sessions are {MAINNET_SESSION_SLOTS} slots (seats.epochLength)")
 
     src = export["source"]
     exp = params["expect"]
@@ -149,24 +196,24 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     missing = [f for f in SEAT_PARAM_FIELDS if f not in params["seats"]]
     extra = set(params["seats"]) - set(SEAT_PARAM_FIELDS)
     if missing or extra:
+        # No emergency key on v2 (NPOS.md deviation 14).
         raise GenesisError(f"params.seats: missing {missing}, unknown {sorted(extra)}")
-    _key(params["seats"]["emergencyKey"], "params.seats.emergencyKey")
+    v = params["validator"]
+    if not isinstance(v, dict) or set(v) != {"stash", "session_key"}:
+        raise GenesisError("params.validator must be {stash, session_key}")
+    _account(v["stash"], "params.validator.stash")
+    _key(v["session_key"], "params.validator.session_key")
     sudo = sudo_plan(params["sudo"])
     if network == "mainnet":
         ms = sudo and sudo.get("multisig")
         if not ms or (ms["threshold"], len(ms["signatories"])) != (MAINNET_SUDO_THRESHOLD, MAINNET_SUDO_SIGNATORIES):
             raise GenesisError("mainnet sudo must be the 2-of-3 steward multisig (decision 6)")
-        if params.get("seat_keys"):
-            raise GenesisError("mainnet seat keys come only from verified declarations, not params.seat_keys")
-        if not params.get("seat_key_declarations"):
-            raise GenesisError("mainnet params must name seat_key_declarations")
-    account_hex(params["ed_sponsor"])
-    for a, k in params.get("seat_keys", {}).items():
-        account_hex(a)
-        _key(k, f"params.seat_keys[{a}]")
-    decl = params.get("seat_key_declarations")
-    if decl is not None and (set(decl) != {"file", "sha256"} or len(decl["sha256"]) != 64):
-        raise GenesisError("params.seat_key_declarations must be {file, sha256}")
+    _account(params["ed_sponsor"], "params.ed_sponsor")
+    for t in params.get("testnet_transfers", []):
+        if set(t) != {"from", "to", "grains"} or not isinstance(t["grains"], int) or t["grains"] <= 0:
+            raise GenesisError("params.testnet_transfers entries must be {from, to, grains > 0}")
+        _account(t["from"], "testnet_transfers.from")
+        _account(t["to"], "testnet_transfers.to")
 
 
 def sudo_plan(sudo) -> dict | None:
@@ -177,10 +224,15 @@ def sudo_plan(sudo) -> dict | None:
     if sudo is None:
         return None
     if isinstance(sudo, str):
+        if sudo.startswith(PLACEHOLDER_PREFIX):
+            raise GenesisError(f"params.sudo is still a placeholder ({sudo})")
         return {"account": ss58_encode(ss58_decode(sudo))}
     if not isinstance(sudo, dict) or set(sudo) != {"multisig"} or set(sudo["multisig"]) != {"threshold", "signatories"}:
         raise GenesisError("params.sudo must be null, an SS58 account or {multisig: {threshold, signatories}}")
     ms = sudo["multisig"]
+    for a in ms["signatories"]:
+        if isinstance(a, str) and a.startswith(PLACEHOLDER_PREFIX):
+            raise GenesisError(f"params.sudo.multisig signatory is still a placeholder ({a})")
     ids = [ss58_decode(a) for a in ms["signatories"]]
     if not isinstance(ms["threshold"], int):
         raise GenesisError("params.sudo.multisig.threshold must be an integer")
@@ -200,96 +252,60 @@ def sudo_plan(sudo) -> dict | None:
 # ----------------------------------------------------------------------------- rules
 
 
-def plan_genesis(export: dict, params: dict, declared: dict[str, str] | None = None) -> dict:
-    """Balances, founding seats and the report: V2-MIGRATION.md section 8, steps 1-4.
-
-    `declared` is account -> seat key from verified seat-key declarations."""
-    declared = dict(declared or {})
+def plan_genesis(export: dict, params: dict) -> dict:
+    """Balances, the validator and the report: V2-MIGRATION.md section 8 as amended by
+    NPOS.md 5.6 (only balances migrate; one validator with the 1,000 SILT minimum)."""
     balance: dict[str, int] = {}
     for a in export["accounts"]:
         balance[a["account"]] = int(a["free"]) + int(a["immature"])
-    bonds = [dict(b) for b in export["bonds"]]
-    for b in bonds:
+    # A v1 bond that exists at the halt is returned to the account's free balance.
+    for b in export["bonds"]:
         balance[b["account"]] = balance.get(b["account"], 0) + int(b["amount"])
 
-    # Rehearsal only: bond 10 SILT of an account's own balance, as BondScpParticipation would.
-    for a in params.get("rehearsal_bonds", []):
-        account_hex(a)
-        if any(b["account"] == a for b in bonds):
-            raise GenesisError(f"rehearsal bond for {a}, which already has a bond")
-        if balance.get(a, 0) < SEAT_BOND:
-            raise GenesisError(f"rehearsal bond for {a}, which holds less than 10 SILT")
-        bonds.append({"account": a, "bonded_at": export["source"]["block_number"],
-                      "amount": str(SEAT_BOND), "voting_key": None, "voting_key_source": None,
-                      "rehearsal": True})
-    bonds.sort(key=lambda b: (b["bonded_at"], b["account"]))
-    seat_owners = {b["account"] for b in bonds}
+    # Testnet only: move SILT from an old account to a test account, e.g. the testnet
+    # validator's stash. The supply is unchanged.
+    moved = []
+    for t in params.get("testnet_transfers", []):
+        src, dst = _account(t["from"], "from"), _account(t["to"], "to")
+        if balance.get(src, 0) - t["grains"] < EXISTENTIAL_DEPOSIT:
+            raise GenesisError(f"testnet transfer from {src}: it holds {balance.get(src, 0)} grains")
+        balance[src] -= t["grains"]
+        balance[dst] = balance.get(dst, 0) + t["grains"]
+        moved.append({"from": src, "to": dst, "grains": t["grains"]})
 
-    seat_keys = dict(params.get("seat_keys", {}))
-    for a in seat_keys:
-        if a not in seat_owners:
-            raise GenesisError(f"params.seat_keys names {a}, which has no old-chain bond")
-    for a in declared:
-        if a not in seat_owners:
-            raise GenesisError(f"a seat-key declaration names {a}, which has no old-chain bond")
-    seats, used_keys = [], set()
-    for b in bonds:
-        a = b["account"]
-        exported, dec, given = b.get("voting_key"), declared.get(a), seat_keys.get(a)
-        if len({k for k in (exported, dec, given) if k}) > 1:
-            raise GenesisError(f"seat {a}: its exported, declared and params keys differ")
-        key = exported or dec or given
-        if key:
-            _key(key, f"seat key of {a}")
-            if key in used_keys:
-                raise GenesisError(f"seat key used twice ({a})")
-            used_keys.add(key)
-        if int(b["amount"]) != SEAT_BOND:
-            raise GenesisError(f"bond of {a} is {b['amount']}, expected {SEAT_BOND}")
-        seats.append({
-            "owner": a, "bonded_at": b["bonded_at"], "key": key or "",
-            "key_source": ("exported:" + b["voting_key_source"]) if exported else
-                          "declaration (verified)" if dec else
-                          ("params (unverified)" if given else None),
-            "rehearsal": b.get("rehearsal", False),
-        })
-    if not any(s["key"] for s in seats):
-        raise GenesisError("genesis needs at least one founding seat with a key "
-                           "(the founder bonds before the halt; params.seat_keys gives its key)")
+    stash = _account(params["validator"]["stash"], "params.validator.stash")
+    session_key = _key(params["validator"]["session_key"], "params.validator.session_key")
+    if balance.get(stash, 0) < VALIDATOR_SELF_STAKE + EXISTENTIAL_DEPOSIT:
+        raise GenesisError(f"validator stash {stash} holds {balance.get(stash, 0)} grains; it needs the "
+                           f"{VALIDATOR_SELF_STAKE} self-stake plus the ED")
 
-    # Dust: accounts without a seat below ED cannot exist on v2; their grains go to the pot.
-    pot_hex = h(POT_ACCOUNT)
-    if pot_hex in balance:
-        raise GenesisError("the seat pot account already has an old-chain balance")
+    # Dust: accounts below v2's ED cannot exist; their grains go to the staking reward pot.
+    pot_hex, abu_hex = h(POT_ACCOUNT), h(AUTOBUY_POT_ACCOUNT)
+    for p in (pot_hex, abu_hex):
+        if p in balance:
+            raise GenesisError(f"pot account {p} already has an old-chain balance")
     dust = []
     for a in sorted(balance):
-        if a not in seat_owners and 0 < balance[a] < EXISTENTIAL_DEPOSIT:
+        if 0 < balance[a] < EXISTENTIAL_DEPOSIT:
             dust.append({"account": a, "grains": balance[a]})
     for d in dust:
         del balance[d["account"]]
     balance = {a: v for a, v in balance.items() if v > 0}
-    pot = sum(d["grains"] for d in dust)
+    pots = {pot_hex: sum(d["grains"] for d in dust), abu_hex: 0}
 
-    # ED shortfalls (pot, seat owners) are paid by the sponsor.
-    sponsor = params["ed_sponsor"]
+    # ED shortfalls of the two pots are paid by the sponsor.
+    sponsor = _account(params["ed_sponsor"], "params.ed_sponsor")
     sponsored = []
-    if pot < EXISTENTIAL_DEPOSIT:
-        sponsored.append({"to": pot_hex, "grains": EXISTENTIAL_DEPOSIT - pot})
-        pot = EXISTENTIAL_DEPOSIT
-    for s in seats:
-        need = SEAT_BOND + EXISTENTIAL_DEPOSIT - balance.get(s["owner"], 0)
-        if need > 0:
-            if s["owner"] == sponsor:
-                raise GenesisError("the ED sponsor's own seat lacks bond + ED")
-            sponsored.append({"to": s["owner"], "grains": need})
-            balance[s["owner"]] = balance.get(s["owner"], 0) + need
+    for p in (pot_hex, abu_hex):
+        if pots[p] < EXISTENTIAL_DEPOSIT:
+            sponsored.append({"to": p, "grains": EXISTENTIAL_DEPOSIT - pots[p]})
+            pots[p] = EXISTENTIAL_DEPOSIT
     total_sponsored = sum(x["grains"] for x in sponsored)
-    if total_sponsored:
-        floor = (SEAT_BOND if sponsor in seat_owners else 0) + EXISTENTIAL_DEPOSIT
-        if balance.get(sponsor, 0) - total_sponsored < floor:
-            raise GenesisError(f"ed_sponsor {sponsor} cannot cover {total_sponsored} grains")
-        balance[sponsor] -= total_sponsored
-    balance[pot_hex] = pot
+    floor = EXISTENTIAL_DEPOSIT + (VALIDATOR_SELF_STAKE if sponsor == stash else 0)
+    if balance.get(sponsor, 0) - total_sponsored < floor:
+        raise GenesisError(f"ed_sponsor {sponsor} cannot cover {total_sponsored} grains")
+    balance[sponsor] -= total_sponsored
+    balance.update(pots)
 
     supply = int(export["totals"]["supply"])
     if sum(balance.values()) != supply:
@@ -297,22 +313,36 @@ def plan_genesis(export: dict, params: dict, declared: dict[str, str] | None = N
     # Every old-chain account (dust included) is a legacy ML-DSA account on v2: protected
     # from ordinary signatures, spendable only with its v1 key (section 6).
     legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
-    if pot_hex in legacy:
-        raise GenesisError("the seat pot account cannot be a legacy account")
-    return {"balances": dict(sorted(balance.items())), "seats": seats, "dust": dust,
-            "sponsored": sponsored, "supply": supply, "legacy_accounts": legacy,
-            "sudo": sudo_plan(params["sudo"])}
+    if pot_hex in legacy or abu_hex in legacy:
+        raise GenesisError("a pot account cannot be a legacy account")
+    validator = {"stash": stash, "self_stake": VALIDATOR_SELF_STAKE, "session_key": h(session_key),
+                 "session_key_hash": key_hash(session_key), "legacy_account": stash in legacy}
+    return {"balances": dict(sorted(balance.items())), "validator": validator, "dust": dust,
+            "sponsored": sponsored, "testnet_transfers": moved, "supply": supply,
+            "legacy_accounts": legacy, "sudo": sudo_plan(params["sudo"])}
 
 
 def make_patch(export: dict, params: dict, plan: dict) -> dict:
+    v = plan["validator"]
+    stash = ss58_encode(unhex(v["stash"]))
     seats_cfg = dict(params["seats"])
-    seats_cfg["initialSeats"] = []
-    seats_cfg["foundingSeats"] = [
-        {"owner": ss58_encode(account_hex(s["owner"])), "key": s["key"]} for s in plan["seats"]
-    ]
+    seats_cfg["initialSeats"] = [{"owner": stash, "key": v["session_key"]}]
     return {
-        "balances": {"balances": [[ss58_encode(account_hex(a)), v] for a, v in plan["balances"].items()]},
+        "balances": {"balances": [[ss58_encode(account_hex(a)), v_] for a, v_ in plan["balances"].items()]},
         "seats": seats_cfg,
+        "session": {"keys": [[stash, stash, {"silt": v["session_key_hash"]}]]},
+        "staking": {
+            "validatorCount": 1,
+            "minimumValidatorCount": 1,
+            "stakers": [[stash, stash, v["self_stake"], "Validator"]],
+            "minValidatorBond": MIN_VALIDATOR_BOND,
+            "minNominatorBond": MIN_NOMINATOR_BOND,
+            "slashRewardFraction": 100_000_000,  # 10%
+            "maxValidatorCount": 1_000,
+            "maxNominatorCount": 50_000,
+        },
+        # The auto-buy pot's ED is in `balances` (sponsored), so the pallet mints nothing.
+        "autoBuy": {"endowPot": False},
         "subtensorModule": {
             "siltHeightOffset": export["source"]["block_number"],
             "subnetRegistrationStartBlock": 0,
@@ -401,23 +431,6 @@ class Node:
         return self.run(work_dir, ["build-spec", *args])
 
 
-def verified_declarations(node: Node, work_dir: str, params_dir: str, decl: dict, old_genesis: str) -> tuple[dict, str]:
-    """Verify the declarations file with the node (ML-DSA-65); returns (account -> key, sha256)."""
-    path = os.path.join(params_dir, decl["file"])
-    with open(path, "rb") as f:
-        data = f.read()
-    digest = sha256_hex(data)
-    if digest != decl["sha256"]:
-        raise GenesisError(f"seat-key declarations sha256 {digest} != params {decl['sha256']}")
-    copy = os.path.join(os.path.abspath(work_dir), "seat-key-declarations.json")
-    with open(copy, "wb") as f:
-        f.write(data)
-    out = json.loads(node.run(work_dir, ["v2-migration", "verify-declarations", "--old-genesis", old_genesis, copy]))
-    if out.get("format") != VERIFIED_DECLARATIONS_FORMAT or out.get("old_genesis") != old_genesis:
-        raise GenesisError("unexpected verify-declarations output")
-    return {a.lower(): k.lower() for a, k in out["seat_keys"].items()}, digest
-
-
 def runtime_code(node: Node, work_dir: str) -> str:
     plain = json.loads(node.build_spec(work_dir, ["--chain", "local", "--disable-default-bootnode"]))
     return plain["genesis"]["runtimeGenesis"]["code"]
@@ -441,12 +454,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
     check_export(export)
     check_params(params, export, export_sha256)
     os.makedirs(out_dir, exist_ok=True)
-    declared, declarations_sha256 = {}, None
-    if params.get("seat_key_declarations"):
-        declared, declarations_sha256 = verified_declarations(
-            node, out_dir, os.path.dirname(os.path.abspath(params_path)),
-            params["seat_key_declarations"], export["source"]["genesis_hash"])
-    plan = plan_genesis(export, params, declared)
+    plan = plan_genesis(export, params)
 
     code = runtime_code(node, out_dir)
     code_sha256 = sha256_hex(unhex(code))
@@ -454,7 +462,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         raise GenesisError(f"node's runtime code sha256 {code_sha256} != params.runtime_code_sha256")
 
     plain = make_plain_spec(params, code, make_patch(export, params, plan))
-    plain_path = os.path.join(out_dir, "silt-v2.plain.json")
+    plain_path = os.path.join(out_dir, f"{params['id']}.plain.json")
     with open(plain_path, "w") as f:
         json.dump(plain, f, indent=2, sort_keys=True)
         f.write("\n")
@@ -463,7 +471,8 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
 
     top = raw["genesis"]["raw"]["top"]
     writes = [(SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
-              (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256))]
+              (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256)),
+              (CHILL_THRESHOLD_KEY, bytes([CHILL_THRESHOLD_PERCENT]))]
     if plan["legacy_accounts"]:
         writes.append((HASHED_ACCOUNTS_ENABLED_KEY, b"\x01"))
     for key, value in writes:
@@ -474,7 +483,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         raise GenesisError("legacy accounts at genesis but AdminUtils::HashedAccountsEnabled is off")
     raw["genesis"]["raw"]["top"] = dict(sorted(top.items()))
     raw_bytes = (json.dumps(raw, indent=2, sort_keys=True) + "\n").encode()
-    raw_path = os.path.join(out_dir, "silt-v2.raw.json")
+    raw_path = os.path.join(out_dir, f"{params['id']}.raw.json")
     with open(raw_path, "wb") as f:
         f.write(raw_bytes)
 
@@ -493,14 +502,13 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "silt_minted": export["totals"]["minted"],
         "supply": str(plan["supply"]),
         "accounts": len(plan["balances"]),
-        "seats": plan["seats"],
-        "keyed_seats": sum(1 for s in plan["seats"] if s["key"]),
+        "validator": plan["validator"],
         "dust": plan["dust"],
         "sponsored": plan["sponsored"],
+        "testnet_transfers": plan["testnet_transfers"],
         "pot_account": h(POT_ACCOUNT),
+        "autobuy_pot_account": h(AUTOBUY_POT_ACCOUNT),
         "legacy_accounts": len(plan["legacy_accounts"]),
-        "declarations_sha256": declarations_sha256,
-        "declared_seats": len(declared),
         "sudo": plan["sudo"],
     }
     with open(os.path.join(out_dir, "genesis-report.json"), "wb") as f:
@@ -537,8 +545,10 @@ def main(argv=None) -> int:
         return 1
     print(json.dumps({k: report[k] for k in (
         "genesis_hash", "export_sha256", "params_sha256", "runtime_code_sha256", "raw_spec_sha256",
-        "supply", "accounts", "keyed_seats", "chain_id")}, indent=2))
-    print(f"founding seats: {len(report['seats'])}, dust accounts: {len(report['dust'])}, "
+        "supply", "accounts", "chain_id")}, indent=2))
+    v = report["validator"]
+    print(f"validator {v['stash']} self-stake {v['self_stake']} session key {v['session_key_hash']}; "
+          f"dust accounts: {len(report['dust'])}, "
           f"sponsored grains: {sum(x['grains'] for x in report['sponsored'])}")
     return 0
 

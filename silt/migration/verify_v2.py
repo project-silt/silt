@@ -5,9 +5,10 @@
         --params params.json --report out/genesis-report.json
 
 Reads the node's state at block 0 and checks every rule: the genesis hash, every account's
-balance (free + held), that no other account exists, the seat bonds and keys, the total
-issuance, `SiltMinted`, `SiltHeightOffset`, the predecessor record, the legacy ML-DSA records
-of every old account, the sudo key and the founding-seat key window. Then reports the best
+balance (free + held), that no other account exists, the validator (1,000 SILT bonded,
+session key, engine seat and key), the total issuance, `SiltMinted`, `SiltHeightOffset`,
+the predecessor record, the legacy ML-DSA records of every old account, the sudo key and
+staking's chill threshold. Then reports the best
 and finalized heights and the SILT minted since genesis. Standard library only.
 """
 
@@ -22,14 +23,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from genesis import (  # noqa: E402
-    FOUNDING_KEY_WINDOW,
+    CHILL_THRESHOLD_KEY,
+    CHILL_THRESHOLD_PERCENT,
     PREDECESSOR_KEY,
-    SEAT_BOND,
     SILT_MINTED_KEY,
     decode_predecessor,
     plan_genesis,
 )
-from siltstate import Reader, Rpc, account_hex, blake2_128, h, ss58_decode, storage_prefix, unhex  # noqa: E402
+from siltstate import Reader, Rpc, account_hex, blake2_128, h, ss58_decode, storage_prefix, twox64, unhex  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -44,8 +45,7 @@ def main(argv=None) -> int:
     export = json.load(open(args.export))
     params = json.load(open(args.params))
     report = json.load(open(args.report))
-    declared = {s["owner"]: s["key"] for s in report["seats"] if s["key_source"] == "declaration (verified)"}
-    plan = plan_genesis(export, params, declared)
+    plan = plan_genesis(export, params)
     failures: list[str] = []
 
     def check(ok: bool, what: str) -> None:
@@ -88,14 +88,14 @@ def main(argv=None) -> int:
           f"account set: {len(on_chain)} on chain, {len(expected)} expected"
           + ("" if set(on_chain) == set(expected) else
              f" (extra {sorted(set(on_chain) - set(expected))}, missing {sorted(set(expected) - set(on_chain))})"))
-    owners = {s["owner"] for s in plan["seats"]}
+    v = plan["validator"]
     bad = []
     for a, want in expected.items():
         free, reserved = on_chain.get(a, (0, 0))
-        held = SEAT_BOND if a in owners else 0
+        held = v["self_stake"] if a == v["stash"] else 0
         if free + reserved != want or reserved != held:
             bad.append(f"{a}: free {free} + held {reserved} != {want} (held should be {held})")
-    check(not bad, f"every balance matches the export ({len(expected)} accounts, {len(owners)} with a 10 SILT seat hold)"
+    check(not bad, f"every balance matches the export ({len(expected)} accounts; the validator's 1,000 SILT held by staking)"
           + ("" if not bad else ": " + "; ".join(bad[:5])))
 
     supply = plan["supply"]
@@ -146,21 +146,19 @@ def main(argv=None) -> int:
           + (f" ({plan['sudo']['multisig']['threshold']}-of-{len(plan['sudo']['multisig']['signatories'])} multisig)"
              if plan["sudo"] and plan["sudo"].get("multisig") else ""))
 
-    # Seats.
+    # The validator.
+    stash = account_hex(v["stash"])
+    bonded = get(storage_prefix("Staking", "Bonded") + twox64(stash) + stash)
+    check(bonded == stash, f"Staking::Bonded({v['stash']}) is its own controller")
+    vals = get(storage_prefix("Session", "Validators")) or b""
+    check(vals == b"\x04" + stash, "Session::Validators == [the validator]")
     seat_of = storage_prefix("Seats", "SeatOf")
-    missing = [s["owner"] for s in plan["seats"]
-               if get(seat_of + blake2_128(account_hex(s["owner"])) + account_hex(s["owner"])) is None]
-    check(not missing, f"every founding seat exists ({len(plan['seats'])})" + (f": missing {missing}" if missing else ""))
-    elig = get(storage_prefix("Seats", "EligibleCount"))
-    keyed = sum(1 for s in plan["seats"] if s["key"])
-    check(elig is not None and int.from_bytes(elig, "little") == keyed, f"EligibleCount == keyed seats ({keyed})")
+    check(get(seat_of + blake2_128(stash) + stash) is not None, "the validator has an engine seat")
     key_values = [get(k) for k in keys(storage_prefix("Seats", "SeatKeys"))]
-    lost = [s["owner"] for s in plan["seats"] if s["key"] and not any(unhex(s["key"]) in v for v in key_values)]
-    check(not lost, "every keyed seat holds its key" + (f": {lost}" if lost else ""))
-    deadlines = [get(k) for k in keys(storage_prefix("Seats", "FoundingDeadline"))]
-    keyless = sum(1 for s in plan["seats"] if not s["key"])
-    check(len(deadlines) == keyless and all(d == FOUNDING_KEY_WINDOW.to_bytes(8, "little") for d in deadlines),
-          f"every keyless founding seat has the {FOUNDING_KEY_WINDOW}-epoch key window ({keyless})")
+    check(len(key_values) == 1 and unhex(v["session_key"]) in key_values[0],
+          "the engine holds exactly one key, the validator's ML-DSA-65 key")
+    chill = get(CHILL_THRESHOLD_KEY)
+    check(chill == bytes([CHILL_THRESHOLD_PERCENT]), f"Staking::ChillThreshold == {CHILL_THRESHOLD_PERCENT}%")
 
     best = rpc("chain_getHeader")
     fin = rpc("chain_getHeader", rpc("chain_getFinalizedHead"))

@@ -287,8 +287,8 @@ def params_for(e: dict, **over) -> dict:
         "name": "t", "protocol_id": "t", "boot_nodes": [],
         "expect": {"old_genesis": e["source"]["genesis_hash"], "block_number": e["source"]["block_number"]},
         "sudo": None, "ed_sponsor": h(acct(4)),
-        "seats": {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"emergencyKey": h(mldsa_key(9))},
-        "seat_keys": {h(acct(1)): h(mldsa_key(1))},
+        "seats": {f: 1 for f in gen.SEAT_PARAM_FIELDS},
+        "validator": {"stash": h(acct(4)), "session_key": h(mldsa_key(1))},
     }
     p.update(over)
     return p
@@ -299,64 +299,76 @@ class Genesis(unittest.TestCase):
         self.e = run_export(mainnet_like())
         self.sha = sha256_hex(canonical_json(self.e))
 
-    def test_plan_balances_dust_sponsor_seats(self):
+    def test_plan_balances_dust_sponsor_validator(self):
         plan = gen.plan_genesis(self.e, params_for(self.e))
         b = plan["balances"]
         self.assertEqual(sum(b.values()), 100_000 * GRAIN)
-        # Bond restored to the owner; immature rewards matured.
+        # Bonds are returned to the owners' free balances; immature rewards matured.
         self.assertEqual(b[h(acct(1))], 15 * GRAIN)
-        # acct(5) held 300 grains, below ED: it goes to the pot, the sponsor tops the pot up to ED,
-        # and pays ED for the seats of acct(2) and acct(3), which hold only their bond.
+        self.assertEqual(b[h(acct(2))], 10 * GRAIN)
+        # acct(5) held 300 grains, below ED: it goes to the reward pot, and the sponsor tops
+        # the reward pot and the auto-buy pot up to ED.
         self.assertNotIn(h(acct(5)), b)
         self.assertEqual(plan["dust"], [{"account": h(acct(5)), "grains": 300}])
         self.assertEqual(b[h(gen.POT_ACCOUNT)], 500)
+        self.assertEqual(b[h(gen.AUTOBUY_POT_ACCOUNT)], 500)
         sponsored = {x["to"]: x["grains"] for x in plan["sponsored"]}
-        self.assertEqual(sponsored, {h(gen.POT_ACCOUNT): 200, h(acct(2)): 500, h(acct(3)): 500})
-        self.assertEqual(b[h(acct(2))], 10 * GRAIN + 500)
-        # Seat order is (bonded_at, account); only acct(1) has a key.
-        self.assertEqual([s["owner"] for s in plan["seats"]], [h(acct(1)), h(acct(2)), h(acct(3))])
-        self.assertEqual([bool(s["key"]) for s in plan["seats"]], [True, False, False])
+        self.assertEqual(sponsored, {h(gen.POT_ACCOUNT): 200, h(gen.AUTOBUY_POT_ACCOUNT): 500})
+        v = plan["validator"]
+        self.assertEqual((v["stash"], v["self_stake"]), (h(acct(4)), 1_000 * GRAIN))
+        self.assertTrue(v["legacy_account"])
 
-    def test_needs_a_keyed_seat(self):
-        with self.assertRaisesRegex(gen.GenesisError, "at least one founding seat with a key"):
-            gen.plan_genesis(self.e, params_for(self.e, seat_keys={}))
+    def test_session_key_is_the_consensus_key_hash(self):
+        # ConsensusKey::key_hash = blake2_256(scheme 0 || public).
+        self.assertEqual(gen.key_hash(mldsa_key(1)), h(blake2_256(b"\0" + mldsa_key(1))))
 
-    def test_seat_key_needs_a_bond(self):
-        with self.assertRaisesRegex(gen.GenesisError, "no old-chain bond"):
-            gen.plan_genesis(self.e, params_for(self.e, seat_keys={h(acct(4)): h(mldsa_key(4))}))
+    def test_validator_needs_the_self_stake(self):
+        with self.assertRaisesRegex(gen.GenesisError, "self-stake"):
+            gen.plan_genesis(self.e, params_for(self.e, validator={"stash": h(acct(1)), "session_key": h(mldsa_key(1))}))
+        with self.assertRaisesRegex(gen.GenesisError, "self-stake"):
+            gen.plan_genesis(self.e, params_for(self.e, validator={"stash": h(acct(9)), "session_key": h(mldsa_key(1))}))
 
-    def test_key_conflicts(self):
-        e = copy.deepcopy(self.e)
-        e["bonds"][0]["voting_key"] = h(mldsa_key(7))
-        e["bonds"][0]["voting_key_source"] = "current"
-        with self.assertRaisesRegex(gen.GenesisError, "differ"):
-            gen.plan_genesis(e, params_for(e))
-        # A declared key that differs from params, and a declaration for a non-bonder.
-        with self.assertRaisesRegex(gen.GenesisError, "differ"):
-            gen.plan_genesis(self.e, params_for(self.e), {h(acct(1)): h(mldsa_key(8))})
-        with self.assertRaisesRegex(gen.GenesisError, "no old-chain bond"):
-            gen.plan_genesis(self.e, params_for(self.e), {h(acct(4)): h(mldsa_key(8))})
-        dup = params_for(self.e, seat_keys={h(acct(1)): h(mldsa_key(1)), h(acct(2)): h(mldsa_key(1))})
-        with self.assertRaisesRegex(gen.GenesisError, "used twice"):
-            gen.plan_genesis(self.e, dup)
+    def test_placeholders_are_refused(self):
+        for over, why in (
+            ({"validator": {"stash": h(acct(4)), "session_key": "REPLACE-WITH-KEY"}}, "placeholder"),
+            ({"validator": {"stash": "REPLACE-WITH-STASH", "session_key": h(mldsa_key(1))}}, "placeholder"),
+            ({"sudo": {"multisig": {"threshold": 2, "signatories": ["REPLACE-A", "REPLACE-B"]}}}, "placeholder"),
+            ({"validator": {"stash": h(acct(4)), "session_key": h(mldsa_key(1))[:100]}}, "1952-byte"),
+            ({"validator": {"stash": h(acct(4))}}, "stash, session_key"),
+        ):
+            with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.check_params(params_for(self.e, **over), self.e, self.sha)
+
+    def test_testnet_transfers(self):
+        to = ss58_encode(acct(20))
+        p = params_for(self.e, network="testnet", id="silt-testnet",
+                       validator={"stash": to, "session_key": h(mldsa_key(1))},
+                       testnet_transfers=[{"from": h(acct(4)), "to": to, "grains": 2_000 * GRAIN}])
+        gen.check_params(p, self.e, self.sha)
+        plan = gen.plan_genesis(self.e, p)
+        self.assertEqual(plan["balances"][h(acct(20))], 2_000 * GRAIN)
+        self.assertEqual(sum(plan["balances"].values()), 100_000 * GRAIN)
+        self.assertFalse(plan["validator"]["legacy_account"])
+        with self.assertRaisesRegex(gen.GenesisError, "silt-testnet"):
+            gen.check_params(p | {"id": "silt-v2-rehearsal-x"}, self.e, self.sha)
 
     def test_mainnet_guards(self):
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
-        base = params_for(self.e, network="mainnet", id="silt-v2", runtime_code_sha256="00" * 32,
-                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
-                          seat_keys={}, seat_key_declarations={"file": "d.json", "sha256": "ab" * 32})
+        seats = {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800}
+        base = params_for(self.e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats)
         base["expect"] |= {"block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
         gen.check_params(base, self.e, self.sha)
         for over, why in (
-            ({"rehearsal_bonds": [h(acct(4))]}, "rehearsal_bonds"),
-            ({"id": "silt-v2-rehearsal-x"}, "rehearsal id"),
+            ({"testnet_transfers": [{"from": h(acct(4)), "to": h(acct(1)), "grains": 1}]}, "testnet_transfers"),
+            ({"id": "silt-v2-rehearsal-x"}, "silt-mainnet-v2"),
             ({"runtime_code_sha256": None}, "runtime_code_sha256"),
             ({"sudo": None}, "2-of-3"),
             ({"sudo": stewards[0]}, "2-of-3"),
             ({"sudo": {"multisig": {"threshold": 3, "signatories": stewards}}}, "2-of-3"),
             ({"sudo": {"multisig": {"threshold": 2, "signatories": stewards[:2]}}}, "2-of-3"),
-            ({"seat_keys": {h(acct(1)): h(mldsa_key(1))}}, "verified declarations"),
-            ({"seat_key_declarations": None}, "seat_key_declarations"),
+            ({"seats": seats | {"epochLength": 1_200}}, "4800 slots"),
+            ({"seats": seats | {"emergencyKey": h(mldsa_key(9))}}, "unknown"),
         ):
             with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
                 gen.check_params(base | over, self.e, self.sha)
@@ -365,14 +377,17 @@ class Genesis(unittest.TestCase):
         with self.assertRaisesRegex(gen.GenesisError, "export_sha256"):
             gen.check_params(wrong, self.e, self.sha)
 
-    def test_rehearsal_bonds(self):
-        e = run_export(mainnet_like())
-        p = params_for(e, rehearsal_bonds=[h(acct(4))], seat_keys={h(acct(4)): h(mldsa_key(4))})
-        plan = gen.plan_genesis(e, p)
-        self.assertIn(h(acct(4)), [s["owner"] for s in plan["seats"] if s["rehearsal"]])
-        self.assertEqual(sum(plan["balances"].values()), 100_000 * GRAIN)
-        with self.assertRaisesRegex(gen.GenesisError, "already has a bond"):
-            gen.plan_genesis(e, params_for(e, rehearsal_bonds=[h(acct(1))]))
+    def test_mainnet_template_is_refused_until_filled_in(self):
+        import json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
+        with open(path) as f:
+            m = json.load(f)
+        m["expect"] = {"old_genesis": self.e["source"]["genesis_hash"], "block_number": 400_000,
+                       "block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
+        m["runtime_code_sha256"] = "00" * 32
+        with self.assertRaisesRegex(gen.GenesisError, "placeholder"):
+            gen.check_params(m, self.e, self.sha)
+        self.assertEqual(m["validator"]["session_key"], "REPLACE-WITH-LEE-VALIDATOR-ML-DSA-65-PUBLIC-KEY")
 
     def test_patch_and_predecessor(self):
         p = params_for(self.e)
@@ -381,8 +396,14 @@ class Genesis(unittest.TestCase):
         self.assertEqual(patch["subtensorModule"]["siltHeightOffset"], 400_000)
         self.assertEqual(patch["subtensorModule"]["balancesIssuance"], 100_000 * GRAIN)
         self.assertEqual(patch["subtensorModule"]["subnetRegistrationStartBlock"], 0)
-        self.assertEqual(patch["seats"]["initialSeats"], [])
-        self.assertEqual(len(patch["seats"]["foundingSeats"]), 3)
+        stash = ss58_encode(acct(4))
+        self.assertEqual(patch["seats"]["initialSeats"], [{"owner": stash, "key": h(mldsa_key(1))}])
+        self.assertNotIn("foundingSeats", patch["seats"])
+        self.assertEqual(patch["staking"]["stakers"], [[stash, stash, 1_000 * GRAIN, "Validator"]])
+        self.assertEqual((patch["staking"]["validatorCount"], patch["staking"]["minValidatorBond"]),
+                         (1, 1_000 * GRAIN))
+        self.assertEqual(patch["session"]["keys"], [[stash, stash, {"silt": gen.key_hash(mldsa_key(1))}]])
+        self.assertEqual(patch["autoBuy"], {"endowPot": False})
         rec = gen.predecessor_record(self.e, self.sha, "ab" * 32)
         self.assertEqual(len(rec), 1 + 32 + 4 + 32 * 4)
         d = gen.decode_predecessor(rec)
@@ -417,17 +438,17 @@ class Genesis(unittest.TestCase):
         self.assertFalse(ristretto_decompresses(bytes([1]) + bytes(31)))  # negative s
         self.assertFalse(ristretto_decompresses(b"\xff" * 32))  # non-canonical
 
-    def test_legacy_accounts_and_declared_keys(self):
-        p = params_for(self.e, seat_keys={})
-        plan = gen.plan_genesis(self.e, p, {h(acct(2)): h(mldsa_key(2))})
-        # Every old account (dust acct(5) included, the pot excluded) is a legacy account.
+    def test_legacy_accounts(self):
+        p = params_for(self.e)
+        plan = gen.plan_genesis(self.e, p)
+        # Every old account (dust acct(5) included, the pots excluded) is a legacy account.
         self.assertEqual(plan["legacy_accounts"], sorted(h(acct(i)) for i in (1, 2, 3, 4, 5)))
         patch = gen.make_patch(self.e, p, plan)
         self.assertEqual(patch["hashedAccounts"]["legacyAccounts"],
                          [ss58_encode(acct_hex) for acct_hex in map(unhex, plan["legacy_accounts"])])
-        by_owner = {s["owner"]: s for s in plan["seats"]}
-        self.assertEqual(by_owner[h(acct(2))]["key_source"], "declaration (verified)")
-        self.assertEqual(by_owner[h(acct(1))]["key"], "")
+
+    def test_chill_threshold_key(self):
+        self.assertEqual(gen.CHILL_THRESHOLD_KEY, twox128(b"Staking") + twox128(b"ChillThreshold"))
 
     def test_hashed_accounts_switch_key(self):
         # Without this switch the runtime refuses every legacy signature (BadProof),

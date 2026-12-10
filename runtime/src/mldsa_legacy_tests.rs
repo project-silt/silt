@@ -206,41 +206,22 @@ fn ordinary_signatures_cannot_act_for_a_migrated_account() {
 }
 
 #[test]
-fn migrated_v1_account_registers_its_founding_seat_key() {
+fn migrated_v1_account_bonds_and_validates_with_its_v1_key() {
+    // Silt v2 (NPOS.md 5.6): a migrated v1 account, signing through the legacy signer, can
+    // bond the 1,000 SILT minimum and declare itself a validator.
     ext().execute_with(|| {
         let wallet = V1Wallet::new(98);
         setup(vec![wallet.account.clone()]);
-        fund(&wallet.account);
-        // A keyless founding seat owned by the migrated account (as the v2 genesis builds it).
-        let seat = pallet_silt_seats::Pallet::<Runtime>::import_founding_seat(
-            wallet.account.clone(),
-            None,
-            0,
-        )
-        .unwrap();
-        assert!(pallet_silt_seats::SeatKeys::<Runtime>::get(seat, 0).is_none());
-        let signer = sp_silt_consensus::Signer::from_seed([99; 32]);
-        let key = signer.public();
-        let pop = signer.sign(
-            sp_silt_consensus::context::SEAT_POP,
-            &sp_silt_consensus::pop_payload(
-                &pallet_silt_seats::GenesisHash::<Runtime>::get(),
-                &wallet.account,
-                &key.key_hash(),
-            ),
-        );
-        let call = RuntimeCall::Seats(pallet_silt_seats::Call::rotate_seat_key {
-            key: key.clone(),
-            pop: alloc::boxed::Box::new(pop),
+        let _ = Balances::make_free_balance_be(&wallet.account, TaoBalance::new(2_000_000_000_000));
+        let bond = RuntimeCall::Staking(pallet_staking::Call::bond {
+            value: 1_000_000_000_000u64.into(),
+            payee: pallet_staking::RewardDestination::Stash,
         });
-        assert_ok!(Executive::apply_extrinsic(wallet.sign(call)).unwrap());
-        assert_eq!(
-            pallet_silt_seats::SeatKeys::<Runtime>::get(seat, 0),
-            Some(key)
-        );
-        assert_eq!(
-            pallet_silt_seats::FoundingDeadline::<Runtime>::get(seat),
-            Some(pallet_silt_seats::FOUNDING_KEY_WINDOW)
-        );
+        assert_ok!(Executive::apply_extrinsic(wallet.sign(bond)).unwrap());
+        let validate = RuntimeCall::Staking(pallet_staking::Call::validate {
+            prefs: pallet_staking::ValidatorPrefs::default(),
+        });
+        assert_ok!(Executive::apply_extrinsic(wallet.sign(validate)).unwrap());
+        assert!(pallet_staking::Validators::<Runtime>::contains_key(&wallet.account));
     });
 }

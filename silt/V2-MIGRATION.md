@@ -4,6 +4,13 @@ Status: spec, plus the first build of the tools (Dec 9, 2026). Branch `silt/v2-m
 only, like the rest of the fork. `silt/V2-LAUNCH.md` is the plan this implements, and
 `silt/DESIGN.md` is binding. If this file and DESIGN.md disagree, DESIGN.md wins.
 
+**Amended on `silt/npos` (Dec 10): NPOS.md 5.6 wins over this file.** Only balances migrate.
+There are no founding seats, seat-key declarations, `seat_keys`, `rehearsal_bonds` or
+emergency key: the builder makes one NPoS validator bonded with exactly 1,000 SILT, and v1
+bonds return to free balance. The sections below on seats (3, 4, 8 rules 3–5, 9, 13
+decisions 4–5, 15) describe the superseded seat design; the export, address mapping,
+emission, conservation and predecessor rules still hold.
+
 Tools: `silt/migration/export.py` (state exporter), `silt/migration/genesis.py` (genesis
 builder) and `silt/migration/verify_v2.py` (checks a running v2 node against the export). All three need only Python 3.10+ and its standard library, so every party can run them
 without building anything. The genesis builder also runs the released v2 node binary once, to
