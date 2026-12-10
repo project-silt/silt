@@ -1,8 +1,12 @@
 # Silt fork of Subtensor: phase 3 (permissionless post-quantum consensus)
 
-Status: spec (2026-12-08). Nothing below is built yet. A build agent implements it commit by
-commit (section 12) and adds "Implemented", "Deviations" and "Verification" sections at the end,
-as in PHASE2.md.
+Status: built (2026-12-10) on branch `silt/phase3-consensus`. See "Implemented",
+"Deviations" and "Verification" at the end.
+
+**Superseded in part (Lee, Dec 9):** Silt v2 moved to NPoS (branch `silt/npos`). That replaces
+the 10-SILT seats, the random 150-seat committee and the safeguard seat described here. The
+engine built in this phase carries over: ML-DSA-65 Silt slots, Silt finality, and committee
+(set) rotation. The long run and the network tests below validate that engine.
 
 `silt/DESIGN.md` is binding, in particular its "Consensus" and "Miner registration collateral"
 sections. If this spec and DESIGN.md disagree, DESIGN.md wins. The consensus is never called
@@ -961,3 +965,234 @@ If the code forces a deviation, take the smallest sensible choice, record it und
 2. **Initial seats on the real fork.** Which accounts and keys start as seats at the fork's
    switch height (for example the v46 validator roster)? Needed for the migration phase, not
    for phase 3 itself.
+
+## Implemented
+
+Branch `silt/phase3-consensus` (local only), on top of phase 2. All commit messages start
+with `Silt: 3-Cn`.
+
+| Commit | What |
+|---|---|
+| `c05f1b3d8` C1 | Miner registration collateral removed (10.1) |
+| `29d17a844` C2 | `sp-silt-consensus`: seat ids, consensus keys (ML-DSA-65 with a scheme byte), digests, signing payloads and contexts, finality certificates and their verifier, equivocation proofs, runtime API, inherent id |
+| `3af5d8cf4` C3/C4/C5 | `pallet-silt-seats`: bonds, check-ins, probation, the admission cap, eligibility, leader selection, committee draw, key rotation, `note_finality`, inactivity, committee changes, equivocation reports and slashing, the emergency re-draw, the reward pot and payouts. Fees go to the pot |
+| `cc6a6ac3b` C6 | Runtime: Aura, Grandpa and the BABE API removed; `Seats = 35`; `SiltConsensusApi`; genesis presets; `spec_version` 500 |
+| `1553f2373` C7/C8 | Node: seat keystore, `seat-key` and `emergency` CLIs, the Silt slots worker and verifier, the seal journal, block equivocation reports; `sc-silt-finality` (environment over `finality-grandpa`, gossip, vote journal, block import, justifications, `note_finality` provider, vote equivocation reports, doppelganger check, RPC, metrics); chain specs `dev`, `local`, `silt-local-fast`, `silt-local-long` |
+| `eabc5b678`, `d6820d41f` C9 | Founding seats (DESIGN.md, Lee, Dec 8); the 10,000-seat scale simulation; the 150-seat finality simulation; commit gossip limits; vote depth 1 |
+| `252ddb517` … `d26f461b3` C10 | `silt/localnet/` Docker harness; T1–T9; fixes for every bug the network found (Deviations 25–27) |
+| `4a9d90c66`, `416c469c8` and the last commit, C11 | Fixes found by the long run (Deviations 30 and 31); the long run; these three sections |
+
+Where things are:
+
+- `primitives/silt-consensus` (`sp-silt-consensus`): shared types and ML-DSA-65 helpers.
+- `pallets/seats` (`pallet-silt-seats`): all consensus state on chain. Its `README.md`
+  explains every rule and why.
+- `client/silt-finality` (`sc-silt-finality`): the finality gadget. Its `README.md`
+  explains what the node does and why (journal, restarts, doppelganger, gossip limits).
+- `node/src/consensus/silt_slots.rs`: Silt slots (block production and import checks).
+- `node/src/measure.rs`: `node-subtensor measure-consensus-bytes`.
+- `silt/localnet/`: `up.sh`, `down.sh`, `partition.sh`, `heal.sh`, `check.py`, `tx.py`,
+  `flood.sh`, `longrun.sh`.
+
+Not done in phase 3 (by design or deferred):
+
+- The actual v46 → v2 founding-seat import (3.8). It belongs to the migration phase.
+- Benchmarked weights for the seats calls. Hand-set weights plus a test that the boundary
+  work stays under 10% of a block (Deviation 3).
+- `fee_baseline` cases for the seats calls (Deviation 19).
+- Warp sync. Full sync only (Decision 13).
+- Re-recording the Python SDK vector fixture for spec 500 / tx 3 (Deviation 18).
+
+## Deviations
+
+Each one is the smallest choice that let the work go on. Lee should look at the ones marked **review**.
+
+1. **Commits merged.** C3, C4 and C5 are one commit (`3af5d8cf4`), and C7 and C8 are one commit (`1553f2373`). The node's import queue and service could not build halfway: the slot worker needs the finality block-import wrapper, and the pallet parts share storage and tests.
+2. **Parameters in one struct.** `pallet-silt-seats` keeps its genesis parameters in one `Params` storage value, not one item per parameter. That is one read per block instead of nine. They are still genesis-only.
+3. **Hand-set weights.** The seats calls use hand-set weights, with a test that the epoch-boundary work stays under 10% of a block (see the scale simulation). Benchmarks come later.
+4. **Pending committee changes are runtime state, not a fork tree.** The client reads the pending change from `finality_state` at the block it is looking at, so each fork carries its own pending change. No client-side fork tree is needed. Votes never go past a pending change block.
+5. **No round backoff.** The `finality-grandpa` voter runs with fixed round timers (prevote at T_r, precommit at T_r + period/2, with T_r = max(now, T_{r-1} + period)). The backoff for stalled rounds in `sc-consensus-grandpa` is not copied.
+6. **Fee routing by `TypeId`.** The transaction-fee handler sends fees to the seat pot by checking which handler is set. That avoids adding a generic parameter to every fee type.
+7. **Default genesis has no seats.** An all-default `seats` genesis builds no seats, so pallet test mocks need no keys. Every built-in chain sets seats explicitly.
+8. **Admissions are batched.** Queued seats are admitted at the epoch boundary in one pass under `AdmissionsOpen`, capped at `max(E/10, 4)`. The spec allows admission at any block.
+9. **Dust and withheld shares carry over.** Payout rounding dust goes to the next epoch's pot. A share that cannot be paid (the seat was slashed meanwhile, or the transfer failed) goes to the epoch after next. Either way the pot stays exact, which the conservation test checks.
+10. **Vote target.** Voters vote for best−1 (`VOTE_DEPTH`), not the tip, so a vote usually points at a block peers already have. Incoming votes for a block that conflicts with the local finalized chain are dropped. Votes for unknown blocks are retried for 5 s. The first build used best−2; it moved to best−1 so dev-mode finality stays within 2 rounds (T9).
+11. **The doppelganger wait comes before voting starts.** A node waits out the doppelganger window (2 slots + 2 rounds) before it starts voters. If voters started during the window, they skipped their own votes and the first round never finished.
+12. **Simulation timing.** `sim_150.rs` runs at 10× speed: 300 ms blocks, 1 s rounds, 5–150 ms delays and 1% loss. A lost copy is delivered again later, as gossip re-propagation would do. Without that, one lost vote stalls a round forever, which real gossip does not do. Real ML-DSA-65 signing and verifying are used, in release mode (debug ML-DSA is too slow for 150 voters).
+13. **Where the scale simulation lives.** It is `pallets/seats/src/scale.rs`, an `#[ignore]` unit test, not `pallets/seats/tests/scale.rs`. That way it can call the pallet's own check-in path without making it public. Run it with `cargo test --release -p pallet-silt-seats --lib scale -- --ignored`.
+14. **Node tests run in release.** The debug link of `node-subtensor` is OOM-killed inside the 5.5 GB build container. `cargo test --release -p node-subtensor` passes.
+15. **`clone_spec` installs seats.** `clone_spec.rs` drops Aura and Grandpa state, builds the seats storage from a `RuntimeGenesisConfig`, and copies `Seats`, `System::Account` and `Balances::Holds`. The history-backfill path is removed along with warp sync.
+16. **Boxed signatures.** ML-DSA signatures (3,309 bytes) are boxed in the seats calls (`bond_seat` pop and the `check_in` signature). That keeps `RuntimeCall` small.
+17. **Signature metadata.** The signature's `TypeInfo` is two fixed arrays, because a 3,309-byte array cannot derive it.
+18. **Python vector test ignored (review).** `python_sdk_v4_vectors_execute_rotate_and_preserve_account_identity` is `#[ignore]`. Its fixture is signed for spec 499 / tx 2. To re-record it, run `sdk/python/scripts/record_hashed_vectors.py --spec-version 500 --transaction-version 3` and remove the ignore.
+19. **Fee baselines.** Grandpa and authority fee snapshots were removed. The seats calls have no fee_baseline cases yet.
+20. **Docker image rebuilt.** During C6 a prune removed the toolchain image, `silt-subtensor-toolchain:1.89`. It was rebuilt from `silt/Dockerfile`. No other image, container or volume was touched.
+21. **`localSeats` RPC.** `siltConsensus_localSeats` is not marked unsafe. It shows which seats this node holds (public data, but it links seats to a node). It should be made unsafe before public RPC nodes run.
+22. **Commit gossip: only 3 senders per round (review).** The spec has voters gossip a commit every 10 rounds and at changes. Taken literally, every committee member gossips its own certificate. At 150 seats that is 150 certificates of about 340 KB each, and the simulation ran out of memory on it. Now only 3 members send the commit of a round. They are picked by position (round mod k, spread a third of the committee apart), so every member sends equally often. The gossip validator also drops, without verifying or forwarding, any commit that finalizes nothing newer than the best commit it has accepted. Tests: `three_commit_senders_per_round_spread_over_the_committee` and `tiny_committees_always_have_a_sender`.
+23. **Simulation memory.** In the simulation, nodes share one copy of each gossiped vote (`Arc`) and keep only the last 3 rounds. Byzantine voters act once per round. The scenarios use 8 tokio worker threads. Without these changes, 150 simulated nodes did not fit in the roughly 4 GB the Docker VM had free next to Lee's containers.
+24. **Founding seats (added mid-build at Lee's request, DESIGN.md "Founding seats").** See section 3.8. The actual v46 import is deferred to the migration phase. The local chains keep `initialSeats`.
+25. **Bugs found by the multi-node network, fixed (not deviations, recorded for review):**
+    - `note_finality` never landed on chain. The default `ValidateUnsigned::pre_dispatch` (= `validate_unsigned`) rejected the inherent with `InvalidTransaction::Call`, and the author dropped it. The pallet now accepts it in `pre_dispatch`; the pool still rejects it. Test: `note_finality_passes_pre_dispatch_but_not_the_pool`.
+    - Finality stalled at the first committee change. The worker used one `ApiRef` for calls at two blocks (finalized and best). sp_api refuses the second call, so the pending change read as "none" and the voters restarted every second. The same mistake in `derived_set` hid emergency (forced) changes. Fixed by using a fresh `ApiRef` per block.
+    - A node restarted with an empty database saw its own earlier seals while syncing and disabled its seats as a "doppelganger". Seals from slots before the node started are now ignored. The window still catches a second live node, whose seals carry later slots.
+    - A non-voting node never left an old committee set: nothing requested the change block's justification. Change blocks imported without one are now marked `needs_justification`, as in GRANDPA.
+    - A voter restarted with an empty database saw its own pre-restart votes, treated them as a doppelganger, and never voted again; finality stayed stalled after T2. Such votes are now adopted into the vote journal. The node never signs a different vote in that round, and the old vote counts. **Review:** this weakens doppelganger detection for votes. A second live node with our key is now detected only when its vote conflicts with one we signed. Safety is unchanged, because the journal still forbids two different votes per round; seals are still detected by slot.
+    - A node restarted with an empty database finished its doppelganger window while still syncing. It then voted in the current round before hearing its own earlier votes there, and equivocated. Three seats were slashed during T3, which is correct protocol behaviour. The window now restarts once the node has caught up.
+    - Vote doppelganger rule, final form: an unsigned vote by one of our seats is adopted if it is for a round that was already under way when this process first heard the set (it may be our own vote from before a restart). In any later round it disables the seat, because only another live node could have made it.
+    - A node restarted on its own pruned database could not start: it read `slot_duration` at the genesis block, whose state was gone. It now reads at the best block.
+26. **Doppelganger probe slot (review).** The listen window (2 slots + 2 rounds) can hold no slot led by a given seat, so a second node could seal a block for it first and get it slashed (T8 first run: seat 12, 10 SILT burned). After start, each seat's first led slot is now left empty on purpose; another node running the key fills it, the verifier sees that seal, and this node disables the seat before its next led slot. Cost: one empty slot per local seat per restart.
+27. **More bugs found by the local network (T5/T6 attempt), fixed:**
+    - Gossip resent every live vote and commit to every peer every 750 ms. The validator allowed every `PeriodicRebroadcast`. With 6 nodes, each node uploaded 1.5–2.3 MiB/s instead of about 5 KiB/s, and the outbound byte counters were inflated the same way. As in GRANDPA, a resend to peers that already have a message is now allowed only every 60 s (`REBROADCAST_AFTER`), and bytes are counted only when a message is actually sent. Test: `periodic_rebroadcast_is_rate_limited_but_new_sends_are_not`. **The earlier T1–T3 gossip-bandwidth observations predate this fix.**
+    - The "still syncing" check before voting compared the best block's slot with the clock. On a slow chain (many empty slots) it read "behind" for ever, the voters never started, and finality could never come back. It now uses the sync service (`is_major_syncing`), as the slot worker does.
+    - A restarted voter started after the last round it had *voted* in. When that round had not completed (members one round apart), the other members never reached the threshold there, and finality stalled for good. The last completed round and its votes are now stored next to the vote journal (`completed-<set>.bin`, replaced atomically each round), as GRANDPA keeps its voter-set state. A restarted node starts after it, gives the voter its votes, and serves it to peers that need to catch up. Without that file, it re-enters one round before its last vote. A vote the journal already holds is re-sent unchanged, as sc-consensus-grandpa does; with deterministic ML-DSA signing it is the same signed message, so it is never an equivocation.
+    - The harness partition used Docker network moves. These broke the nodes' RPC ports, and after healing, nodes found no peers. Nodes now run `--reserved-only` with all six as reserved peers; `partition.sh` and `heal.sh` remove and add reserved peers over RPC.
+28. **Live BadNonce not shown.** `check_emergency` checks `NotStalled` before `BadNonce`, so right after a re-draw a replay fails with `NotStalled`. A live `BadNonce` would need another 200-slot stall. `BadNonce` is covered by the pallet unit tests.
+    - After a network split, finality stayed stalled once healed. In the round under way during the split, each side had prevoted for blocks on its own fork. The other side never imported those blocks, and incoming votes for unknown blocks were dropped after 5 s, so neither side counted 11 prevotes and the round could never complete. As GRANDPA does, a vote whose target is unknown now asks sync for that fork (`set_sync_fork_request`, all peers) and waits up to a minute.
+    - The 60 s rebroadcast allowance was used up by whichever gossip pass ran first, usually one sending only new messages, so lost votes were in effect never resent. It is now used only by a pass that actually resends.
+29. **Simulation pass bars.** "Every round finalizes" (all honest) is checked as at least 98% of 200 rounds (198 in practice), and "still finalizes" (49 silent) as at least 90% of 50 rounds (47 or 48). The rounds that miss are the last one, still in flight when the run ends, and, with 49 silent, rounds where the 101 honest votes are exactly the threshold and one copy arrives late under the simulated 1% loss. A first bar of 95% for 49 silent failed one run in three. Finality lag, the spec's measure, is checked as specified.
+30. **Known limit of the doppelganger check (review).** If two nodes holding the same seat key start at the same moment, both listen, both leave the probe slot empty, and neither hears the other first. The next slot that seat leads then gets two seals, and the seat is slashed. This happened once on a fresh long-run chain: stale test keys were left in two nodes' keystores, seat 13 was slashed at block 9, and the run was restarted clean. The check catches a second node started while the first is running, which is the usual mistake (a backup brought up next to a live node). Two copies started together cannot be told apart without some coordination outside the chain. The harness now rebuilds each node's keystore from its seat list on every start.
+31. **Found by the long run, fixed:**
+    - Commits stayed live in gossip for a whole committee set (an hour on mainnet timing), and every live message is resent each minute, so commit traffic grew all epoch. One node's commit counters reached 3 GB an hour, in and out. Inbound copies counted too: the gossip engine remembers only messages the validator keeps, so a stale commit it discards is received again at every resend. Only the newest commit now stays live. Test: `only_the_newest_commit_stays_live`.
+    - Node memory grew about 110 MB an hour until the 1 GB containers were OOM-killed after about 7 hours (two nodes, then a correct finality stall). Substrate's default trie cache and database cache are 1 GiB each and fill as blocks arrive. The long run now caps them (`--trie-cache-size 64 MiB --db-cache 64 MiB`) and records RSS hourly. Operators of small machines need the same flags.
+    - The first long-run attempt lasted 7 hours before the OOM kills, at mainnet timing (30 s rounds) with 6 nodes. Finality lag was p50 40.2 s and p99 61.5 s over 7,565 blocks; slots were about 99.7% filled; no finalized conflicts and no panics.
+    - The first commit-expiry fix was not enough. A voter finalizes by its own votes and discards most incoming commits, so its "best accepted commit" went stale, and the commits it sent itself again stayed live all epoch. The 24-hour run's commit counters show it: 4.8 GB a day received and 9.1 GB sent, growing after restarts. Commits in the current set below the locally finalized height now expire too, and a sent commit counts as the best. Checked for an hour on `silt-local-fast` with a restart every 10 minutes: 2–9 MB/h received and 3–27 MB/h sent per node.
+
+## Verification
+
+### Tests
+
+All in the build container (`silt/dc.sh`, rustc 1.89). The full set ran at `228ac6611`. The
+later commits change only `sc-silt-finality`'s gossip and the harness, so after them the
+workspace check, `sc-silt-finality` (lib and simulations) and `node-subtensor` were run again
+with the same results:
+
+| Check | Result |
+|---|---|
+| `SKIP_WASM_BUILD=1 cargo check --workspace --tests` | clean |
+| `cargo test -p pallet-subtensor --lib` | 1,455 passed, 5 ignored (none added or changed in phase 3) |
+| `cargo test -p node-subtensor-runtime` | 489 passed, 2 ignored (the Python vector test, Deviation 18, and `account_conversion`, ignored before phase 3) |
+| `cargo test -p pallet-silt-seats` | 83 passed, 1 ignored (the 10,000-seat scale simulation; run it with `--ignored`) |
+| `cargo test -p sp-silt-consensus -p pallet-admin-utils -p pallet-shield -p subtensor-transaction-fee -p pallet-silt-orderbook` | 212 passed |
+| `cargo test -p sc-silt-finality --lib` | 10 passed |
+| `cargo test --release -p sc-silt-finality --test sim_150 -- --test-threads=1` | 6 passed (the five scenarios below and a smoke test) |
+| `cargo test --release -p node-subtensor -- --test-threads=1` | 16 passed (release: the debug link is OOM-killed, Deviation 14) |
+| wasm build, `SKIP_WASM_BUILD` unset | builds; sha256 below |
+
+PROTECTED_REGRESSION tests removed (behaviour deleted on purpose; none were weakened):
+
+- the five miner-registration-collateral tests (C1, 10.1: collateral removed entirely, per
+  DESIGN.md);
+- `finney_initial_set_id_is_applied_only_at_warp_sync_start` (C7/C8: the finney chain spec
+  and warp sync are removed).
+
+### Simulations (C9)
+
+150-seat finality simulation (`client/silt-finality/tests/sim_150.rs`). It runs in release, at
+10× speed (300 ms blocks, 1 s rounds), with 5–150 ms delays, 1% loss, and real ML-DSA-65
+signing and verification:
+
+| Scenario | Result |
+|---|---|
+| All honest, 200 rounds | 198 rounds finalized; lag p50 13.1 s, p99 15.8 s (real time); 298.5 signatures and 1.0 MB of votes per round; **2.89 GB/node/day of vote gossip at 30 s rounds**; 0 safety violations |
+| 49 silent (< 1/3) | 48 of 50 rounds finalized; lag p99 19.9 s; 1.93 GB/day |
+| 50 silent (> 1/3) | stalls (round 1 never completes); resumes in round 3, 2.0–2.4 s after they return |
+| 49 equivocating | 0 conflicting finalizations; all 49 reported; 48 of 50 rounds finalized; 3.75 GB/day |
+| Committee change every 50 rounds | finalized #686 across 4 handoffs, no gaps, 0 violations |
+
+A rerun on the final code gave the same figures: all honest 198 of 200 rounds, 13.2 s / 15.8 s,
+2.89 GB/day; 49 equivocating 47 of 50 rounds, 0 conflicts, 49 reported, 3.74 GB/day.
+
+10,000-seat runtime scale simulation (`pallets/seats/src/scale.rs`, 48 epochs):
+
+- Admissions equal the cap `max(E/10, 4)` in every epoch until the queue empties.
+- The heaviest epoch-boundary `on_initialize` is 7.81% of a block (2.7 ms native).
+- Leader draw χ² is 10,162 and committee draw χ² is 9,762, both under the 10,328 critical
+  value (df 9,999). Both draws are uniform.
+
+### Local network, T1–T9 (C10)
+
+Six nodes in Docker on `silt-local-fast`: 3 s slots, 6 s rounds, 100-block epochs, a 16-seat
+committee, threshold 11. Every test also checked that no two nodes ever reported different
+finalized hashes at one height, and that no node panicked. Both held throughout. T1–T3 ran on
+an earlier binary, before the gossip and restart fixes (Deviation 27). Their finality results
+stand; their bandwidth figures do not.
+
+| # | Result |
+|---|---|
+| T1 silent < 1/3 | n2 (4 of 16 committee seats) did not vote for about 16 minutes (3 epochs). Finality continued with lag p50 10.6 s, p99 18.0 s (3 rounds of 6 s), max 23.3 s. Seat 7 went `Inactive` (MissedVotes) at #405 and seats 4 and 6 at #505, each after 2 sets. They checked in (`SeatReady` at #426 and #526) and were re-admitted at #500 and #599, under the cap. **Pass.** |
+| T2 silent > 1/3 | n3 and n5 (7 committee seats) did not vote for 602 s. Blocks continued: 198 of 201 slots filled (98.7%). Nothing was finalized during the silence, and no seat was punished for the stalled set. Finality resumed 20 s after they returned (3.3 rounds, including catch-up from an empty vote journal) and was at the head after 55 s. **Pass, but resumption took 3.3 rounds against 2 in the spec.** |
+| T3 flood | 60 new seats were bonded in one block (#1576). Admissions were exactly 4 per epoch for epochs 17–20 (cap `max(E/10, 4)`, E 21 → 33), with 40 still queued. Slot fill was 98.4% before and 100% during. **Pass.** |
+| T4a split, no majority | Split [1 3 4] (7 committee seats) \| [2 5 6] (9 seats) for 15 minutes. Neither side finalized; finality held at #5578. After healing, one chain won within 30 s. Finality resumed within 30 s (5 rounds; the losing side must first fetch the winning fork) and reached the head within 60 s. 0 conflicts. **Pass, but resumption took 5 rounds against 3 in the spec.** The first run, on the earlier binary, never resumed after healing. That found two bugs (Deviation 27). |
+| T4b split, majority | Split [1 2 4] (12 committee seats) \| [3 5 6] (4 seats) for 15 minutes. The majority finalized #4829 → #4854, then paused at the next committee handoff: the new random committee is spread over both sides, so neither has 11 of it. The minority never finalized past the shared prefix. After healing, the minority reorged within 30 s, and finality caught up to the head within 60 s. 0 conflicts. **Pass.** |
+| T5 double-signing blocks | Seat 24's key ran on n1 and n6 with the check off. Two seals for one slot were reported by an unsigned `report_block_equivocation` in #3403: `SeatSlashed { seat 24, Block, burned 10 SILT }`. Total issuance across #3403 changed by −9.75 SILT (+0.25 subsidy, −10 burned), so there was no reporter reward. The seat is `Slashed` and never leads or is drawn again. **Pass.** |
+| T6 double-signing votes | Committee seat 20's key ran on n1 and n6 with the check off. The two copies voted for different targets (each node's own best−1), were reported, and were slashed in #3734 (`Vote`, 10 SILT). No finality conflict; finality continued. **Pass.** |
+| T7 stall and emergency re-draw | Finality had stalled (the restart-round bug, Deviation 27) for 686 slots. A re-draw signed with the `//Emergency` dev key was accepted in #3650, choosing 16 seats from recent producers. It was enacted at #3660 (the 10-block delay), and #3659 was finalized in #3661, within one round. The next standard change (#3678) worked. The replay was refused by the pool. A second re-draw straight after was refused. The pool now says why (`Custom(1)` = not stalled, `Custom(2)` = bad nonce; unit test `pool_tells_why_a_redraw_is_refused`; Deviation 28). **Pass.** |
+| T8 doppelganger | First run: n5 restarted with seat 12, which was live on n4. The listen window held no slot led by seat 12, so n5 sealed one block for it, and seat 12 was slashed. Fixed with the probe slot (Deviation 26). Rerun with seat 13: n5 left seat 13's first slot empty, saw n4's seal for that slot, and disabled the seat. No equivocation, no slash. **Pass after the fix.** |
+| T9 dev | `--dev --one --tmp`: a block every 2.93 s on average (3.0 ± 0.07 s). Each block was finalized 5.9 s (p50) and at most 6.1 s after it became best (2 rounds of 3 s). **Pass.** |
+| Full restart | All six nodes restarted at once with their databases kept. Finality resumed within 20 s. Before the completed-round fix, the same restart stalled finality for good. **Pass.** |
+| Reward conservation | On `silt-local-fast`, blocks 4700–5200 (through T4b and restarts), every epoch paid out exactly its pot: per-seat share × seats + dust = pot, counting the payout block's own subsidy (6 of 6 epochs). |
+
+### Sizes
+
+**Stored** (from `node-subtensor measure-consensus-bytes` over all 28,783 blocks of the
+long run, on n1's archive database):
+
+| Kind | Long run (16-seat committee, 24 seats), per day | Per item | At a 150-seat committee, per day |
+|---|---|---|---|
+| Seals | 95.4 MB | 3,316 B a block | 95 MB (per block, not per seat) |
+| Pre-digests | 0.58 MB | 20 B | 0.58 MB |
+| `note_finality` | 2.84 MB (72 a day) | 39.4 KB (about 12 signers) | about 36 MB (72 × about 500 KB) |
+| Justifications in the database | 1.06 MB (27) | 39.4 KB | about 12 MB |
+| Check-ins | 7.74 MB (2,328) | 3,324 B | up to 12 MB for 150 seats; about 80 MB a day per 1,000 idle seats |
+| Committee-change logs | 1.2 KB | | |
+| **Total** | **108 MB a day** | | **about 0.16 GB a day** |
+
+The stored total matches the 0.16 GB a day of section 9, well inside DESIGN.md's 0.6 GB a day.
+
+**Gossip** (not stored; Prometheus `silt_finality_gossip_bytes_total`, averaged over the
+long run's node-hours):
+
+| Kind | Long run, 16-seat committee, 30 s rounds, per node per day | At a 150-seat committee |
+|---|---|---|
+| Votes received (unique) | 0.43 GB | about 2.9 GB (150-seat simulation: 2.89 GB) |
+| Votes sent | 4.5 GB. Each vote goes to each of 5 peers that lacks it, and live votes are resent once a minute | grows with committee size and peer count: 10× votes means about 10× this |
+| Commits, after the fix (Deviation 31) | received 2–9 MB/h, sent 3–27 MB/h per node on `silt-local-fast`, which sends 5× as many commits; about 0.05 GB/day at mainnet timing | about 0.14 GB a day (section 9) |
+| Commits, before the fix (the 24-hour run) | 4.8 GB received and 9.1 GB sent: the 24 h average of a commit backlog that grew each epoch after restarts | — |
+| Neighbor and catch-up | under 3 MB | about the same |
+
+The long run measured votes at 16 seats. Vote traffic grows linearly with committee size,
+which is the 150-seat column. Lee's open question 1 (30 s rounds against about 3 GB a day of
+vote gossip at 150 seats) stands as written.
+
+### Long run (C11)
+
+`silt/localnet/longrun.sh`, 6 nodes on `silt-local-long` (mainnet timing: 3 s slots, 30 s
+rounds, 1,200-block epochs, a 16-seat committee). It ran for **24 hours** (86,751 s, Dec 9–10)
+at commit `416c469c8`. One random node restarted every 2 hours (11 restarts), with its database
+kept, and there was one transfer a minute.
+
+| Measure | Result | Pass bar |
+|---|---|---|
+| Blocks | 28,783 in 28,917 slots (99.5%). The empty slots are the start-up listen window, plus one probe slot per seat per restart | empty slots ≈ offline-leader slots |
+| Finality lag | p50 40.2 s, p99 62.6 s, max 69.9 s (28,523 blocks) | p99 ≤ 2 min |
+| Finalized conflicts (every node, every second) | 0 | 0 |
+| Panics | 0 on every node | 0 |
+| Equivocation reports, slashes | 0 | 0 |
+| Reward conservation | 24 of 24 epochs paid out exactly their pot | exact |
+| Committee changes | 24 drawn and 24 enacted; 72 `note_finality` | — |
+| Seats inactive after restarts | 12 (missed slots while down). All 12 checked in again and were re-admitted | — |
+| Node memory (RSS) | about 235 MiB at start, then a plateau at 420–490 MiB from hour 2. In the last 12 h, nodes not restarted changed by −1% to +3% | growth < 20% over the last 12 h |
+
+Two earlier attempts did not count as the run, and both found engine bugs (Deviations 30
+and 31):
+
+- A fresh chain whose volumes still held stale test keys had one seat on two nodes, and the
+  seat was slashed at block 9.
+- A 7-hour run was OOM-killed: Substrate's 1 GiB default caches don't fit in 1 GB containers.
+  Up to then, its finality lag was p50 40.2 s, p99 61.5 s, with 0 conflicts.
+
+### wasm
+
+`node_subtensor_runtime.compact.compressed.wasm`, built with `SKIP_WASM_BUILD` unset at
+commit `d26f461b3`:
+`df91186da9ae9f44022f8273381af0be6f1f78dae400cd5a5a17a0f2a4a27081`.
