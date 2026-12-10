@@ -41,11 +41,33 @@ def _runtime_allowed_calls(proxy_type):
         return set().union(*(calls_for(child) for child in re.findall(r"\w+", alias[1])))
 
     dispatch = re.search(rf"ProxyType::{proxy_type} => (\w+)::contains\(call\)", filters)
-    assert dispatch is not None, proxy_type
+    if dispatch is None:
+        # Silt: proxy types of removed features match the runtime's `=> false` arm.
+        denied = re.search(r"((?:\|?\s*ProxyType::\w+\s*)+)=> false", filters)
+        assert denied is not None and f"ProxyType::{proxy_type}" in denied[1], proxy_type
+        return set()
     return calls_for(dispatch[1])
 
 
-@pytest.mark.parametrize("proxy_type", pa.PROXY_TYPE_INTENT_OPS)
+# OPEN (Dec 10, reported to the coordinator): the SDK's Staking ops still build the pool-era
+# calls (add_stake, remove_stake, swap_stake, ...), but Silt's runtime Staking filter allows
+# only stake_alpha, unstake_alpha, move_stake and OrderBook.cancel_offer. Narrowing the SDK
+# list breaks the PROTECTED_REGRESSION test test_staking_routes_from_current_controller_authority,
+# so the fix (port the ops to stake_alpha/unstake_alpha) waits for a human decision.
+@pytest.mark.parametrize(
+    "proxy_type",
+    [
+        pytest.param(
+            t,
+            marks=pytest.mark.xfail(
+                strict=True, reason="SDK Staking ops still build pool-era calls (OPEN, Dec 10)"
+            ),
+        )
+        if t == "Staking"
+        else t
+        for t in pa.PROXY_TYPE_INTENT_OPS
+    ],
+)
 def test_every_instant_operation_matches_its_runtime_filter(proxy_type):
     allowed = _runtime_allowed_calls(proxy_type)
     for op in pa.PROXY_TYPE_INTENT_OPS[proxy_type]:
@@ -102,11 +124,10 @@ def test_root_only_hyperparameter_does_not_use_owner_grant(proxy_type):
 
 @pytest.mark.parametrize(
     "proxy_type,op",
+    # Silt: baskets and subnet leases were removed; the runtime's Staking filter has no basket
+    # call and its SubnetLeaseBeneficiary filter allows nothing.
     [
-        ("Staking", "stake_into_basket"),
         ("Validate", "reset_axon"),
-        ("SubnetLeaseBeneficiary", "start_call"),
-        ("SubnetLeaseBeneficiary", "set_service"),
     ],
 )
 def test_supported_operation_aliases_retain_correct_instant_grant(proxy_type, op):

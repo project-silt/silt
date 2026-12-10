@@ -39,6 +39,13 @@ from .sp_core import FIXED_PQ_CRYPTO_TYPES as FIXED_PQ_CRYPTO_TYPES
 from .sp_core import HASHED_CRYPTO_TYPES as HASHED_CRYPTO_TYPES
 from .sp_core import REGISTERED_CRYPTO_TYPES as REGISTERED_CRYPTO_TYPES
 from .sp_core import requires_registration as requires_registration
+from .sp_core import (
+    OFFCHAIN_MESSAGE_DOMAIN,
+    OFFCHAIN_PROFILE_CRYPTO_TYPES,
+    offchain_proof_profile,
+    sign_offchain,
+    verify_offchain,
+)
 from .wallet import (
     DEFAULT_WALLET_PATH,
     Wallet,
@@ -263,9 +270,18 @@ def sign_message_key(
     *,
     hashed_generation: int | None = None,
 ) -> dict[str, str]:
-    """Sign with an unlocked key; a classical hashed key needs its finalized generation."""
+    """Sign with an unlocked key; a classical hashed key needs its finalized generation.
+
+    Fixed ML-DSA-65 and Falcon keys return an off-chain proof (domain ``silt/msg/v1``,
+    docs/design/pq-offchain-signatures.md) as the hex signature. Rotating keys cannot sign
+    messages: their key changes with every transaction."""
+    if keypair.crypto_type in FIXED_PQ_CRYPTO_TYPES:
+        proof = sign_offchain(keypair, OFFCHAIN_MESSAGE_DOMAIN, message.encode())
+        return {"ss58": keypair.ss58_address, "signature": proof.hex()}
     if keypair.crypto_type in PQ_CRYPTO_TYPES:
-        raise ValueError("post-quantum arbitrary message signing is not supported")
+        raise ValueError(
+            "rotating post-quantum keys cannot sign messages; use a fixed ML-DSA-65 or Falcon key"
+        )
     if keypair.crypto_type in CLASSICAL_HASHED_CRYPTO_TYPES:
         if hashed_generation is None or hashed_generation < 1:
             raise ValueError(
@@ -287,14 +303,34 @@ def verify_message(
 
     Receiving addresses bind their descriptor's scheme. Bare SS58 addresses
     require ``crypto_type`` from trusted configuration or the account registry.
-    Post-quantum schemes have no message signatures and raise ``ValueError``
-    unless a caller-supplied classical ``crypto_type`` already rejects the
-    address as a scheme mismatch.
+    Fixed ML-DSA-65 and Falcon accounts verify off-chain proofs
+    (docs/design/pq-offchain-signatures.md); the proof binds its own scheme, so
+    no ``crypto_type`` is needed. Rotating post-quantum keys have no message
+    signatures and raise ``ValueError`` unless a caller-supplied classical
+    ``crypto_type`` already rejects the address as a scheme mismatch.
     """
     from .receiving import parse_recipient
 
+    # Post-quantum proofs carry their public key and bind it to the account id, so a proof
+    # can only verify for the account it hashes to (docs/design/pq-offchain-signatures.md).
+    if crypto_type is None or crypto_type in FIXED_PQ_CRYPTO_TYPES:
+        try:
+            raw = bytes.fromhex(signature.removeprefix("0x"))
+        except ValueError:
+            raw = b""
+        profile = offchain_proof_profile(raw)
+        if profile is not None:
+            if crypto_type is not None and OFFCHAIN_PROFILE_CRYPTO_TYPES[profile] != crypto_type:
+                return False
+            try:
+                account = parse_recipient(ss58_address).account
+            except (ValueError, TypeError):
+                return False
+            return verify_offchain(OFFCHAIN_MESSAGE_DOMAIN, account, message.encode(), raw)
+        if crypto_type is not None:
+            return False
     if crypto_type in PQ_CRYPTO_TYPES:
-        raise ValueError("post-quantum message verification is not supported")
+        raise ValueError("rotating post-quantum keys have no message signatures")
     try:
         recipient = parse_recipient(ss58_address)
         descriptor_key = (
@@ -307,8 +343,10 @@ def verify_message(
     if descriptor_key is not None:
         if crypto_type is not None and crypto_type != descriptor_key.crypto_type:
             return False
+        if descriptor_key.crypto_type in FIXED_PQ_CRYPTO_TYPES:
+            return False  # not an off-chain proof (proofs were handled above)
         if descriptor_key.crypto_type in PQ_CRYPTO_TYPES:
-            raise ValueError("post-quantum message verification is not supported")
+            raise ValueError("rotating post-quantum keys have no message signatures")
     elif crypto_type is None:
         raise ValueError(
             "bare SS58 verification requires a trusted crypto_type "

@@ -312,10 +312,19 @@ async def test_pinned_bytes_cannot_hide_receiving_inputs_inside_multisig(setup, 
     adapter.wrap_call.assert_not_awaited()
 
 
+@pytest.mark.parametrize("prefix", ["tao_", "bth1_", "bth2_", "TAO_", " tao_"])
+def test_bittensor_prefixes_are_refused_by_name(setup, prefix):
+    """A Bittensor address pasted into siltcli is refused, never resolved another way."""
+    *_, address = setup
+    foreign = prefix + address.removeprefix("silt_")
+    with pytest.raises(ValueError, match="Bittensor address prefix"):
+        parse_recipient(foreign)
+
+
 def test_address_preserves_original_descriptor_after_rotation(setup):
     _, _, key, address = setup
     recipient = parse_recipient(address)
-    assert len(address) == 60
+    assert len(address) == 61  # silt_ (5) + 56
     assert recipient.account == key.ss58_address
     assert recipient.descriptor == bytes(key.hashed_descriptor)
     assert receiving_address(key) == address
