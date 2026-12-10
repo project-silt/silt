@@ -46,7 +46,7 @@ assert.equal(core.verifySignature(message, signature, alice.ss58Address), true);
 const walletAddresses = {
   0: "5HL1qmGT6jk7NutneSqdfmajWzJdH186xueHohK25tMNNKWT",
   1: "5F4STBxfzhAyYMF4AMtkSMm4K8ZR3mEqEuAKKxVy2uRLEbxV",
-  4: "5EQ5nerrr7w3CnZnE855GbJxGxikddoFZq8bRMUe62EpnhmB",
+  4: "5GznLQdLKiRs9xqDgw775KaEZ9DaZMF7abfh28JS64Z1aeFA", // silt/hashed/v1 domains (Dec 10)
 };
 for (const scheme of [core.CryptoType.Ed25519, core.CryptoType.Sr25519,
                       core.CryptoType.Hashed]) {
