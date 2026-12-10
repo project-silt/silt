@@ -73,6 +73,16 @@ January, before Lee raises the count):
 
 Auto-buy is cut first if anything slips. Fee payment in alpha is removed (section 9).
 
+**Node flags for operators (lessons from the phase-3 24-hour run, PHASE3.md):**
+- Substrate's default trie cache and database cache are 1 GiB each and fill as blocks are
+  imported. In 1 GB containers that ended in OOM kills after about 7 hours. Set them
+  explicitly, sized to the machine: `--trie-cache-size 67108864 --db-cache 64` for a 1 GB
+  container; for the validator on a larger machine, keep their sum well under half its RAM.
+- Nodes segfaulted on a normal `docker stop` after the Drand offchain worker crashed (an
+  existing Subtensor issue). Test 2 checks whether it reproduces on the single validator. A
+  crash on stop cannot corrupt the signing watermark: each update is written to a temporary
+  file, fsync'd, renamed into place and the directory fsync'd, all before the signature.
+
 ## 2. What is copied from Polkadot
 
 - **Pallets:** classic `pallet-staking` (`sdk/substrate/frame/staking`), not `staking-async`;
