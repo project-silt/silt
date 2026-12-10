@@ -26,6 +26,11 @@ Status: **being built** (Dec 9, 2026, 7 pm decision). Branch `silt/npos`, based 
    finality: deviation 10 is withdrawn. **Slashed SILT stays burned** (deviation 11).
 3. **Standby and watermark (6.3, 6.4):** accepted as designed. Rehearsed on the testnet
    spec (fenced standby and dead-disk first use).
+4. **The genesis validator's seat is guaranteed (review P-1, decision 10.1):** Lee's stash
+   is always elected, holding one seat with one vote, until that stash itself ends the
+   guarantee (`Seats::end_guaranteed_seat`, one-way, works after day 90). It stays slashable.
+   Above count 1 the other `count − 1` seats are elected normally. Candidates without session
+   keys are never elected, and the engine is never handed an empty set. Deviation 28.
 
 This replaces the seat design (DESIGN.md "Consensus", "Founding seats"), SAFEGUARD-SEATS.md
 and the earlier drafts of this file (`0596c24d5`, `ef5fff32d`, `cb1489720`).
@@ -383,6 +388,7 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
 | 26 | Not in the Dec 19 build | | Automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4) | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
 | 27 | Election size | Multi-block election (EPMB) over up to 22,500 voters | On-chain sequential Phragmén in one block, at most 10,000 voters and 1,000 targets. Benchmarked: about 1.4 s of the 2.5 s block at that size (RocksDB weights); 22,500 voters would not fit. Beyond 10,000 voters, the ones left out of an era's election are arbitrary (storage order: there is no bags-list, deviation 24) | Enough for launch and the first months. A multi-block election comes by upgrade before the voter count nears 10,000 |
+| 28 | Guaranteed seat and electability (Lee, Dec 10; review P-1) | The election ranks every candidate by backing; a winner without session keys is dropped by `pallet-session`, so the set can end up empty | `SiltElection` wraps staking's on-chain Phragmén without changing `pallet-staking`. (a) While `Seats::GuaranteedValidator` is set, the genesis stash always wins one seat: an election-only voter backs it with more than all real voters together, so Phragmén elects it first and fills `count − 1` other seats normally; that voter is removed from the result, so the seat's exposure, rewards and slashing are its real backing only. (b) Candidates without session keys are not electable, and votes for them are dropped. (c) If the guaranteed validator is not ready (chilled, without keys, or active bond below the 1,000 SILT minimum, e.g. after a slash or while unbonding), or the result is empty, the election fails and staking keeps the previous set. `Session::purge_keys` is closed, so an elected validator cannot empty its seat by removing keys | With one validator and free nominating, anyone with a few thousand SILT could take the only seat at the next era, and a keyless winner could leave the engine with nobody (review P-1, reproduced Dec 10). Keeping the previous set is safer than electing nobody or handing the seat to a stranger: the guaranteed validator can recover by topping up its bond, setting keys, validating again, or ending the guarantee. Only the stash can end the guarantee, so neither sudo nor the stewards can take the seat away; ending it is one-way so it can't be used to switch elections on and off |
 
 **Not used:**
 - BABE and the GRANDPA pallet;
@@ -836,12 +842,11 @@ It is removed in this build with the smallest change. A signer short of SILT get
 
 ## 10. Decisions for Lee
 
-Answered Dec 10: 1 (exactly 1,000 SILT, no extra backing), 3 (no finality points; slashes
-burned). Still open: 2 and 4.
+Answered Dec 10: 1 (exactly 1,000 SILT, no extra backing; and the guaranteed seat, decision
+4 and deviation 28), 3 (no finality points; slashes burned). Still open: 2 and 4.
 
-1. **Validator control while the count is 1:** the single place goes to the most-backed
-   candidate, and backing is free for nominators. Back Lee's validator at genesis with most of
-   Lee's holdings (recommended), or block `validate` for others until the count is raised?
+1. **Validator control while the count is 1:** answered: Lee's genesis stash holds a
+   guaranteed seat until it ends it (deviation 28).
 2. **Auto-buy price cap X = 5%** over the 24-hour TWAP, and a 6-hour buying window: accept?
 3. **Finality era points** (deviation 10) and **burning slashed SILT** (deviation 11): accept?
 4. **Founding seat grants page** (window Dec 15): withdraw it, or reword it?

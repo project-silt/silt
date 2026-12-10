@@ -8,7 +8,8 @@
 
 use super::*;
 use frame_election_provider_support::{
-    SequentialPhragmen,
+    BoundedSupportsOf, ElectionDataProvider, ElectionProvider, InstantElectionProvider,
+    PageIndex, SequentialPhragmen,
     bounds::{ElectionBounds, ElectionBoundsBuilder},
     onchain,
 };
@@ -104,8 +105,8 @@ impl pallet_staking::Config for Runtime {
     type EraPayout = SiltEraPayout;
     type NextNewSession = Session;
     type MaxExposurePageSize = MaxExposurePageSize;
-    type ElectionProvider = onchain::OnChainExecution<OnChainSeqPhragmen>;
-    type GenesisElectionProvider = onchain::OnChainExecution<OnChainSeqPhragmen>;
+    type ElectionProvider = SiltElection;
+    type GenesisElectionProvider = SiltElection;
     // Silt: the plain maps instead of bags-list while voters are far below the snapshot
     // bound (22,500); see silt/NPOS.md deviations.
     type VoterList = pallet_staking::UseNominatorsAndValidatorsMap<Self>;
@@ -120,6 +121,98 @@ impl pallet_staking::Config for Runtime {
     type Filter = frame_support::traits::Nothing;
     type MaxValidatorSet = MaxValidatorSet;
     type RewardDivert = AutoBuy;
+}
+
+// ---------------------------------------------------------------- the election (review P-1)
+
+/// A voter that exists only inside [`SiltElection`]. No key can sign for this account: it
+/// is a fixed byte string, not a public key or a hash output.
+pub const GUARANTEE_VOTER: [u8; 32] = *b"silt/guaranteed-seat/voter/v1\0\0\0";
+
+/// May `who` be elected? Only with session keys: a keyless winner is dropped by
+/// `pallet-session` and could leave the engine with nobody (review P-1, option c).
+pub fn has_session_keys(who: &AccountId) -> bool {
+    pallet_session::NextKeys::<Runtime>::contains_key(who)
+}
+
+/// Can the guaranteed validator take its seat? It must be a validator (not chilled), have
+/// session keys, and have at least the minimum bond actively staked (silt/NPOS.md, P-1).
+pub fn guaranteed_seat_ready(stash: &AccountId) -> bool {
+    pallet_staking::Validators::<Runtime>::contains_key(stash)
+        && has_session_keys(stash)
+        && Staking::ledger(sp_staking::StakingAccount::Stash(stash.clone()))
+            .is_ok_and(|l| l.active >= pallet_staking::MinValidatorBond::<Runtime>::get())
+}
+
+/// Staking's on-chain sequential Phragmén, with two Silt rules (Lee, Dec 10; review P-1):
+/// - Candidates without session keys are not electable, and votes for them are dropped.
+/// - While `Seats::GuaranteedValidator` is set, that stash always wins one seat: a voter that
+///   exists only here backs it with more weight than all real voters together, so Phragmén
+///   elects it first and fills the other `ValidatorCount - 1` seats normally. The voter is
+///   removed from the result, so the seat's exposure is its real backing only (one seat, one
+///   vote, normal rewards and slashing). If the guaranteed validator is not ready
+///   ([`guaranteed_seat_ready`]) the election fails and staking keeps the previous set.
+/// An empty result also fails (staking's `MinimumValidatorCount.max(1)`), so the engine is
+/// never handed an empty set. `pallet-staking` itself is unchanged.
+pub struct SiltElection;
+type PlainElection = onchain::OnChainExecution<OnChainSeqPhragmen>;
+impl ElectionProvider for SiltElection {
+    type AccountId = AccountId;
+    type BlockNumber = BlockNumber;
+    type Error = onchain::Error;
+    type MaxWinnersPerPage = MaxValidatorSet;
+    type MaxBackersPerWinner = MaxElectingVoters;
+    type Pages = ConstU32<1>;
+    type DataProvider = Staking;
+
+    fn elect(page: PageIndex) -> Result<BoundedSupportsOf<Self>, Self::Error> {
+        let bounds = ElectionBoundsOnChain::get();
+        let err = onchain::Error::DataProvider;
+        let mut targets = Staking::electable_targets(bounds.targets, page).map_err(err)?;
+        targets.retain(has_session_keys);
+        let mut voters = Staking::electing_voters(bounds.voters, page).map_err(err)?;
+        for (_, _, votes) in voters.iter_mut() {
+            votes.retain(|t| has_session_keys(t));
+        }
+        voters.retain(|(_, _, votes)| !votes.is_empty());
+        let desired = Staking::desired_targets().map_err(err)?;
+        let guarantee = pallet_silt_seats::GuaranteedValidator::<Runtime>::get();
+        let phantom = AccountId::new(GUARANTEE_VOTER);
+        if let Some(stash) = &guarantee {
+            if !guaranteed_seat_ready(stash) {
+                log::warn!(target: "runtime::npos", "guaranteed validator not ready: keeping the previous set");
+                return Err(err("guaranteed validator is not ready"));
+            }
+            let all = voters.iter().fold(1u64, |sum, (_, w, _)| sum.saturating_add(*w));
+            let vote = sp_runtime::BoundedVec::truncate_from(alloc::vec![stash.clone()]);
+            voters.push((phantom.clone(), all, vote));
+        }
+        let mut supports = PlainElection::instant_elect(voters, targets, desired)?;
+        for (_, support) in supports.0.iter_mut() {
+            if let Some(i) = support.voters.iter().position(|(v, _)| *v == phantom) {
+                let (_, weight) = support.voters.remove(i);
+                support.total = support.total.saturating_sub(weight);
+            }
+        }
+        if let Some(stash) = &guarantee {
+            if !supports.0.iter().any(|(v, _)| v == stash) {
+                return Err(err("guaranteed validator not elected"));
+            }
+        }
+        Ok(supports)
+    }
+
+    fn start() -> Result<(), Self::Error> {
+        Ok(())
+    }
+
+    fn duration() -> Self::BlockNumber {
+        0
+    }
+
+    fn status() -> Result<bool, ()> {
+        Ok(true)
+    }
 }
 
 /// Sizes for staking's benchmarks (Polkadot uses the same bounds as its election).
@@ -404,7 +497,11 @@ impl Contains<RuntimeCall> for NposCallFilter {
         !always_closed(call)
             && !matches!(
                 call,
-                RuntimeCall::Session(pallet_session::Call::set_keys { .. })
+                // Keys can be replaced (Seats::set_validator_key) but not removed: a stash
+                // that purged its keys after being elected would leave its seat empty (P-1).
+                RuntimeCall::Session(
+                    pallet_session::Call::set_keys { .. } | pallet_session::Call::purge_keys { .. }
+                )
                     | RuntimeCall::Seats(
                         pallet_silt_seats::Call::bond_seat { .. }
                             | pallet_silt_seats::Call::rotate_seat_key { .. }

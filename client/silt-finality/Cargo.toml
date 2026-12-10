@@ -37,6 +37,10 @@ sp-runtime = { workspace = true, default-features = true }
 sp-silt-consensus = { workspace = true, features = ["std"] }
 substrate-prometheus-endpoint = { workspace = true, default-features = true }
 
+[features]
+# Test builds only: no signing watermark (see watermark::DISABLED). Never in a release.
+unsafe-no-signing-watermark = []
+
 [dev-dependencies]
 tempfile = "3"
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

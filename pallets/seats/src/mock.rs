@@ -206,6 +206,7 @@ impl ExtBuilder {
                     key: if *keyed { signer_of_owner(*owner).public().public.into_inner() } else { Vec::new() },
                 })
                 .collect(),
+            guaranteed_validator: None,
         }
         .assimilate_storage(&mut t)
         .unwrap();

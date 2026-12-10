@@ -312,8 +312,16 @@ fn registry() -> &'static Mutex<HashMap<KeyHash, Arc<Watermark>>> {
     REG.get_or_init(Default::default)
 }
 
+/// Test builds only (feature `unsafe-no-signing-watermark`, for the A13 double-sign slash
+/// test): no key gets a watermark, so a second copy of a key can sign a second block for a
+/// slot or a second vote in a round. The node refuses mainnet chains with this build.
+pub const DISABLED: bool = cfg!(feature = "unsafe-no-signing-watermark");
+
 /// Register the watermark of a key held in an on-disk keystore.
 pub fn register(key_hash: KeyHash, wm: Watermark) {
+    if DISABLED {
+        return;
+    }
     registry().lock().insert(key_hash, Arc::new(wm));
 }
 

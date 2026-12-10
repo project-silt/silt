@@ -208,6 +208,15 @@ pub fn run() -> sc_cli::Result<()> {
 fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
     let cli = Cli::from_arg_matches(arg_matches).expect("Bad arg_matches");
     let runner = cli.create_runner(&cli.run)?;
+    if sc_silt_finality::watermark::DISABLED {
+        let id = runner.config().chain_spec.id().to_string();
+        if id.contains("mainnet") || id == "silt-pq" {
+            return Err(sc_cli::Error::Input(format!(
+                "this is a test build without the signing watermark; it refuses chain {id}"
+            )));
+        }
+        log::warn!("TEST BUILD: no signing watermark; this node can double-sign (A13 slash test only)");
+    }
     let options = service::SiltOptions {
         seat_keystore_path: cli.seat_keystore_path.clone(),
         voter: cli.silt_voter,

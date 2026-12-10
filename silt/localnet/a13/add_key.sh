@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# add_key.sh RPC_PORT STASH_URI KEYSTORE_VOLUME [IMAGE]: give a validator stash its ML-DSA-65
+# session key. Generates a key in the node's seat keystore volume (test chains only), signs
+# the proof of possession for the stash, and submits Seats.set_validator_key from the stash.
+# Network/hosts are W6's; this only reads the chain over RPC and writes the named volume.
+set -euo pipefail
+PORT="$1"; STASH_URI="$2"; VOL="$3"; IMAGE="${4:-silt-subtensor-toolchain:1.89}"
+BIN=/target/release/node-subtensor
+rpc() { curl -s -H 'Content-Type: application/json' -d "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"$1\",\"params\":${2:-[]}}" "127.0.0.1:$PORT"; }
+GEN=$(rpc chain_getBlockHash '[0]' | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"])')
+SPEC="${SPEC:?SPEC=path to the raw chain spec}"
+STASH=$(docker run --rm -v silt-npos-target:/target:ro "$IMAGE" $BIN key inspect "$STASH_URI" --output-type json \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["ss58Address"])')
+read -r PUB POP < <(docker run --rm -v silt-npos-target:/target:ro -v "$VOL:/keys" -v "$SPEC:/spec.json:ro" "$IMAGE" sh -c "
+  KS='--seat-keystore-path /keys --chain /spec.json'
+  KH=\$($BIN seat-key generate \$KS | sed -n 's/key_hash: //p')
+  echo \$($BIN seat-key inspect \$KS --key-hash \$KH) \$($BIN seat-key sign-pop \$KS --key-hash \$KH --account $STASH --genesis $GEN)")
+docker run --rm --network host -v "$(cd "$(dirname "$0")" && pwd):/w:ro" -e STASH_URI="$STASH_URI" silt-sg-py:1 \
+  python /w/set_key.py "ws://127.0.0.1:$PORT" "$PUB" "$POP"

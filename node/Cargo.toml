@@ -145,6 +145,8 @@ default = ["rocksdb"]
 # Use tikv-jemallocator as the global allocator in the release binary (off by default).
 # See the `tikv-jemallocator` dependency note and issue #2724.
 jemalloc-allocator = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
+# Test builds only (A13 double-sign slash test): no signing watermark. Refuses mainnet chains.
+unsafe-no-signing-watermark = ["sc-silt-finality/unsafe-no-signing-watermark"]
 fast-runtime = [
 	"node-subtensor-runtime/fast-runtime",
 	"subtensor-runtime-common/fast-runtime",

@@ -479,6 +479,8 @@ impl Contains<RuntimeCall> for SafeModeWhitelistedCalls {
                         | pallet_subtensor::Call::serve_axon { .. }
                 )
                 | RuntimeCall::Commitments(pallet_commitments::Call::set_commitment { .. })
+                // The genesis validator can always give up its guaranteed seat (P-1).
+                | RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat { .. })
         )
     }
 }
@@ -1360,6 +1362,8 @@ pub fn seats_genesis_json() -> serde_json::Value {
                 "key": dev_seat_key_hex("//One"),
             }
         ],
+        // Alice, the genesis validator, keeps her seat until she ends it (P-1).
+        "guaranteedValidator": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
     })
 }
 

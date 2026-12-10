@@ -412,6 +412,7 @@ class Genesis(unittest.TestCase):
         self.assertEqual(patch["subtensorModule"]["subnetRegistrationStartBlock"], 0)
         stash = ss58_encode(acct(4))
         self.assertEqual(patch["seats"]["initialSeats"], [{"owner": stash, "key": h(mldsa_key(1))}])
+        self.assertEqual(patch["seats"]["guaranteedValidator"], stash)
         self.assertNotIn("foundingSeats", patch["seats"])
         self.assertEqual(patch["staking"]["stakers"], [[stash, stash, 1_000 * GRAIN, "Validator"]])
         self.assertEqual((patch["staking"]["validatorCount"], patch["staking"]["minValidatorBond"]),
