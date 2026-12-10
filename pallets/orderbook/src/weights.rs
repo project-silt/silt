@@ -42,14 +42,18 @@ const UPDATE_BASE_WRITES: u64 = 10;
 // seller (two accounts and the hold), credit the bought alpha (staking it touches the share
 // pool, StakingHotkeys and the auto-stake destination), write or remove the maker (offer,
 // book key, account index, refund and deposit release), last trade price, events.
-const CROSSING_REF_TIME: u64 = 70_000_000;
+const CROSSING_REF_TIME: u64 = 80_000_000;
 const CROSSING_READS: u64 = 22;
 const CROSSING_WRITES: u64 = 16;
 // Silt: benchmark. `cancel_offer`: offer, book key, account index, two releases, event.
-const CANCEL_REF_TIME: u64 = 40_000_000;
+const CANCEL_REF_TIME: u64 = 65_000_000;
 const CANCEL_READS: u64 = 8;
 const CANCEL_WRITES: u64 = 8;
 
+// Silt: a benchmark run on Dec 10 (dev Mac, Docker, --steps 10 --repeat 5) measured
+// place_offer 67 us + 76 us per crossing, update_offer 29 us + 16 us per crossing,
+// cancel_offer 62 us; the crossing and cancel ref times were raised above those. Its storage
+// counts (place 19 + 5c reads, 14 + 5c writes; cancel 4 and 5) are below the estimates here.
 fn estimate(db: frame_support::weights::RuntimeDbWeight, ref_time: u64, reads: u64, writes: u64) -> Weight {
 	Weight::from_parts(ref_time, 0)
 		.saturating_add(db.reads(reads))

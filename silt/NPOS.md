@@ -346,7 +346,7 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
 | 24 | Voter list | `pallet-bags-list` | For launch, staking's plain maps (`UseNominatorsAndValidatorsMap`). Bags-list is needed only when voters approach the 22,500 snapshot bound | Fewer moving parts for Dec 19. Add bags-list by upgrade before about 10,000 nominators |
 | 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
-| 26 | Not in the Dec 19 build | | Finality era points (deviation 10), automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4), the sudo-removal hook | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
+| 26 | Not in the Dec 19 build | | Finality era points (deviation 10), automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4) | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
 
 **Not used:**
 - BABE and the GRANDPA pallet;
@@ -463,12 +463,14 @@ As built (`runtime/src/npos.rs`):
 | `restore_ledger` 29 | Admin | Stewards until 2,592,000 (repairs a ledger from on-chain holds) |
 | Everything signed (`bond`, `nominate`, `validate`, `payout_stakers*`, `chill_other`, …) | Signed | Unchanged |
 
-Deferred to a runtime upgrade before block 2,592,000 (deviation row 26): the sudo-removal hook,
-which also:
+Built (`npos::StewardCutoff`, a `PreInherents` hook): at the start of block 2,592,000 it
+removes the sudo key, and also:
 - resets `ForceEra`;
 - clears `Invulnerables`;
 - cancels Root-origin schedules;
-- exits safe mode.
+- exits safe mode (clears `EnteredUntil`; no exit event).
+
+Tested in `runtime/tests/npos.rs` (`at_day_90_sudo_root_schedules_and_safe_mode_end`).
 
 ### 5.6 Genesis
 

@@ -380,7 +380,8 @@ impl frame_system::Config for Runtime {
     type Block = Block;
     type SingleBlockMigrations = ();
     type MultiBlockMigrator = ();
-    type PreInherents = ();
+    // Silt v2: the stewards' powers end at v2 block 2,592,000 (silt/NPOS.md 5.5).
+    type PreInherents = npos::StewardCutoff;
     type PostInherents = ();
     type PostTransactions = ();
     type ExtensionsWeightInfo = frame_system::SubstrateExtensionsWeight<Runtime>;

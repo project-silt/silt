@@ -215,3 +215,30 @@ fn closed_calls_and_sudo_end_at_day_90() {
         assert!(npos::NposCallFilter::contains(&nominate));
     });
 }
+
+#[test]
+fn at_day_90_sudo_root_schedules_and_safe_mode_end() {
+    ext().execute_with(|| {
+        run_to(1);
+        assert!(pallet_sudo::Key::<Runtime>::get().is_some());
+        // A Root call scheduled for after the cutoff, and safe mode entered.
+        let remark = RuntimeCall::System(frame_system::Call::remark_with_event { remark: vec![1] });
+        assert!(RuntimeCall::Scheduler(pallet_scheduler::Call::schedule {
+            when: npos::STEWARD_UNTIL + 10,
+            maybe_periodic: None,
+            priority: 0,
+            call: Box::new(remark),
+        })
+        .dispatch(RuntimeOrigin::root())
+        .is_ok());
+        pallet_safe_mode::EnteredUntil::<Runtime>::put(npos::STEWARD_UNTIL + 100);
+        System::set_block_number(npos::STEWARD_UNTIL - 1);
+        produce(npos::STEWARD_UNTIL);
+        assert!(pallet_sudo::Key::<Runtime>::get().is_none());
+        assert!(pallet_safe_mode::EnteredUntil::<Runtime>::get().is_none());
+        assert!(pallet_scheduler::Agenda::<Runtime>::get(npos::STEWARD_UNTIL + 10).iter().all(|s| s.is_none()));
+        // And the stewards cannot cancel slashes any more.
+        let cancel = staking(pallet_staking::Call::cancel_deferred_slash { era: 1, slash_indices: vec![0] });
+        assert!(cancel.dispatch(RuntimeOrigin::root()).is_err());
+    });
+}
