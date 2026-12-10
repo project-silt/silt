@@ -44,10 +44,19 @@ pub mod pallet {
     #[pallet::without_storage_info]
     pub struct Pallet<T>(_);
 
+    /// Silt: post-quantum and hashed accounts are on from genesis. Silt's accounts are
+    /// ML-DSA-65 and Falcon, and every v1 account is a legacy ML-DSA-65 account, so a chain
+    /// that started with them off could not move most of its SILT.
+    #[pallet::type_value]
+    pub fn DefaultHashedAccountsEnabled() -> bool {
+        true
+    }
+
     /// Enables hashed account registration and authorization.
     /// Existing account records and authority protections survive disabling.
     #[pallet::storage]
-    pub type HashedAccountsEnabled<T: Config> = StorageValue<_, bool, ValueQuery>;
+    pub type HashedAccountsEnabled<T: Config> =
+        StorageValue<_, bool, ValueQuery, DefaultHashedAccountsEnabled>;
 
     /// Configure the pallet by specifying the parameters and types on which it depends.
     #[pallet::config]
@@ -2198,7 +2207,7 @@ pub mod pallet {
 
         /// Enables or disables registration and signing for all hashed SR/ED and
         /// fixed/rotating ML-DSA accounts. Ordinary SR/ED signing is unaffected. Root-only.
-        /// Defaults off. Disabling pauses existing accounts too; their records,
+        /// Silt: defaults on. Disabling pauses existing accounts too; their records,
         /// generations and restrictions on alternate authority remain.
         #[pallet::call_index(115)]
         #[pallet::weight(<T as Config>::WeightInfo::sudo_set_hashed_accounts_enabled())]

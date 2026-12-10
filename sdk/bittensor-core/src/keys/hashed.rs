@@ -15,7 +15,7 @@ use super::{
 use crate::error::CoreError;
 
 const VERSION: u8 = 1;
-const DERIVATION_SALT: &[u8] = b"bittensor/hashed/v1/derive";
+const DERIVATION_SALT: &[u8] = b"silt/hashed/v1/derive";
 
 /// Verify a device's complete signing result against independently trusted
 /// authority. The proof itself never chooses the account, scheme or current
@@ -360,7 +360,7 @@ impl Keypair {
 const MESSAGE_MAGIC: &[u8] = b"BTHMSG01";
 
 fn message_payload(account: &[u8; 32], message: &[u8]) -> Vec<u8> {
-    let mut payload = b"bittensor/hashed/v1/message".to_vec();
+    let mut payload = b"silt/hashed/v1/message".to_vec();
     (account, message).encode_to(&mut payload);
     payload
 }
@@ -581,19 +581,19 @@ mod tests {
         let key = Keypair::from_seed(&[3; 32], CRYPTO_HASHED).unwrap();
         assert_eq!(
             key.ss58_address(),
-            "5Du5D4jstmEn3QPytQLqgowz2huycvq7XvUFpY8u5PJTx6Dd"
+            "5H6ikg9whM5HvUELyc9sbHE3iC6brSgdzYc7gqzHjTAamspw"
         );
         assert_eq!(
             hex::encode(key.hashed_descriptor().unwrap()),
-            "010123c2153ab6fc4d0a3f3cf4b2ffcb1bc0ecc5d6737ecb32addbc1f20fadb3223a"
+            "01015301d11be60c53761fa416b55d6a87fea401fc696b4307811dc5b88ec841c211"
         );
         assert_eq!(
             hex::encode(key.hashed_public_key().unwrap()),
-            "4220dab7c75d2b0a2088639dc3d314d22f82493cfc86a0efa36e194bc5443612"
+            "682534b4bf3fda7166d4c94ea4d44c1c9220bc1e5b786c7f6156a37ab485f64f"
         );
         assert_eq!(
             hex::encode(key.at_generation(872).unwrap().hashed_public_key().unwrap()),
-            "18885ee3441c25bd1c0ac0986959fcf33169ec2a6300e7a7a4572010463a7366"
+            "d881dcf5210bfc59cf9eec1d810bab8f754f66179e9d094b3e47ec58679aca71"
         );
     }
 
@@ -602,7 +602,7 @@ mod tests {
         let wallet = Keypair::from_mnemonic(PHRASE, CRYPTO_HASHED, None).unwrap();
         assert_eq!(
             wallet.ss58_address(),
-            "5ELvzckdbaShVHktHtSa7gH77AWawQSyfeRLXT1sbvquNjha"
+            "5GVy5DNJD7V3RZnsV9FaoabfV3pY8ztYPtiKknqRz1R6KdxG"
         );
         let advanced = wallet.at_generation(872).unwrap();
         let restored = Keypair::from_mnemonic(PHRASE, CRYPTO_HASHED, None)
@@ -890,25 +890,25 @@ mod tests {
         // envelopes are unchanged.
         assert_eq!(
             hex::encode(ed25519_public(&secret)),
-            "8b9c4ae043290453eb92a40d48f5074178031bc6623e60544ae4a2f5ab6542a1"
+            "4fff26dbd6caeca148a4eca2dea4ba80a2898975c618ea512b7ee2463929d564"
         );
         let key = Keypair::from_seed(&[31; 32], CRYPTO_HASHED_ED25519).unwrap();
         assert_eq!(
             key.ss58_address(),
-            "5EPuttWmgUjN8Wq2qKELKso6WrfRpBpgZpuNRzAwyAgQTXzo"
+            "5GxVdwDpmcbJ4reSUNiuEF9g4Ga3LvMyUVHtCgXAUPF3qvva"
         );
         assert_eq!(
             hex::encode(key.hashed_signing_public_key().unwrap()),
-            "87ba9efaab5ed270bf9fa5e8a4101283cd6ba1541f9166177778f1ca47aa88c7"
+            "bfd588a1209d37598341f6bf2b326a9b1b00dea9b82850be0207a4246c8a191f"
         );
         let signer = key.at_generation(8).unwrap();
         assert_eq!(
             hex::encode(signer.sign_hashed(b"implication").unwrap()),
-            "08000000000000008b9c4ae043290453eb92a40d48f5074178031bc6623e60544ae4a2f5ab6542a17d11decb0793d6c942bd149f0111f6e89a809b9438a355647213877069580c7952715702d31e438a3af305cf648a1ca1d376a5e371ac711d0faa883810639d3df553bbdf37044ad2b656d94d56011574b6673aab2222d22f9750780117a54f07"
+            "08000000000000004fff26dbd6caeca148a4eca2dea4ba80a2898975c618ea512b7ee2463929d564ea3f553a3b043f4d3e10697b36d05798183b71fc9606b7dd4bc2c16e58d62ebe97c35fb8c7cbae0211609c374417dab7a746a95d109ef1ce2498cd92effa6c3df1b09f666d13b3fdd7f7573c457212f144906abbc88e225c634dd9bcb185cf09"
         );
         assert_eq!(
             hex::encode(key.at_generation(1).unwrap().sign(b"challenge").unwrap()),
-            "4254484d534730310103d49382c67690fe7a07e595daedccb680629a6102d4c8c6986a7ea0fae84548d787ba9efaab5ed270bf9fa5e8a4101283cd6ba1541f9166177778f1ca47aa88c7b0c5ac55ee389545d3086578a4f4d91119b9080d6f36e239c8bc6e8f3bc49825212c1e8f06de0a4c9386c109ca233d0b7b6dd5c82858fe3beef01ea954503404"
+            "4254484d534730310103ce356cc080041afbd3c61da2c2e3c02107e4237ba4e202c72cd42472afb56e89bfd588a1209d37598341f6bf2b326a9b1b00dea9b82850be0207a4246c8a191f44eefdc83f95022e6aeb1c5fd31254e84fb353083fc4848aff1281d7958c4913f938c035b66016aa8e058bba8a9a6706549586d9e1177dbefc1c170968502f0c"
         );
         assert!(HashedKeypair::from_seed(&[31; 31], CRYPTO_HASHED_ED25519).is_err());
     }

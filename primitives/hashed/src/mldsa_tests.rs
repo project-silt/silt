@@ -358,7 +358,7 @@ fn pure_external_and_streamed_full_transcripts_agree() {
     transcript.extend_from_slice(&payload_bytes);
     let public = ml_dsa_65::PublicKey::try_from_bytes(header.public_key).unwrap();
     assert!(public.verify(&transcript, &signed.signature, TRANSACTION_CONTEXT));
-    assert!(!public.verify(&transcript, &signed.signature, b"bittensor/ms/v2/order"));
+    assert!(!public.verify(&transcript, &signed.signature, b"silt/ms/v2/order"));
     assert!(!signed.verify(&sp_core::hashing::blake2_256(&payload_bytes)));
     // Hedged and deterministic signatures share exactly the same verifier.
     let deterministic = header.sign(&seed, &payload_bytes, &[0; 32]).unwrap();

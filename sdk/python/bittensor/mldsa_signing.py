@@ -20,8 +20,8 @@ from .sp_core import (
     verify_mldsa_authorization,
 )
 
-FORMAT = "bittensor/ms/v2/extrinsic/1"
-PQ_FORMAT = "bittensor/pq/extrinsic/1"
+FORMAT = "silt/ms/v2/extrinsic/1"
+PQ_FORMAT = "silt/pq/extrinsic/1"
 MAX_NATIVE_PAYLOAD = 16 * 1024 * 1024
 
 

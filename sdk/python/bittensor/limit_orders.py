@@ -16,7 +16,7 @@ from ._generated.calls import Call
 from .receiving import parse_recipient
 from .sp_core import ss58_decode
 
-ORDER_ID_DOMAIN = b"bittensor/ms/v2/order-id"
+ORDER_ID_DOMAIN = b"silt/ms/v2/order-id"
 
 
 def _bytes(value) -> bytes:

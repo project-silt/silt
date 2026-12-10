@@ -113,7 +113,7 @@ def test_transaction_proof_rejects_every_field_substitution(wallet_key):
 def test_independent_hkdf_generation_vectors(crypto, generation):
     key = Keypair.create_from_seed(MASTER, crypto).at_generation(generation)
     scheme = 1 if crypto == 4 else 3
-    prk = hmac.digest(b"bittensor/hashed/v1/derive", MASTER, "sha256")
+    prk = hmac.digest(b"silt/hashed/v1/derive", MASTER, "sha256")
     info = bytes([1, scheme]) + generation.to_bytes(8, "little")
     seed = hmac.digest(prk, info + b"\1", "sha256")
     signing_type = 1 if crypto == 4 else 0

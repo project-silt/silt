@@ -13,9 +13,9 @@ and ML-DSA identities and encodings stay unchanged.
 | Wallet | CLI | SDK crypto ID | Wire profile | Registration reserve |
 | --- | --- | --- | --- | --- |
 | Fixed Falcon-512 | `btcli wallet create --crypto-type falcon512` | 9 | 7 | None |
-| Rotating Falcon-512 | `btcli wallet create --crypto-type falcon512 --type hashed` | 10 | 6 | Chain-configured; default 0.2 TAO |
+| Rotating Falcon-512 | `btcli wallet create --crypto-type falcon512 --type hashed` | 10 | 6 | Chain-configured; default 0.1 SILT |
 | Fixed Falcon-1024 | `btcli wallet create --crypto-type falcon1024` | 11 | 9 | None |
-| Rotating Falcon-1024 | `btcli wallet create --crypto-type falcon1024 --type hashed` | 12 | 8 | Chain-configured; default 0.2 TAO |
+| Rotating Falcon-1024 | `btcli wallet create --crypto-type falcon1024 --type hashed` | 12 | 8 | Chain-configured; default 0.1 SILT |
 
 Normal transaction fees and operation-specific deposits still apply. Changing
 scheme or account mode creates a different identity; it is not an upgrade of an
@@ -45,7 +45,7 @@ balance reaping to prevent replay.
 Rotating wallets retain their permanent descriptor and account address while
 updating the authorized key commitment and generation. They use the existing
 registration/sponsorship flow, including the registration reserve, consent and
-Shield behavior. Their `tao_` receiving descriptor and SS58 identify the same
+Shield behavior. Their `silt_` receiving descriptor and SS58 identify the same
 account; only the descriptor contains the information needed to register it.
 After restoration, the SDK reads finalized authority and derives the current
 and next signing keys from the mnemonic. The existing admin enable switch also

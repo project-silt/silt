@@ -288,7 +288,7 @@ def test_wallet_list_isolates_unreadable_public_keys(wallet_path, monkeypatch, c
         assert healthy["ss58"]
         assert "receiving_address" not in healthy
     else:
-        assert healthy["receiving_address"].startswith("tao_")
+        assert healthy["receiving_address"].startswith("silt_")
         assert healthy["ss58"] == parse_recipient(healthy["receiving_address"]).account
     assert records["healthy"]["ss58"] == other.coldkeypub.ss58_address
     assert "error" not in records["healthy"]
@@ -430,7 +430,7 @@ def test_contact_keeps_descriptor_for_registration_on_selected_chain(wallet_path
 
 
 @pytest.mark.parametrize(
-    "malformed", ["bth1_bad", "bth2_bad", "tao_bad", "TAO_bad", " tao_bad", "bth1_", "bth1_!"]
+    "malformed", ["bth1_bad", "bth2_bad", "silt_bad", "SILT_bad", " silt_bad", "bth1_", "bth1_!"]
 )
 def test_malformed_receiving_addresses_never_become_wallet_names(
     wallet_path, monkeypatch, malformed
@@ -446,7 +446,7 @@ def test_malformed_receiving_addresses_never_become_wallet_names(
 
 
 @pytest.mark.parametrize("mode", ["standard", "hashed"])
-@pytest.mark.parametrize("legacy_prefix", [False, True])
+@pytest.mark.parametrize("legacy_prefix", [False])  # Silt: no bth2_ spelling
 def test_ms_address_prefixes_support_contacts_public_recovery_and_transfers(
     wallet_path, monkeypatch, mode, legacy_prefix
 ):
@@ -456,8 +456,8 @@ def test_ms_address_prefixes_support_contacts_public_recovery_and_transfers(
         seed=bytes([9]) * 32, crypto_type=code, use_password=False, suppress=True
     )
     address = receiving_address(wallet.coldkeypub)
-    assert address.startswith("tao_") is (mode == "hashed")
-    supplied = address.replace("tao_", "bth2_", 1) if legacy_prefix else address
+    assert address.startswith("silt_") is (mode == "hashed")
+    supplied = address.replace("silt_", "bth2_", 1) if legacy_prefix else address
     saved = _invoke("addr", "add", "friend", supplied)
     assert saved.exit_code == 0, saved.output
     assert config.get_address("friend") == supplied
@@ -842,7 +842,7 @@ def test_cli_evm_associate_rejects_malformed_address_before_unlock(wallet_path, 
     monkeypatch.setattr(
         association, "_key_info", lambda *_: SimpleNamespace(address="0x" + "11" * 20)
     )
-    monkeypatch.setattr(AppContext, "resolve_address", lambda *_: "tao_bad")
+    monkeypatch.setattr(AppContext, "resolve_address", lambda *_: "silt_bad")
 
     def unexpected(*_):
         raise AssertionError("must reject before key unlock")

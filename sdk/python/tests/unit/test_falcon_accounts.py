@@ -57,7 +57,7 @@ def test_identity_keyfile_restore_and_watch_only_addresses(wallet, tmp_path):
     assert descriptor_bytes(descriptor_value(wallet.hashed_descriptor)) == wallet.hashed_descriptor
     assert descriptor_storage(wallet.hashed_descriptor) == "MlDsaAccounts"
     assert set(registration_descriptor_value(wallet.hashed_descriptor)) == {"Falcon"}
-    assert receiving_address(wallet).startswith("tao_") is rotating
+    assert receiving_address(wallet).startswith("silt_") is rotating
     assert parse_recipient(receiving_address(wallet)).account == wallet.ss58_address
     output = address_fields(wallet, network="local")
     assert ("receiving_address" in output) is rotating
@@ -242,8 +242,8 @@ async def test_recipient_write_and_order_guards_register_only_rotating(crypto_ty
         assert address == wallet.ss58_address
         assert parse_recipient(address).descriptor is None
         descriptor = bytes(wallet.hashed_descriptor)
-        checksum = blake2b(b"bittensor/ms/v2/receiving" + descriptor, digest_size=32).digest()[:8]
-        invalid = "tao_" + urlsafe_b64encode(descriptor + checksum).decode().rstrip("=")
+        checksum = blake2b(b"silt/ms/v2/receiving" + descriptor, digest_size=32).digest()[:8]
+        invalid = "silt_" + urlsafe_b64encode(descriptor + checksum).decode().rstrip("=")
         with pytest.raises(ValueError, match="unsupported"):
             parse_recipient(invalid)
         substrate.seed("AdminUtils", "HashedAccountsEnabled", [], False)

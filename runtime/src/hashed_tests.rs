@@ -340,9 +340,10 @@ fn direct_call_decoding_keeps_memory_limit_for_every_wire_format() {
 }
 
 #[test]
-fn admin_switch_defaults_off_requires_root_and_preserves_authority() {
+fn admin_switch_defaults_on_requires_root_and_preserves_authority() {
     ext().execute_with(|| {
-        assert!(!HashedEnabled::get());
+        // Silt: on from genesis (pallet_admin_utils::DefaultHashedAccountsEnabled).
+        assert!(HashedEnabled::get());
         frame_support::assert_noop!(
             AdminUtils::sudo_set_hashed_accounts_enabled(RuntimeOrigin::signed(account()), true),
             sp_runtime::DispatchError::BadOrigin
@@ -369,7 +370,7 @@ fn admin_switch_defaults_off_requires_root_and_preserves_authority() {
         );
         assert_eq!(HashedAccounts::accounts(account()).unwrap().generation, 1);
     });
-    ext().execute_with(|| assert!(!HashedEnabled::get()));
+    ext().execute_with(|| assert!(HashedEnabled::get()));
 }
 
 #[test]
@@ -935,8 +936,8 @@ fn assert_no_received_account(recipient: &AccountId) {
 #[test]
 fn registration_deposit_guard_obeys_live_changes_without_requiring_registration_enabled() {
     ext().execute_with(|| {
-        assert!(!pallet_admin_utils::HashedAccountsEnabled::<Runtime>::get());
-        let quote = TaoBalance::new(200_000_000);
+        pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(false);
+        let quote = TaoBalance::new(100_000_000);
         frame_support::assert_ok!(HashedAccounts::check_registration_deposit(
             RuntimeOrigin::signed(account()),
             quote
@@ -985,7 +986,7 @@ fn registration_deposit_guard_rejects_a_stale_atomic_registration_and_funding_qu
                 ..descriptor()
             };
             let recipient = AccountId::new(subtensor_hashed::account_id(&descriptor));
-            let quoted = TaoBalance::new(200_000_000);
+            let quoted = TaoBalance::new(100_000_000);
             let batch = RuntimeCall::Utility(pallet_utility::Call::batch_all {
                 calls: vec![
                     RuntimeCall::HashedAccounts(
@@ -1047,7 +1048,7 @@ fn registration_deposit_storage_is_owned_by_hashed_accounts() {
             .find(|entry| entry.name == "HashedAccountRegistrationDeposit");
         assert_eq!(entry.is_some(), expected);
         if let Some(entry) = entry {
-            assert_eq!(entry.default, TaoBalance::new(200_000_000).encode());
+            assert_eq!(entry.default, TaoBalance::new(100_000_000).encode());
         }
     }
 }
@@ -1062,7 +1063,7 @@ fn registration_deposit_updates_preserve_metadata_and_default_constants() {
             .encode()
     });
     ext().execute_with(|| {
-        let default = TaoBalance::new(200_000_000);
+        let default = TaoBalance::new(100_000_000);
         assert!(!pallet_hashed_accounts::HashedAccountRegistrationDeposit::<
             Runtime,
         >::exists());
@@ -1139,7 +1140,7 @@ fn all_registration_profiles_use_the_live_deposit_without_repricing_existing_res
             let mut reserved = TaoBalance::new(0);
             let mut previous_registration = None;
             for (marker, value) in [
-                (41, TaoBalance::new(200_000_000)),
+                (41, TaoBalance::new(100_000_000)),
                 (42, TaoBalance::new(350_000_000)),
                 (43, TaoBalance::new(0)),
             ] {
@@ -1236,7 +1237,7 @@ fn all_registration_profiles_reserve_the_same_flat_deposit_once() {
             let sponsor = AccountId::from(pair(72).public());
             let registration =
                 RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::register { descriptor });
-            let deposit = TaoBalance::new(200_000_000);
+            let deposit = TaoBalance::new(100_000_000);
             let _ = Balances::make_free_balance_be(&sponsor, deposit - TaoBalance::new(1));
             assert!(
                 Executive::apply_extrinsic(legacy(&pair(72), registration.clone()))

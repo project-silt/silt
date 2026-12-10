@@ -29,12 +29,12 @@ pub const PROOF_LEN_1024: usize = 3179;
 pub const MAX_PUBLIC_KEY_LEN: usize = PUBLIC_KEY_LEN_1024;
 pub const MAX_SIGNATURE_LEN: usize = SIGNATURE_LEN_1024;
 pub const MAX_PROOF_LEN: usize = PROOF_LEN_1024;
-pub const ACCOUNT_DOMAIN: &[u8] = b"bittensor/falcon/v1/account";
-pub const KEY_DOMAIN: &[u8] = b"bittensor/falcon/v1/key";
-pub const TRANSACTION_DOMAIN: &[u8] = b"bittensor/falcon/v1/transaction";
-pub const TRANSACTION_CONTEXT: &[u8] = b"bittensor/falcon/v1/tx";
+pub const ACCOUNT_DOMAIN: &[u8] = b"silt/falcon/v1/account";
+pub const KEY_DOMAIN: &[u8] = b"silt/falcon/v1/key";
+pub const TRANSACTION_DOMAIN: &[u8] = b"silt/falcon/v1/transaction";
+pub const TRANSACTION_CONTEXT: &[u8] = b"silt/falcon/v1/tx";
 pub const CARRIER_SIGNATURE: [u8; 64] = crate::mldsa::CARRIER_SIGNATURE;
-const MESSAGE_DOMAIN: &[u8] = b"bittensor/falcon/v1/message";
+const MESSAGE_DOMAIN: &[u8] = b"silt/falcon/v1/message";
 
 pub const fn is_account_profile(profile: u8) -> bool {
     matches!(
@@ -475,7 +475,7 @@ mod signing {
         let len = public_key_len(profile).ok_or("Unsupported Falcon profile")?;
         let mut public = vec![0; len];
         let mut private = Zeroizing::new(vec![0; sign_key_size(logn)]);
-        let mut rng = Stream::new(b"bittensor/falcon/v1/keygen", profile, seed, &[]);
+        let mut rng = Stream::new(b"silt/falcon/v1/keygen", profile, seed, &[]);
         KeyPairGeneratorStandard::default().keygen(logn, &mut rng, &mut private, &mut public);
         Ok((public, private))
     }
@@ -495,7 +495,7 @@ mod signing {
         // reuse of caller entropy. Production SDK callers fail closed on RNG failure.
         let binding = crate::mldsa::shake256_64(&[seed, digest, &public]);
         let mut rng = Stream::new(
-            b"bittensor/falcon/v1/signing",
+            b"silt/falcon/v1/signing",
             profile,
             randomness,
             &binding,

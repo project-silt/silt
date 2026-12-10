@@ -19,9 +19,9 @@ use scale_info::TypeInfo;
 
 pub const VERSION: u8 = 1;
 pub const MAX_PAYLOAD_LEN: usize = crate::mldsa::MAX_PAYLOAD_LEN;
-pub const ACCOUNT_DOMAIN: &[u8] = b"bittensor/hashed/v1/account";
-pub const KEY_DOMAIN: &[u8] = b"bittensor/hashed/v1/key";
-pub const TRANSACTION_DOMAIN: &[u8] = b"bittensor/hashed/v1/transaction";
+pub const ACCOUNT_DOMAIN: &[u8] = b"silt/hashed/v1/account";
+pub const KEY_DOMAIN: &[u8] = b"silt/hashed/v1/key";
+pub const TRANSACTION_DOMAIN: &[u8] = b"silt/hashed/v1/transaction";
 
 /// Fixed-size authorization address carried by standard MultiAddress::Raw.
 /// The call and signed-extension encodings remain unchanged.

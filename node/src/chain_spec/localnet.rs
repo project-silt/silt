@@ -176,6 +176,9 @@ pub fn silt_config(setup: SeatsSetup) -> Result<ChainSpec, String> {
     .build())
 }
 
+/// The v1 test vector account (seed 0x01..0x20; primitives/hashed/src/mldsa_tests.rs).
+pub const LEGACY_V1_TEST_ACCOUNT: &str = "5D6FeUcf4HZVV7oJq6FaGoHKwCjjWSPgvoDyu5fUtLXBugsH";
+
 /// Endowment of a validator: its 1,000 SILT self-stake plus room for fees.
 const SEAT_OWNER_ENDOWMENT: u128 = 2_000_000_000_000; // 2,000 SILT
 
@@ -197,6 +200,10 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
         (get_account_id_from_seed::<sr25519::Public>("Two"), 2000000000000u128),
         (get_account_id_from_seed::<sr25519::Public>("Three"), 2000000000000u128),
     ];
+    // A Silt v1 ("legacy") ML-DSA-65 test account, so test chains can exercise the legacy
+    // signer (silt/V2-MIGRATION.md section 6). Its key is the public test seed 0x01..0x20.
+    let legacy_v1 = <AccountId as sp_core::crypto::Ss58Codec>::from_ss58check(LEGACY_V1_TEST_ACCOUNT).expect("valid SS58");
+    balances.push((legacy_v1.clone(), 1_000_000_000_000u128));
     for name in &setup.seats {
         let who = get_account_id_from_seed::<sr25519::Public>(name);
         if !balances.iter().any(|(a, _)| a == &who) {
@@ -253,6 +260,7 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
     serde_json::json!({
         "balances": { "balances": balances },
         "autoBuy": { "endowPot": true },
+        "hashedAccounts": { "legacyAccounts": [legacy_v1] },
         "session": { "keys": session_keys },
         "staking": {
             "validatorCount": setup.seats.len(),

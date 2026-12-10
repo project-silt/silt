@@ -104,7 +104,7 @@ fn protected_derivative_registration_uses_the_live_deposit_once() {
         let mut reserved = Balances::reserved_balance(&parent);
         let mut previous_descriptor = None;
         for (index, value) in [
-            (0, TaoBalance::new(200_000_000)),
+            (0, TaoBalance::new(100_000_000)),
             (1, TaoBalance::new(350_000_000)),
             (2, TaoBalance::new(0)),
         ] {
@@ -471,7 +471,7 @@ fn sponsor_registration_and_funding_are_atomic_under_normal_signed_v4() {
         );
         assert_eq!(
             Balances::reserved_balance(&sponsor_id),
-            TaoBalance::new(200_000_000)
+            TaoBalance::new(100_000_000)
         );
         assert_ok!(Executive::apply_extrinsic(sign(45, call())).unwrap());
     });
@@ -544,7 +544,7 @@ fn mixed_and_all_pq_multisig_execute_under_the_unchanged_account_and_call_hash()
             assert!(HashedAccounts::is_protected(&composite));
             assert_eq!(
                 Balances::reserved_balance(&second),
-                sponsor_reserve + TaoBalance::new(200_000_000)
+                sponsor_reserve + TaoBalance::new(100_000_000)
             );
             let _ = Balances::make_free_balance_be(&composite, TaoBalance::new(10_000_000_000));
             let recipient = AccountId::new([98; 32]);
@@ -664,7 +664,7 @@ fn protected_derivatives_and_pure_proxies_preserve_their_floor_through_lifecycle
         ));
         assert_eq!(
             Balances::reserved_balance(&parent),
-            TaoBalance::new(200_000_000)
+            TaoBalance::new(100_000_000)
         );
         let failed_child = Utility::derivative_account_id(parent.clone(), 8).unwrap();
         let before = MlDsaAccounts::<Runtime>::get(&parent).unwrap().generation;
@@ -686,7 +686,7 @@ fn protected_derivatives_and_pure_proxies_preserve_their_floor_through_lifecycle
         assert!(!HashedAccounts::is_protected(&failed_child));
         assert_eq!(
             Balances::reserved_balance(&parent),
-            TaoBalance::new(200_000_000)
+            TaoBalance::new(100_000_000)
         );
         assert_eq!(
             MlDsaAccounts::<Runtime>::get(&parent).unwrap().generation,
@@ -736,7 +736,7 @@ fn protected_derivatives_and_pure_proxies_preserve_their_floor_through_lifecycle
         // registration reserves remain permanent.
         assert_eq!(
             Balances::reserved_balance(&parent),
-            TaoBalance::new(400_000_000)
+            TaoBalance::new(200_000_000)
         );
     });
 }

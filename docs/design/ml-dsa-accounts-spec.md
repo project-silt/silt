@@ -13,7 +13,7 @@ Multisig, proxies, staking, hotkey and coldkey operations, MEV Shield, limit ord
 
 # Compatibility contract
 
-Public events, storage, constants, and SDK APIs use descriptive scheme names, not revision suffixes. The descriptor tag `2` and literal `/v2/` cryptographic domains are frozen protocol inputs. Fixed ML-DSA wallets use one ordinary SS58 address; rotating ML-DSA receiving descriptors use the `tao_` prefix. Existing economic order V1/V2 variants remain independent of account authentication.
+Public events, storage, constants, and SDK APIs use descriptive scheme names, not revision suffixes. The descriptor tag `2` and literal `/v2/` cryptographic domains are frozen protocol inputs. Fixed ML-DSA wallets use one ordinary SS58 address; rotating ML-DSA receiving descriptors use the `silt_` prefix. Existing economic order V1/V2 variants remain independent of account authentication.
 
 | Surface | Required behavior |
 | --- | --- |
@@ -50,12 +50,12 @@ MlDsaDescriptor = SCALE(
 )
 
 commitment(pk) = SHAKE256(
-    ASCII("bittensor/ms/v2/key") || 0x02 || 0x04 || pk,
+    ASCII("silt/ms/v2/key") || 0x02 || 0x04 || pk,
     output_bytes = 64
 )
 
 account = Blake2_256(
-    ASCII("bittensor/ms/v2/account") || MlDsaDescriptor
+    ASCII("silt/ms/v2/account") || MlDsaDescriptor
 )
 
 // Registered rotating profile 4 only; no fixed-profile registry entry.
@@ -74,11 +74,11 @@ Fixed profile 5 proves its identity directly from the included public key: recon
 
 Preserve v1 `Accounts` and its getter. `MlDsaAccounts` stores registered rotating accounts; `authentication_kind`, `is_protected`, and `authority_meets` classify registered direct and derived authorities separately. Fixed profile 5 remains `Ordinary` for delegation and ownership policy, even after signing. Its post-quantum transaction signature does not automatically impose a post-quantum floor on every delegate or owner.
 
-Use `register` and `check_registered` at indices 0 and 1 with `RegistrationDescriptor::{Classical(Descriptor), MlDsa65(MlDsaDescriptor)}` (tags 0 and 1). Registration accepts classical hashed and rotating ML-DSA descriptors, and rejects fixed profile 5. It includes alias collision checks, provider references, nonce initialization, ownership checks, deposits, and alternate-authority exclusion. The runtime uses one shared permanent registration deposit for classical hashed, rotating ML-DSA/Falcon, and protected derived accounts, defaulting to **0.2 TAO**. `HashedAccounts.HashedAccountRegistrationDeposit` stores the current amount in rao; `AdminUtils.sudo_set_hashed_account_registration_deposit(value)` changes it for future registrations and accepts zero. Existing permanently reserved amounts remain unchanged. Fixed ML-DSA pays normal transaction fees and no registration deposit. This pricing policy is separate from measured verifier weights and actual storage/proof sizes.
+Use `register` and `check_registered` at indices 0 and 1 with `RegistrationDescriptor::{Classical(Descriptor), MlDsa65(MlDsaDescriptor)}` (tags 0 and 1). Registration accepts classical hashed and rotating ML-DSA descriptors, and rejects fixed profile 5. It includes alias collision checks, provider references, nonce initialization, ownership checks, deposits, and alternate-authority exclusion. The runtime uses one shared permanent registration deposit for classical hashed, rotating ML-DSA/Falcon, and protected derived accounts, defaulting to **0.1 SILT** (Silt; was 0.2 TAO). `HashedAccounts.HashedAccountRegistrationDeposit` stores the current amount in rao; `AdminUtils.sudo_set_hashed_account_registration_deposit(value)` changes it for future registrations and accepts zero. Existing permanently reserved amounts remain unchanged. Fixed ML-DSA pays normal transaction fees and no registration deposit. This pricing policy is separate from measured verifier weights and actual storage/proof sizes.
 
 Anyone may sponsor rotating ML-DSA registration without gaining authority. A sponsor must not erase existing privileges or reinterpret conflicting identities. Rotating accounts must register before receiving assets or privileged roles; their SDK funding flows preserve the descriptor and use atomic registration guards, including after reorgs. Fixed accounts may receive funds at their SS58 address before their first transaction and spend directly without registration.
 
-Fixed ML-DSA displays and receives payments using only its permanent SS58 address. For rotating ML-DSA, the receiving descriptor is `"tao_" + base64url_no_pad(MlDsaDescriptor || checksum8)`, where `checksum8` is the first eight bytes of `Blake2_256(ASCII("bittensor/ms/v2/receiving") || MlDsaDescriptor)`. Its descriptor is 66 bytes, decoded body 74 bytes, and complete string 103 characters. Require canonical encoding, exact case/length, checksum, and a supported descriptor. Registration remains chain-specific. Preserve v1 parsing and publish roundtrip vectors. Rotating payment/setup fields retain the descriptor until registration is confirmed; fixed payments need no registration guard.
+Fixed ML-DSA displays and receives payments using only its permanent SS58 address. For rotating ML-DSA, the receiving descriptor is `"silt_" + base64url_no_pad(MlDsaDescriptor || checksum8)`, where `checksum8` is the first eight bytes of `Blake2_256(ASCII("silt/ms/v2/receiving") || MlDsaDescriptor)`. Its descriptor is 66 bytes, decoded body 74 bytes, and complete string 104 characters (5-character `silt_` prefix plus 99 base64url characters; the prefix is not checksummed). Require canonical encoding, exact case/length, checksum, and a supported descriptor. Registration remains chain-specific. Preserve v1 parsing and publish roundtrip vectors. Rotating payment/setup fields retain the descriptor until registration is confirmed; fixed payments need no registration guard.
 
 The additional authority protection of rotating accounts begins with finalized registration. Fixed accounts do not acquire that policy, so a hostile preexisting hotkey association must not prevent direct transaction authentication or native-balance spending. Existing ordinary or v1 accounts are not silently reinterpreted as ML-DSA. Changing scheme or mode creates a new identity; transfer assets and roles through existing authorized workflows, registering the destination only when its mode requires it.
 
@@ -124,10 +124,10 @@ The Raw decoder must admit only exact supported tuples: v1's existing length/ver
 Let `MlDsaHeader` be the first 2,058 bytes of `MlDsaSignerAddress`, excluding its signature. Define:
 
 ```text
-context = ASCII("bittensor/ms/v2/tx")
+context = ASCII("silt/ms/v2/tx")
 
 transcript =
-    ASCII("bittensor/ms/v2/transaction") ||
+    ASCII("silt/ms/v2/transaction") ||
     MlDsaHeader ||
     SCALE((RuntimeCall, TxExtension, TxExtension.implicit()))
 
@@ -181,9 +181,9 @@ The shared runtime/SDK helper uses these exact inputs:
 
 | Kind | Domain bytes | Canonical SCALE manifest |
 | --- | --- | --- |
-| Multisig | `subtensor/safe-multisig/v1` | `(sorted_unique_signatories: Vec<AccountId32>, threshold: u16)` |
-| Derivative | `subtensor/safe-derivative/v1` | `(parent: AccountId32, index: u16)` |
-| Pure proxy | `subtensor/safe-pure/v1` | `(spawner: AccountId32, proxy_type, index: u16, height: u32, extrinsic_index: u32)` |
+| Multisig | `silt/safe-multisig/v1` | `(sorted_unique_signatories: Vec<AccountId32>, threshold: u16)` |
+| Derivative | `silt/safe-derivative/v1` | `(parent: AccountId32, index: u16)` |
+| Pure proxy | `silt/safe-pure/v1` | `(spawner: AccountId32, proxy_type, index: u16, height: u32, extrinsic_index: u32)` |
 
 For attempts `0..64`, compute `Blake2_256(SCALE((domain: &[u8], manifest, attempt: u8)))` and return the first full 32-byte result rejected by **both** `CompressedEdwardsY::decompress` and `CompressedRistretto::decompress`. This helper SCALE-prefixes the domain's length, unlike the direct-account ASCII domain concatenation above. The pure proxy type is its canonical enum encoding, without an extra byte-vector length. No hash bits are overwritten. Noncanonical Ed25519 encoding alone is insufficient because the pinned verifier accepts ZIP-215 encodings. Exhaustion or a non-32-byte AccountId conversion fails before mutation, with no legacy fallback.
 
@@ -281,11 +281,11 @@ Freeze these order bindings, with no SCALE prefix around the ASCII domain and no
 
 ```text
 order_id = Blake2_256(
-    ASCII("bittensor/ms/v2/order-id") || SCALE((genesis, owner, nonce_u64, order))
+    ASCII("silt/ms/v2/order-id") || SCALE((genesis, owner, nonce_u64, order))
 )
 
 approval = SHAKE256(
-    ASCII("bittensor/ms/v2/order-approval") || SCALE((genesis, owner, nonce_u64, order)),
+    ASCII("silt/ms/v2/order-approval") || SCALE((genesis, owner, nonce_u64, order)),
     output_bytes = 64
 )
 ```
@@ -308,7 +308,7 @@ Define the ML-DSA wallet derivation as:
 
 ```text
 PRK = HKDF-Extract-SHA512(
-    salt = ASCII("bittensor/ms/v2/derive"),
+    salt = ASCII("silt/ms/v2/derive"),
     IKM = master[32]
 )
 
@@ -350,7 +350,7 @@ The SDK selects safe multisig derivation with `client.multisig(signatories, thre
 
 Required SDK/CLI coverage includes creation/import/export/watch-only/restore; receiving descriptors and contacts; finalized-state generation recovery; fee estimation using the correct proof size; offline and hardware signing payloads; multisig/pinned-call tools; proxy and shield composition; native EVM flows; and explicit rejection of unsupported post-quantum message/HTTP signing. New wallets must verify chain support and activation before registration or signing. Publish compatible native-core and Python releases together, and provide TypeScript integration vectors and helpers.
 
-Offline/device requests use the explicit format identifier `bittensor/ms/v2/extrinsic/1`. They carry the full native payload, separately encoded call/extensions/implicit fields, reviewed chain/runtime/era/fee data, and an authority snapshot. Before private-key use, signing requires an independently trusted codec and `expected_genesis_hash`; it reconstructs every payload component from the declared fields, checks runtime/transaction versions, confirms the descriptor and current derived commitment, and signs the full payload. Connection-level proof attachment/submission rechecks finalized nonce and activation, plus registered authority/generation for rotating wallets and verifies the complete returned proof. A request's included snapshot is not evidence of its own authenticity. Existing hardware wallets or Polkadot signer payload APIs are not claimed to implement this new protocol; devices must explicitly add it.
+Offline/device requests use the explicit format identifier `silt/ms/v2/extrinsic/1`. They carry the full native payload, separately encoded call/extensions/implicit fields, reviewed chain/runtime/era/fee data, and an authority snapshot. Before private-key use, signing requires an independently trusted codec and `expected_genesis_hash`; it reconstructs every payload component from the declared fields, checks runtime/transaction versions, confirms the descriptor and current derived commitment, and signs the full payload. Connection-level proof attachment/submission rechecks finalized nonce and activation, plus registered authority/generation for rotating wallets and verifies the complete returned proof. A request's included snapshot is not evidence of its own authenticity. Existing hardware wallets or Polkadot signer payload APIs are not claimed to implement this new protocol; devices must explicitly add it.
 
 # Bounded verification and economics
 

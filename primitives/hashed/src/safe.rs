@@ -8,9 +8,9 @@ use codec::Encode;
 pub const MAX_DERIVATION_ATTEMPTS: u8 = 64;
 /// Subtensor's signer-count limit, shared with offline SDK address derivation.
 pub const MAX_MULTISIG_SIGNATORIES: u32 = 100;
-pub const MULTISIG_DOMAIN: &[u8] = b"subtensor/safe-multisig/v1";
-pub const DERIVATIVE_DOMAIN: &[u8] = b"subtensor/safe-derivative/v1";
-pub const PURE_PROXY_DOMAIN: &[u8] = b"subtensor/safe-pure/v1";
+pub const MULTISIG_DOMAIN: &[u8] = b"silt/safe-multisig/v1";
+pub const DERIVATIVE_DOMAIN: &[u8] = b"silt/safe-derivative/v1";
+pub const PURE_PROXY_DOMAIN: &[u8] = b"silt/safe-pure/v1";
 
 /// Return the first full-width hash of SCALE `(domain, manifest, attempt)`
 /// rejected by both legacy raw-key decoders. Attempts are `0..64` in order.
@@ -50,8 +50,10 @@ mod tests {
         assert_eq!(
             result,
             Some([
-                42, 34, 149, 134, 241, 8, 13, 143, 224, 200, 176, 5, 78, 113, 69, 82, 238, 255, 93,
-                28, 133, 45, 147, 28, 7, 7, 92, 60, 90, 205, 95, 109
+                // Silt domain "silt/safe-multisig/v1"; independently recomputed by
+                // silt/migration/siltstate.py (test_sudo_multisig_is_the_safe_derivation).
+                9, 7, 213, 191, 80, 128, 124, 208, 208, 94, 116, 191, 227, 235, 104, 111, 220, 52,
+                73, 131, 169, 51, 175, 198, 222, 255, 91, 174, 139, 116, 76, 234
             ])
         );
         let expected = (0..MAX_DERIVATION_ATTEMPTS)

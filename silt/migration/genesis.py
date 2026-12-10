@@ -30,6 +30,7 @@ from siltstate import (  # noqa: E402
     canonical_json,
     genesis_block_hash,
     h,
+    rejects_legacy_public_keys,
     safe_multisig_account,
     sha256_hex,
     ss58_decode,
@@ -315,11 +316,21 @@ def plan_genesis(export: dict, params: dict) -> dict:
     legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
     if pot_hex in legacy or abu_hex in legacy:
         raise GenesisError("a pot account cannot be a legacy account")
+    # Mainnet sudo must be post-quantum all the way down: every steward signatory is either an
+    # off-curve account (fixed ML-DSA-65 or Falcon; no Ed25519/Sr25519 key can sign for it) or a
+    # Silt v1 legacy ML-DSA-65 account (protected by its legacy record). PR3397-COMPARE.md 3.
+    sudo = sudo_plan(params["sudo"])
+    if params["network"] == "mainnet" and sudo and sudo.get("multisig"):
+        for signatory in sudo["multisig"]["signatories"]:
+            raw = ss58_decode(signatory)
+            if not rejects_legacy_public_keys(raw) and h(raw) not in legacy:
+                raise GenesisError(f"steward {signatory} could be signed by a classical key: use a "
+                                   "fixed ML-DSA-65 or Falcon account, or a Silt v1 account")
     validator = {"stash": stash, "self_stake": VALIDATOR_SELF_STAKE, "session_key": h(session_key),
                  "session_key_hash": key_hash(session_key), "legacy_account": stash in legacy}
     return {"balances": dict(sorted(balance.items())), "validator": validator, "dust": dust,
             "sponsored": sponsored, "testnet_transfers": moved, "supply": supply,
-            "legacy_accounts": legacy, "sudo": sudo_plan(params["sudo"])}
+            "legacy_accounts": legacy, "sudo": sudo}
 
 
 def make_patch(export: dict, params: dict, plan: dict) -> dict:

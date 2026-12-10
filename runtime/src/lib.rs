@@ -156,7 +156,11 @@ impl pallet_shield::Config for Runtime {
 parameter_types! {
     /// Stable metadata default for descriptor-based and protected derived accounts.
     /// HashedAccounts owns the live reserve; AdminUtils provides its root setter.
-    pub const AccountRegistrationDeposit: Balance = TaoBalance::new(200_000_000);
+    /// Silt: 0.1 SILT (was Bittensor's 0.2 TAO). It is a permanent reserve for a record that
+    /// is never reaped (about 0.3 KB per account), priced in SILT units because the SILT price
+    /// is near zero at launch: a million spam registrations would lock 100,000 SILT, the whole
+    /// supply at block 400,000. Fixed accounts (the wallet default) pay none (PR3397-COMPARE.md).
+    pub const AccountRegistrationDeposit: Balance = TaoBalance::new(100_000_000);
     pub WalletRegistrationDeposit: Balance =
         pallet_hashed_accounts::HashedAccountRegistrationDeposit::<Runtime>::get();
 }

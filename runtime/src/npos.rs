@@ -341,7 +341,11 @@ impl frame_support::traits::PreInherents for StewardCutoff {
 pub fn always_closed(call: &RuntimeCall) -> bool {
     matches!(
         call,
-        RuntimeCall::Staking(
+        // Switching post-quantum accounts off would freeze every Silt v1 account and the
+        // stewards' own multisig (PR3397-COMPARE.md 3). Switching on stays allowed.
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled {
+            enabled: false
+        }) | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
                 | pallet_staking::Call::set_staking_configs { .. }

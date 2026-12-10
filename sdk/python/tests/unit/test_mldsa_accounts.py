@@ -169,17 +169,20 @@ def test_native_aliases_keep_identity_and_variable_width_authorization(wallet):
         )
 
 
-def test_tao_descriptor_roundtrip_preserves_legacy_addresses_and_identity(wallet):
+def test_silt_descriptor_roundtrip_preserves_identity(wallet):
     address = receiving_address(wallet)
-    assert address.startswith("tao_") and len(address) == 103
+    assert address.startswith("silt_") and len(address) == 104
     recipient = parse_recipient(address)
     assert recipient.account == wallet.ss58_address
     assert recipient.descriptor == bytes(wallet.hashed_descriptor)
     assert descriptor_storage(recipient.descriptor) == "MlDsaAccounts"
     assert descriptor_bytes(descriptor_value(recipient.descriptor)) == recipient.descriptor
     assert receiving_address(wallet.public_only()) == address
-    legacy = "bth2_" + address.removeprefix("tao_")
-    for spelling in (address, legacy):
+    # Silt accepts only silt_: the Bittensor bth2_/tao_ spellings are refused.
+    for old in ("bth2_", "tao_"):
+        with pytest.raises(ValueError):
+            parse_recipient(old + address.removeprefix("silt_"))
+    for spelling in (address,):
         decoded = parse_recipient(spelling)
         assert decoded.account == recipient.account
         assert decoded.descriptor == recipient.descriptor
@@ -189,7 +192,7 @@ def test_tao_descriptor_roundtrip_preserves_legacy_addresses_and_identity(wallet
             with pytest.raises(ValueError):
                 parse_recipient(invalid)
     with pytest.raises(ValueError):
-        parse_recipient(address.replace("tao_", "bth1_"))
+        parse_recipient(address.replace("silt_", "bth1_"))
     with pytest.raises(ValueError):
         descriptor_value(bytes([2, 4]) + bytes(64))
 
@@ -249,7 +252,7 @@ async def test_fee_quote_uses_complete_dummy_proof_without_private_wallet(wallet
 
 
 @pytest.mark.parametrize("exists", [False, True])
-@pytest.mark.parametrize("legacy_prefix", [False, True])
+@pytest.mark.parametrize("legacy_prefix", [False])  # Silt: no bth2_ spelling
 async def test_receiving_guard_routes_to_mldsa_and_prices_mldsa_deposit(
     exists, wallet, legacy_prefix
 ):
@@ -258,7 +261,7 @@ async def test_receiving_guard_routes_to_mldsa_and_prices_mldsa_deposit(
         substrate.seed("HashedAccounts", "MlDsaAccounts", [wallet.ss58_address], record(wallet))
     address = receiving_address(wallet)
     if legacy_prefix:
-        address = address.replace("tao_", "bth2_", 1)
+        address = address.replace("silt_", "bth2_", 1)
     intent, recipients = await prepare_recipient_intent(
         substrate, Transfer(dest_ss58=address, amount_tao=1)
     )
