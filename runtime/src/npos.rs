@@ -391,8 +391,14 @@ impl pallet_silt_autobuy::AutoBuyMarket<AccountId> for AutoBuyOnOrderBook {
             None,
             None,
             pallet_silt_orderbook::OnLimit::Cancel,
-        )
-        .map(|_| ())
+        )?;
+        // A remainder that no longer crosses would rest on the book (OnLimit::Cancel only
+        // refunds at the crossing limit). Auto-buy is a taker that never rests: cancel it,
+        // which refunds its escrow and deposit. The pot places offers only here.
+        for offer in OrderBook::offers_of(who) {
+            OrderBook::cancel_offer(RuntimeOrigin::signed(who.clone()), offer.id)?;
+        }
+        Ok(())
     }
 }
 

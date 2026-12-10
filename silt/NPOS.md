@@ -70,7 +70,14 @@ binary: 250 ms slots, 5 s sessions, 30 s eras):**
   slot and set 56 round 3 (the old primary had voted up to round 1), the voter started at
   round 4, finality resumed, no offence.
 - Five `docker stop`s exited cleanly (code 0); the Drand stop segfault did not reproduce.
-- Test 5 (auto-buy): pallet tests with a thick and a thin book pass; not yet run live.
+- Test 5 (auto-buy): passed in the real runtime (`runtime/tests/autobuy.rs`): Alice's plan
+  diverted part of her era-2 payout; the round bought on the real order book over the 7,200-
+  block window in hundreds of slices; thick book: all of it at price 1, staked to her
+  auto-stake hotkey, asks above the cap untouched, nothing resting for the pot; thin book:
+  only the 2 alpha under the cap bought, the rest pending for her next round. Each slice
+  holds the order book's 0.01 SILT offer deposit from the pot, so a round's last ~0.01 SILT
+  carries over. Fix found: a slice's unfilled remainder rested on the book (OnLimit::Cancel
+  refunds only at the crossing limit); the runtime adapter now cancels it. Not run on a node.
 
 **Build order:** staking wiring, then tests 1–4, then auto-buy and test 5. Commits start with
 `Silt: NPoS-`.
