@@ -1,92 +1,77 @@
 # Silt v2 consensus: Polkadot's NPoS, starting with one validator
 
-Status: design (Dec 9, 2026). Nothing here is built. Branch `silt/npos`, based on
+Status: **being built** (Dec 9, 2026, 7 pm decision). Branch `silt/npos`, based on
 `silt/phase3-consensus` at `afdf4a5b1`. Local only.
 
-**Lee's final direction (Dec 9, 5:35 pm, binding):** plain Polkadot NPoS that starts with **one
-validator, Lee's**, and grows through ordinary elections as people bond and nominate.
-- Polkadot's pallets are used as close to verbatim as possible.
-- The phase-3 post-quantum engine produces blocks and finalizes them.
-- `EraPayout` pays exactly 0.25 SILT/block, all of it to staking.
-- The 2-of-3 stewards can cancel slashes until day 90, then nobody can.
-- **Dropped:**
-  - founding-seat bonding at block 300,000;
-  - the v1 bond import;
-  - `siltcli seat declare` as a public release;
-  - the fading ballast;
-  - the inflow cap;
-  - the safeguard seat.
-
-  Nobody has bonded on v1, so only balances migrate.
+**Lee's decisions (Dec 9, binding):**
+- **5:35 pm:** plain Polkadot NPoS that starts with **one validator, Lee's**, and grows through
+  ordinary elections. Dropped: founding-seat bonding and the v1 bond import, public
+  `seat declare`, the fading ballast, the inflow cap and the safeguard seat. Only balances
+  migrate.
+- **7 pm:**
+  - **v2 launches at block 400,001 (around Dec 19)** with NPoS, subnet registration and
+    staker auto-buy live from genesis.
+  - The staking model follows Polkadot's 2026 reforms as Lee states them (section 2A):
+    nominators are not slashable and unstake instantly; validators stay slashable.
+  - `set_validator_count` stays with the stewards until day 90.
+  - Transaction fees are paid in SILT only.
 
 This replaces the seat design (DESIGN.md "Consensus", "Founding seats"), SAFEGUARD-SEATS.md
-and the two earlier drafts of this file (`0596c24d5`, `ef5fff32d`).
+and the earlier drafts of this file (`0596c24d5`, `ef5fff32d`, `cb1489720`).
 
 Credit: `pallet-staking`, `pallet-session`, `pallet-offences`, `pallet-bags-list`,
 `frame-election-provider-support` and `sp-npos-elections` are Parity's polkadot-sdk
-(Apache-2.0). They are used unchanged at the fork's pinned revision. The research behind them is
-the Web3 Foundation's. Block production and finality are phase 3's Silt slots and Silt
-finality, modelled on Aura and GRANDPA.
+(Apache-2.0), at the fork's pinned revision. `pallet-staking` is vendored with a small marked
+diff (section 2A.5); the others are used unchanged. The research behind them is the Web3
+Foundation's. Block production and finality are phase 3's Silt slots and Silt finality,
+modelled on Aura and GRANDPA. The order book that auto-buy trades on follows Stellar's SDEX
+(PHASE2.md).
 
 Paths `sdk/…` are in the cargo git checkout `polkadot-sdk-778d4d407c7beeae/cacb431/` (Docker
 volume `silt-subtensor-git`).
 
-## 1. Can it ship by Dec 16?
+## 1. Launch plan for Dec 19
 
-**No.** A one-validator genesis removes some work: there is no multi-validator genesis, no bond
-migration and no declarations. But the work that takes time is still there: wiring staking and
-session into the engine, and the tests that prove elections can safely add validators.
+Earlier versions of this file answered "can it ship by Dec 16?" with no, and recommended moving
+v2. **Lee decided on Dec 9 at 7 pm that the date does not move.** This section is the plan for
+that date. Its risks are stated plainly.
 
-**Estimate:** about **5 to 6 build days, then about 4 days of testing**. Code could be complete
-around Dec 15 to 16 at best. The six-node tests and the 24-hour long run would finish around
-Dec 20 to 21. Allowing for the fixes testing always finds, the realistic date is late December
-to early January.
+**What must be live at genesis:**
+- one validator (Lee's) and `ValidatorCount` 1;
+- bond, nominate, payout, instant nominator unstake;
+- validator slashing with deferral and steward cancel;
+- subnet registration;
+- auto-buy, if it is ready (it is built last and is cut first).
+
+**Test bar before Dec 19** (multi-validator six-node tests come after launch, target early
+January, before Lee raises the count):
+
+| # | Test | Pass when |
+|---|---|---|
+| 1 | Single-validator chain with staking | Blocks every 3 s and finality. Bond, nominate, `payout_stakers`, instant nominator unstake (funds free in the same block, that era's reward forfeited on the unstaked part), validator slash with deferral, steward `cancel_deferred_slash` before block 2,592,000 (accepted) and after (refused) |
+| 2 | Restart | The validator restarts with its database and resumes blocks and finality, with no double-sign |
+| 3 | Restart on an empty database | No double vote and no double seal: the signing watermark (6.3) refuses anything at or below what the key already signed |
+| 4 | Fenced cold standby | The primary is stopped; the key and watermark move to the standby; the standby produces and finalizes. A deliberate start while the primary still runs is refused by the doppelganger check |
+| 5 | Auto-buy | Against a thin and a thick test order book: slices spread over blocks, never above the price cap, unspent SILT carried over, alpha split pro rata and staked by default |
+
+**Build order:** staking wiring, then tests 1–4, then auto-buy and test 5. Commits start with
+`Silt: NPoS-`.
 
 **Machine limits:**
-- Only one cargo container runs at a time.
-- The phase-3 long run (`silt-p3-*`) holds the shared target volume and about 6 GB.
-- NPoS builds use their own volume (`silt-npos-target`) with `-m 1500m` and one job.
-- Linking the node needs more than 1.5 GB, so release builds wait until the long run ends.
-- Builds and network tests can't overlap.
+- Release builds and node links wait until the phase-3 long run (`silt-p3-*`) ends, at about
+  7 am Dec 10.
+- Until then, only checks and pallet tests run, in `silt-npos-target` with `-m 1500m` and one
+  job.
+- One cargo container at a time, shared with other sessions.
 
-### 1.1 Work list
+**Risk.** The staking wiring is the critical path:
+- vendoring `pallet-staking` with the reform diff;
+- session plus the engine;
+- `EraPayout`;
+- the call filters;
+- the signing watermark.
 
-| # | Work | Days |
-|---|---|---|
-| 1 | Runtime: add classic `pallet-staking`, `pallet-session` + `historical`, `pallet-offences`, `pallet-bags-list`, on-chain sequential Phragmén. Configs, hold reason, bag thresholds for 9-decimal SILT (`sdk/substrate/utils/frame/generate-bags`), genesis presets with one validator | 1.5 |
-| 2 | Engine behind session: `SessionHandler`, set changes from session, leader from the session set, slot-based `ShouldEndSession`, key registry + `set_validator_key` wrapper, era points, offences into `pallet-offences`, 48 h stall trigger. Remove seat economics (bond, probation, admission, committee draw, equal rewards, emergency key, founding seats) | 1.5 |
-| 3 | `EraPayout` from the subsidy and fee pot; `Reward` handler paying from the pot; conservation tests | 1 |
-| 4 | No-governance plumbing: call filter, steward origin ending at block 2,592,000, validator-count rule (section 3), sudo-removal hook additions | 0.5 |
-| 5 | Signing watermark next to the key (section 6.3), which also fixes the empty-database double vote | 0.5 |
-| 6 | Node chain specs (`dev`, `local`, `silt-local-fast`, `silt-local-long`), key CLI, RPC. Migration tools: drop seats and bonds, add the one validator (balances only) | 0.5 |
-| 7 | Benchmarks: on-chain election and `payout_stakers` at full size against the 2.5 s block limit | 0.5 |
-| 8 | Runtime tests: count rule, election, payout, slashing + deferral, steward cancel before and after day 90, filters, stall trigger | 1 |
-| 9 | Six-node tests: start with 1 validator; candidates bond and nominate, and the set grows 1 → 4 → more; set handover each time; double-sign slashing of a validator and its nominators; deferral and steward cancel; one of 4 offline (finality continues), two of 4 offline (stall, then trigger); single validator down and back; fenced standby handover; empty-database restart | 2 elapsed |
-| 10 | 24-hour long run with the set growing during the run, then the dress rehearsal | 2 elapsed |
-| 11 | siltcli-v2 and wallet staking commands (other sessions, in parallel) | 1–2 |
-
-### 1.2 Paths
-
-**A. Recommended: start v2 a little later, with NPoS in genesis.**
-- The v47 fallback runs past block 400,000. That is founder-only finality, which is already
-  "one validator, Lee's". It mints no new SILT, and operators have nothing to do.
-- v2 switches at a later height once the tests pass. The migration tools work at any height.
-- The 90-day clock starts at v2 genesis, so the steward window and the one reserve upgrade stay
-  intact.
-- Costs:
-  - no subsidy in the gap (the schedule simply resumes);
-  - subnets and the order book wait;
-  - the public dates move by about two to three weeks.
-
-**B. Possible now, still not recommended: launch Dec 19 on the phase-3 engine with Lee's single
-seat, then switch to staking by the one upgrade.**
-- With one validator and no bonds, the upgrade's migration is small: one seat becomes one stash
-  with validator intent and a session key.
-- It is still a consensus change on a live chain, with a node release that must support both
-  modes before the upgrade. It uses up the only reserve upgrade.
-- If it fails after day 90, only a hard fork helps.
-- Phase-3 `bond_seat` would have to be blocked at launch (call filter) so that no seats appear.
-- Only consider it if a v2 launch on Dec 19 is worth that risk.
+Auto-buy is cut first if anything slips. Fee payment in alpha is removed (section 9).
 
 ## 2. What is copied from Polkadot
 
@@ -95,7 +80,7 @@ seat, then switch to staking by the one upgrade.**
   `pallet-bags-list` as the voter list; `frame-election-provider-support` and
   `sp-npos-elections`.
 - **Bonding:** stash, `bond`, `bond_extra`, `unbond`, `rebond`, `withdraw_unbonded`. 32
-  unlocking chunks. **28-era unbonding**, slashable until withdrawn.
+  unlocking chunks. **28-era unbonding for validators**, slashable until withdrawn. Nominators unbond instantly (2A.1).
 - **Nominations:** up to **16 targets**. `chill`, `chill_other`, `kick`.
 - **Eras:** 6 sessions per era. A session is 4 hours, so an era is 24 hours.
 - **Election:** sequential Phragmén. Exposures are paged (512 per page). History depth is 84
@@ -103,12 +88,12 @@ seat, then switch to staking by the one upgrade.**
 - **Rewards:** era points (20 per authored block). The era reward is split across validators by
   points. Each validator takes its commission, then the rest goes pro rata to its exposure.
   `payout_stakers` is permissionless.
-- **Slashing:**
+- **Slashing** (validators only; see 2A for nominators):
   - double-signing slashes `min((3k/n)², 1)`, where `k` is the number of offenders out of `n`
     validators in the session (`sdk/substrate/frame/grandpa/src/equivocation.rs:103`,
     `sdk/substrate/frame/babe/src/equivocation.rs:93`);
-  - nominators are slashed by their exposure, and slashing spans take the maximum, not the sum;
-  - slashed validators are chilled and nominations withdrawn
+  - slashing spans take the maximum, not the sum (Polkadot also slashes nominators by exposure; Silt doesn't, 2A.1);
+  - slashed validators are chilled
     (`sdk/substrate/frame/staking/src/slashing.rs:30-48`);
   - every slash is deferred **27 eras** so it can be cancelled before it lands;
   - part of the slash goes to the reporter (`SlashRewardFraction` 10%).
@@ -120,6 +105,119 @@ seat, then switch to staking by the one upgrade.**
 Relay-chain values (4 h sessions, 6 per era, 28 and 27 eras, 84 history, 16 nominations, 512
 page size) come from the polkadot-fellows runtimes, which are not in this checkout. Westend is
 (`sdk/polkadot/runtime/westend/src/lib.rs:733-743`, with test values).
+
+## 2A. Staking model (Lee, Dec 9, 7 pm)
+
+Lee asked for Polkadot's current model after its 2026 reforms (referenda 1890, 1909 and 1910),
+as he states it. **Only the rules below are implemented. Nothing else is taken "from" those
+referenda.**
+
+**Nothing at rev `cacb431` implements them.** Neither classic `pallet-staking` nor
+`pallet-staking-async` has unslashable nominators or instant nominator unbonding. Searches of
+`sdk/substrate/frame/staking/src` and `sdk/substrate/frame/staking-async/src` find no such
+switch. So classic `pallet-staking` is vendored with the smallest diff (2A.5).
+
+### 2A.1 Nominators
+
+- **Not slashable.** A validator's slash never touches its nominators. In `slashing.rs`, the
+  nominator part of `compute_slash` is skipped, and nominations are not withdrawn after a
+  slash.
+- **Instant unstake.** `unbond` by a stash that is not a validator, and has not been one in the
+  last `BondingDuration` eras, releases the SILT at once (`withdraw_unbonded` runs in the same
+  call), with no unlocking chunk.
+- **Rewards per era, from that era's snapshot.**
+  - Payout uses the era's exposure, as in Polkadot.
+  - A nominator that unstakes part of its bond during the active era is paid on
+    `exposure − unstaked during that era`, at least 0.
+  - So unstaking everything mid-era forfeits the whole era's reward, and unstaking part forfeits
+    that part. Forfeited SILT stays in the reward pot and is paid in a later era (5.4).
+
+### 2A.2 Validators
+
+- **Own stake stays slashable:** `min((3k/n)², 1)`, deferred 27 eras, and cancellable by the
+  stewards until v2 block 2,592,000 (then by nobody).
+- **Unbonding delay: 28 eras (28 days), Polkadot's.** Not shorter, because:
+  - the delay must be longer than the slash deferral (staking enforces
+    `SlashDeferDuration < BondingDuration`);
+  - the deferral is the stewards' window to cancel a wrong slash, and the time for late
+    evidence to arrive;
+  - a shorter delay would only help validators leave faster, and validators are operators who
+    rarely leave;
+  - with nominators free to leave at once, the validator's own stake is the only thing at risk,
+    so it must not be able to escape before evidence lands.
+- A stash that **was** a validator in the last 28 eras unbonds with the 28-era delay even if it
+  has since chilled or switched to nominating. Otherwise a validator could chill and then leave
+  instantly as a "nominator". This is a new storage item, `ValidatorUnbondFrom`, set when a
+  validator stops validating.
+- **Commission:** 0–100%, set by the validator. A validator also earns on its own stake, as in
+  Polkadot. `MinCommission` is 0.
+
+### 2A.3 Minimum validator self-stake: 1,000 SILT
+
+**Why 1,000:**
+- Nominators can't be slashed, so a validator's own stake is the chain's **whole slashing
+  budget** for that validator. A double-sign must cost real money. At 1,000 SILT, a lone
+  double-sign (`k = 1`) in a 4-validator set costs `(3/4)² × 1,000 ≈ 562 SILT`. A
+  coordinated third of the set loses everything.
+- 1,000 SILT is 1% of the supply at the switch (about 100,000). It is a real commitment, but
+  still small next to one day's emission (7,200 SILT).
+- It also limits spam candidates in the election snapshot.
+
+**The reason against, and why it doesn't win:** today almost nobody but the miners holds SILT.
+At block 113,430 there were 3 accounts with a free balance (V2-MIGRATION.md section 12).
+Independent validators will have to earn or buy 1,000 SILT first. But the multi-validator set
+only opens in January, after a few weeks of 7,200 SILT/day reaching stakers, so this is
+acceptable.
+
+**Is the early phase consistent?** Lee self-stakes only the minimum, and there is one
+validator.
+- **Who earns:** all era points go to Lee's validator, so the whole era reward (about
+  7,200 SILT plus fees) goes to its exposure. Lee takes his commission, then the rest is split
+  pro rata between his 1,000 SILT and every nominator.
+- **Who can nominate:** any account with at least `MinNominatorBond` (1 SILT) and the
+  existential deposit. The voter snapshot holds 22,500 voters; exposure pages hold 512 each and
+  are paid page by page; there are only a handful of holders. Nothing overflows.
+- **What it means:** nominators can't be slashed and can leave at once, so nominating is close
+  to risk-free income. Holders are expected to nominate. Early inflation is very high (7,200 a
+  day on about 100,000), which Lee accepted.
+- **The real risk** is not arithmetic but control. With `ValidatorCount` 1, the election gives
+  the one place to the **most-backed** candidate. Backing costs nominators nothing, so anyone
+  who gathers more nominations than Lee's validator, and self-stakes 1,000 SILT, takes the
+  only place: all block production and finality.
+- **Mitigation (no new code):** Lee's validator is backed at genesis by Lee's own holdings,
+  more than the rest of the supply combined. Until the count is raised, Lee should watch the
+  candidate list. `set_validator_count` stays with the stewards for exactly this phase.
+
+### 2A.4 Validator count
+
+- Genesis: `ValidatorCount` 1, `MinimumValidatorCount` 1.
+- **Until v2 block 2,592,000:** `set_validator_count`, `increase_validator_count` and
+  `scale_validator_count` are callable by sudo, which is the steward multisig. Lee raises the
+  count after the multi-validator tests (target early January). The planned schedule is the
+  formula in 3.2.
+- **From block 2,592,000:** sudo is gone and those calls are blocked. To avoid freezing the count
+  at whatever it was, the **formula in 3.2 takes over automatically** at every era start, with
+  `prev` = the count then in force. That is a pure function of chain state, so no governance is
+  needed. If the stewards left it at 1 and 4 or more candidates exist, the formula moves to 4,
+  then grows by a sixth a day.
+
+### 2A.5 The vendored `pallet-staking` diff
+
+- `vendor/pallet-staking` is a copy of `sdk/substrate/frame/staking` at `cacb431`
+  (Apache-2.0, headers kept), like `vendor/fips204`.
+- It keeps its package name and version, so nothing else changes. The runtime uses it through
+  the workspace dependency.
+- Every change is marked `// Silt:`. Upstream's own tests are kept; tests that assert nominator
+  slashing or delayed nominator unbonding are changed to assert the Silt rule.
+
+The changes:
+1. Skip nominator slashing (`slashing.rs`).
+2. Instant unbond for non-validators, and `ValidatorUnbondFrom` (`pallet/mod.rs`, `pallet/impls.rs`).
+3. Forfeit of the unstaked part of the active era's reward: a map `UnbondedInEra`, pruned with
+   the era (`pallet/impls.rs`).
+4. A `RewardDivert` hook in `make_payout` for auto-buy, default `()` (section 8).
+
+The diff size is recorded in the deviations table once built.
 
 ## 3. Starting with one validator, and how the set grows
 
@@ -155,44 +253,28 @@ GRANDPA's threshold, which Silt finality already uses (`primitives/silt-consensu
 
 So the set should jump **from 1 straight to 4**, and grow from there.
 
-### 3.2 Validator-count rule (no governance needed)
+### 3.2 Validator-count formula (planned schedule; automatic from day 90)
 
-At every era start, the runtime writes `ValidatorCount` before staking plans the election
-(a thin `SessionManager` wrapper; `ValidatorCount` is a public storage value,
-`sdk/substrate/frame/staking/src/pallet/mod.rs:392`):
+Until block 2,592,000 the stewards set the count (2A.4). This formula is the planned schedule,
+and it is what the runtime applies by itself from block 2,592,000. A thin `SessionManager`
+wrapper writes `ValidatorCount` at each era start. `ValidatorCount` is a public storage value,
+`sdk/substrate/frame/staking/src/pallet/mod.rs:392`.
 
 ```
 c      = eligible candidates: stashes with validator intent, self-bond ≥ MinValidatorBond
-         (100 SILT), a registered session key, not chilled, not slashed in the last 28 eras
-prev   = the size of the set elected last era
+         (1,000 SILT), a registered session key, not chilled
+prev   = the count in force
 target = 1                                            if c < 4
        = min(c, 100, max(4, prev + ceil(prev / 6)))   otherwise
 ```
 
-- It is a pure function of chain state, so it needs no governance after day 90.
-- It stays at **1 until 4 candidates exist**, then jumps to 4, so the set never sits at 2 or 3
-  (3.1).
-- After that it grows by **at most a sixth per day**: 4, 5, 6, 7, 9, 11, 13, 16, 19, 23, 27,
-  32, 38, 45, 53, 62, 73, 86, 100, about 18 days from 4 to 100 if there are enough candidates.
-  It never exceeds the number of candidates, and it is capped at 100 (`MaxValidatorSet`).
-- If candidates later drop below the target (chilled or slashed), the election simply elects
-  all eligible candidates. Polkadot's Phragmén elects up to `ValidatorCount`.
-  `MinimumValidatorCount` is 1, so a small set never stops the era.
-- If `c` falls below 4 again, the target returns to 1. The single seat goes to the
-  most-backed candidate.
-
-**Why rate-limit the growth:** Polkadot has no limit, but its governance sets the count. Silt
-has no governance after day 90. A sudden jump to many places would let someone who prepared many
-cheap candidates fill the new places at once. A sixth per day keeps at least five-sixths of
-yesterday's set in today's.
-
-**What protects the single place before 4 candidates exist:** Phragmén gives the one place to
-the most-backed candidate. Lee's validator keeps it only while it has the most backing. So
-**Lee should bond and nominate his validator with a large stake at genesis.** That is a plain
-Polkadot nomination with no special rule, and it means an attacker needs more SILT behind a
-candidate than Lee has. When the set grows to 4, the other 3 places go to whoever has the most
-backing. If few independent candidates exist, those places are cheap. Lee (and anyone)
-nominating trusted independent candidates is the Polkadot way to keep them honest.
+- It stays at 1 until 4 candidates exist, then jumps to 4. It never stops at 2 or 3, which
+  tolerate no fault (3.1).
+- It grows by at most a sixth a day: 4, 5, 6, 7, 9, 11, 13, 16, 19, 23, 27, 32, 38, 45, 53,
+  62, 73, 86, 100.
+- It is capped at 100 (`MaxValidatorSet`) and at the candidate count.
+- **Why rate-limit:** with no governance after day 90, a sudden jump would let someone who
+  prepared many cheap candidates fill the new places at once.
 
 ## 4. Deviations from Polkadot
 
@@ -205,7 +287,7 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 3 | Session keys | App-crypto keys from `author_rotateKeys` in the node keystore | One key, `silt`: the 32-byte hash of an ML-DSA-65 key. The full key and proof of possession are in the engine's key registry. Set through the `set_validator_key` wrapper. The node signs from its own seat keystore | The keystore can't hold ML-DSA keys, and app-crypto has no ML-DSA type (5.1) |
 | 4 | Slot and session length | 6 s blocks; 4 h sessions (2,400 slots) | 3 s slots; **4,800 slots** per session; 6 sessions = 24 h | Same wall-clock time. Counted in slots, like BABE epochs |
 | 5 | Election provider | `pallet-election-provider-multi-phase` (off-chain miners, governance fallback) | `onchain::OnChainExecution<SequentialPhragmen>` (`sdk/substrate/frame/election-provider-support/src/onchain.rs:58`) for genesis and every era; snapshot bounded (22,500 voters, lowered if the benchmark needs it) | Multi-phase's emergency path is Root-only; a set of at most 100 fits an on-chain solve. Same algorithm |
-| 6 | Validator count | Set by governance | The rule in 3.2: 1, then 4 or more, growing at most a sixth per era, capped at 100 and at the candidate count | Start with one; no governance after day 90; never stop at 2 or 3 |
+| 6 | Validator count | Set by governance | 1 at genesis; steward/sudo `set_validator_count` until block 2,592,000; then the formula in 3.2 | Start with one; Lee raises it after the multi-validator tests; no governance after day 90 |
 | 7 | Era payout | Inflation curve; part to treasury | `EraPayout` returns exactly the subsidy minted in the era plus the era's fees (and recovered leftovers), remainder 0. `MaxStakedRewards` unset | Fixed 0.25 SILT/block, all to staking |
 | 8 | Minting | Lazy at `payout_stakers`; unclaimed rewards never minted | Subsidy minted per block into the reward pot as today (`halving.rs`, `SiltMinted`). Payouts come out of the pot. Rewards unclaimed after 84 eras, and dust, roll into the next era | Keeps the exact supply accounting; no burn of emission |
 | 9 | Fees | 80% treasury, 20% and tips to the author | All fees and tips to the reward pot | No treasury; all to staking |
@@ -215,8 +297,14 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 13 | Root and admin staking calls | Governance, forever | Blocked or time-limited (5.5) | Every parameter is final or a formula by day 90 |
 | 14 | Stall recovery | Root `pallet_grandpa::note_stalled` | Automatic after 48 h with no noted checkpoint: a forced change to the session's validators that produced a block in the last 4 h, only if they are more than half the set. Phase 3's emergency key is removed | No governance; without it a set with more than a third offline could stall forever. "More than half" stops both sides of a split from forcing a set |
 | 15 | Offence key-ownership proofs | Trie proofs against `historical` roots | The engine's own set history (168 sets = 28 days of sessions; keys kept forever). `historical` still gives `IdentificationTuple` (`UnitIdentificationOf`) | Simpler; phase 3 already keeps this history |
-| 16 | Staking configs | Governance (`set_staking_configs`) | Fixed in genesis: `MinNominatorBond` 1 SILT, `MinValidatorBond` 100 SILT, `MinCommission` 0, `MaxValidatorsCount` 1,000, `MaxNominatorsCount` 50,000, `ChillThreshold` 90% | No governance; sized for a 100,000 SILT supply |
+| 16 | Staking configs | Governance (`set_staking_configs`) | Fixed in genesis: `MinNominatorBond` 1 SILT, `MinValidatorBond` 1,000 SILT, `MinCommission` 0, `MaxValidatorsCount` 1,000, `MaxNominatorsCount` 50,000, `ChillThreshold` 90% | No governance; sized for a 100,000 SILT supply |
 | 17 | Signing watermark | Node keystore only; slashing protection is the operator's job | The node refuses to sign anything at or below a watermark stored next to the key (6.3) | Makes the empty-database double vote impossible and makes a standby handover safe |
+| 18 | Nominator slashing | Nominators slashed by exposure; nominations withdrawn after a slash | **Nominators are never slashed**; only the validator's own stake | Lee, Dec 9 (Polkadot 2026 reform as he states it). Vendored diff, 2A.5 |
+| 19 | Nominator unbonding | 28 eras | **Instant** for a stash that is not, and in the last 28 eras was not, a validator | Same. The 28-era rule stays for validators (2A.2) |
+| 20 | Reward when unstaking mid-era | Paid on the era's exposure regardless | Paid on `exposure − SILT unstaked during that era`; the rest stays in the pot | Lee: unstaking mid-era forfeits that era's reward |
+| 21 | Minimum validator self-stake | Governance-set (DOT amounts) | **1,000 SILT** | The self-stake is the whole slashing budget (2A.3) |
+| 22 | Payout hook | none | `RewardDivert` in `make_payout`: an opted-in share of a staker's payout is minted to the auto-buy pot instead of the payee. Default `()` (none) | Auto-buy (section 8). Staking reads nothing back |
+| 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
 
 **Not used:**
 - BABE and the GRANDPA pallet;
@@ -315,7 +403,7 @@ can already sign for it.
 
 | Staking call (index) | Polkadot | Silt |
 |---|---|---|
-| `set_validator_count` 9, `increase_validator_count` 10, `scale_validator_count` 11 | Root | Blocked; the rule in 3.2 owns the count |
+| `set_validator_count` 9, `increase_validator_count` 10, `scale_validator_count` 11 | Root | Sudo (steward multisig) until 2,592,000; then unreachable, and the formula in 3.2 applies |
 | `force_no_eras` 12, `force_new_era` 13, `force_new_era_always` 16 | Root | Sudo until 2,592,000. The sudo-removal hook resets `ForceEra` to `NotForcing` |
 | `set_invulnerables` 14, `force_unstake` 15, `set_staking_configs` 22, `set_min_commission` 25, `deprecate_controller_batch` 28, `migrate_currency` 30, `manual_slash` 33 | Root / Admin / Signed | Blocked always |
 | `cancel_deferred_slash` 17 | Admin | Stewards until 2,592,000, then nobody |
@@ -336,7 +424,7 @@ The sudo-removal hook at block 2,592,000 also:
 - **Staking:**
   - `validator_count` 1, `minimum_validator_count` 1, `invulnerables` [],
     `force_era` NotForcing, `slash_reward_fraction` 10%;
-  - min bonds 1 and 100 SILT, and the counts from deviation 16;
+  - min bonds 1 SILT (nominator) and 1,000 SILT (validator), and the counts from deviation 16;
   - `stakers`: Lee's stash `(stash, self_bond, Validator)`. Optionally Lee's other accounts as
     nominators of it (decision 2).
 - **Session:** `keys = [(stash, stash, SiltSessionKeys { silt: KeyHash })]`. The engine's
@@ -497,15 +585,84 @@ Test it in the six-node run:
   (reads `Seats::EligibleCount`).
 - `silt-wallet-v2`: staking screens.
 
-## 8. Decisions for Lee
+## 8. Staker auto-buy
 
-1. **Timing:** path A (v47 fallback, which is already one validator, until NPoS passes its long
-   run, likely late December to early January) or path B (Dec 19 on the phase-3 engine, staking
-   by the one upgrade)?
-2. **Lee's genesis stake:** how much SILT to bond behind his validator at genesis. While there is
-   one place, it goes to whoever has the most backing.
-3. **Founding seat grants page** (window Dec 15): withdraw it, or reword it as "help to run a
-   validator candidate"?
-4. **Finality era points** (deviation 10) and **burning slashes** (deviation 11): accept?
-5. **Standby:** accept the cold standby with fenced handover (6.3), and the signing-watermark
-   code change?
+Built last. It lives in its own pallet, `pallets/autobuy` (`pallet-silt-autobuy`). Its only
+link to staking is the `RewardDivert` hook (deviation 22). If it isn't ready and tested in
+time, it is cut, and the hook stays `()`.
+
+**What a staker does:**
+- `set_plan([(netuid, percent)…])`, at most 8 subnets, total ≤ 100%. The default is no plan
+  (0%). `clear_plan` removes it. Any stash can set one, validator or nominator.
+
+**At each payout** (`payout_stakers`, permissionless, per era and page):
+- For a stash with a plan, `RewardDivert` mints `percent × reward` per subnet into the
+  auto-buy pot account instead of paying it to the payee.
+- It records `Pending[(netuid, stash)] += amount` and `PendingTotal[netuid] += amount`.
+- The rest of the reward goes to the payee as usual.
+
+**Buying, per subnet, in rounds:**
+- At each era start, a subnet's pending contributions become that subnet's **round**: one
+  pooled order for everyone.
+- The round spends its SILT over **7,200 blocks (6 hours)** in small slices. Each block spends
+  `remaining / blocks left in the window` through the order book's own matching
+  (`do_place_offer`, side Buy, `OnLimit::Cancel`). The pot is the taker, so the order never
+  rests on the book.
+- That gives no single predictable moment and keeps each slice small next to the book.
+- Each block handles at most 4 subnets' slices, rotating fairly. A slice crosses at most
+  `MaxCrossingsPerCall` (32) resting offers, the book's existing bound.
+
+**Price cap.** The slice's limit price is **TWAP × (1 + X), with X = 5%**, using the book's
+24-hour TWAP (`OrderBook::twap`).
+- It never pays more than 5% over the day's average price. A seller who posts asks above that,
+  or who pushes the price up just before a slice, sells nothing to the pool.
+- 5% is wider than a normal spread, so buys still go through in a calm or slowly rising market.
+  It is tight enough that pushing the price up costs the pusher more than they can take.
+- If the subnet has no TWAP yet (no trades), or isn't tradable, nothing is bought.
+- **Unspent SILT carries over:** whatever the window didn't spend, because of the cap or a thin
+  book, goes back into the next round, pro rata to each contributor.
+
+**Splitting the alpha:**
+- When the window closes, the alpha bought is split **pro rata to each contributor's SILT in the
+  round**. Unspent SILT is carried pro rata the same way.
+- Each share is credited with `AlphaLedger::credit_bought(stash, None, netuid, share)`. That
+  uses the existing `bought_alpha_destination`: staked to the stash's auto-stake hotkey for that
+  subnet if it has one, otherwise free alpha.
+- At most 64 contributors are settled per block, through a cursor. Rounding dust stays in the
+  pot for the next round.
+
+**Bounded weight:**
+- `on_initialize` does at most 4 slices plus 64 settlements, each benchmarked (`buy_slice`
+  with 32 crossings, `settle_contributor`).
+- The divert hook is O(plan length ≤ 8) per payout page member, benchmarked as part of
+  `payout_stakers`.
+
+**Alpha price rule.** DESIGN.md says no consensus, emission, reward or fee rule may depend on
+the alpha price. Auto-buy is not such a rule:
+- it is a **trade each staker opts into**, using their own rewards;
+- the TWAP cap only protects the buyers;
+- nothing about consensus, emission amounts, who earns or fees changes with any price.
+
+Staking pays the same SILT whether or not a staker uses auto-buy.
+
+## 9. Fees: SILT only
+
+DESIGN.md (Lee, Dec 8) says transaction fees are paid in SILT only. The phase 2C code that
+raises a short fee by selling the signer's alpha into resting bids is **still on this branch**:
+- `pallets/transaction-fee/src/lib.rs` (withdraw that sells alpha);
+- `pallets/orderbook/src/lib.rs` (`FeeMarket`, `do_fee_sale`, event `FeeAlphaSold`);
+- `primitives/market-interface` (`FeeMarket`);
+- `runtime/src/check_nonce.rs`;
+- `runtime/tests/fees_in_alpha.rs` and `runtime/tests/alpha_only_coldkey_fees.rs`.
+
+It is removed in this build with the smallest change. A signer short of SILT gets the normal
+"cannot pay fees" error. The alpha-fee tests are deleted, and kept fee tests are updated.
+
+## 10. Decisions for Lee
+
+1. **Validator control while the count is 1:** the single place goes to the most-backed
+   candidate, and backing is free for nominators. Back Lee's validator at genesis with most of
+   Lee's holdings (recommended), or block `validate` for others until the count is raised?
+2. **Auto-buy price cap X = 5%** over the 24-hour TWAP, and a 6-hour buying window: accept?
+3. **Finality era points** (deviation 10) and **burning slashed SILT** (deviation 11): accept?
+4. **Founding seat grants page** (window Dec 15): withdraw it, or reword it?
