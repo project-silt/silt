@@ -304,6 +304,17 @@ impl Sink<Message<H256, Number>> for Outgoing {
         let mut msg = msg;
         let mut vote = to_vote(&msg);
         let phase = vote.phase();
+        // Silt: the signing watermark next to the key (silt/NPOS.md 6.3).
+        let journal_has_round = (0u8..4)
+            .any(|p| self.shared.journal.recorded(self.set.set_id, seat, self.round, p).is_some());
+        if !crate::watermark::allow_vote(&signer.key_hash(), self.set.set_id, self.round, journal_has_round) {
+            log::warn!(
+                target: LOG_TARGET,
+                "seat {seat}: not voting in set {} round {}: the key's watermark is at or above it (empty database or another node with this key)",
+                self.set.set_id, self.round
+            );
+            return Ok(());
+        }
         match self.shared.journal.record(self.set.set_id, seat, self.round, phase, vote.target()) {
             Recorded::New | Recorded::Same => {}
             Recorded::Conflict => {
