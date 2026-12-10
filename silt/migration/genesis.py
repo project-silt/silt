@@ -316,15 +316,22 @@ def plan_genesis(export: dict, params: dict) -> dict:
     legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
     if pot_hex in legacy or abu_hex in legacy:
         raise GenesisError("a pot account cannot be a legacy account")
-    # Mainnet sudo must be post-quantum all the way down: every steward signatory is either an
-    # off-curve account (fixed ML-DSA-65 or Falcon; no Ed25519/Sr25519 key can sign for it) or a
-    # Silt v1 legacy ML-DSA-65 account (protected by its legacy record). PR3397-COMPARE.md 3.
+    # Post-quantum only (NPOS.md 6.6): the runtime refuses every classical signer, so on mainnet
+    # and testnet each account genesis gives a role (sudo, every steward, the validator stash,
+    # testnet transfer targets) must be one a post-quantum key controls: an off-curve account
+    # (fixed ML-DSA-65 or Falcon, which no Ed25519/Sr25519 key can sign for) or a Silt v1
+    # legacy ML-DSA-65 account. A classical key there could never sign. PR3397-COMPARE.md 3.
     sudo = sudo_plan(params["sudo"])
-    if params["network"] == "mainnet" and sudo and sudo.get("multisig"):
-        for signatory in sudo["multisig"]["signatories"]:
-            raw = ss58_decode(signatory)
+    if params["network"] in ("mainnet", "testnet"):
+        roles = [("validator stash", unhex(stash))]
+        if sudo and sudo.get("multisig"):
+            roles += [("steward", ss58_decode(s)) for s in sudo["multisig"]["signatories"]]
+        elif sudo:
+            roles.append(("sudo", ss58_decode(sudo["account"])))
+        roles += [("testnet transfer target", unhex(m["to"])) for m in moved]
+        for role, raw in roles:
             if not rejects_legacy_public_keys(raw) and h(raw) not in legacy:
-                raise GenesisError(f"steward {signatory} could be signed by a classical key: use a "
+                raise GenesisError(f"{role} {ss58_encode(raw)} could be a classical key: use a "
                                    "fixed ML-DSA-65 or Falcon account, or a Silt v1 account")
     validator = {"stash": stash, "self_stake": VALIDATOR_SELF_STAKE, "session_key": h(session_key),
                  "session_key_hash": key_hash(session_key), "legacy_account": stash in legacy}

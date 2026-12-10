@@ -1,0 +1,211 @@
+{
+ "_comment": "TEST KEYS ONLY. Fixed ML-DSA-65 dev accounts of Silt's built-in chains: master seed blake2_256(\"silt/dev-uri/v1\" || uri), then the wallet derivation (bittensor_core::keys::dev_uri_seed). Anyone can recompute these seeds; testnet and mainnet never fund them. silt/NPOS.md 6.6. Generated with silt_pq address/seed; checked by sdk/bittensor-core/tests/dev_accounts.rs.",
+ "crypto": "mldsa65-fixed",
+ "accounts": [
+  {
+   "uri": "//Alice",
+   "seed": "0x94712f2c732e47a066fde7840afd33cf016fe1c926d1273a930a7690170a73bf",
+   "ss58": "5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2"
+  },
+  {
+   "uri": "//Bob",
+   "seed": "0x3a7a25ba9076829df669756e972284006d27f584d910548ce111eac704c73366",
+   "ss58": "5ER7tPeKLhgrMCqJzHZTFui31Cn4RHffN1UGJLSXdf1SunsY"
+  },
+  {
+   "uri": "//Charlie",
+   "seed": "0x2e90d10f2b4693aa6671cf619d5d741172cbae27e8623face82df9a4469ca811",
+   "ss58": "5Cfo67uBn9vesno2YNbAxM9TXPefGAgdyyr5M1rWKtYfqMJV"
+  },
+  {
+   "uri": "//Dave",
+   "seed": "0x53609fa217fccd8774e98f67b7b21c55aba12b4cac9829c1ace19e5ed3bf42f0",
+   "ss58": "5H4xqGYi8e3ULaM1XjKqE6ufSmvB9p8sH7rr2ymZ4HeGfbuk"
+  },
+  {
+   "uri": "//Eve",
+   "seed": "0x1b8be66dd50ba0abd3925ac22e747e11ac7ccba199fbeb22faceac52b4b33d81",
+   "ss58": "5Ho3X2c4bbzgjJcmG3YE3fWyeeACAHETRj3C31bCmkxXHkJm"
+  },
+  {
+   "uri": "//Ferdie",
+   "seed": "0x3672cd018b23e2f39fdfef9a2ea48d86fb0d792caeaf091d840b947b99e1218b",
+   "ss58": "5EU5xJ5XDjKou5MDz275TngttxvrAAkMyP1HTxgNoJgArwXN"
+  },
+  {
+   "uri": "//One",
+   "seed": "0x103e15a206a737d79429889ddf3221f7e3e768541cb455cc40fa81c57931748a",
+   "ss58": "5FBSWBQU9PoJtjsEgCaR7PGMywntiUTVdbztNR5fsJhXnwjR"
+  },
+  {
+   "uri": "//Two",
+   "seed": "0xe9ec4ae97bd8100d8b4bbabad00554f4f97093899e5593774c3a55af46f6f295",
+   "ss58": "5F6SpqK1jjePxXiMNfXMeqGDMEEpmHR9bkrMCFApJFUpM5fe"
+  },
+  {
+   "uri": "//Three",
+   "seed": "0x63785045f4ab665043b6356a1e5768498b79e10745bf6ed8c2ab4ce8bd0b6e89",
+   "ss58": "5DR8AdwnH7RLzCqar8mtdjWp4rvMvmHYyrT6QkiL6fY7dz3n"
+  },
+  {
+   "uri": "//A13-1",
+   "seed": "0x100fd2db47a46e402ff7c0aa2278cfda89a874cf907b878d47893ac9cdce6f07",
+   "ss58": "5EirHhkKigdYrmSkHqBN9Pbn1VweoMSZiV2L1GGXMNenjQ31"
+  },
+  {
+   "uri": "//A13-2",
+   "seed": "0x07f64ee612618bab9d029f1186de9740b3f9f62e15e730886644db245626ff68",
+   "ss58": "5D44Xerakgw8QUAnSJaCywGcisUeahKs2qR3pxywgRVeuTzZ"
+  },
+  {
+   "uri": "//A13-3",
+   "seed": "0x3bc1aecd8cb50bb7e43d1abbfcc38a43b05a3402bb73c328136e7926c4012e15",
+   "ss58": "5Cfhz4pt2qRHAoCCzRhY8WpPeBMszPNgj8KCHbR7svMx22Pd"
+  },
+  {
+   "uri": "//A13-4",
+   "seed": "0xf56f136ef436f4c7941cfd12755e1a5f5e86bcfb9cb6cb44e90c4a521e4633a0",
+   "ss58": "5EoFLyCYJSaBXxvyCNoy3mx8D6d5sNkfZYRvLaj4k2u9oibW"
+  },
+  {
+   "uri": "//A13-5",
+   "seed": "0xbebd61cd563d9e1a2d02f862b7faa901fbee6ac94665920480202c99b04c9602",
+   "ss58": "5D7dbAgbePM4os1TnUsPWyd3PmqVFFc8qY1vk32oTpjNk11D"
+  },
+  {
+   "uri": "//A13-6",
+   "seed": "0x5c9c88d3872a158db42e0801828a3cdee0a4d554618179694040f021bdba433a",
+   "ss58": "5DcUvjDKdgTAnN9vRs7pGUHyhPLzxaB9Wq1SFWz4wkqJZrtC"
+  },
+  {
+   "uri": "//A13-7",
+   "seed": "0x2d2703b02163919e05483f6b2a4fb559e4d9222c6d68101704bdbc7edc40271d",
+   "ss58": "5DFiSbLuyyVLpFFdFWswvkAAizj9XoW5u8sVds8DkCskWUwE"
+  },
+  {
+   "uri": "//A13-8",
+   "seed": "0x3ade1d2174482669dacf5ff71b7c11394502acd869374b3d942f6ba303f00e37",
+   "ss58": "5HjBWoZ6PbmTGLP7EY35h23Vnox5WWkhFxqvr1q6VtxNy4uJ"
+  },
+  {
+   "uri": "//Node1-Seat1",
+   "seed": "0xa3bbf6b829445d95e26335af8b92d7f14dd4006fdc7f85ff9f0bb7f0065a06f6",
+   "ss58": "5EwXXeDZxzUCsDvfh3kfR4fKkWwjXDhZiKEVcQtmjDfPpPQh"
+  },
+  {
+   "uri": "//Node1-Seat2",
+   "seed": "0x988f4bd42702db8e0e70cd49a74ba18ae26ec0b22426f00716db03a086500113",
+   "ss58": "5DR9C3ZTQGuvJGBsWtN61CzK23w7p9R7VL83fQGzN8U9AegA"
+  },
+  {
+   "uri": "//Node1-Seat3",
+   "seed": "0x5f148c241e62006a9534154a46f48d72e69104f385544cb11a265d41274447ab",
+   "ss58": "5G5i1PARvpdLKVk215tpqrZQP9CoVYHTEt2LgA9RBizNMZ58"
+  },
+  {
+   "uri": "//Node1-Seat4",
+   "seed": "0xdc7c199dfe9c4c123c8e16551f65d24a5323cdd343da5e5586c437419a117fc0",
+   "ss58": "5EJ7TKFUafievu1gRr2Bd3QR5UJFzbyAGTaQY16azBL21q68"
+  },
+  {
+   "uri": "//Node2-Seat1",
+   "seed": "0x0d51b3318480f8f9e171192aa53e200a10e5d1fde3f10c2139496a8b6a2ee9d5",
+   "ss58": "5FYW1uTN3NaQdqHuHsSJRZJrq8nNhWKGwAG8NsLkcStHCZiW"
+  },
+  {
+   "uri": "//Node2-Seat2",
+   "seed": "0x747e55af18f8eccdf904ff6213591b1fdf53a7b5a6d6e0f86bfa26689cda1f4f",
+   "ss58": "5D71xrEJZm7e6DwfM14mheVgC9GyEdiHXpq2CBND5LnkMY2F"
+  },
+  {
+   "uri": "//Node2-Seat3",
+   "seed": "0x13b25d349463d1462cfd8fbe0141aa92b432fdd2f5ffcede8cc7fd182dbbaa23",
+   "ss58": "5CHS3JdR8x7cbjKd2ViQ3UXAsTTsrrgzUwtr3dvJkHuEe2cq"
+  },
+  {
+   "uri": "//Node2-Seat4",
+   "seed": "0xebfa87f63b68bae913b8a3b66d3808a0c44428e783242be629d3ead803e75879",
+   "ss58": "5HBZeuHxSR5Lp5eSGgVTTozJ43WttGZbj8hYTyBbYWdWTpcV"
+  },
+  {
+   "uri": "//Node3-Seat1",
+   "seed": "0xfd9132312332066429612a387d515eac13259fd65f3023ead222ef7f94ff61c3",
+   "ss58": "5DuvobtRVmKDNyfpYisPq3ETzXq9X5pC1vXAYDXLBsqqdTNL"
+  },
+  {
+   "uri": "//Node3-Seat2",
+   "seed": "0xd54c80546ea8d2d9070325e1a8f83759647059c954759a255af61bc98ef55676",
+   "ss58": "5HHUgk4HZ4TEAtHXGXVn17XMrJAaLNE7TwvHVc1Qzu1CuJ55"
+  },
+  {
+   "uri": "//Node3-Seat3",
+   "seed": "0x8d3da3455920aa55801deaf3ffc105d6fe29a566cf61bf311d28be742650f197",
+   "ss58": "5H9FQ2gxDYJ685fTNaThdek9aAxwuK9oJQ7qxPCc74xaw9Rn"
+  },
+  {
+   "uri": "//Node3-Seat4",
+   "seed": "0xe4eb3734905abe593c251ee62c039a0e7ac7c12158afbdf8f7457c0369f92e62",
+   "ss58": "5FBCRgr1K33kzipu58e2BmiEdi8BoHrfSGxXgQtPnJu7ZkKc"
+  },
+  {
+   "uri": "//Node4-Seat1",
+   "seed": "0xf5262292ea918dee5d042d2367929a5d14b4f3d882654c96b65842576bd1ee3a",
+   "ss58": "5Gysf22WhgM7W4YNpKCdcpCSFsmmvyiMyjimxDyqc5akJY3v"
+  },
+  {
+   "uri": "//Node4-Seat2",
+   "seed": "0x02a5571e8aab2895da729c09aa008305e68e23bed613d08b35ae00b1015b5c90",
+   "ss58": "5CChKcnVT9e8NcaJPsDeJsZnAaPCvEzy9eSBqKxd8XoBcr3W"
+  },
+  {
+   "uri": "//Node4-Seat3",
+   "seed": "0x3881a8d332bfec68b25e5ad46ae8ddd15c5f59dedb8c82ae525d2bbbb55a487b",
+   "ss58": "5Een7MaFjRAs2JzqtSQ4CpCd9SV4Kd7WckKnCciEHvYqXqvg"
+  },
+  {
+   "uri": "//Node4-Seat4",
+   "seed": "0xcd53ae7aba811f1cd81cdbb2d6b20f028dd0de0ce471912b4c6c0898022dc516",
+   "ss58": "5HmvgKKGVFeTGdx7HE6XfkQmEyZ3nHxvRhBEmsUrUXpsSKE5"
+  },
+  {
+   "uri": "//Node5-Seat1",
+   "seed": "0x789381938db41738bc18019e66fd37892c7c4fb16f88820a34e92eacddaa9811",
+   "ss58": "5DHvVN7HakdC7Gu2kjFLYneBPkt4bDwefhSiKf3wnoQM3pWN"
+  },
+  {
+   "uri": "//Node5-Seat2",
+   "seed": "0xbe5ed29f36e3c3d385628907d3186a34cbd7319c2baa8defe64502c48a5b2c68",
+   "ss58": "5GfLYYiXmmtn5B7JL3F7B5rLwqi3shWR8PweeBopSkKZrmnF"
+  },
+  {
+   "uri": "//Node5-Seat3",
+   "seed": "0x5ad2a213f4f3a89ae146e75ca152f7f216a5ad5a31ff5712771904ba624549e8",
+   "ss58": "5DYUmH2Hn9f8saJU4BEjzZkRZKQwQYdpXorychALGN3fp2SJ"
+  },
+  {
+   "uri": "//Node5-Seat4",
+   "seed": "0x1ac7c26b19b8d45f0c8fb2a6206de4c367a443ad092dd2695cdebc0e1cc8e052",
+   "ss58": "5DMFQCMfytp1945FjYVg1TVcanRan1LkN9NTMDdysVxDQn7h"
+  },
+  {
+   "uri": "//Node6-Seat1",
+   "seed": "0x55187462f1e560e62f18c39a22e6c7a79a0092fa13a5457d8bab98437859cdde",
+   "ss58": "5DuTaLegVmtuypupUcmkfmCoqboizMRJddaji68f12aLWpGd"
+  },
+  {
+   "uri": "//Node6-Seat2",
+   "seed": "0x2f5db5299fa89fd66c7493dccf6511311c38f6d94221c82e3e61b653697e3eab",
+   "ss58": "5G3ASm9wYm8vQH1NRdVLhNs3TXz3LXt4PHTRcJQQ21jyuqho"
+  },
+  {
+   "uri": "//Node6-Seat3",
+   "seed": "0x8e05a281409c75d3673321a866797f390296a3572c9943f326346116b91da74a",
+   "ss58": "5GUs1uBsqAiT5UbgkS8yUTqSK3eWvGNwK6AhA6472PwriAF1"
+  },
+  {
+   "uri": "//Node6-Seat4",
+   "seed": "0x789dbf20bcc510deffa9af54a45a1e823b7e21185381e80b8f7b22eeb48a6aeb",
+   "ss58": "5CoXUjL5t2RuxxYzF6aYaHjtpSU8jASuRU9xR7RaCxd2cPN2"
+  }
+ ]
+}

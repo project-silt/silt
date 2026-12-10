@@ -9,12 +9,11 @@ use node_subtensor_runtime::{Block, WASM_BINARY};
 use sc_chain_spec_derive::ChainSpecExtension;
 use sc_service::ChainType;
 use serde::{Deserialize, Serialize};
-use sp_core::{H256, Pair, Public, sr25519};
-use sp_runtime::traits::{IdentifyAccount, Verify};
+use sp_core::H256;
 use std::collections::HashSet;
 use std::env;
 use std::str::FromStr;
-use subtensor_runtime_common::{AccountId, Signature};
+use subtensor_runtime_common::AccountId;
 
 /// Node `ChainSpec` extensions.
 #[derive(Default, Clone, Serialize, Deserialize, ChainSpecExtension)]
@@ -29,22 +28,8 @@ pub struct Extensions {
 /// Specialized `ChainSpec`. This is a specialization of the general Substrate ChainSpec type.
 pub type ChainSpec = sc_service::GenericChainSpec<Extensions>;
 
-/// Generate a crypto pair from seed.
-pub fn get_from_seed<TPublic: Public>(seed: &str) -> <TPublic::Pair as Pair>::Public {
-    TPublic::Pair::from_string(&format!("//{seed}"), None)
-        .expect("static values are valid; qed")
-        .public()
-}
-
-type AccountPublic = <Signature as Verify>::Signer;
-
-/// Generate an account ID from seed.
-pub fn get_account_id_from_seed<TPublic: Public>(seed: &str) -> AccountId
-where
-    AccountPublic: From<<TPublic::Pair as Pair>::Public>,
-{
-    AccountPublic::from(get_from_seed::<TPublic>(seed)).into_account()
-}
+/// Silt accepts only post-quantum signers (silt/NPOS.md 6.6): dev accounts are ML-DSA-65.
+pub use localnet::dev_account;
 
 /// The ML-DSA-65 seat key of a dev seat name (`"One"` → seed
 /// `blake2_256("silt-dev-seat/v1" ‖ "//One")`). Test keys only.

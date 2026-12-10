@@ -27,7 +27,7 @@ Lee approved both renames. That approval covers the `PROTECTED_REGRESSION` key-d
 | Fixed Falcon-512 / Falcon-1024 | 7 / 9 | 9 / 11 | none | no |
 | Rotating Falcon-512 / Falcon-1024 | 6 / 8 | 10 / 12 | `register`, deposit | every transaction |
 | Silt v1 legacy ML-DSA-65 | 11 | (none in the SDK) | listed in genesis | no |
-| Classical hashed sr25519/ed25519 | v1 descriptor | 4 / 5 | `register`, deposit | every transaction |
+| Classical hashed sr25519/ed25519 | v1 descriptor | 4 / 5 | refused since Dec 10 (PQ only, NPOS.md 6.6) | — |
 
 The runtime (`runtime/src/hashed_auth.rs`, `pallets/hashed-accounts`) and the SDK wire up all of these.
 
@@ -123,7 +123,7 @@ The Python SDK unit tests (`sdk/python/tests`) were updated to `silt_` and to re
 | "TAO/USD price oracle" doc strings | `pallets/admin-utils` | The alpha/SILT price drives nothing (`DESIGN.md`), so remove the oracle with the other price paths. |
 | `tao_amount`, `tao_fee`, `tao_in` field names | old JS clones, SDK fixtures | Not on the account path; leave them. |
 | sccache key `subtensor/v1` | `.github` | Not a protocol string. |
-| Plain sr25519/ed25519 signatures still valid | runtime `MultiSignature` | **Open for Lee.** `DESIGN.md` says "post-quantum accounts only". Mainnet genesis creates only legacy ML-DSA accounts (plus the stewards, now checked), but anyone can still make and fund a classical account. Refusing classical signatures in `SignedExtra` is a small change; it needs Lee's go-ahead because tooling (dev `//Alice`) relies on it. |
+| Plain sr25519/ed25519 signatures still valid | runtime `MultiSignature` | **Decided: PQ only** (Lee, Dec 10). The runtime refuses every sr25519, ed25519 and ecdsa signer and the classical hashed profiles with `InvalidTransaction::Custom(28)`, at genesis on every chain; metadata constant `HashedAccounts::ClassicalSignersAllowed = false`. Dev chains fund post-quantum dev keys instead of sr25519 `//Alice`. NPOS.md 6.6. |
 
 The other worktrees still use `tao_` and the `bittensor/…` domains and must update in their own sessions: `silt-subtensor-cli` (W5) and `silt-wallet-v2` (W3).
 

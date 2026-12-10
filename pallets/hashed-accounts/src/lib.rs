@@ -251,6 +251,15 @@ pub mod pallet {
 
     #[pallet::extra_constants]
     impl<T: Config> Pallet<T> {
+        /// Silt: `false`. Only post-quantum accounts can sign transactions: the runtime's
+        /// extrinsic check refuses plain sr25519, ed25519 and ecdsa signers and the
+        /// classical hashed profiles with `InvalidTransaction::Custom(28)`. Clients read
+        /// this to refuse classical signers before submitting (silt/NPOS.md 6.6).
+        #[pallet::constant_name(ClassicalSignersAllowed)]
+        pub fn classical_signers_allowed() -> bool {
+            false
+        }
+
         /// Supported ML-DSA profiles: registered rotating and registration-free fixed.
         #[pallet::constant_name(MldsaAccountProfiles)]
         pub fn mldsa_account_profiles() -> [u8; 2] {

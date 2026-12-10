@@ -719,6 +719,68 @@ The node loads seat keys only at start.
 
 **Why there is no live key pickup:** every key must pass the doppelganger listen, the watermark and the first-use floor (6.3) before it signs. Those run at start. Picking a key up mid-run would need a second path through them, and a mistake there could double-sign. A restart is short and safe: the node keeps its database.
 
+### 6.6 Post-quantum accounts only (Lee, Dec 10)
+
+**The rule:** the runtime refuses every signed transaction whose signer is not a post-quantum
+account. It applies at genesis, on every chain this runtime runs (dev, local, A13, testnet,
+mainnet).
+
+| Signer | Result |
+|---|---|
+| Fixed ML-DSA-65 (profile 5), rotating ML-DSA-65 (4) | accepted |
+| Falcon-512 / Falcon-1024, fixed (7 / 9) and rotating (6 / 8) | accepted |
+| Silt v1 legacy ML-DSA-65 (11), the accounts migrated from v1 | accepted |
+| Plain sr25519, ed25519, ecdsa (`MultiAddress::Id`, `Index`, `Address32`, `Address20`) | refused |
+| Classical hashed sr25519 / ed25519 (v1 descriptor in `MultiAddress::Raw`) | refused |
+| Unsigned and inherent extrinsics | unaffected |
+| Derived accounts (multisig, proxy, pure proxy, pots) | unaffected: they never sign; their members do |
+
+**How clients see it:**
+- the refusal is `InvalidTransaction::Custom(28)` (`ClassicalSignerRefused` in
+  `common/src/transaction_error.rs`). It comes before any signature or fee check, so a
+  classical account that holds SILT is refused for its signer, not for fees ("Inability to pay
+  some fees" is `Payment`, a different error);
+- the metadata constant `HashedAccounts::ClassicalSignersAllowed` is `false`. SDKs and wallets
+  read it to refuse a classical signer before submitting;
+- `HashedAccounts.register` with a classical descriptor is filtered (`CallFiltered`): such an
+  account could never sign, so its 0.1 SILT deposit would be stuck.
+
+**Where:** `runtime/src/hashed_extrinsic.rs` (`CLASSICAL_SIGNERS_ALLOWED`, in `check`). The
+ML-DSA, Falcon and legacy profiles reach the carrier signature (64 × `0x4d`) only through
+`MultiAddress::Raw` with a valid post-quantum proof. An ordinary account id with the carrier
+bytes is refused, even if the id equals a real post-quantum account
+(`runtime/src/pq_only_tests.rs`).
+
+**Why a constant, not a flag:**
+- a storage flag could be switched back by sudo or a compromised steward key;
+- a constant can only change through a runtime upgrade, which everyone can read first.
+
+**Why no dev-only exception:** dev tooling would have needed classical keys only for `//Alice`.
+The built-in chains instead fund post-quantum dev keys of the same names. So the rule is the
+same everywhere, and there is no build that mainnet or testnet would have to refuse.
+
+**Dev keys (TEST KEYS ONLY):**
+- a dev URI (`//Alice`, `//One`, `//A13-3`, any `//a//b//c`) has the master seed
+  `blake2_256("silt/dev-uri/v1" ‖ uri)` (`bittensor_core::keys::dev_uri_seed`). From there the
+  key is derived exactly as a wallet's, as a fixed ML-DSA-65 account (no registration);
+- the built-in chains (`dev`, `local`, `silt-local-*`, `silt-npos-single`, `silt-a13`) fund
+  `//Alice`, `//Bob`, `//Charlie` (1,000,000 SILT each), `//Dave`, `//Eve`, `//Ferdie`
+  (2,000 each), each seat owner (`//One`, …; 2,000) and on `silt-a13` `//A13-1..8`
+  (10,000 each). Sudo is `//Alice`. The table is `node/src/chain_spec/dev_accounts.json`;
+- the v1 legacy test account `5D6FeUc…ugsH` (seed `0x01..0x20`) is funded on all of them;
+- scripts sign with `silt_pq` (`sdk/bittensor-core/examples/silt_pq.rs`,
+  `silt/localnet/PQ-SIGNING.md`);
+- anyone can recompute these seeds. Testnet and mainnet never fund them, and `genesis.py`
+  refuses a classical key in any genesis role there (sudo, stewards, stash, testnet transfers).
+
+**Why:** DESIGN.md says "post-quantum accounts only". A classical key that holds SILT is a key a
+quantum attacker could take. The migration creates only legacy ML-DSA accounts, and v1 removed
+sr25519 spending in v32, so no migrated balance is held by a classical key.
+
+**Known limit:** `node-subtensor benchmark overhead` / `benchmark extrinsic` still build sr25519
+transactions (`node/src/benchmarking.rs`), which the runtime now refuses. Silt's weights are
+already measured; that tool needs a post-quantum signer before it is used again.
+
 ## 7. Cleanup list: places that assume the dropped items (read-only, for later)
 
 **This fork (`silt-npos` and the other worktrees):**

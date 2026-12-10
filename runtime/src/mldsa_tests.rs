@@ -267,6 +267,8 @@ fn included_dispatch_error_rotates_but_disabled_and_overweight_do_not() {
 
 #[test]
 fn single_admin_toggle_controls_all_hashed_schemes_and_preserves_authority() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     with_profiles(|| {
         // Registered rotating ML-DSA is gated through the same AdminUtils flag.
         let account = register(44);
@@ -436,6 +438,8 @@ fn single_admin_toggle_controls_all_hashed_schemes_and_preserves_authority() {
 
 #[test]
 fn sponsor_registration_and_funding_are_atomic_under_normal_signed_v4() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     with_profiles(|| {
         System::set_block_number(1);
         hashed_auth::TestVerificationWeight::set(Weight::from_parts(10_000_000, 0));
@@ -479,6 +483,8 @@ fn sponsor_registration_and_funding_are_atomic_under_normal_signed_v4() {
 
 #[test]
 fn mixed_and_all_pq_multisig_execute_under_the_unchanged_account_and_call_hash() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     for all_pq in [false, true] {
         with_profiles(|| {
             let first = register(46);

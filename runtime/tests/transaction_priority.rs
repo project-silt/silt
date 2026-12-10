@@ -7,33 +7,35 @@
 //! `NORMAL_DISPATCH_BASE_PRIORITY`, whatever the class of its call.
 #![allow(clippy::unwrap_used)]
 
-use codec::Encode;
 use frame_support::dispatch::{DispatchClass, GetDispatchInfo};
 use node_subtensor_runtime::{
-    Address, BuildStorage, Executive, NORMAL_DISPATCH_BASE_PRIORITY, OPERATIONAL_DISPATCH_PRIORITY,
-    RuntimeCall, RuntimeGenesisConfig, SignedPayload, System, SystemCall, TxExtension,
-    UncheckedExtrinsic, check_mortality, check_nonce, check_nonzero_sender, sudo_wrapper,
+    BuildStorage, Executive, NORMAL_DISPATCH_BASE_PRIORITY, OPERATIONAL_DISPATCH_PRIORITY,
+    RuntimeCall, RuntimeGenesisConfig, System, SystemCall, TxExtension, check_mortality, check_nonce, check_nonzero_sender, sudo_wrapper,
     transaction_payment_wrapper,
 };
-use sp_core::{Pair, sr25519};
 use sp_runtime::generic::Era;
 use sp_runtime::transaction_validity::{
     InvalidTransaction, TransactionSource, TransactionValidity, TransactionValidityError,
 };
-use subtensor_runtime_common::{AccountId, NetUid, Signature, TaoBalance};
+use subtensor_runtime_common::{AccountId, NetUid, TaoBalance};
 
 const BALANCE: TaoBalance = TaoBalance::new(1_000_000_000_000_u64);
 
-fn sudo_pair() -> sr25519::Pair {
-    sr25519::Pair::from_seed(&[1; 32])
+#[path = "support/pq_signer.rs"]
+mod pq_signer;
+use pq_signer::PqKey;
+
+// Silt accepts only post-quantum signers (silt/NPOS.md 6.6): fixed ML-DSA-65 test keys.
+fn sudo_pair() -> PqKey {
+    PqKey::new(1)
 }
 
-fn other_pair() -> sr25519::Pair {
-    sr25519::Pair::from_seed(&[2; 32])
+fn other_pair() -> PqKey {
+    PqKey::new(2)
 }
 
-fn account(pair: &sr25519::Pair) -> AccountId {
-    AccountId::from(pair.public())
+fn account(pair: &PqKey) -> AccountId {
+    pair.account()
 }
 
 fn new_test_ext() -> sp_io::TestExternalities {
@@ -80,18 +82,9 @@ fn extra(nonce: u32) -> TxExtension {
 }
 
 /// Sign `call` with `pair` and validate it as the transaction pool does.
-fn validate_signed(pair: &sr25519::Pair, call: RuntimeCall) -> TransactionValidity {
+fn validate_signed(pair: &PqKey, call: RuntimeCall) -> TransactionValidity {
     let who = account(pair);
-    let extra = extra(System::account_nonce(&who));
-    let signature = SignedPayload::new(call.clone(), extra.clone())
-        .unwrap()
-        .using_encoded(|payload| pair.sign(payload));
-    let xt = UncheckedExtrinsic::new_signed(
-        call,
-        Address::Id(who),
-        Signature::Sr25519(signature),
-        extra,
-    );
+    let xt = pair.sign(call, extra(System::account_nonce(&who)));
     Executive::validate_transaction(TransactionSource::External, xt, System::parent_hash())
 }
 
