@@ -55,7 +55,7 @@ Open **Recent transactions** for the selected account to see incoming and outgoi
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan (founding software only) can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to seats: accounts that bond 10 SILT and run a node. [Seat rewards](tokenomics.md#staking-rewards-from-block-400001)
+On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan (founding software only) can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to chain validators and their nominators through nominated proof of stake, and stakers can opt in to auto-buy subnet alpha with part of their rewards (being built). [Staking rewards](tokenomics.md#staking-rewards-from-block-400001)
 
 Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under **Receive**. [Mine with siltcli](siltcli.md)
 

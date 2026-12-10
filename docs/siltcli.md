@@ -2,7 +2,7 @@
 
 > **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
 
-Use the released CLI to create an account, check your balance and mining rewards, and send SILT on mainnet. On a local practice network, it also covers subnets, alpha staking and trading. Silt v2 will bring an updated CLI with seat commands. [The plan](roadmap.md) · [Browser wallet](browser-wallet.md)
+Use the released CLI to create an account, check your balance and mining rewards, and send SILT on mainnet. On a local practice network, it also covers subnets, alpha staking and trading. Silt v2 will bring an updated CLI with staking and nomination commands (being built). [The plan](roadmap.md) · [Browser wallet](browser-wallet.md)
 
 ## Install and create an account
 
