@@ -40,7 +40,7 @@ members = [
 	"chain-extensions",
 	"vendor/pallet-staking",
 ]
-exclude = ["eco-tests", "vendor/w3f-bls", "vendor/sc-informant", "vendor/fips204", "vendor/hickory-dns/hickory-proto-0.24.4", "vendor/hickory-dns/hickory-proto-0.25.2"]
+exclude = ["eco-tests", "vendor/litep2p", "vendor/w3f-bls", "vendor/sc-informant", "vendor/fips204", "vendor/hickory-dns/hickory-proto-0.24.4", "vendor/hickory-dns/hickory-proto-0.25.2"]
 resolver = "2"
 
 [workspace.package]
@@ -308,6 +308,9 @@ zstd-safe = { git = "https://github.com/gztensor/zstd-safe", rev = "42cc34ef6abe
 # versions pinned by libp2p and litep2p; upstream 280c0e5c4e3002d73ba0762835ef82272d1d33a6.
 hickory-proto-0244 = { path = "vendor/hickory-dns/hickory-proto-0.24.4", package = "hickory-proto" }
 hickory-proto-0252 = { path = "vendor/hickory-dns/hickory-proto-0.25.2", package = "hickory-proto" }
+# Silt: litep2p 0.9.5 with DNS resolved through the system config instead of always Google
+# Public DNS (vendor/litep2p/SILT.md).
+litep2p = { path = "vendor/litep2p" }
 
 [patch."https://github.com/RaoFoundation/polkadot-sdk.git"]
 sc-informant = { path = "vendor/sc-informant" }

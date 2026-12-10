@@ -286,7 +286,15 @@ where
             }
             match api.submit_block_equivocation_report(best, report) {
                 Ok(true) => info!(target: LOG_TARGET, "block equivocation report submitted"),
-                other => warn!(target: LOG_TARGET, "block equivocation report not submitted: {other:?}"),
+                // `false`: the pool refused the unsigned report. Normally a duplicate: every
+                // node that imports both blocks reports, the report's tag is the seat, so once
+                // one report for the seat is pending (or the proof is already on chain) the
+                // others are refused. The chain records one offence per validator per session.
+                Ok(false) => info!(
+                    target: LOG_TARGET,
+                    "block equivocation by seat {seat} already reported (pending or on chain); this node's copy was not needed"
+                ),
+                Err(e) => warn!(target: LOG_TARGET, "block equivocation report failed: {e:?}"),
             }
         }
 

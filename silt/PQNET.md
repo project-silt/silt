@@ -90,3 +90,19 @@ OpenSSL dependency from step 2 is in. Until then the Go transport stays.
 
 The v1 transport uses OpenSSL 3.5 (ML-KEM, ML-DSA), HAProxy, and forks of Parity's `litep2p`
 and `sc-network`, under their upstream licences.
+
+## Bootnode and reserved-peer addresses: DNS (Dec 10)
+
+**DNS names work** in `--bootnodes`, `--reserved-nodes` and the chain spec's `bootNodes`, on both network backends. Use `/dns4/<name>/tcp/30333/p2p/<peer id>`. The node resolves names through the host's own DNS configuration (`/etc/resolv.conf` and `/etc/hosts`). That covers public names, private and internal names, and Docker container names on a user-defined network.
+
+**Why this needed a fix:** litep2p 0.9.5 (the default backend) always asked Google Public DNS. In practice that meant:
+- private names, `/etc/hosts` entries and Docker names never resolved (W6 hit this in A13 and had to use fixed IPs);
+- public names worked only while the host could reach 8.8.8.8, a hidden dependency for mainnet operators behind a firewall.
+
+Silt now carries a one-function patch (`vendor/litep2p/SILT.md`). The fix needs a node built from `silt/npos` after Dec 10; the A13 binaries in `silt-a13-bin-*` predate it.
+
+**Fallbacks**, if a name still doesn't resolve on an older binary:
+- use `/ip4/<address>/…`; or
+- start the node with `--network-backend libp2p`, which always used the system resolver.
+
+On Docker, container names resolve only on a user-defined network, not on the default `bridge` network.
