@@ -701,6 +701,24 @@ Test it in the six-node run:
   doppelganger check;
 - an empty-database restart, which must not double-vote.
 
+### 6.5 Bringing up a validator: key first, then start (Dec 10)
+
+The node loads seat keys only at start.
+
+**The order:**
+1. Put the key in the seat keystore (`seat-key generate` or `seat-key insert`).
+2. Register it from the stash (`Seats.set_validator_key`).
+3. Start the node, or restart it if it was already running.
+4. Check that the log shows `local voting seats [N]` once the seat is elected.
+
+**What goes wrong otherwise:** a node started before its key was inserted is elected, but signs nothing. On the A13 test chain finality stopped while blocks kept coming (W6, Dec 10).
+
+**Warning:** such a node now logs a `⚠️` warning every minute:
+- "elected as seat N, but its key … was added to the keystore after this node started …"; or
+- "validator node with no seat key …".
+
+**Why there is no live key pickup:** every key must pass the doppelganger listen, the watermark and the first-use floor (6.3) before it signs. Those run at start. Picking a key up mid-run would need a second path through them, and a mistake there could double-sign. A restart is short and safe: the node keeps its database.
+
 ## 7. Cleanup list: places that assume the dropped items (read-only, for later)
 
 **This fork (`silt-npos` and the other worktrees):**
