@@ -247,7 +247,13 @@ where
         }
         match api.submit_vote_equivocation_report(best, proof) {
             Ok(true) => log::info!(target: LOG_TARGET, "vote equivocation report submitted"),
-            other => log::warn!(target: LOG_TARGET, "vote equivocation report not submitted: {other:?}"),
+            // `false`: the pool refused the report, normally because another node's report
+            // for the same seat is pending or already on chain (see silt_slots.rs).
+            Ok(false) => log::info!(
+                target: LOG_TARGET,
+                "vote equivocation already reported (pending or on chain); this node's copy was not needed"
+            ),
+            Err(e) => log::warn!(target: LOG_TARGET, "vote equivocation report failed: {e:?}"),
         }
     }
 

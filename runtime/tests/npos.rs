@@ -415,3 +415,22 @@ fn the_guaranteed_validator_is_slashable_and_an_unready_seat_keeps_the_previous_
         let _ = other;
     });
 }
+
+#[test]
+fn ending_the_guarantee_works_before_day_90_too() {
+    ext().execute_with(|| {
+        // Lee's decision: the stash may end its guarantee at any time; there is no day-90 gate.
+        run_to(1);
+        assert!(System::block_number() < npos::STEWARD_UNTIL);
+        let call = RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat {});
+        assert!(npos::NposCallFilter::contains(&call));
+        assert!(node_subtensor_runtime::SafeModeWhitelistedCalls::contains(&call));
+        assert!(end_guarantee(&bob()).is_err());
+        assert!(end_guarantee(&alice()).is_ok());
+        assert_eq!(pallet_silt_seats::GuaranteedValidator::<Runtime>::get(), None);
+        assert!(end_guarantee(&alice()).is_err());
+        // From now on the election is open: a richer keyed candidate wins the single seat.
+        let rich = candidate("//Rich", 3_000, true);
+        assert_eq!(winners(), vec![rich]);
+    });
+}
