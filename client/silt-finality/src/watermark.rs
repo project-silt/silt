@@ -167,7 +167,12 @@ impl Watermark {
         let tmp = self.path.with_extension("watermark.tmp");
         let ok = fs::File::create(&tmp)
             .and_then(|mut f| f.write_all(&mark.encode()).and_then(|_| f.sync_all()))
-            .and_then(|_| fs::rename(&tmp, &self.path));
+            .and_then(|_| fs::rename(&tmp, &self.path))
+            // The rename itself must survive a crash or power loss: sync the directory.
+            .and_then(|_| match self.path.parent() {
+                Some(dir) => fs::File::open(dir).and_then(|d| d.sync_all()),
+                None => Ok(()),
+            });
         if let Err(e) = &ok {
             log::error!(target: crate::LOG_TARGET, "cannot store the signing watermark {}: {e}", self.path.display());
         }
