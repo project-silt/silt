@@ -36,9 +36,13 @@ parameter_types! {
     pub const MaxExposurePageSize: u32 = 512;
     /// Most validators the election may choose (silt/NPOS.md 3.2).
     pub const MaxValidatorSet: u32 = 100;
-    pub const MaxElectingVoters: u32 = 22_500;
+    /// The on-chain election runs in one block. Benchmarked (Dec 10, dev Mac) at about
+    /// 81 us per target and 17 us per voter plus 4 reads per target and 3 per voter: 10,000
+    /// voters and 1,000 targets come to about 1.4 s of the 2.5 s block with RocksDB read
+    /// weights; Polkadot's 22,500 would exceed the block (silt/NPOS.md 4, deviation 27).
+    pub const MaxElectingVoters: u32 = 10_000;
     pub ElectionBoundsOnChain: ElectionBounds = ElectionBoundsBuilder::default()
-        .voters_count(22_500.into())
+        .voters_count(10_000.into())
         .targets_count(1_000.into())
         .build();
 }

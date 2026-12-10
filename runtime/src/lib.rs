@@ -1313,6 +1313,7 @@ mod benches {
         [pallet_hashed_accounts, HashedAccounts]
         [pallet_silt_orderbook, OrderBook]
         [pallet_silt_autobuy, AutoBuy]
+        [pallet_staking, Staking]
     );
 }
 
@@ -1375,12 +1376,19 @@ pub fn npos_genesis_json() -> (serde_json::Value, serde_json::Value) {
     let session = serde_json::json!({
         "keys": [[alice, alice, { "silt": dev_session_key_hex("//One") }]],
     });
+    // Staking's benchmarks bond small amounts (a multiple of the ED), so the benchmark build
+    // has no minimum bonds.
+    let (min_validator_bond, min_nominator_bond) = if cfg!(feature = "runtime-benchmarks") {
+        (0u64, 0u64)
+    } else {
+        (1_000_000_000_000u64, 1_000_000_000u64)
+    };
     let staking = serde_json::json!({
         "validatorCount": 1,
         "minimumValidatorCount": 1,
         "stakers": [[alice, alice, 1_000_000_000_000u64, "Validator"]],
-        "minValidatorBond": 1_000_000_000_000u64,
-        "minNominatorBond": 1_000_000_000u64,
+        "minValidatorBond": min_validator_bond,
+        "minNominatorBond": min_nominator_bond,
         "slashRewardFraction": 100_000_000u32,
         "maxValidatorCount": 1_000,
         "maxNominatorCount": 50_000,
