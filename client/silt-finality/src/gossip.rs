@@ -297,14 +297,19 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
         let set_id = view.set.as_ref().map(|s| s.set_id);
         let next_id = view.next_set.as_ref().map(|s| s.set_id);
         let round = view.round;
+        let last_finalized = view.last_finalized;
         let best_commit = *self.best_commit.lock();
-        // Only the newest commit stays live. Older ones finalize nothing new, and every live
-        // message is resent to all peers each minute: keeping a whole epoch of commits made
-        // that traffic grow all epoch (several GB an hour on the long run).
+        // Only the newest commit stays live: none older than the best one accepted or sent,
+        // and, in the current set, none below what this node has finalized (a voter finalizes
+        // by its own votes and discards most incoming commits, so the best accepted one alone
+        // goes stale). Every live message is resent to all peers each minute; keeping a whole
+        // epoch of commits made that traffic grow all epoch (GB an hour on the long run).
         Box::new(move |_topic, data| match GossipMessage::decode(&mut &data[..]) {
             Ok(GossipMessage::Vote { set_id: s, round: r, .. }) => Some(s) != set_id || r.saturating_add(1) < round,
             Ok(GossipMessage::Commit(c)) => {
-                (Some(c.set_id) != set_id && Some(c.set_id) != next_id) || (c.set_id, c.target_number) < best_commit
+                (Some(c.set_id) != set_id && Some(c.set_id) != next_id)
+                    || (c.set_id, c.target_number) < best_commit
+                    || (Some(c.set_id) == set_id && c.target_number < last_finalized)
             }
             _ => true,
         })
@@ -415,6 +420,10 @@ impl<B: BlockT<Hash = H256>> FinalityNetwork for GossipNetwork<B> {
     }
 
     fn send_commit(&self, cert: FinalityCertificate) {
+        {
+            let mut best = self.validator.best_commit.lock();
+            *best = (*best).max((cert.set_id, cert.target_number));
+        }
         let topic = global_topic(cert.set_id);
         self.engine.lock().gossip_message(topic, GossipMessage::Commit(cert).encode(), false);
     }
@@ -481,6 +490,12 @@ mod tests {
         assert!(expired(NULL_TOPIC, &commit(4, 99)));
         assert!(!expired(NULL_TOPIC, &commit(4, 100)));
         assert!(expired(NULL_TOPIC, &commit(3, 120)), "an old set's commit");
+        drop(expired);
+        // A voter that finalized further by its own votes drops older commits too.
+        v.view.write().last_finalized = 150;
+        let mut expired = Validator::<TestBlock>::message_expired(&v);
+        assert!(expired(NULL_TOPIC, &commit(4, 120)));
+        assert!(!expired(NULL_TOPIC, &commit(4, 150)));
     }
 
     #[test]

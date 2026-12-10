@@ -72,6 +72,10 @@ therefore:
   3 members send each one** (chosen by round number, spread over the committee). Why: a
   certificate at 150 seats is about 340 KB. If every member sent it, every node would receive
   about 50 MB each time.
+- **Only the newest commit stays live.** Older ones, and in the current set any below the
+  height this node has finalized, are dropped. Why: live messages are resent each minute. When
+  a whole epoch of commits stayed live, commit traffic grew all epoch, to gigabytes a day on
+  the 24-hour test run.
 - **A vote for a block the node does not have makes it fetch that fork** (from all peers) and
   wait up to a minute. Why: after a network split, each side voted for blocks on its own fork.
   Dropping those votes left the shared round short of the threshold for good.
