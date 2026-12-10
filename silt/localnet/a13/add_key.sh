@@ -19,5 +19,5 @@ read -r PUB POP < <(docker run --rm -v "$BINVOL:/bin-vol:ro" -v "$VOL:/keys" -v 
   KS='--seat-keystore-path /keys --chain /spec.json'
   KH=\$($BIN seat-key generate \$KS | sed -n 's/key_hash: //p')
   echo \$($BIN seat-key inspect \$KS --key-hash \$KH) \$($BIN seat-key sign-pop \$KS --key-hash \$KH --account $STASH --genesis $GEN)")
-docker run --rm --network host -v "$(cd "$(dirname "$0")" && pwd):/w:ro" -e STASH_URI="$STASH_URI" silt-sg-py:1 \
-  python /w/set_key.py "ws://127.0.0.1:$PORT" "$PUB" "$POP"
+docker run --rm -v "$(cd "$(dirname "$0")" && pwd):/w:ro" -e STASH_URI="$STASH_URI" silt-sg-py:1 \
+  python /w/set_key.py "${WS:-ws://host.docker.internal:$PORT}" "$PUB" "$POP"
