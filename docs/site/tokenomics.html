@@ -85,6 +85,7 @@
 <li>The SILT is burned, not locked. It is never refunded, even to the subnet's owner.</li>
 </ul>
 <p>Registering a miner or validator on a subnet (a neuron) also burns SILT. <a href="https://github.com/project-silt/silt/blob/main/substrate/runtime/src/subnets.rs" target="_blank" rel="noopener" aria-description="Opens in a new tab">Registration pricing code</a></p>
+<p>In Silt v2, SILT slashed from a chain validator that double-signs is also burned, not paid to anyone. <a href="silt-consensus.html#slashing">Slashing</a></p>
 <p><strong>Why burn instead of lock?</strong> A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. Burned SILT is gone for good, so it also shrinks the total supply.</p>
 <p><strong>Why does the price double and then decay?</strong> It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.</p>
 <h2 id="subnet-tokens-alpha">Subnet tokens (alpha)</h2>

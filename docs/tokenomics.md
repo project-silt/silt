@@ -50,6 +50,8 @@ A burn removes SILT permanently. The main burn is subnet registration.
 
 Registering a miner or validator on a subnet (a neuron) also burns SILT. [Registration pricing code](../substrate/runtime/src/subnets.rs)
 
+In Silt v2, SILT slashed from a chain validator that double-signs is also burned, not paid to anyone. [Slashing](silt-consensus.md#slashing)
+
 **Why burn instead of lock?** A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. Burned SILT is gone for good, so it also shrinks the total supply.
 
 **Why does the price double and then decay?** It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.
