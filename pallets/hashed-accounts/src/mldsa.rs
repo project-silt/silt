@@ -400,6 +400,45 @@ impl<T: Config> Pallet<T> {
         Ok(())
     }
 
+    /// The record that marks a Silt v1 account (genesis only). The commitment is a
+    /// per-account marker, never a key commitment: a legacy header proves its own key
+    /// (`SHA-384` account binding), and the record only says the account is legacy.
+    pub fn legacy_record(account: &AccountId32) -> MlDsaAccountRecord {
+        let marker = subtensor_hashed::mldsa::shake256_64(&[
+            subtensor_hashed::mldsa::LEGACY_ACCOUNT_DOMAIN,
+            b"/v2-genesis-record",
+            account.as_ref(),
+        ]);
+        MlDsaAccountRecord {
+            descriptor: subtensor_hashed::mldsa::Descriptor {
+                version: subtensor_hashed::mldsa::VERSION,
+                algorithm: subtensor_hashed::mldsa::LEGACY_ALGORITHM,
+                initial_commitment: marker,
+            },
+            generation: 0,
+            commitment: marker,
+        }
+    }
+
+    /// Mark `account` as a Silt v1 account (genesis). Panics on a conflicting record:
+    /// a genesis that lists an account twice or over another kind is a build error.
+    pub(crate) fn mark_legacy_account(account: &AccountId32) {
+        assert!(
+            !Self::is_protected(account),
+            "hashed accounts: legacy account listed twice or already protected"
+        );
+        MlDsaAccounts::<T>::insert(account, Self::legacy_record(account));
+        // Permanent like every protected account: never reaped, nonce never back to 0,
+        // so a signed transaction can never be replayed after the balance empties.
+        Self::retain_account(account);
+    }
+
+    pub fn is_legacy_account(account: &AccountId32) -> bool {
+        MlDsaAccounts::<T>::get(account).is_some_and(|record| {
+            record.descriptor.algorithm == subtensor_hashed::mldsa::LEGACY_ALGORITHM
+        })
+    }
+
     /// Check an authenticated ML-DSA or Falcon identity against current chain state.
     pub fn check_mldsa_authorization(
         account: &AccountId32,
@@ -409,6 +448,29 @@ impl<T: Config> Pallet<T> {
         next_commitment: [u8; 64],
     ) -> Result<ValidatedMlDsaProof, DispatchError> {
         ensure!(T::Enabled::get(), Error::<T>::Disabled);
+        if profile == subtensor_hashed::mldsa::LEGACY_ALGORITHM {
+            // Silt v1 key: the header binds the key to the v1 account ID, and only an
+            // account the v2 genesis marked as legacy may use this profile.
+            let header = subtensor_hashed::mldsa::Header {
+                account: account.clone().into(),
+                version: subtensor_hashed::mldsa::VERSION,
+                algorithm: profile,
+                generation,
+                public_key: public_key
+                    .try_into()
+                    .map_err(|_| Error::<T>::WrongCommitment)?,
+                next_commitment,
+            };
+            ensure!(header.is_valid_stateless(), Error::<T>::WrongCommitment);
+            ensure!(Self::is_legacy_account(account), Error::<T>::NotRegistered);
+            return Ok(ValidatedMlDsaProof {
+                account: account.clone(),
+                profile,
+                generation,
+                commitment: next_commitment,
+                next_commitment,
+            });
+        }
         if profile == subtensor_hashed::mldsa::FIXED_ALGORITHM {
             let header = subtensor_hashed::mldsa::Header {
                 account: account.clone().into(),
@@ -489,7 +551,7 @@ impl<T: Config> Pallet<T> {
     /// Consume in transaction-extension preparation, outside inner-call rollback.
     pub fn advance_mldsa(validated: &ValidatedMlDsaProof) -> DispatchResult {
         ensure!(T::Enabled::get(), Error::<T>::Disabled);
-        if validated.profile == subtensor_hashed::mldsa::FIXED_ALGORITHM
+        if subtensor_hashed::mldsa::is_stateless_profile(validated.profile)
             || subtensor_hashed::falcon::is_fixed_profile(validated.profile)
         {
             // Only a valid first signature can acquire this reference. Keep the

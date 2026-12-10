@@ -530,3 +530,134 @@ fn fixed_profile_authenticates_without_registration_or_authority_state() {
         assert!(!MlDsaAccounts::<Test>::contains_key(&account));
     });
 }
+
+// ---- Silt v1 ("legacy") accounts --------------------------------------------------------
+
+fn legacy_fixture(seed: u8) -> (AccountId32, [u8; 1952]) {
+    let public = subtensor_hashed::mldsa::public_key_from_seed(&[seed; 32]).unwrap();
+    (
+        AccountId32::new(subtensor_hashed::mldsa::legacy_account_id(&public)),
+        public,
+    )
+}
+
+fn legacy_ext(accounts: Vec<AccountId32>) -> sp_io::TestExternalities {
+    let mut ext = new_test_ext();
+    ext.execute_with(|| {
+        <GenesisConfig<Test> as frame_support::traits::BuildGenesisConfig>::build(&GenesisConfig {
+            legacy_accounts: accounts,
+            _config: Default::default(),
+        });
+    });
+    ext
+}
+
+#[test]
+fn genesis_legacy_accounts_are_protected_and_authorize_only_their_v1_key() {
+    let (account, public) = legacy_fixture(1);
+    let (unmarked, unmarked_public) = legacy_fixture(2);
+    legacy_ext(vec![account.clone()]).execute_with(|| {
+        let commitment = subtensor_hashed::mldsa::commitment(&public);
+        let legacy = subtensor_hashed::mldsa::LEGACY_ALGORITHM;
+        // Protected (no ordinary signatures), PQ-grade, retained with a nonzero nonce.
+        assert!(HashedAccounts::is_protected(&account));
+        assert!(HashedAccounts::is_legacy_account(&account));
+        assert_eq!(
+            HashedAccounts::authentication_kind(&account),
+            AuthenticationKind::MlDsa
+        );
+        assert!(HashedAccounts::authority_meets(
+            &account,
+            SecurityFloor::PqRequired
+        ));
+        assert_eq!(System::account_nonce(&account), 1);
+        assert!(System::providers(&account) > 0);
+        // The v1 key authorizes its account.
+        let ticket =
+            HashedAccounts::check_mldsa_authorization(&account, legacy, &public, 0, commitment)
+                .unwrap();
+        assert_ok!(HashedAccounts::advance_mldsa(&ticket));
+        assert_eq!(
+            MlDsaAccounts::<Test>::get(&account),
+            Some(HashedAccounts::legacy_record(&account))
+        );
+        // Another key, a wrong generation or commitment, or another profile: refused.
+        assert!(
+            HashedAccounts::check_mldsa_authorization(
+                &account,
+                legacy,
+                &unmarked_public,
+                0,
+                subtensor_hashed::mldsa::commitment(&unmarked_public)
+            )
+            .is_err()
+        );
+        assert!(
+            HashedAccounts::check_mldsa_authorization(&account, legacy, &public, 1, commitment)
+                .is_err()
+        );
+        assert!(
+            HashedAccounts::check_mldsa_authorization(&account, legacy, &public, 0, [7; 64])
+                .is_err()
+        );
+        assert!(
+            HashedAccounts::check_mldsa_authorization(
+                &account,
+                subtensor_hashed::mldsa::FIXED_ALGORITHM,
+                &public,
+                0,
+                commitment
+            )
+            .is_err()
+        );
+        assert!(
+            HashedAccounts::check_mldsa_authorization(
+                &account,
+                subtensor_hashed::mldsa::ALGORITHM,
+                &public,
+                0,
+                commitment
+            )
+            .is_err()
+        );
+        // A valid v1 key whose account the genesis did not carry over: refused.
+        assert!(!HashedAccounts::is_protected(&unmarked));
+        assert_noop!(
+            HashedAccounts::check_mldsa_authorization(
+                &unmarked,
+                legacy,
+                &unmarked_public,
+                0,
+                subtensor_hashed::mldsa::commitment(&unmarked_public)
+            ),
+            Error::<Test>::NotRegistered
+        );
+        // The master switch applies.
+        crate::tests::Enabled::set(false);
+        assert_noop!(
+            HashedAccounts::check_mldsa_authorization(&account, legacy, &public, 0, commitment),
+            Error::<Test>::Disabled
+        );
+        crate::tests::Enabled::set(true);
+        // The legacy profile can never be registered.
+        assert_noop!(
+            HashedAccounts::register(
+                RuntimeOrigin::signed(sponsor()),
+                subtensor_hashed::mldsa::Descriptor {
+                    version: 2,
+                    algorithm: legacy,
+                    initial_commitment: commitment,
+                }
+                .into()
+            ),
+            Error::<Test>::UnsupportedDescriptor
+        );
+    });
+}
+
+#[test]
+#[should_panic(expected = "legacy account listed twice")]
+fn genesis_rejects_duplicate_legacy_accounts() {
+    let (account, _) = legacy_fixture(3);
+    legacy_ext(vec![account.clone(), account]);
+}
