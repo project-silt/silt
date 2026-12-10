@@ -148,6 +148,8 @@ fn signed(call: RuntimeCall, mode: Mode) -> (AccountId, UncheckedExtrinsic) {
 
 #[test]
 fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     let encoded = hashed_extrinsic::metadata_at_version(15).unwrap();
     let metadata = frame_metadata::RuntimeMetadataPrefixed::decode(&mut &encoded[..]).unwrap();
     let frame_metadata::RuntimeMetadata::V15(metadata) = metadata.1 else {
@@ -435,6 +437,8 @@ fn malformed_faucet_work_is_a_dispatch_error_for_every_signing_mode() {
 
 #[test]
 fn disclosed_unregistered_ms_address_can_be_blocked_by_hostile_hotkey_association() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     super::mldsa::with_profiles(|| {
         System::set_block_number(1);
 
@@ -537,6 +541,8 @@ fn disclosed_unregistered_ms_address_can_be_blocked_by_hostile_hotkey_associatio
 
 #[test]
 fn registered_ms_address_rejects_hostile_weak_owner_and_remains_spendable() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     super::mldsa::with_profiles(|| {
         let victim = super::mldsa::register(74);
         let record = HashedAccounts::mldsa_accounts(&victim).unwrap();
@@ -573,6 +579,8 @@ fn registered_ms_address_rejects_hostile_weak_owner_and_remains_spendable() {
 
 #[test]
 fn atomic_ms_registration_payment_does_not_fund_a_hostile_association() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     super::mldsa::with_profiles(|| {
         System::set_block_number(1);
 

@@ -462,6 +462,8 @@ fn consecutive_fixed_transactions_have_independent_pool_nonce_tags() {
 
 #[test]
 fn ordinary_classical_proxy_can_be_granted_and_execute() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     for profile in [falcon::FIXED_ALGORITHM_512, falcon::FIXED_ALGORITHM_1024] {
         ext().execute_with(|| {
             setup();

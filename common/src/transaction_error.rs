@@ -32,6 +32,9 @@ pub enum CustomTransactionError {
     NonAssociatedColdKey,
     DelegateTakeTooLow,
     DelegateTakeTooHigh,
+    /// Silt: the signer is a plain or hashed sr25519, ed25519 or ecdsa account.
+    /// Only post-quantum accounts can sign (NPOS.md 6.6).
+    ClassicalSignerRefused,
 }
 
 impl From<CustomTransactionError> for u8 {
@@ -67,6 +70,7 @@ impl From<CustomTransactionError> for u8 {
             CustomTransactionError::NonAssociatedColdKey => 25,
             CustomTransactionError::DelegateTakeTooLow => 26,
             CustomTransactionError::DelegateTakeTooHigh => 27,
+            CustomTransactionError::ClassicalSignerRefused => 28,
         }
     }
 }

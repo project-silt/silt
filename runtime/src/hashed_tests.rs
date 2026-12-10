@@ -21,6 +21,8 @@ mod mldsa_benchmarks;
 mod mldsa_dispatch_matrix;
 #[path = "mldsa_legacy_tests.rs"]
 mod mldsa_legacy;
+#[path = "pq_only_tests.rs"]
+mod pq_only;
 fn ext() -> sp_io::TestExternalities {
     let mut ext = sp_io::TestExternalities::default();
     ext.execute_with(|| frame_system::BlockHash::<Runtime>::insert(0, H256::zero()));
@@ -141,6 +143,8 @@ fn legacy(key: &sr25519::Pair, call: RuntimeCall) -> UncheckedExtrinsic {
 }
 #[test]
 fn wire_roundtrip_preserves_legacy_and_rejects_unknown_pipeline() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let xt = signed(call(), 0, &pair(10));
@@ -341,6 +345,8 @@ fn direct_call_decoding_keeps_memory_limit_for_every_wire_format() {
 
 #[test]
 fn admin_switch_defaults_on_requires_root_and_preserves_authority() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         // Silt: on from genesis (pallet_admin_utils::DefaultHashedAccountsEnabled).
         assert!(HashedEnabled::get());
@@ -375,6 +381,8 @@ fn admin_switch_defaults_on_requires_root_and_preserves_authority() {
 
 #[test]
 fn included_failure_advances_generation_but_invalid_proof_does_not() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         System::reset_events();
@@ -421,6 +429,8 @@ fn rejected_weight_does_not_rotate() {
 }
 #[test]
 fn sponsor_can_register_without_revealing_signer_and_fund_atomically() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
         hashed_auth::TestVerificationWeight::set(Weight::zero());
@@ -624,6 +634,8 @@ fn registration_benchmark_context_covers_outer_decode_and_proxy_cleanup() {
 
 #[test]
 fn successive_generations_keep_the_account_and_reject_retired_keys() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let stable = account();
@@ -663,6 +675,8 @@ fn future_nonce_preparation_failure_rolls_back_rotation() {
 }
 #[test]
 fn setup_through_derivative_wrapper_cannot_change_authorization() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
         hashed_auth::TestVerificationWeight::set(Weight::zero());
@@ -689,6 +703,8 @@ fn setup_through_derivative_wrapper_cannot_change_authorization() {
 
 #[test]
 fn insufficient_fee_preserves_authority_and_the_same_proof_can_be_retried() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         // The signer has a permanent provider and enough ordinary balance;
@@ -714,6 +730,8 @@ fn insufficient_fee_preserves_authority_and_the_same_proof_can_be_retried() {
 
 #[test]
 fn competing_devices_share_a_generation_tag_even_with_different_nonces() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let first = signed_nonce(call(), 0, &pair(10), 0);
@@ -757,6 +775,8 @@ fn competing_devices_share_a_generation_tag_even_with_different_nonces() {
 
 #[test]
 fn failed_first_funding_rolls_back_registration_and_can_be_retried() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
         hashed_auth::TestVerificationWeight::set(Weight::zero());
@@ -806,6 +826,8 @@ fn failed_first_funding_rolls_back_registration_and_can_be_retried() {
 
 #[test]
 fn changing_the_call_nonce_tip_or_next_key_cannot_reuse_a_signature() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let original = signed(call(), 0, &pair(10));
@@ -872,6 +894,8 @@ fn changing_the_call_nonce_tip_or_next_key_cannot_reuse_a_signature() {
 
 #[test]
 fn a_proof_signed_for_another_genesis_cannot_advance_the_account() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let transaction = signed(call(), 0, &pair(10));
@@ -889,6 +913,8 @@ fn a_proof_signed_for_another_genesis_cannot_advance_the_account() {
 
 #[test]
 fn reverting_an_inclusion_restores_authority_and_rejects_the_orphaned_next_generation() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let before = signing_state();
@@ -973,6 +999,8 @@ fn registration_deposit_guard_obeys_live_changes_without_requiring_registration_
 
 #[test]
 fn registration_deposit_guard_rejects_a_stale_atomic_registration_and_funding_quote() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     for scheme in [Scheme::Sr25519, Scheme::Ed25519] {
         ext().execute_with(|| {
             System::set_block_number(1);
@@ -1097,6 +1125,8 @@ fn registration_deposit_updates_preserve_metadata_and_default_constants() {
 
 #[test]
 fn all_registration_profiles_use_the_live_deposit_without_repricing_existing_reserves() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     use subtensor_hashed::{RegistrationDescriptor, falcon, mldsa};
 
     let profiles = [
@@ -1201,6 +1231,8 @@ fn all_registration_profiles_use_the_live_deposit_without_repricing_existing_res
 
 #[test]
 fn all_registration_profiles_reserve_the_same_flat_deposit_once() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     use frame_support::traits::ReservableCurrency;
     use subtensor_hashed::{RegistrationDescriptor, mldsa};
 
@@ -1278,6 +1310,8 @@ fn all_registration_profiles_reserve_the_same_flat_deposit_once() {
 
 #[test]
 fn fixed_ms_registration_cannot_create_policy_or_reserve_a_deposit() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         System::set_block_number(1);
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
@@ -1306,6 +1340,8 @@ fn fixed_ms_registration_cannot_create_policy_or_reserve_a_deposit() {
 
 #[test]
 fn competing_first_funding_sponsors_preserve_the_recipients_rotated_authority() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         System::set_block_number(1);
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
@@ -1364,6 +1400,8 @@ fn competing_first_funding_sponsors_preserve_the_recipients_rotated_authority() 
 
 #[test]
 fn first_funding_send_all_reserves_registration_before_computing_transferable_funds() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     use transaction_payment_wrapper::FeeWeightDiscount;
     ext().execute_with(|| {
         System::set_block_number(1);
@@ -1427,6 +1465,8 @@ fn first_funding_send_all_reserves_registration_before_computing_transferable_fu
 
 #[test]
 fn disabled_or_unsupported_first_funding_leaves_no_recipient_or_deposit() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     let mut bad_version = descriptor();
     bad_version.version = 2;
     let mut zero_commitment = descriptor();
@@ -1474,6 +1514,8 @@ fn disabled_or_unsupported_first_funding_leaves_no_recipient_or_deposit() {
 
 #[test]
 fn nested_first_funding_batch_is_filtered_without_registration_or_transfer() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         System::set_block_number(1);
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
@@ -1536,6 +1578,8 @@ fn oversized_force_batch_registration_attempts_leave_no_account_or_deposit() {
 
 #[test]
 fn proxied_first_funding_cannot_leave_a_partial_registration_or_transfer() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         System::set_block_number(1);
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
@@ -1580,6 +1624,8 @@ fn proxied_first_funding_cannot_leave_a_partial_registration_or_transfer() {
 
 #[test]
 fn multisig_first_funding_cannot_leave_a_partial_registration_or_transfer() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
         hashed_auth::TestVerificationWeight::set(Weight::zero());
@@ -1615,6 +1661,8 @@ fn multisig_first_funding_cannot_leave_a_partial_registration_or_transfer() {
 
 #[test]
 fn preassociated_classical_owner_blocks_activation_without_funding_the_account() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
         hashed_auth::TestVerificationWeight::set(Weight::zero());
@@ -1673,6 +1721,8 @@ mod composable_accounts {
 
     #[test]
     fn hashed_ed25519_rotates_through_executive_and_rejects_replay() {
+        // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+        crate::hashed_extrinsic::allow_classical_signers_in_this_test();
         ext().execute_with(|| {
             let key = ed25519::Pair::from_seed(&[51; 32]);
             let next = ed25519::Pair::from_seed(&[52; 32]);
@@ -1734,6 +1784,8 @@ mod composable_accounts {
 
     #[test]
     fn v1_checks_length_weight_and_registration_before_hashing_or_verifying() {
+        // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+        crate::hashed_extrinsic::allow_classical_signers_in_this_test();
         ext().execute_with(|| {
             setup();
             // Build a V1 extrinsic with a corrupted signature so signature verification

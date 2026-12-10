@@ -88,6 +88,8 @@ fn assert_registrationless(account: &AccountId) {
 
 #[test]
 fn prefunded_account_spends_without_registration_or_a_sponsor_deposit() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let wallet = Wallet::new(80);
@@ -299,6 +301,8 @@ fn consecutive_fixed_transactions_have_independent_pool_nonce_tags() {
 
 #[test]
 fn hostile_hotkey_association_does_not_block_direct_ms_spending() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let wallet = Wallet::new(87);
@@ -334,6 +338,8 @@ fn hostile_hotkey_association_does_not_block_direct_ms_spending() {
 
 #[test]
 fn ordinary_classical_proxy_can_be_granted_and_execute() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let wallet = Wallet::new(90);
@@ -375,6 +381,8 @@ fn ordinary_classical_proxy_can_be_granted_and_execute() {
 
 #[test]
 fn ordinary_multisig_accepts_ms_approval_without_protecting_the_composite() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let wallet = Wallet::new(93);

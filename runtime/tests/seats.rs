@@ -215,12 +215,50 @@ fn extra(nonce: u32) -> TxExtension {
     )
 }
 
-fn signed_by_alice(call: RuntimeCall) -> UncheckedExtrinsic {
-    let extra = extra(System::account_nonce(alice()));
-    let signature = SignedPayload::new(call.clone(), extra.clone())
-        .unwrap()
-        .using_encoded(|payload| alice_pair().sign(payload));
-    UncheckedExtrinsic::new_signed(call, Address::Id(alice()), Signature::Sr25519(signature), extra)
+/// A fixed ML-DSA-65 payer: Silt accepts only post-quantum signers (silt/NPOS.md 6.6).
+fn payer_key() -> ([u8; 32], subtensor_hashed::mldsa::PublicKeyBytes, subtensor_hashed::mldsa::Descriptor) {
+    use subtensor_hashed::mldsa;
+    for attempt in 0u32..256 {
+        let mut seed = [77; 32];
+        seed[..4].copy_from_slice(&attempt.to_le_bytes());
+        let public_key = mldsa::public_key_from_seed(&seed).expect("public key");
+        let descriptor = mldsa::Descriptor {
+            version: mldsa::VERSION,
+            algorithm: mldsa::FIXED_ALGORITHM,
+            initial_commitment: mldsa::commitment(&public_key),
+        };
+        if mldsa::rejects_legacy_public_keys(&mldsa::account_id(&descriptor)) {
+            return (seed, public_key, descriptor);
+        }
+    }
+    panic!("no fixed ML-DSA-65 key")
+}
+
+fn payer() -> AccountId {
+    AccountId::new(subtensor_hashed::mldsa::account_id(&payer_key().2))
+}
+
+fn signed_by_payer(call: RuntimeCall) -> UncheckedExtrinsic {
+    use sp_runtime::traits::TransactionExtension;
+    use subtensor_hashed::mldsa;
+    let (seed, public_key, descriptor) = payer_key();
+    let extra = extra(System::account_nonce(payer()));
+    let header = mldsa::Header {
+        account: mldsa::account_id(&descriptor),
+        version: mldsa::VERSION,
+        algorithm: mldsa::FIXED_ALGORITHM,
+        generation: 0,
+        public_key,
+        next_commitment: descriptor.initial_commitment,
+    };
+    let payload = (&call, &extra, extra.implicit().expect("implicit")).encode();
+    let address = header.sign(&seed, &payload, &[0; 32]).expect("ML-DSA proof");
+    UncheckedExtrinsic::new_signed(
+        call,
+        Address::Raw(address.encode()),
+        Signature::Ed25519(sp_core::ed25519::Signature::from_raw(mldsa::CARRIER_SIGNATURE)),
+        extra,
+    )
 }
 
 #[test]
@@ -237,9 +275,13 @@ fn subsidy_and_fees_go_to_the_seat_pot() {
         assert_eq!(pot_balance(), ed() + subsidy);
 
         // A signed transaction's fee joins the same pot.
-        let alice_before = Balances::balance(&alice()).to_u64();
+        let _ = <Balances as frame_support::traits::Currency<AccountId>>::make_free_balance_be(
+            &payer(),
+            TaoBalance::new(1_000_000_000_000),
+        );
+        let alice_before = Balances::balance(&payer()).to_u64();
         System::reset_events();
-        let outcome = Executive::apply_extrinsic(signed_by_alice(RuntimeCall::System(
+        let outcome = Executive::apply_extrinsic(signed_by_payer(RuntimeCall::System(
             frame_system::Call::remark { remark: vec![1; 32] },
         )))
         .expect("valid");
@@ -249,12 +291,12 @@ fn subsidy_and_fees_go_to_the_seat_pot() {
             .find_map(|r| match r.event {
                 RuntimeEvent::TransactionPayment(
                     pallet_transaction_payment::Event::TransactionFeePaid { who, actual_fee, .. },
-                ) if who == alice() => Some(actual_fee.to_u64()),
+                ) if who == payer() => Some(actual_fee.to_u64()),
                 _ => None,
             })
             .expect("fee paid");
         assert!(fee > 0);
-        assert_eq!(Balances::balance(&alice()).to_u64(), alice_before - fee);
+        assert_eq!(Balances::balance(&payer()).to_u64(), alice_before - fee);
         assert_eq!(TotalRouted::<Runtime>::get().to_u64(), subsidy + fee);
         assert_eq!(pot_balance(), ed() + subsidy + fee);
     });

@@ -494,6 +494,18 @@ impl Contains<RuntimeCall> for NposCallFilter {
         if let RuntimeCall::Sudo(sudo_call) = call {
             return sudo_allowed(sudo_inner(sudo_call));
         }
+        if !crate::hashed_extrinsic::classical_signers_allowed()
+            && matches!(
+                call,
+                // A classical hashed account could never sign (NPOS.md 6.6), so registering
+                // one would only lock its 0.1 SILT deposit forever.
+                RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::register {
+                    descriptor: pallet_hashed_accounts::RegistrationDescriptor::Classical(_),
+                })
+            )
+        {
+            return false;
+        }
         !always_closed(call)
             && !matches!(
                 call,

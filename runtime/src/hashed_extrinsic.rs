@@ -266,6 +266,41 @@ fn ensure_within_mandatory_block_length(
     Ok(())
 }
 
+/// Silt accepts only post-quantum signers: ML-DSA-65 (rotating and fixed), Falcon-512 and
+/// Falcon-1024 (rotating and fixed) and the Silt v1 legacy ML-DSA-65 profile. Plain or hashed
+/// sr25519, ed25519 and ecdsa signers are refused on every chain this runtime runs, dev
+/// included. This is a compile-time constant, not storage, so no call (sudo included) can
+/// turn classical signing back on; only a runtime upgrade could. Clients read it as the
+/// `HashedAccounts::ClassicalSignersAllowed` metadata constant. NPOS.md 6.6.
+pub const CLASSICAL_SIGNERS_ALLOWED: bool = false;
+
+#[cfg(test)]
+std::thread_local! {
+    static TEST_CLASSICAL_SIGNERS: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+/// Unit tests only (never compiled into a node or the wasm runtime): let the older tests of
+/// the classical hashed-account machinery reach it. Off by default.
+#[cfg(test)]
+pub fn allow_classical_signers_in_this_test() {
+    TEST_CLASSICAL_SIGNERS.with(|c| c.set(true));
+}
+
+#[cfg(not(test))]
+pub(crate) fn classical_signers_allowed() -> bool {
+    CLASSICAL_SIGNERS_ALLOWED
+}
+
+#[cfg(test)]
+pub(crate) fn classical_signers_allowed() -> bool {
+    CLASSICAL_SIGNERS_ALLOWED || TEST_CLASSICAL_SIGNERS.with(|c| c.get())
+}
+
+/// `InvalidTransaction::Custom(28)`: the signer is not a post-quantum account.
+pub fn classical_signer_refused() -> TransactionValidityError {
+    subtensor_runtime_common::CustomTransactionError::ClassicalSignerRefused.into()
+}
+
 pub struct CheckedExtrinsic(LegacyChecked);
 impl Checkable<ChainContext> for UncheckedExtrinsic {
     type Checked = CheckedExtrinsic;
@@ -286,6 +321,12 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                 let max_block = <Runtime as frame_system::Config>::BlockWeights::get().max_block;
                 let mut validated_stateless = None;
                 match &authorization {
+                    // Silt: post-quantum accounts only (NPOS.md 6.6). A hashed sr25519 or
+                    // ed25519 account would let a quantum attacker who learns the key spend
+                    // it, so the classical arm is closed at genesis on every chain.
+                    AccountAuthorization::V1(_) if !classical_signers_allowed() => {
+                        return Err(classical_signer_refused());
+                    }
                     AccountAuthorization::V1(address) => {
                         let matches = matches!(
                             (&*signature, address.scheme),
@@ -397,6 +438,11 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                     format: ExtrinsicFormat::Signed(account, extension.clone()),
                     function: xt.function,
                 }));
+            }
+            // Any other signed address (`Id`, `Index`, `Address32`, `Address20`) is a plain
+            // sr25519, ed25519 or ecdsa signer. Refused before the signature is even read.
+            if !classical_signers_allowed() {
+                return Err(classical_signer_refused());
             }
         }
         Ok(CheckedExtrinsic(xt.check(context)?))

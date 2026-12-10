@@ -5,6 +5,8 @@ use sp_runtime::traits::ExtrinsicCall;
 
 #[test]
 fn direct_call_authenticates_rotates_and_rejects_replay() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let tx = signed(call(), 0, &pair(10));
@@ -341,6 +343,8 @@ fn python_sdk_v4_vectors_execute_rotate_and_preserve_account_identity() {
 
 #[test]
 fn ordinary_v4_fee_weight_accounts_for_all_protected_namespaces() {
+    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         let call = super::call();
         let tx = legacy(&pair(1), call.clone());

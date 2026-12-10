@@ -383,7 +383,7 @@ fn patch_raw_spec(spec: &mut Value, validators: &[&'static str]) -> CloneResult<
     top.insert(
         storage_key("Sudo", "Key"),
         Value::String(to_hex(
-            &crate::chain_spec::get_account_id_from_seed::<sp_core::sr25519::Public>(sudo).encode(),
+            &crate::chain_spec::dev_account(sudo).encode(),
         )),
     );
 
@@ -407,14 +407,14 @@ fn patch_raw_spec(spec: &mut Value, validators: &[&'static str]) -> CloneResult<
 }
 
 /// Replace the `Seats` pallet state with fresh genesis seats for the selected validators
-/// (seat key `dev_seat_public(name)`, owner the sr25519 dev account of the same name),
+/// (seat key `dev_seat_public(name)`, owner the post-quantum dev account of the same name),
 /// mainnet timings except 6 s rounds, and the dev emergency key `//Emergency`. The owners'
 /// accounts and bond holds and the seat pot come from the same genesis build, so they are
 /// consistent with the seats.
 fn install_seats(top: &mut serde_json::Map<String, Value>, validators: &[&'static str]) -> CloneResult<()> {
     use sp_runtime::BuildStorage;
     const FREE_BALANCE: u64 = 1_000_000_000_000_000;
-    let owner = |name: &str| crate::chain_spec::get_account_id_from_seed::<sp_core::sr25519::Public>(name);
+    let owner = |name: &str| crate::chain_spec::dev_account(name);
     let mut cfg = node_subtensor_runtime::RuntimeGenesisConfig::default();
     cfg.balances.balances = validators.iter().map(|v| (owner(v), FREE_BALANCE.into())).collect();
     cfg.seats = pallet_silt_seats::GenesisConfig {
@@ -452,7 +452,7 @@ fn set_validator_balances(top: &mut serde_json::Map<String, Value>, validators: 
 
     for seed in validators {
         let account_id =
-            crate::chain_spec::get_account_id_from_seed::<sp_core::sr25519::Public>(seed);
+            crate::chain_spec::dev_account(seed);
         let encoded_id = account_id.encode();
 
         // Blake2_128Concat = blake2_128(encoded) ++ encoded
@@ -622,7 +622,7 @@ mod tests {
         assert_eq!(
             sudo_hex,
             to_hex(
-                &crate::chain_spec::get_account_id_from_seed::<sp_core::sr25519::Public>("Alice")
+                &crate::chain_spec::dev_account("Alice")
                     .encode()
             )
             .as_str()
