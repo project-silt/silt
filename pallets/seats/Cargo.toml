@@ -24,6 +24,8 @@ sp-io.workspace = true
 sp-runtime.workspace = true
 sp-inherents.workspace = true
 sp-silt-consensus = { workspace = true, default-features = false }
+pallet-session = { workspace = true, default-features = false }
+sp-staking = { workspace = true, default-features = false }
 
 [dev-dependencies]
 pallet-balances = { workspace = true, features = ["std"] }
@@ -36,6 +38,8 @@ std = [
 	"frame-support/std",
 	"frame-system/std",
 	"log/std",
+	"pallet-session/std",
+	"sp-staking/std",
 	"scale-info/std",
 	"serde/std",
 	"sp-core/std",
@@ -48,11 +52,13 @@ runtime-benchmarks = [
 	"frame-support/runtime-benchmarks",
 	"frame-system/runtime-benchmarks",
 	"pallet-balances/runtime-benchmarks",
+	"sp-staking/runtime-benchmarks",
 	"sp-runtime/runtime-benchmarks",
 ]
 try-runtime = [
 	"frame-support/try-runtime",
 	"frame-system/try-runtime",
 	"pallet-balances/try-runtime",
+	"pallet-session/try-runtime",
 	"sp-runtime/try-runtime",
 ]

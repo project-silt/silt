@@ -1,0 +1,248 @@
+//! Silt v2 (NPoS): seats driven by `pallet-session` (silt/NPOS.md section 5).
+//!
+//! With `Config::SessionDriven` set, membership comes from the session's validators, which
+//! are elected by `pallet-staking`, instead of seat bonds, check-ins and admissions:
+//!
+//! - A validator registers its ML-DSA-65 key with `set_validator_key`. This creates a seat
+//!   for the account (no bond) or rotates its key, and sets the account's session keys.
+//! - At each session start the eligible seats are exactly the seats of the session's
+//!   validators, and the finality committee is redrawn from them.
+//! - Sessions end with the seats epoch (`ShouldEndSession`).
+//! - A disabled validator's seat stops leading slots (never the last one).
+//! - Equivocation is reported to staking through `Config::OnOffence` instead of burning a
+//!   seat bond. Each authored block is reported through `Config::OnAuthor` (era points).
+
+use super::*;
+use pallet_session::{SessionHandler, ShouldEndSession};
+use sp_runtime::{KeyTypeId, Permill, traits::OpaqueKeys};
+
+/// The session key type of a Silt validator: the hash of its ML-DSA-65 key.
+pub const SILT_KEY_TYPE: KeyTypeId = KeyTypeId(*b"silt");
+
+/// Session keys: the 32-byte hash of the validator's ML-DSA-65 key. The full key and its
+/// proof of possession live in this pallet (`SeatKeys`); the node signs from its own seat
+/// keystore, since the standard keystore cannot hold ML-DSA keys.
+#[derive(
+    Clone,
+    PartialEq,
+    Eq,
+    Debug,
+    Default,
+    Encode,
+    codec::Decode,
+    codec::DecodeWithMemTracking,
+    scale_info::TypeInfo,
+    MaxEncodedLen,
+    serde::Serialize,
+    serde::Deserialize,
+)]
+pub struct SiltSessionKeys {
+    pub silt: KeyHash,
+}
+
+impl OpaqueKeys for SiltSessionKeys {
+    type KeyTypeIdProviders = ();
+
+    fn key_ids() -> &'static [KeyTypeId] {
+        &[SILT_KEY_TYPE]
+    }
+
+    fn get_raw(&self, i: KeyTypeId) -> &[u8] {
+        if i == SILT_KEY_TYPE { self.silt.as_ref() } else { &[] }
+    }
+}
+
+/// Equivocation reports go to staking (offences) in session-driven mode.
+pub trait SeatOffence<AccountId> {
+    fn report(offender: AccountId, kind: EquivocationKind);
+}
+impl<A> SeatOffence<A> for () {
+    fn report(_: A, _: EquivocationKind) {}
+}
+
+/// Each block's author (era points).
+pub trait OnSeatAuthor<AccountId> {
+    fn authored(author: &AccountId);
+}
+impl<A> OnSeatAuthor<A> for () {
+    fn authored(_: &A) {}
+}
+
+/// Sets the account's session keys after `set_validator_key`.
+pub trait OnValidatorKey<AccountId> {
+    fn key_set(who: &AccountId, key_hash: KeyHash) -> DispatchResult;
+}
+impl<A> OnValidatorKey<A> for () {
+    fn key_set(_: &A, _: KeyHash) -> DispatchResult {
+        Ok(())
+    }
+}
+
+impl<T: Config> Pallet<T> {
+    /// `set_validator_key`: create a seat (no bond) or rotate its key (next epoch).
+    pub(crate) fn do_set_validator_key(
+        who: &T::AccountId,
+        key: ConsensusKey,
+        pop: &Signature,
+    ) -> Result<KeyHash, DispatchError> {
+        let key_hash = Self::check_new_key(who, &key, pop)?;
+        match SeatOf::<T>::get(who) {
+            None => {
+                let since_epoch = CurrentEpoch::<T>::get();
+                let seat =
+                    Self::create_seat(who.clone(), key, Self::now(), SeatStatus::Inactive { since_epoch });
+                Self::deposit_event(Event::SeatKeyRegistered { seat, key_hash });
+            }
+            Some(seat_id) => {
+                let mut seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
+                ensure!(seat.pending_key_gen.is_none(), Error::<T>::RotationPending);
+                let epoch = CurrentEpoch::<T>::get();
+                if let Some(last) = LastRotationEpoch::<T>::get(seat_id) {
+                    ensure!(
+                        epoch >= last.saturating_add(KEY_ROTATION_COOLDOWN),
+                        Error::<T>::RotationCooldown
+                    );
+                }
+                let next_gen = seat.key_gen.checked_add(1).ok_or(Error::<T>::TooManyKeyGens)?;
+                SeatKeys::<T>::insert(seat_id, next_gen, key);
+                KeyOwner::<T>::insert(key_hash, seat_id);
+                seat.pending_key_gen = Some((next_gen, epoch.saturating_add(1)));
+                Seats::<T>::insert(seat_id, seat);
+                PendingRotation::<T>::insert(seat_id, ());
+                Self::deposit_event(Event::SeatKeyRotated { seat: seat_id, key_gen: next_gen, key_hash });
+            }
+        }
+        T::OnValidatorKey::key_set(who, key_hash)?;
+        Ok(key_hash)
+    }
+
+    /// Make the seats of `validators` (in order) exactly the eligible seats. Validators with
+    /// no usable seat are skipped. If none has one, the eligible seats stay as they are, so
+    /// slots always have a leader.
+    pub(crate) fn set_session_validators(validators: &[T::AccountId]) {
+        let aligned: Vec<Option<SeatId>> = validators
+            .iter()
+            .map(|a| {
+                let seat_id = SeatOf::<T>::get(a)?;
+                let seat = Seats::<T>::get(seat_id)?;
+                (!seat.status.is_slashed() && SeatKeys::<T>::contains_key(seat_id, seat.key_gen))
+                    .then_some(seat_id)
+            })
+            .collect();
+        let seats: Vec<SeatId> = aligned.iter().flatten().copied().collect();
+        SessionSeats::<T>::put(BoundedVec::truncate_from(aligned));
+        if seats.is_empty() {
+            log::error!(target: LOG_TARGET, "no session validator has a seat key; keeping the old set");
+            return;
+        }
+        let since_epoch = CurrentEpoch::<T>::get();
+        let old = EligibleCount::<T>::get();
+        for i in 0..old {
+            if let Some(s) = Eligible::<T>::take(i) {
+                Seats::<T>::mutate(s, |seat| {
+                    if let Some(seat) = seat {
+                        if seat.status.is_active() {
+                            seat.status = SeatStatus::Inactive { since_epoch };
+                        }
+                    }
+                });
+            }
+        }
+        let mut position = 0u32;
+        for s in seats {
+            Eligible::<T>::insert(position, s);
+            Seats::<T>::mutate(s, |seat| {
+                if let Some(seat) = seat {
+                    seat.status = SeatStatus::Active { position };
+                    seat.missed_led_slots = 0;
+                    seat.missed_vote_sets = 0;
+                }
+            });
+            position = position.saturating_add(1);
+        }
+        EligibleCount::<T>::put(position);
+    }
+
+    /// Redraw the committee from the eligible seats (a scheduled change), as an epoch start
+    /// does in seat mode. Skipped while a change is pending.
+    pub(crate) fn redraw_committee() {
+        if PendingChange::<T>::get().is_some() || PendingForced::<T>::get().is_some() {
+            return;
+        }
+        let epoch = CurrentEpoch::<T>::get();
+        let set_id = CurrentSetId::<T>::get().saturating_add(1);
+        let seed = Self::committee_seed(set_id, epoch);
+        let members = Self::draw_committee(EligibleCount::<T>::get(), &seed);
+        if !members.is_empty() {
+            Self::store_new_set(set_id, members, None);
+            PendingChange::<T>::put((set_id, Self::now()));
+        }
+    }
+}
+
+impl<T: Config> SessionHandler<T::AccountId> for Pallet<T> {
+    const KEY_TYPE_IDS: &'static [KeyTypeId] = &[SILT_KEY_TYPE];
+
+    fn on_genesis_session<Ks: OpaqueKeys>(validators: &[(T::AccountId, Ks)]) {
+        let accounts: Vec<T::AccountId> = validators.iter().map(|(a, _)| a.clone()).collect();
+        Self::set_session_validators(&accounts);
+        // Set 0 is the genesis committee: redraw it from the session's validators.
+        let members = Self::draw_committee(EligibleCount::<T>::get(), &Self::committee_seed(0, 0));
+        if !members.is_empty() {
+            Committee::<T>::insert(0, members);
+        }
+    }
+
+    fn on_new_session<Ks: OpaqueKeys>(
+        _changed: bool,
+        validators: &[(T::AccountId, Ks)],
+        _queued_validators: &[(T::AccountId, Ks)],
+    ) {
+        LastSessionEpoch::<T>::put(CurrentEpoch::<T>::get());
+        let accounts: Vec<T::AccountId> = validators.iter().map(|(a, _)| a.clone()).collect();
+        Self::set_session_validators(&accounts);
+        Self::redraw_committee();
+    }
+
+    fn on_before_session_ending() {}
+
+    fn on_disabled(validator_index: u32) {
+        let seat = SessionSeats::<T>::get().get(validator_index as usize).copied().flatten();
+        if let Some(seat) = seat {
+            Self::deactivate(seat, InactiveReason::MissedSlots);
+        }
+    }
+}
+
+/// A session ends when the seats epoch changes (the first block of a new epoch).
+impl<T: Config> ShouldEndSession<BlockNumberFor<T>> for Pallet<T> {
+    fn should_end_session(_now: BlockNumberFor<T>) -> bool {
+        T::SessionDriven::get() && CurrentEpoch::<T>::get() > LastSessionEpoch::<T>::get()
+    }
+}
+
+impl<T: Config> frame_support::traits::EstimateNextSessionRotation<BlockNumberFor<T>> for Pallet<T> {
+    fn average_session_length() -> BlockNumberFor<T> {
+        let len = u32::try_from(Self::params().epoch_length).unwrap_or(u32::MAX);
+        len.into()
+    }
+
+    fn estimate_current_session_progress(_now: BlockNumberFor<T>) -> (Option<Permill>, Weight) {
+        let p = Self::params();
+        let g = GenesisSlot::<T>::get().unwrap_or_default();
+        let into = CurrentSlot::<T>::get().saturating_sub(g) % p.epoch_length.max(1);
+        (
+            Some(Permill::from_rational(into, p.epoch_length.max(1))),
+            T::DbWeight::get().reads(3),
+        )
+    }
+
+    fn estimate_next_session_rotation(now: BlockNumberFor<T>) -> (Option<BlockNumberFor<T>>, Weight) {
+        // Slots, not blocks: with every slot filled this is exact; with gaps it is early.
+        let p = Self::params();
+        let g = GenesisSlot::<T>::get().unwrap_or_default();
+        let into = CurrentSlot::<T>::get().saturating_sub(g) % p.epoch_length.max(1);
+        let left = u32::try_from(p.epoch_length.saturating_sub(into)).unwrap_or(u32::MAX);
+        (Some(now.saturating_add(left.into())), T::DbWeight::get().reads(3))
+    }
+}
