@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""Review P-1 (C1 takeover) live check; run by c1_takeover.sh. Test keys only."""
+"""Review P-1 (C1 takeover) live check; run by c1_takeover.sh. Test keys only: fixed
+ML-DSA-65 dev keys signed through silt_pq (../pq.py); Silt refuses classical signers."""
+import os
 import sys
 import time
 
-from scalecodec.base import ScaleBytes
-from substrateinterface import Keypair, SubstrateInterface
+from substrateinterface import SubstrateInterface
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from pq import PqSigner, submit as pq_submit  # noqa: E402
 
 RAO = 10**9
 URL, PUB, POP = sys.argv[1], bytes.fromhex(sys.argv[2][2:]), bytes.fromhex(sys.argv[3][2:])
 s = SubstrateInterface(url=URL)
-alice, one = Keypair.create_from_uri("//Alice"), Keypair.create_from_uri("//One")
-keyed, keyless = Keypair.create_from_uri("//Keyed"), Keypair.create_from_uri("//Keyless")
-noms = [Keypair.create_from_uri(f"//C1Nom{i}") for i in range(10)]
+alice, one = PqSigner("//Alice"), PqSigner("//One")
+keyed, keyless = PqSigner("//Keyed"), PqSigner("//Keyless")
+noms = [PqSigner(f"//C1Nom{i}") for i in range(10)]
 
 
-def submit(who, module=None, fn=None, params=None, call=None):
-    call = call or s.compose_call(call_module=module, call_function=fn, call_params=params)
-    r = s.submit_extrinsic(s.create_signed_extrinsic(call=call, keypair=who), wait_for_inclusion=True)
-    name = f"{call.call_module['name']}.{call.call_function['name']}"
-    print(f"  {name}: {'ok' if r.is_success else r.error_message}", flush=True)
-    if not r.is_success:
+def submit(who, module=None, fn=None, params=None, raw=None):
+    if raw is None:
+        return pq_submit(s, who, module, fn, params)
+    r = who.submit_call(s.url, "0x" + raw.hex())
+    print(f"  raw call: {'ok' if r['success'] else r.get('message')}", flush=True)
+    if not r["success"]:
         sys.exit(1)
 
 
@@ -52,9 +56,7 @@ for who, amount in [(keyed, 3_000), (keyless, 4_000)]:
     submit(who, "Staking", "bond", {"value": amount * RAO, "payee": "Stash"})
     submit(who, "Staking", "validate", {"prefs": {"commission": 0, "blocked": False}})
 raw = bytes([35, 7, 0]) + compact(len(PUB)) + PUB + POP  # Seats.set_validator_key(key, pop)
-call = s.create_scale_object("Call", data=ScaleBytes(raw))
-call.decode()
-submit(keyed, call=call)
+submit(keyed, raw=raw)
 assert s.query("Session", "NextKeys", [keyed.ss58_address]).value, "keyed candidate has keys"
 assert not s.query("Session", "NextKeys", [keyless.ss58_address]).value
 for n in noms:

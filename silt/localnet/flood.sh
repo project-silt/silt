@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 N="${N:-60}"
 docker cp tx.py silt-p3-py:/tx.py
+docker cp pq.py silt-p3-py:/pq.py  # and the silt_pq binary at $SILT_PQ (PQ-SIGNING.md)
 docker cp state/flood.txt silt-p3-py:/flood.txt
 docker exec silt-p3-py python /tx.py fund Flood "$N" 20
 names() { seq "$1" "$2" | sed 's/^/Flood/' | tr '\n' ' '; }

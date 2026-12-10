@@ -24,7 +24,27 @@ The build is guarded so it cannot reach mainnet:
 
 Never ship it.
 
-## Handed over (Dec 10, built from `c2beebd9d`; P-1 fix included)
+## rc4: post-quantum signers only (Dec 10) — use this
+
+Silt now refuses every classical (sr25519, ed25519, ecdsa) signer on every chain (NPOS.md 6.6),
+so the rc builds below can't be driven by `//Alice` sr25519 any more, and the rc4 spec changed:
+every dev account is a fixed ML-DSA-65 key (silt/localnet/PQ-SIGNING.md).
+
+| In volume `silt-a13-bin-rc4` | sha256 |
+|---|---|
+| `/node-subtensor` (rc) | `85a5a248e4d762d8bbed5774af17e224670c762c3d23ba62b0704b681d520d0e` |
+| `/silt_pq` (signer CLI) | `2195aade66a9c18b1ef05d689d17eb743684802f03b478b8f280517fd2d08908` |
+| `/silt-a13.json` (raw spec) | `4c8358caa251a41d3b9393ae3e53d77af49f0ef79fbf1a92203325cf3a22d862` |
+
+- Same accounts and amounts as below, but each `//URI` is now its ML-DSA-65 dev key. Sudo
+  `//Alice` = `5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2`.
+- The scripts sign through `silt_pq` (`../pq.py`); `add_key.sh` defaults to `BINVOL=silt-a13-bin-rc4`.
+- The no-watermark and fast builds below still carry the old spec. Rebuild them from the same
+  commit if test 4 or a fast-era run is needed.
+- Checked on rc4: `a13.py status` and `validate` (`//A13-1`), `add_key.sh` →
+  `Seats.set_validator_key: ok`; sr25519 and ed25519 transfers refused with `Custom error: 28`.
+
+## Handed over earlier (Dec 10, built from `c2beebd9d`; P-1 fix included; superseded by rc4)
 
 Each binary is at `/node-subtensor` in its Docker volume. The raw spec is also at `/silt-a13.json` in `silt-a13-bin-rc`. Run every binary with the `silt-subtensor-toolchain:1.89` image.
 

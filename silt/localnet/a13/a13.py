@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A13 multi-validator checks (silt/localnet/a13/README.md). Run in the silt-sg-py image:
 
-  docker run --rm --network <net> -v "$PWD:/w:ro" -e SUDO_URI -e STASH_URI silt-sg-py:1 \\
-      python /w/a13.py URL COMMAND [ARGS]
+  docker run --rm --network <net> -v "$PWD/..:/w:ro" -v silt-a13-bin-rc4:/bin-vol:ro \\
+      -e SUDO_URI -e STASH_URI silt-sg-py:1 python /w/a13/a13.py URL COMMAND [ARGS]
 
 Commands:
   status                      era, validators, count, guaranteed stash, best/finalized
@@ -13,13 +13,18 @@ Commands:
   liveness MINUTES            asserts blocks and finality keep moving for MINUTES (one node down)
   slash STASH                 asserts a deferred slash for STASH is pending (after a double-sign)
   cancel-slash STASH          sudo cancels STASH's pending slash; asserts it is gone
-Keys and seeds come from the environment; test accounts only.
+Keys come from the environment as dev URIs (//Alice, //A13-3, ...): fixed ML-DSA-65 dev keys
+signed through silt_pq (../pq.py, ../PQ-SIGNING.md). Silt refuses classical signers. Test
+accounts only.
 """
 import os
 import sys
 import time
 
-from substrateinterface import Keypair, SubstrateInterface
+from substrateinterface import SubstrateInterface
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from pq import PqSigner, submit as pq_submit  # noqa: E402
 
 RAO = 10**9
 URL, CMD, ARGS = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -27,21 +32,11 @@ s = SubstrateInterface(url=URL)
 
 
 def kp(var):
-    return Keypair.create_from_uri(os.environ[var]) if not var.startswith("//") else Keypair.create_from_uri(var)
+    return PqSigner(var if var.startswith("//") else os.environ[var])
 
 
 def submit(who, module, fn, params, sudo=False):
-    call = s.compose_call(call_module=module, call_function=fn, call_params=params)
-    if sudo:
-        call = s.compose_call(call_module="Sudo", call_function="sudo", call_params={"call": call})
-    r = s.submit_extrinsic(s.create_signed_extrinsic(call=call, keypair=who), wait_for_inclusion=True)
-    ok = r.is_success
-    if ok and sudo:  # Sudo.sudo succeeds as a transaction even if the inner call fails
-        ok = any(e.value["event"]["event_id"] == "Sudid" and "Ok" in str(e.value["event"]["attributes"])
-                 for e in r.triggered_events)
-    print(f"  {'sudo ' if sudo else ''}{module}.{fn}: {'ok' if ok else (r.error_message or 'inner call failed')}", flush=True)
-    if not ok:
-        sys.exit(1)
+    pq_submit(s, who, module, fn, params, sudo=sudo)
 
 
 def era():
@@ -101,7 +96,7 @@ elif CMD == "grow":
     assert finality_moving(), "finality stalled"
     print(f"PASS grow {n}")
 elif CMD == "handover":
-    out = kp("OUT_URI") if ARGS and ARGS[0] == "env" else Keypair.create_from_uri(ARGS[0])
+    out = kp("OUT_URI") if ARGS and ARGS[0] == "env" else PqSigner(ARGS[0])
     before = len(validators())
     submit(out, "Staking", "chill", {})
     wait_eras(2)

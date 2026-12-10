@@ -2,33 +2,32 @@
 """Staking flow on the single-validator test chain (Dec 19 test 1), run in the silt-sg-py
 image on network silt-npos:
 
-  docker run --rm --network silt-npos -v "$PWD:/w:ro" silt-sg-py:1 python /w/staking.py URL
+  docker run --rm --network silt-npos -v "$PWD/..:/w:ro" -v silt-npos-target:/target:ro \\
+      -e SILT_PQ=/target/release/examples/silt_pq silt-sg-py:1 python /w/npos/staking.py URL
 
 Bob bonds 100 SILT and nominates One; after his nomination is in an era's exposure and that
 era ends, anyone pays it out; Bob then unbonds 40 SILT and must have it free at once.
-Test keys and dev accounts only.
+Test keys and dev accounts only: fixed ML-DSA-65 dev keys signed through silt_pq (../pq.py);
+Silt refuses classical signers.
 """
+import os
 import sys
 import time
 
-from substrateinterface import Keypair, SubstrateInterface
+from substrateinterface import SubstrateInterface
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from pq import PqSigner, submit as pq_submit  # noqa: E402
 
 RAO = 10**9
 URL = sys.argv[1] if len(sys.argv) > 1 else "ws://silt-npos-v1:9944"
 s = SubstrateInterface(url=URL)
-bob = Keypair.create_from_uri("//Bob")
-one = Keypair.create_from_uri("//One")
+bob = PqSigner("//Bob")
+one = PqSigner("//One")
 
 
 def submit(who, module, fn, params):
-    call = s.compose_call(call_module=module, call_function=fn, call_params=params)
-    xt = s.create_signed_extrinsic(call=call, keypair=who)
-    r = s.submit_extrinsic(xt, wait_for_inclusion=True)
-    ok = r.is_success
-    print(f"{module}.{fn}: {'ok' if ok else r.error_message}", flush=True)
-    if not ok:
-        sys.exit(1)
-    return r
+    return pq_submit(s, who, module, fn, params)
 
 
 def free(addr):
