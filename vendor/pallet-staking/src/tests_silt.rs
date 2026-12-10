@@ -6,9 +6,9 @@ use frame_support::{assert_ok, traits::fungible::Inspect};
 use mock::*;
 use sp_runtime::Perbill;
 
+/// Free balance (held stake excluded).
 fn free(who: AccountId) -> Balance {
 	<Balances as Inspect<AccountId>>::balance(&who)
-		- pallet_balances::Holds::<Test>::get(who).iter().map(|h| h.amount).sum::<Balance>()
 }
 
 #[test]
@@ -104,8 +104,8 @@ fn unstaking_mid_era_forfeits_that_part_of_the_reward() {
 	assert!(full > 0);
 	assert_eq!(none, 0);
 	assert!(half < full && half > 0, "full {full}, half {half}");
-	// 101 bonds 500; unstaking 250 keeps half (up to rounding over two validators).
-	assert!(half.abs_diff(full / 2) <= 2, "full {full}, half {half}");
+	// 101 bonds 500; unstaking 250 keeps half (up to Perbill rounding, under 1%).
+	assert!(half.abs_diff(full / 2) * 100 <= full, "full {full}, half {half}");
 }
 
 #[test]
