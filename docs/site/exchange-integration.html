@@ -58,7 +58,7 @@
 </tr>
 <tr>
 <td>Finality</td>
-<td>Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the elected validators. v2 starts with one validator, run by the founder. Being built.</td>
+<td>Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the elected chain validators. v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. Being built.</td>
 </tr>
 <tr>
 <td>When to credit a deposit</td>
@@ -112,7 +112,7 @@
 <li><strong>Use the published v2 chain spec.</strong> Its genesis hash is signed by the release key after block 400,000. Check that your node reports the same genesis hash on startup (<code>chain_getBlockHash(0)</code>).</li>
 <li><strong>Run a full archive node.</strong> Use <code>--state-pruning archive --blocks-pruning archive</code>, so you can read any past balance for reconciliation. Warp sync is disabled in v2; nodes sync from block 0, which is short because v2 starts fresh.</li>
 <li><strong>Keep RPC private.</strong> Bind RPC to loopback or a private network and use <code>--rpc-methods safe</code> on anything reachable by others.</li>
-<li><strong>Don't run a validator unless you mean to.</strong> An exchange node only needs to follow the chain. Running a validator means bonding SILT and keeping a signing key online; it is not needed to list SILT.</li>
+<li><strong>Don't run a chain validator unless you mean to.</strong> An exchange node only needs to follow the chain. Running a chain validator means bonding SILT and keeping a signing key online; it is not needed to list SILT.</li>
 </ol>
 <p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
 <p><strong>Verify the genesis yourself (optional).</strong> The migration tools need only Python 3.10 or later. With an archive node of the old chain, run the exporter at block 400,000 and the genesis builder on its output. You get the same <code>export_sha256</code> and v2 genesis hash as everyone else, or the build fails. <strong>To be confirmed:</strong> the public location of the tools.</p>
@@ -168,9 +168,9 @@
 <p><strong>Free and held balances.</strong> Only the <code>free</code> balance can be spent. Other parts of an account can be held, for example an open order on the Alpha Market or bonded (staked) SILT. Never credit held funds.</p>
 <p><strong>Alpha is not SILT.</strong> Each subnet has its own token, alpha, held in separate storage with its own events. A <code>Balances.Transfer</code> event is always SILT. Ignore alpha events unless you list a specific alpha.</p>
 <h2 id="when-a-deposit-is-final">When a deposit is final</h2>
-<p><strong>Credit a deposit only once its block is finalized on your own node.</strong> On Silt v2, a finalized block can't be reverted unless more than one third of the validators' votes are malicious. At launch there is one validator, run by the founder, so until others are elected this rests on the founder's validator. <a href="silt-consensus.html#launch-one-validator-first">Launch: one validator first</a> Before finality, a block can still be replaced by a competing chain.</p>
-<p><strong>Why finality and not a block count?</strong> Validators take turns producing blocks every 3 seconds. Two validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the validators, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.</p>
-<p>How finality works: validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the elected validators have signed. The validator set changes only through elections. Round timing and how quickly a non-validator node sees finality are being built.</p>
+<p><strong>Credit a deposit only once its block is finalized on your own node.</strong> On Silt v2, a finalized block can't be reverted unless more than one third of the chain validators' votes are malicious. At launch there is one chain validator, run by the founder, so until others join this rests on the founder's chain validator. <a href="silt-consensus.html#launch-one-chain-validator-first">Launch: one chain validator first</a> Before finality, a block can still be replaced by a competing chain.</p>
+<p><strong>Why finality and not a block count?</strong> Chain validators take turns producing blocks every 3 seconds. Two chain validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the validators, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.</p>
+<p>How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the elected chain validators have signed. The chain validator set changes only through elections. Round timing and how quickly a non-validator node sees finality are being built.</p>
 <p><strong>Recommended policy</strong></p>
 <table>
 <thead>
@@ -190,7 +190,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>What if finality stalls?</strong> Blocks and transactions continue while finality stalls; only the finalized head stops moving. Finality resumes once more than two-thirds of the validators are voting again. It never reverts a block you have already credited.</p>
+<p><strong>What if finality stalls?</strong> Blocks and transactions continue while finality stalls; only the finalized head stops moving. Finality resumes once more than two-thirds of the chain validators are voting again. It never reverts a block you have already credited.</p>
 <p><strong>Monitoring.</strong> Compare <code>chain_getHeader()</code> (best block) with the header at <code>chain_getFinalizedHead()</code> to measure the lag.</p>
 <h2 id="send-withdrawals">Send withdrawals</h2>
 <p>Send SILT with <code>Balances.transfer_keep_alive(dest, value)</code>. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.</p>
@@ -212,7 +212,7 @@
 <li>Fees are not burned. Where they go is being built.</li>
 <li>An exchange always pays withdrawal fees in SILT. Silt also lets an account that holds no SILT pay a fee by selling some of its alpha into a funded bid on the Alpha Market. Don't use that for withdrawals: it trades customer funds and the fee depends on the order book.</li>
 </ul>
-<p><strong>Who earns new SILT.</strong> After mining ends, all new SILT goes to the validators and nominators who secure the chain, shared by stake. <a href="tokenomics.html">SILT supply and rewards</a></p>
+<p><strong>Who earns new SILT.</strong> After mining ends, all new SILT goes to the chain validators and nominators who secure the chain, shared by stake. <a href="tokenomics.html">SILT supply and rewards</a></p>
 <p><strong>To be confirmed:</strong> final fee constants. The current settings are 0.5 grains per byte plus a small per-weight fee, so an ML-DSA-65 transfer of about 5.4 KB should cost in the order of tens of thousands of grains (well under 0.001 SILT). Always quote with <code>payment_queryInfo</code> instead of hard-coding.</p>
 <h2 id="the-existential-deposit">The existential deposit</h2>
 <p><strong>The existential deposit (ED) is 500 grains (0.0000005 SILT).</strong> An account whose total balance falls below it is removed from state, and any remainder is lost.</p>
@@ -315,7 +315,7 @@
 </tbody>
 </table>
 <p><strong>How you can check it.</strong> The exporter proves the export is complete: it rebuilds the old state trie from every key and value and checks the root against block 400,000's header. It also checks that every grain is accounted for: the free balances, maturing rewards, bonds and burned SILT add up to exactly the SILT issued. Several independent parties run the export and genesis build and compare hashes before the v2 genesis hash is signed and published. A verifier tool then checks a running v2 node against the export: every balance, total issuance and the predecessor record.</p>
-<p><strong>Rewards continue the old schedule.</strong> v2 pays 0.25 SILT per block to validators and nominators, counting heights from 400,001. The first halving is at height 42,000,001, as on the old chain, and the 21,000,000 cap is unchanged. In v2 terms, height = v2 block number + 400,000.</p>
+<p><strong>Rewards continue the old schedule.</strong> v2 pays 0.25 SILT per block to chain validators and nominators, counting heights from 400,001. The first halving is at height 42,000,001, as on the old chain, and the 21,000,000 cap is unchanged. In v2 terms, height = v2 block number + 400,000.</p>
 <p><strong>Total issuance on v2.</strong> <code>Balances.TotalIssuance</code> equals the SILT that exists. Fees don't create SILT. It rises only with the block subsidy.</p>
 <p><strong>Why move the balances this way?</strong> A dropped balance would silently destroy someone's SILT, so the exporter refuses to run if any part of the old state holds SILT and has no rule for v2. A copy of real mainnet state (block 113,430) has already been exported, rebuilt as a v2 genesis and checked balance by balance on a running v2 network. <strong>To be confirmed:</strong> the result of the same run on the final mainnet state at block 400,000.</p>
 <h2 id="upgrades-and-governance">Upgrades and governance</h2>

@@ -6,7 +6,7 @@ Silt v2 is safer when many independent people stake. To help people take part, t
 |---|---|
 | Grant | A small amount of SILT. The amount is being decided. |
 | Limit | One grant per person |
-| What you do with it | Hold it until Silt v2, then stake or nominate validators |
+| What you do with it | Hold it until Silt v2, then stake or nominate chain validators |
 | Before Silt v2 | Nothing. Don't bond it on the current chain. |
 | Grant addresses | Published after block 400,000 |
 
@@ -23,13 +23,13 @@ Silt v2 is safer when many independent people stake. To help people take part, t
 1. **Create your own account.** You hold its key yourself. The founder never sees, holds or recovers it.
 2. **Receive the grant.** Your balance carries over to Silt v2 unchanged.
 3. **Don't bond before Silt v2.** Don't use `siltcli participate`. It isn't needed and won't carry over as anything special.
-4. **After Silt v2 launches, stake.** Nominate one or more validators you trust, or run a validator yourself. [Staking in Silt v2](silt-consensus.md#validators-and-nominators)
+4. **After Silt v2 launches, stake.** Nominate one or more chain validators you trust, or run a chain validator yourself. [Staking in Silt v2](silt-consensus.md#chain-validators-and-nominators)
 
 **Never send anyone your seed phrase, password or key file**, including the founder. Applying needs only your public address.
 
 ## Rewards
 
-A grant earns nothing until you stake it in Silt v2. Staked SILT shares the rewards of the validators it backs, after their commission. Unbonding takes 28 days. If a validator you back double-signs, your stake can be slashed (rules modeled on Polkadot; final rules being built). [Rewards and slashing](silt-consensus.md#rewards)
+A grant earns nothing until you stake it in Silt v2. Staked SILT shares the rewards of the chain validators it backs, after their commission, paid per 24-hour era. Nominators aren't slashable and can unstake instantly, but unstaking partway through an era forfeits that era's reward. [Rewards and unstaking](silt-consensus.md#rewards)
 
 ## Grant addresses
 

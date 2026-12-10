@@ -56,7 +56,7 @@
 </tr>
 <tr>
 <td>Who earns new SILT</td>
-<td>Miners until block 400,000. Then the validators and nominators who secure Silt v2, by stake. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is.</td>
+<td>Miners until block 400,000. Then the chain validators and nominators who secure Silt v2, by stake. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is.</td>
 </tr>
 <tr>
 <td>Subnet registration</td>
@@ -73,8 +73,8 @@
 <p>Mining ends permanently after block 400,000. By then miners will have earned about 100,000 SILT (400,000 × 0.25). <a href="roadmap.html#at-block-400000-mining-ends">Why mining ends</a></p>
 <p><strong>Why CPU mining first?</strong> A fair start. Anyone with an ordinary computer could earn the first SILT, without buying in or being chosen. Silt v2 needs SILT to be spread among many people before staking can secure the chain. Mining does that.</p>
 <h2 id="staking-rewards-from-block-400001">Staking rewards (from block 400,001)</h2>
-<p>In Silt v2, all new SILT goes to the validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Each validator's rewards are shared between it and its nominators by stake, after the validator's commission. Silt v2 uses nominated proof of stake, modeled closely on Polkadot. Being built.</p>
-<p>Early issuance is high by design, like early Bitcoin and Bittensor, and halvings reduce it over time. Fees are paid in SILT only. Bonded SILT takes 28 days to unbond. <a href="silt-consensus.html">How Silt v2 staking works</a></p>
+<p>In Silt v2, all new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Rewards are paid per era (24 hours). Each chain validator's rewards are shared between it and its nominators by stake, after the chain validator's commission. Silt v2 uses nominated proof of stake, modeled closely on Polkadot's current staking. Being built.</p>
+<p>Early issuance is high by design, like early Bitcoin and Bittensor, and halvings reduce it over time. Fees are paid in SILT only. Nominators can unstake instantly, forfeiting the current era's reward; chain validators' own stake has an unbonding delay (being built). Stakers can opt in to auto-buy subnet alpha with a share of their rewards (being built). <a href="silt-consensus.html">How Silt v2 staking works</a></p>
 <p><strong>Why does SILT only pay for security?</strong> SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can claim a share of new SILT. Every new SILT goes to the people who secure the chain, never to pay one subnet's workers.</p>
 <h2 id="burns">Burns</h2>
 <p>A burn removes SILT permanently. The main burn is subnet registration.</p>

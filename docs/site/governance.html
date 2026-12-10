@@ -43,8 +43,8 @@
 <td>Nobody, on the chain. A change needs a new node release that operators choose to install.</td>
 </tr>
 <tr>
-<td>Who runs the validators at launch?</td>
-<td>One validator, run by the founder. More join through NPoS elections as people stake. <a href="silt-consensus.html#launch-one-validator-first">Silt v2 consensus</a></td>
+<td>Who runs the chain validators at launch?</td>
+<td>One chain validator, run by the founder. More are added after multi-validator testing, target early January, then through NPoS elections. <a href="silt-consensus.html#launch-one-chain-validator-first">Silt v2 consensus</a></td>
 </tr>
 <tr>
 <td>Can the steward keys do anything after 90 days?</td>
@@ -52,11 +52,11 @@
 </tr>
 <tr>
 <td>Is there a foundation or treasury?</td>
-<td>No. New SILT pays only the validators and nominators who secure the chain.</td>
+<td>No. New SILT pays only the chain validators and nominators who secure the chain.</td>
 </tr>
 <tr>
 <td>Is there a token vote?</td>
-<td>No. Staked SILT elects validators, but gives no say over the rules.</td>
+<td>No. Staked SILT elects chain validators, but gives no say over the rules.</td>
 </tr>
 <tr>
 <td>Who signs releases today?</td>
@@ -84,20 +84,20 @@
 <p>At v2 block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo key by itself. Nobody has to act, and it isn't a promise anyone has to keep. After that, there is no account and no group of accounts that can upgrade the runtime, change a setting or move anyone's funds. Until then, the stewards can also cancel a slash made by mistake; after that, nobody can. Silt v2 has no council, no senate and no token vote that could take sudo's place.</p>
 <p><strong>Why?</strong> Any key that can change the rules is a target. It can be stolen, pressured or misused, and holders of the token would have to trust whoever holds it forever. A fixed end date limits that trust to the first 90 days, and puts the date in the code, not in a promise.</p>
 <p><strong>Why not a token vote instead?</strong> In a token vote, the largest holders decide. Silt keeps rule changes out of any on-chain vote: after day 90, a change needs a release that operators choose to install.</p>
-<h3 id="at-launch-one-validator">At launch: one validator</h3>
-<p>Silt v2 starts with one validator, run by the founder. More validators join through nominated-proof-of-stake elections as people stake, and the set grows over time. Until others are elected, the founder's validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. <a href="silt-consensus.html#launch-one-validator-first">Silt v2 consensus</a></p>
+<h3 id="at-launch-one-chain-validator">At launch: one chain validator</h3>
+<p>Silt v2 starts with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through nominated-proof-of-stake elections as people stake. Until others join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. <a href="silt-consensus.html#launch-one-chain-validator-first">Silt v2 consensus</a></p>
 <h3 id="after-block-2592000-releases-not-upgrades">After block 2,592,000: releases, not upgrades</h3>
 <p>After sudo is gone, a change to Silt works like a change to Bitcoin:</p>
 <ol>
 <li>Someone writes the change in public, in the <a href="https://github.com/project-silt/silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">source repository</a>.</li>
 <li>It ships as a new, signed node release. If it changes the rules, the release names the block height where the new rules start.</li>
 <li>Each operator reads the release notes and decides whether to install it.</li>
-<li>The new rules take effect only if enough validators run them. A block is final only with votes from more than two-thirds of the validators, so a change that most validators reject can't finalize blocks.</li>
+<li>The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the chain validators, so a change that most chain validators reject can't finalize blocks.</li>
 </ol>
-<p>If validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow. Silt has used this method once already: the v47 release carried new rules that switch on at block 300,000.</p>
+<p>If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow. Silt has used this method once already: the v47 release carried new rules that switch on at block 300,000.</p>
 <p><strong>Why?</strong> Nobody can change your node's rules without your consent. The software you run is the software you chose to install.</p>
 <h3 id="no-foundation">No foundation</h3>
-<p>There is no Silt foundation, company or treasury. New SILT pays only the validators and nominators who secure the chain. None of it goes to a fund, a team or the subnets. Nobody is paid to steer the project, and nobody holds funds that could be used to push a change through.</p>
+<p>There is no Silt foundation, company or treasury. New SILT pays only the chain validators and nominators who secure the chain. None of it goes to a fund, a team or the subnets. Nobody is paid to steer the project, and nobody holds funds that could be used to push a change through.</p>
 <h2 id="how-releases-work">How releases work</h2>
 <p><strong>Signed releases.</strong> Each release has a manifest (<code>release.json</code>) that lists every file and its SHA-256 hash. The founder signs the manifest with the Silt release key, a post-quantum ML-DSA-65 key, and the signature ships as <code>release.sig</code>. Before installing, check the signature and the manifest hash. The release key fingerprint is <code>f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f</code>. <a href="join.html">How to verify a release</a></p>
 <p><strong>Reproducible builds.</strong> Release binaries are built by a <a href="https://github.com/project-silt/silt/blob/main/.github/workflows/linux-release-build.yml" target="_blank" rel="noopener" aria-description="Opens in a new tab">public workflow</a> from the tagged source commit. The build uses pinned dependencies (<code>cargo --locked</code>), a fixed build container and a fixed timestamp, so that anyone can rebuild from the same commit and compare hashes. No independent rebuild has been published yet. If you rebuild a release and compare the hashes, please publish the result.</p>
@@ -107,7 +107,7 @@
 <ol>
 <li>It ships as a signed release, with notes that explain the problem once it is safe to.</li>
 <li>If it changes the rules, it switches on at a stated height, leaving operators time to upgrade.</li>
-<li>Operators install it. The fix works only once enough validators run it.</li>
+<li>Operators install it. The fix works only once enough chain validators run it.</li>
 </ol>
 <p>Nobody can push the fix onto the chain, so a critical fix is only as fast as the operators who install it. That is the cost of having no one in charge.</p>
 <p><strong>Who signs today.</strong> Today the founder signs every release with the one release key. Nobody is forced to install a release. A release is a signed offer, not an order.</p>

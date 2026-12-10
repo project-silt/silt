@@ -35,7 +35,7 @@ Balances and accounts carry over to Silt v2 unchanged. **Don't bond on the curre
 
 Silt v2 is Silt's next chain software. It is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain that runs Bittensor. It keeps all of Silt's mainnet history: every address, balance and mined block carries over. It changes three things.
 
-- **Consensus.** Miners are replaced by **nominated proof of stake**, modeled closely on Polkadot. Validators run nodes and bond SILT, anyone can nominate them, and elections pick the validator set. All new SILT goes to the validators and nominators who secure the network. v2 starts with one validator, run by the founder, and the set grows through elections as people stake. [How Silt v2 consensus works](silt-consensus.md)
+- **Consensus.** Miners are replaced by **nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. [How Silt v2 consensus works](silt-consensus.md)
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
 - **Subnets.** Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.
 
@@ -46,7 +46,9 @@ The v2 code is in development and is not public yet. It will be published, with 
 | Remove Subtensor features Silt doesn't use (root network, EVM, leasing, crowdloans, pool orders) | Done, tested locally |
 | Remove pools, add the order book, Silt's halvings and 3-second blocks | Done, tested locally |
 | Permanent subnets with a SILT burn to register | Done, tested locally |
-| Nominated proof of stake (validators, nominators, Phragmén elections, rewards, 28-day unbonding, slashing) with post-quantum keys | Decided, being built |
+| Nominated proof of stake (chain validators, nominators, Phragmén elections, per-era rewards, instant unstaking for nominators, unbonding delay and slashing for chain validators) with post-quantum keys | Decided, being built |
+| More chain validators, after multi-validator testing | Target early January |
+| Auto-buy subnet alpha with a share of staking rewards (opt-in) | Decided, being built |
 | Migration that keeps all mainnet history | To do |
 | Updated wallets, CLI and docs | To do |
 
@@ -70,6 +72,6 @@ v47 is the safety release for the current chain. **Every node and miner must ins
 | --- | --- |
 | A miner | Install v47 before block 300,000 and keep mining until 400,000. [Mining guide](join.md) |
 | A SILT holder | Nothing. Your address and balance carry over to Silt v2. |
-| Planning to stake or run a validator | Nothing yet, and don't bond on the current chain. Stake, nominate or run a validator after Silt v2 launches. [Silt v2 consensus](silt-consensus.md) |
+| Planning to stake or run a chain validator | Nothing yet, and don't bond on the current chain. Stake, nominate or run a chain validator after Silt v2 launches. [Silt v2 consensus](silt-consensus.md) |
 | Planning a subnet | Registration opens in Silt v2. It costs at least 1 SILT, which is burned. Practice on a local network now. [Subnet guide](subnet-guide.md) |
 | Running a Bittensor subnet | Read how subnets, alpha and staking map over. [Bring a Bittensor subnet](bittensor-pilot.md) |

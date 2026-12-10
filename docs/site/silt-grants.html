@@ -39,7 +39,7 @@
 </tr>
 <tr>
 <td>What you do with it</td>
-<td>Hold it until Silt v2, then stake or nominate validators</td>
+<td>Hold it until Silt v2, then stake or nominate chain validators</td>
 </tr>
 <tr>
 <td>Before Silt v2</td>
@@ -63,11 +63,11 @@
 <li><strong>Create your own account.</strong> You hold its key yourself. The founder never sees, holds or recovers it.</li>
 <li><strong>Receive the grant.</strong> Your balance carries over to Silt v2 unchanged.</li>
 <li><strong>Don't bond before Silt v2.</strong> Don't use <code>siltcli participate</code>. It isn't needed and won't carry over as anything special.</li>
-<li><strong>After Silt v2 launches, stake.</strong> Nominate one or more validators you trust, or run a validator yourself. <a href="silt-consensus.html#validators-and-nominators">Staking in Silt v2</a></li>
+<li><strong>After Silt v2 launches, stake.</strong> Nominate one or more chain validators you trust, or run a chain validator yourself. <a href="silt-consensus.html#chain-validators-and-nominators">Staking in Silt v2</a></li>
 </ol>
 <p><strong>Never send anyone your seed phrase, password or key file</strong>, including the founder. Applying needs only your public address.</p>
 <h2 id="rewards">Rewards</h2>
-<p>A grant earns nothing until you stake it in Silt v2. Staked SILT shares the rewards of the validators it backs, after their commission. Unbonding takes 28 days. If a validator you back double-signs, your stake can be slashed (rules modeled on Polkadot; final rules being built). <a href="silt-consensus.html#rewards">Rewards and slashing</a></p>
+<p>A grant earns nothing until you stake it in Silt v2. Staked SILT shares the rewards of the chain validators it backs, after their commission, paid per 24-hour era. Nominators aren't slashable and can unstake instantly, but unstaking partway through an era forfeits that era's reward. <a href="silt-consensus.html#rewards">Rewards and unstaking</a></p>
 <h2 id="grant-addresses">Grant addresses</h2>
 <p><strong>Why publish them?</strong> So anyone can check where the grants went, and that grant accounts are separate from the founder's. The list is published after block 400,000.</p>
 <h2 id="how-to-apply">How to apply</h2>

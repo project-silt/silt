@@ -66,7 +66,7 @@
 <h2 id="at-block-400001-silt-v2">At block 400,001: Silt v2</h2>
 <p>Silt v2 is Silt's next chain software. It is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a>, the chain that runs Bittensor. It keeps all of Silt's mainnet history: every address, balance and mined block carries over. It changes three things.</p>
 <ul>
-<li><strong>Consensus.</strong> Miners are replaced by <strong>nominated proof of stake</strong>, modeled closely on Polkadot. Validators run nodes and bond SILT, anyone can nominate them, and elections pick the validator set. All new SILT goes to the validators and nominators who secure the network. v2 starts with one validator, run by the founder, and the set grows through elections as people stake. <a href="silt-consensus.html">How Silt v2 consensus works</a></li>
+<li><strong>Consensus.</strong> Miners are replaced by <strong>nominated proof of stake</strong>, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. <a href="silt-consensus.html">How Silt v2 consensus works</a></li>
 <li><strong>Markets.</strong> Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. <a href="network.html">How Silt works</a></li>
 <li><strong>Subnets.</strong> Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.</li>
 </ul>
@@ -92,7 +92,15 @@
 <td>Done, tested locally</td>
 </tr>
 <tr>
-<td>Nominated proof of stake (validators, nominators, Phragmén elections, rewards, 28-day unbonding, slashing) with post-quantum keys</td>
+<td>Nominated proof of stake (chain validators, nominators, Phragmén elections, per-era rewards, instant unstaking for nominators, unbonding delay and slashing for chain validators) with post-quantum keys</td>
+<td>Decided, being built</td>
+</tr>
+<tr>
+<td>More chain validators, after multi-validator testing</td>
+<td>Target early January</td>
+</tr>
+<tr>
+<td>Auto-buy subnet alpha with a share of staking rewards (opt-in)</td>
 <td>Decided, being built</td>
 </tr>
 <tr>
@@ -133,8 +141,8 @@
 <td>Nothing. Your address and balance carry over to Silt v2.</td>
 </tr>
 <tr>
-<td>Planning to stake or run a validator</td>
-<td>Nothing yet, and don't bond on the current chain. Stake, nominate or run a validator after Silt v2 launches. <a href="silt-consensus.html">Silt v2 consensus</a></td>
+<td>Planning to stake or run a chain validator</td>
+<td>Nothing yet, and don't bond on the current chain. Stake, nominate or run a chain validator after Silt v2 launches. <a href="silt-consensus.html">Silt v2 consensus</a></td>
 </tr>
 <tr>
 <td>Planning a subnet</td>

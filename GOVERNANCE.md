@@ -9,10 +9,10 @@
 | Who can change the rules on the chain today? | The steward keys (2-of-3). The founder holds all three. |
 | Until when? | Silt v2 block 2,592,000, about 90 days after Silt v2 starts. The chain removes the key by itself. |
 | Who can change the rules after that? | Nobody, on the chain. A change needs a new node release that operators choose to install. |
-| Who runs the validators at launch? | One validator, run by the founder. More join through NPoS elections as people stake. [Silt v2 consensus](docs/silt-consensus.md#launch-one-validator-first) |
+| Who runs the chain validators at launch? | One chain validator, run by the founder. More are added after multi-validator testing, target early January, then through NPoS elections. [Silt v2 consensus](docs/silt-consensus.md#launch-one-chain-validator-first) |
 | Can the steward keys do anything after 90 days? | No. Until then they can also cancel a slash made by mistake. |
-| Is there a foundation or treasury? | No. New SILT pays only the validators and nominators who secure the chain. |
-| Is there a token vote? | No. Staked SILT elects validators, but gives no say over the rules. |
+| Is there a foundation or treasury? | No. New SILT pays only the chain validators and nominators who secure the chain. |
+| Is there a token vote? | No. Staked SILT elects chain validators, but gives no say over the rules. |
 | Who signs releases today? | The founder, with the Silt release key. |
 | Must I install a release? | No. Nobody can force an install. |
 | Planned | Independent reviewers co-sign releases. |
@@ -34,9 +34,9 @@ At v2 block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo 
 
 **Why not a token vote instead?** In a token vote, the largest holders decide. Silt keeps rule changes out of any on-chain vote: after day 90, a change needs a release that operators choose to install.
 
-### At launch: one validator
+### At launch: one chain validator
 
-Silt v2 starts with one validator, run by the founder. More validators join through nominated-proof-of-stake elections as people stake, and the set grows over time. Until others are elected, the founder's validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. [Silt v2 consensus](docs/silt-consensus.md#launch-one-validator-first)
+Silt v2 starts with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through nominated-proof-of-stake elections as people stake. Until others join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. [Silt v2 consensus](docs/silt-consensus.md#launch-one-chain-validator-first)
 
 ### After block 2,592,000: releases, not upgrades
 
@@ -45,15 +45,15 @@ After sudo is gone, a change to Silt works like a change to Bitcoin:
 1. Someone writes the change in public, in the [source repository](https://github.com/project-silt/silt).
 2. It ships as a new, signed node release. If it changes the rules, the release names the block height where the new rules start.
 3. Each operator reads the release notes and decides whether to install it.
-4. The new rules take effect only if enough validators run them. A block is final only with votes from more than two-thirds of the validators, so a change that most validators reject can't finalize blocks.
+4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the chain validators, so a change that most chain validators reject can't finalize blocks.
 
-If validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow. Silt has used this method once already: the v47 release carried new rules that switch on at block 300,000.
+If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow. Silt has used this method once already: the v47 release carried new rules that switch on at block 300,000.
 
 **Why?** Nobody can change your node's rules without your consent. The software you run is the software you chose to install.
 
 ### No foundation
 
-There is no Silt foundation, company or treasury. New SILT pays only the validators and nominators who secure the chain. None of it goes to a fund, a team or the subnets. Nobody is paid to steer the project, and nobody holds funds that could be used to push a change through.
+There is no Silt foundation, company or treasury. New SILT pays only the chain validators and nominators who secure the chain. None of it goes to a fund, a team or the subnets. Nobody is paid to steer the project, and nobody holds funds that could be used to push a change through.
 
 ## How releases work
 
@@ -69,7 +69,7 @@ There is no Silt foundation, company or treasury. New SILT pays only the validat
 
 1. It ships as a signed release, with notes that explain the problem once it is safe to.
 2. If it changes the rules, it switches on at a stated height, leaving operators time to upgrade.
-3. Operators install it. The fix works only once enough validators run it.
+3. Operators install it. The fix works only once enough chain validators run it.
 
 Nobody can push the fix onto the chain, so a critical fix is only as fast as the operators who install it. That is the cost of having no one in charge.
 

@@ -9,7 +9,7 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Topic | Silt v2 rule |
 | --- | --- |
 | Base | A fork of Subtensor (Bittensor's chain), keeping all Silt mainnet history |
-| Consensus | Nominated proof of stake, modeled closely on Polkadot: validators and nominators, elections, rewards by stake. Starts with one validator, run by the founder. Being built. [Why](silt-consensus.md) |
+| Consensus | Nominated proof of stake, modeled closely on Polkadot: chain validators and nominators, elections, rewards by stake. Starts with one chain validator, run by the founder. Being built. [Why](silt-consensus.md) |
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
 | Alpha | One token per subnet, held free or staked (staked by default) |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
@@ -22,7 +22,7 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Activity | How it earns | Paid in |
 | --- | --- | --- |
 | Mine (until block 400,000) | Find a valid proof of work for a block | SILT |
-| Validate or nominate (from block 400,001) | Validators run a node and bond SILT; nominators back validators with SILT. New SILT is shared by stake after commission. | SILT |
+| Chain validator or nominator (from block 400,001) | Chain validators run a node and bond SILT; nominators back them with SILT and can unstake instantly. New SILT is paid per 24-hour era, shared by stake after commission. | SILT |
 | Do subnet work (subnet miner) | Meet the subnet's task and scoring rules | That subnet's alpha |
 | Grade subnet work (subnet validator) | Score miners under the subnet's rules | That subnet's alpha |
 | Stake alpha | Stake with a subnet validator and share its dividends | That subnet's alpha |

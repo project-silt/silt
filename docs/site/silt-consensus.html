@@ -21,7 +21,7 @@
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
 <div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Understand Silt</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="silt-consensus.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><p class="nav-group">Take part</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><a href="silt-grants.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg>SILT grants</a><p class="nav-group">Use Silt</p><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><a href="exchange-integration.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 8h14l-3-3 M20 16H6l3 3"/></svg>Exchange integration</a><p class="nav-group">Trust and governance</p><a href="governance.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z"/></svg>Governance</a><a href="security.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>Silt v2 consensus: nominated proof of stake</span></div><article><h1 id="silt-v2-consensus-nominated-proof-of-stake">Silt v2 consensus: nominated proof of stake</h1>
 <p><strong>Status: decided, being built.</strong></p>
-<p>From block 400,001, Silt is secured by <strong>nominated proof of stake (NPoS)</strong> instead of miners. The design is modeled closely on Polkadot. Validators run nodes and bond SILT. Anyone can back validators with their own SILT by nominating them. Regular elections pick the validator set. The new SILT from each block goes to the validators and nominators who secure the network. Every consensus signature is post-quantum. <a href="roadmap.html">The plan and timeline</a></p>
+<p>From block 400,001, Silt is secured by <strong>nominated proof of stake (NPoS)</strong> instead of miners. The design is modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT. Anyone can back chain validators with their own SILT by nominating them. Regular elections pick the chain validator set. The new SILT from each block goes to the chain validators and nominators who secure the network. Every consensus signature is post-quantum. <a href="roadmap.html">The plan and timeline</a></p>
 <h2 id="key-facts">Key facts</h2>
 <table>
 <thead>
@@ -33,39 +33,43 @@
 <tbody>
 <tr>
 <td>Model</td>
-<td>Nominated proof of stake, modeled closely on Polkadot</td>
+<td>Nominated proof of stake, modeled closely on Polkadot's current staking (after its 2026 reforms)</td>
 </tr>
 <tr>
-<td>Validators</td>
-<td>Run a node, bond SILT and set a commission. Details being built.</td>
+<td>Chain validators</td>
+<td>Run a node, bond at least <strong>1,000 SILT</strong> of their own (being finalized) and set a commission from 0% to 100%</td>
 </tr>
 <tr>
 <td>Nominators</td>
-<td>Back one or more validators with any amount of SILT. Minimums being built.</td>
+<td>Back one or more chain validators with any amount of SILT. Not slashable. Unstake instantly.</td>
 </tr>
 <tr>
 <td>Elections</td>
-<td>Sequential Phragmén picks the validator set from bonds and nominations</td>
+<td>Sequential Phragmén picks the chain validator set from bonds and nominations</td>
 </tr>
 <tr>
-<td>Validator set at launch</td>
-<td>1 validator, run by the founder. It grows through elections as people stake. Exact numbers being built.</td>
+<td>Chain validators at launch</td>
+<td>1, run by the founder. More are added after multi-validator testing, target early January.</td>
 </tr>
 <tr>
 <td>Rewards</td>
-<td>All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Shared by stake after the validator's commission.</td>
+<td>All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission.</td>
+</tr>
+<tr>
+<td>Auto-buy alpha</td>
+<td>Optional: put a share of staking rewards toward a subnet's alpha (being built)</td>
 </tr>
 <tr>
 <td>Fees</td>
 <td>Paid in SILT only</td>
 </tr>
 <tr>
-<td>Unbonding</td>
-<td>28 days</td>
+<td>Unstaking</td>
+<td>Nominators: instant, but you forfeit the current era's reward. Chain validators: an unbonding delay (being built).</td>
 </tr>
 <tr>
 <td>Double-signing</td>
-<td>Slashed. Rules for nominators are modeled on Polkadot; final rules being built.</td>
+<td>A chain validator's own stake is slashed. Nominators are never slashed.</td>
 </tr>
 <tr>
 <td>Block time</td>
@@ -77,25 +81,36 @@
 </tr>
 </tbody>
 </table>
-<h2 id="validators-and-nominators">Validators and nominators</h2>
-<p><strong>Validators</strong> run a node that produces and finalizes blocks. Each bonds SILT of its own and sets a <strong>commission</strong>, the share of its rewards it keeps before paying its nominators.</p>
-<p><strong>Nominators</strong> don't run a node. They bond SILT and choose validators they trust. Their stake counts toward those validators in the election, and they share the rewards of the validators they back.</p>
-<p><strong>Why NPoS?</strong> It lets everyone take part in security. People who can't or don't want to run a node can still back the validators they trust and share the rewards. The election spreads backing across many validators, so no single large holder can easily take over the set. It's a well-tested model: Polkadot has run it since 2020.</p>
+<p><strong>Chain validators vs. subnet validators.</strong> <em>Chain validators</em> secure the Silt chain itself: they produce and finalize blocks. <em>Subnet validators</em> score miners inside a subnet. They are separate roles, and these docs always say which one they mean.</p>
+<h2 id="chain-validators-and-nominators">Chain validators and nominators</h2>
+<p><strong>Chain validators</strong> run a node that produces and finalizes blocks. Each bonds at least 1,000 SILT of its own (the exact minimum is being finalized) and sets a <strong>commission</strong> from 0% to 100%: the share of its rewards it keeps before paying its nominators. A chain validator's own stake can be slashed for double-signing.</p>
+<p><strong>Nominators</strong> don't run a node. They stake SILT and choose chain validators they trust. Their stake counts toward those validators in the election, and they share the rewards of the validators they back. Nominators are <strong>not slashable</strong> and can <strong>unstake instantly</strong>, like staking TAO on Bittensor.</p>
+<p><strong>Why NPoS?</strong> It lets everyone take part in security. People who can't or don't want to run a node can still back the chain validators they trust and share the rewards. The election spreads backing across many chain validators, so no single large holder can easily take over the set. It's a well-tested model: Polkadot has run it since 2020.</p>
 <h2 id="elections">Elections</h2>
-<p>The validator set is chosen by <strong>sequential Phragmén</strong>, the same election method Polkadot uses. It picks validators so that backing is spread as evenly as possible across the set, and it reflects every nominator's choices, including small ones.</p>
-<p><strong>Why Phragmén?</strong> A simple &quot;most stake wins&quot; election lets one large holder fill many seats. Phragmén balances backing across the chosen validators, which makes it harder for any one party to control a large share of the set.</p>
-<h2 id="launch-one-validator-first">Launch: one validator first</h2>
-<p>Silt v2 starts at block 400,001 with <strong>one validator, run by the founder</strong>. As people bond and nominate, elections add more validators, and the set grows over time. The exact sizes and timing are being built.</p>
-<p><strong>What this means for trust.</strong> Until other validators are elected, the founder's validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. <a href="governance.html">Governance</a></p>
+<p>The chain validator set is chosen by <strong>sequential Phragmén</strong>, the same election method Polkadot uses. It picks chain validators so that backing is spread as evenly as possible across the set, and it reflects every nominator's choices, including small ones.</p>
+<p><strong>Why Phragmén?</strong> A simple &quot;most stake wins&quot; election lets one large holder fill many places. Phragmén balances backing across the chosen chain validators, which makes it harder for any one party to control a large share of the set.</p>
+<h2 id="launch-one-chain-validator-first">Launch: one chain validator first</h2>
+<p>Silt v2 starts at block 400,001 with <strong>one chain validator, run by the founder</strong>. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.</p>
+<p><strong>What this means for trust.</strong> Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. <a href="governance.html">Governance</a></p>
 <h2 id="rewards">Rewards</h2>
-<p>All new SILT goes to the validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Each validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. <a href="tokenomics.html">SILT supply</a></p>
+<p>All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid <strong>per era</strong>, which lasts 24 hours. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. <a href="tokenomics.html">SILT supply</a></p>
 <p><strong>Why is early issuance high?</strong> By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.</p>
 <p>Fees are paid in SILT only. How fees are shared is being built.</p>
-<h2 id="unbonding">Unbonding</h2>
-<p>Bonded SILT can be unbonded. It becomes spendable <strong>28 days</strong> after you ask, and it earns nothing during that time.</p>
-<p><strong>Why 28 days?</strong> A validator that misbehaves must still have its stake at risk when the proof arrives. A long unbonding period means nobody can misbehave and withdraw before they can be slashed. Polkadot uses the same period.</p>
+<h2 id="auto-buy-subnet-alpha-being-built">Auto-buy subnet alpha (being built)</h2>
+<p>Stakers can opt in to put a share of their staking rewards toward a subnet's alpha. It works like this:</p>
+<ul>
+<li>Opted-in rewards for the same subnet are <strong>pooled</strong>, so they buy together.</li>
+<li>Purchases are <strong>price-capped</strong> against the order book's average price, so a thin or moved book can't make the pool overpay.</li>
+<li>Buying is <strong>spread over time</strong> instead of happening all at once.</li>
+<li>Bought alpha is <strong>staked by default</strong>.</li>
+</ul>
+<p>It's off unless you turn it on, and you choose the share and the subnet.</p>
+<h2 id="unstaking">Unstaking</h2>
+<p><strong>Nominators</strong> can unstake instantly. Rewards are paid per era (24 hours), so if you unstake partway through an era, you forfeit that era's reward.</p>
+<p><strong>Chain validators</strong> have an <strong>unbonding delay</strong> on their own stake (the length is being built). Their stake stays at risk of slashing for a while after they stop.</p>
+<p><strong>Why the difference?</strong> Only a chain validator can double-sign, so only its own stake needs to stay locked long enough for the proof to arrive. Nominators can't cause a double-sign, so they aren't slashed and don't need to wait. Polkadot's 2026 staking reforms made the same change.</p>
 <h2 id="slashing">Slashing</h2>
-<p>A validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and its stake is <strong>slashed</strong>. How much nominators lose with a slashed validator is modeled on Polkadot; the final rules are being built.</p>
+<p>A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and <strong>its own stake is slashed</strong>. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.</p>
 <p>Until v2 block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. <a href="governance.html">Governance</a></p>
 <p><strong>Why slash double-signing?</strong> Signing two conflicting things is the actual attack on safety. With correct software it never happens by accident, and it can be proven.</p>
 <h2 id="post-quantum-keys">Post-quantum keys</h2>
@@ -107,4 +122,4 @@
 <p>Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works for Stellar's known institutions, but it is hard to combine with open entry. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. NPoS is well understood and lets anyone take part. Silt still credits Stellar for the design of its order book. <a href="alpha-markets.html">How the order book works</a></p>
 <h2 id="credits">Credits</h2>
 <p>Silt v2 is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a> by the Opentensor Foundation (Apache-2.0). Its staking, elections and rewards are modeled on Polkadot's NPoS in Parity's <a href="https://github.com/paritytech/polkadot-sdk" target="_blank" rel="noopener" aria-description="Opens in a new tab">polkadot-sdk</a>, adapted for post-quantum keys.</p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#validators-and-nominators">Validators and nominators</a><a href="#elections">Elections</a><a href="#launch-one-validator-first">Launch: one validator first</a><a href="#rewards">Rewards</a><a href="#unbonding">Unbonding</a><a href="#slashing">Slashing</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#before-silt-v2-dont-bond">Before Silt v2: don&#x27;t bond</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#chain-validators-and-nominators">Chain validators and nominators</a><a href="#elections">Elections</a><a href="#launch-one-chain-validator-first">Launch: one chain validator first</a><a href="#rewards">Rewards</a><a href="#auto-buy-subnet-alpha-being-built">Auto-buy subnet alpha (being built)</a><a href="#unstaking">Unstaking</a><a href="#slashing">Slashing</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#before-silt-v2-dont-bond">Before Silt v2: don&#x27;t bond</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>

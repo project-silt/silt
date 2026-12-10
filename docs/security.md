@@ -9,13 +9,13 @@ This page lists every protection Silt uses against known exploits, with the reas
 | Mining | Reorganizations deeper than 100 blocks are refused | Now (v47) |
 | Mining | Fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000 | Now (v47) |
 | Mining | Mining rewards become spendable after 100 blocks | Now |
-| Consensus | Nominated proof of stake modeled on Polkadot: validators and nominators, Phragmén elections, more than two-thirds of validators to finalize, double-signing slashed, 28-day unbonding. Starts with one validator, run by the founder. Being built | Silt v2 |
+| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of chain validators to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. Being built | Silt v2 |
 | Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account | Silt v2 |
 | Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it | Silt v2 |
 | Fees | Every fee is in SILT | Now and Silt v2 |
 | Subnets | Permanent. Registration burns SILT, doubling with each registration | Silt v2 |
 | Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. At the switch to Silt v2, your address, key and balance carry over unchanged. Bittensor and Polkadot keys don't work on Silt. No EVM. | Now (accounts), Silt v2 (consensus) |
-| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at v2 block 2,592,000. The founder's single validator at launch, until elections add more. [Governance](../GOVERNANCE.md) | Silt v2 |
+| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at v2 block 2,592,000. The founder's single chain validator at launch, until more are added (target early January). [Governance](../GOVERNANCE.md) | Silt v2 |
 
 ## Mining
 
@@ -35,11 +35,11 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 From block 400,001, nominated proof of stake secures the chain instead of miners. It is modeled closely on Polkadot and is being built:
 
-- validators run nodes and bond SILT; anyone can nominate validators with their SILT;
-- Phragmén elections pick the validator set, spreading backing as evenly as possible;
-- a block is final with votes from more than two-thirds of the validators;
-- double-signing is slashed (rules for nominators modeled on Polkadot; final rules being built);
-- unbonding takes 28 days, so stake stays at risk long enough to be slashed;
+- chain validators run nodes and bond at least 1,000 SILT of their own (being finalized); anyone can nominate them with their SILT;
+- Phragmén elections pick the chain validator set, spreading backing as evenly as possible;
+- a block is final with votes from more than two-thirds of the chain validators;
+- a chain validator's own stake is slashed for double-signing, and has an unbonding delay (being built) so it stays at risk long enough to be slashed;
+- nominators can't double-sign, so they aren't slashed and can unstake instantly;
 - post-quantum ML-DSA-65 signatures for blocks and finality votes.
 
 [Silt v2 consensus, with the reasons](silt-consensus.md)
@@ -108,9 +108,9 @@ Silt v2 starts with a sudo key, which can make any change to the chain, includin
 
 **Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest way to ship one. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.
 
-**One validator at launch: the founder's.**
+**One chain validator at launch: the founder's.**
 
-Silt v2 starts at block 400,001 with one validator, run by the founder. More validators join through elections as people stake, and the set grows over time. **What you trust:** until other validators are elected, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt v2 consensus](silt-consensus.md#launch-one-validator-first)
+Silt v2 starts at block 400,001 with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January, and then through elections. **What you trust:** until other chain validators join, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt v2 consensus](silt-consensus.md#launch-one-chain-validator-first)
 
 **The founder has mined most of the SILT so far.** Mining was open to anyone with a CPU, with no presale and no founder allocation. But the founder ran a miner from the first block, when few others were mining. **As of block 117,861, the founder's miner had mined 111,582 of the 117,861 blocks (about 95%), or about 27,900 SILT.** Mining continues to block 400,000, when about 100,000 SILT will exist, so this share will change. In Silt v2, staked SILT elects validators, so a holder this large could decide much of the validator set. **What you trust:** that the founder doesn't use that stake to control the validator set as it grows. The founder's mining address is `5EPaWFdCGgWT3hmSVRZvguH5PtpwhhqvjrEFpxCnEs3kA3Yo`. Anyone can check its total with the history API (`GET /history/v1/accounts/{address}`). Every bond and nomination is public on the chain. [Live network status](https://siltapp.io/#explorer)
 
