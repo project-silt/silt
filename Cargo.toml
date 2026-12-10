@@ -38,6 +38,7 @@ members = [
 	"sdk/bittensor-core-wasm",
 	"support/*",
 	"chain-extensions",
+	"vendor/pallet-staking",
 ]
 exclude = ["eco-tests", "vendor/w3f-bls", "vendor/sc-informant", "vendor/fips204", "vendor/hickory-dns/hickory-proto-0.24.4", "vendor/hickory-dns/hickory-proto-0.25.2"]
 resolver = "2"
@@ -180,7 +181,7 @@ pallet-fast-unstake = { git = "https://github.com/RaoFoundation/polkadot-sdk.git
 pallet-nomination-pools = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
 pallet-nomination-pools-runtime-api = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
 pallet-session = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
-pallet-staking = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
+pallet-staking = { path = "vendor/pallet-staking", default-features = false }
 pallet-staking-runtime-api = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
 pallet-staking-reward-fn = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
 pallet-staking-reward-curve = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
@@ -309,3 +310,5 @@ hickory-proto-0252 = { path = "vendor/hickory-dns/hickory-proto-0.25.2", package
 
 [patch."https://github.com/RaoFoundation/polkadot-sdk.git"]
 sc-informant = { path = "vendor/sc-informant" }
+# Silt: classic pallet-staking with the NPoS reform diff (silt/NPOS.md 2A.5).
+pallet-staking = { path = "vendor/pallet-staking" }

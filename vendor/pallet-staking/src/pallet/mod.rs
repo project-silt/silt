@@ -323,6 +323,12 @@ pub mod pallet {
 		/// another way (such as pools).
 		type Filter: Contains<Self::AccountId>;
 
+		// Silt: a hook that may send part of a staker's payout to another account (auto-buy).
+		/// Called once per payout to a stash. Returns the account and amount (at most the
+		/// payout) to mint there instead of to the payee. `()` diverts nothing.
+		#[pallet::no_default_bounds]
+		type RewardDivert: crate::RewardDivert<Self::AccountId, BalanceOf<Self>>;
+
 		/// Some parameters of the benchmarking.
 		#[cfg(feature = "std")]
 		type BenchmarkingConfig: BenchmarkingConfig;
@@ -381,6 +387,7 @@ pub mod pallet {
 			type MaxControllersInDeprecationBatch = ConstU32<100>;
 			type EventListeners = ();
 			type Filter = Nothing;
+			type RewardDivert = (); // Silt
 			#[cfg(feature = "std")]
 			type BenchmarkingConfig = crate::TestBenchmarkingConfig;
 			type WeightInfo = ();
@@ -706,6 +713,33 @@ pub mod pallet {
 		Twox64Concat,
 		T::AccountId,
 		(Perbill, BalanceOf<T>),
+	>;
+
+	// Silt: the first era in which a stash that stopped validating may unbond instantly. Set to
+	// `current_era + BondingDuration` when a stash leaves `Validators`; removed once passed.
+	/// Stashes that validated recently and so still unbond with the full delay.
+	#[pallet::storage]
+	pub type ValidatorUnbondFrom<T: Config> =
+		StorageMap<_, Twox64Concat, T::AccountId, EraIndex>;
+
+	// Silt: instant (nominator) unbonds per era, as `(active bond before the first unbond in the
+	// era, lowest active bond since)`. A payout for that era pays the stash's exposure times
+	// `lowest / before`, so SILT unstaked mid-era forfeits the era's reward. Pruned with the era.
+	// Silt: SILT paid out (including diverted shares) for each era, so the runtime's
+	// `EraPayout` knows what is still owed from the reward pot. Pruned with the era.
+	/// Rewards paid for an era.
+	#[pallet::storage]
+	pub type ErasRewardPaid<T: Config> = StorageMap<_, Twox64Concat, EraIndex, BalanceOf<T>, ValueQuery>;
+
+	/// Instant unbonds during an era, for reward forfeiture.
+	#[pallet::storage]
+	pub type UnbondedInEra<T: Config> = StorageDoubleMap<
+		_,
+		Twox64Concat,
+		EraIndex,
+		Twox64Concat,
+		T::AccountId,
+		(BalanceOf<T>, BalanceOf<T>),
 	>;
 
 	/// All slashing events on nominators, mapped by era to the highest slash value of the era.

@@ -296,6 +296,8 @@ pub mod testing_utils;
 pub(crate) mod mock;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_silt; // Silt
 
 pub mod asset;
 pub mod election_size_tracker;
@@ -372,6 +374,20 @@ pub type NegativeImbalanceOf<T> =
 	Credit<<T as frame_system::Config>::AccountId, <T as Config>::Currency>;
 
 type AccountIdLookupOf<T> = <<T as frame_system::Config>::Lookup as StaticLookup>::Source;
+
+// Silt: see `Config::RewardDivert`.
+/// Sends part of a staker's payout somewhere else (Silt auto-buy).
+pub trait RewardDivert<AccountId, Balance> {
+	/// For a payout of `amount` to `stash`, the account to mint a share into and that share
+	/// (at most `amount`). The implementation records what it needs; staking mints.
+	fn divert(stash: &AccountId, amount: Balance) -> Option<(AccountId, Balance)>;
+}
+
+impl<AccountId, Balance> RewardDivert<AccountId, Balance> for () {
+	fn divert(_: &AccountId, _: Balance) -> Option<(AccountId, Balance)> {
+		None
+	}
+}
 
 /// Information regarding the active era (era in used in session).
 #[derive(
