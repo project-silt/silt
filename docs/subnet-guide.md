@@ -4,7 +4,7 @@
 
 Mainnet is open for mining. Subnet registration opens with Silt v2 at block 400,001. To follow this guide now, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
 
-**Practice network.** This guide runs on a local network using Silt's founding software, which is what you can run today. Silt v2, the mainnet software from block 400,001, keeps the same ideas (subnets, alpha, staking and an order book per alpha) but differs in some details. Pools never existed on Silt, registration burns SILT, subnets are permanent, and seats replace validator elections. [How Silt v2 works](network.md)
+**Practice network.** This guide runs on a local network using Silt's founding software, which is what you can run today. Silt v2, the mainnet software from block 400,001, keeps the same ideas (subnets, alpha, staking and an order book per alpha) but differs in some details. Pools never existed on Silt, registration burns SILT, subnets are permanent, and the chain is secured by nominated proof of stake instead of mining. [How Silt v2 works](network.md)
 
 A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
