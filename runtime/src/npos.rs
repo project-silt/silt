@@ -291,6 +291,47 @@ impl frame_support::traits::EnsureOrigin<RuntimeOrigin> for RootUntilDay90 {
     }
 }
 
+/// The end of the stewards' powers, at the start of v2 block [`STEWARD_UNTIL`]
+/// (silt/NPOS.md 5.5): the sudo key is removed, Root-origin scheduled calls are cancelled,
+/// safe mode is exited, forced eras are reset and the invulnerables cleared. From then on
+/// [`sudo_allowed`] and [`RootUntilDay90`] refuse as well, so nothing can bring them back
+/// except a runtime upgrade, which itself needed sudo.
+pub struct StewardCutoff;
+impl frame_support::traits::PreInherents for StewardCutoff {
+    fn pre_inherents() {
+        if System::block_number() != STEWARD_UNTIL {
+            return;
+        }
+        pallet_sudo::Key::<Runtime>::kill();
+        pallet_staking::ForceEra::<Runtime>::put(pallet_staking::Forcing::NotForcing);
+        pallet_staking::Invulnerables::<Runtime>::kill();
+        pallet_safe_mode::EnteredUntil::<Runtime>::kill();
+        let root: OriginCaller = frame_system::RawOrigin::Root.into();
+        let mut reads = 0u64;
+        let mut writes = 4u64;
+        let agendas: Vec<_> = pallet_scheduler::Agenda::<Runtime>::iter().collect();
+        for (when, mut agenda) in agendas {
+            reads = reads.saturating_add(1);
+            let mut changed = false;
+            for slot in agenda.iter_mut() {
+                if slot.as_ref().is_some_and(|s| s.origin == root) {
+                    *slot = None;
+                    changed = true;
+                }
+            }
+            if changed {
+                pallet_scheduler::Agenda::<Runtime>::insert(when, agenda);
+                writes = writes.saturating_add(1);
+            }
+        }
+        System::register_extra_weight_unchecked(
+            <Runtime as frame_system::Config>::DbWeight::get().reads_writes(reads, writes),
+            frame_support::dispatch::DispatchClass::Mandatory,
+        );
+        log::warn!(target: "runtime::npos", "block {STEWARD_UNTIL}: sudo removed, Root schedules cancelled, safe mode exited");
+    }
+}
+
 /// Staking calls nobody may make, not even sudo: governance knobs that would change the rules
 /// (silt/NPOS.md 5.5).
 pub fn always_closed(call: &RuntimeCall) -> bool {
@@ -409,8 +450,11 @@ parameter_types! {
     pub const AutoBuyWindow: u32 = 7_200;
     /// Never more than 5% over the 24-hour TWAP.
     pub const AutoBuyMaxPremium: Perbill = Perbill::from_percent(5);
+    /// One slice: a taker buy at the most crossings, then cancelling any remainder.
     pub AutoBuySliceWeight: Weight = <pallet_silt_orderbook::weights::SubstrateWeight<Runtime>
-        as pallet_silt_orderbook::WeightInfo>::place_offer(OrderBookMaxCrossingsPerCall::get());
+        as pallet_silt_orderbook::WeightInfo>::place_offer(OrderBookMaxCrossingsPerCall::get())
+        .saturating_add(<pallet_silt_orderbook::weights::SubstrateWeight<Runtime>
+            as pallet_silt_orderbook::WeightInfo>::cancel_offer());
 }
 
 impl pallet_silt_autobuy::Config for Runtime {
