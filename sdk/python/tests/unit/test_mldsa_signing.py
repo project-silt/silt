@@ -119,7 +119,7 @@ def test_offline_signer_rejects_wrong_wallet_or_authority(signing_wallet):
             expected_genesis_hash=GENESIS,
         )
     exported = request.to_dict()
-    exported["format"] = "bittensor/ms/v2/extrinsic/0"
+    exported["format"] = "silt/ms/v2/extrinsic/0"
     with pytest.raises(ValueError, match="format"):
         PreparedMldsaExtrinsic.from_dict(exported)
 

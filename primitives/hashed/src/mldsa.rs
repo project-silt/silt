@@ -74,11 +74,11 @@ pub fn transaction_context(profile: u8) -> &'static [u8] {
 pub const PUBLIC_KEY_LEN: usize = 1952;
 pub const SIGNATURE_LEN: usize = 3309;
 pub const COMMITMENT_LEN: usize = 64;
-pub const ACCOUNT_DOMAIN: &[u8] = b"bittensor/ms/v2/account";
-pub const KEY_DOMAIN: &[u8] = b"bittensor/ms/v2/key";
-pub const TRANSACTION_DOMAIN: &[u8] = b"bittensor/ms/v2/transaction";
-pub const TRANSACTION_CONTEXT: &[u8] = b"bittensor/ms/v2/tx";
-const _: () = assert!(TRANSACTION_CONTEXT.len() == 18);
+pub const ACCOUNT_DOMAIN: &[u8] = b"silt/ms/v2/account";
+pub const KEY_DOMAIN: &[u8] = b"silt/ms/v2/key";
+pub const TRANSACTION_DOMAIN: &[u8] = b"silt/ms/v2/transaction";
+pub const TRANSACTION_CONTEXT: &[u8] = b"silt/ms/v2/tx";
+const _: () = assert!(TRANSACTION_CONTEXT.len() == 13);
 pub const CARRIER_SIGNATURE: [u8; 64] = [0x4d; 64];
 /// Protocol ceiling, in addition to the runtime's stricter admission limits.
 pub const MAX_PAYLOAD_LEN: usize = 16 * 1024 * 1024;

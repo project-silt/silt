@@ -165,12 +165,12 @@ class _LifecycleRpc:
         assert generation == self.state["generation"]
         assert int.from_bytes(encoded_nonce, "little") == self.state["nonce"]
         commitment = blake2b(
-            b"bittensor/hashed/v1/key\x01\x01" + proof[8:40], digest_size=32
+            b"silt/hashed/v1/key\x01\x01" + proof[8:40], digest_size=32
         ).hexdigest()
         assert "0x" + commitment == self.state["commitment"]
         address = self.account + b"\x01\x01" + proof[:72]
         payload = blake2b(
-            b"bittensor/hashed/v1/transaction"
+            b"silt/hashed/v1/transaction"
             + address
             + call
             + encoded_nonce
@@ -254,7 +254,7 @@ def _assert_proof(codec, key, generation, nonce, call):
     address = bytes(key.public_key) + b"\x01\x01" + proof[:72]
     _, extra, additional = codec.signature_payload_parts(call, nonce=nonce)
     payload = blake2b(
-        b"bittensor/hashed/v1/transaction" + address + call + extra + additional, digest_size=32
+        b"silt/hashed/v1/transaction" + address + call + extra + additional, digest_size=32
     ).digest()
     verifier = Keypair(public_key=proof[8:40], crypto_type=CRYPTO_SR25519)
     assert verifier.verify(payload, proof[72:])

@@ -131,14 +131,14 @@ classes v2 accepts:
   (`substrate/consensus/src/lib.rs`, `account_id`). The genesis builder never needs the key. It
   places balances by ID.
 - **Legacy signer (built, commit 9f1df69e8).** v2's native accounts derive IDs differently
-  (`blake2_256("bittensor/hashed/v1/account" ‖ descriptor)`), so v2 has a **legacy ML-DSA-65
+  (`blake2_256("silt/hashed/v1/account" ‖ descriptor)`), so v2 has a **legacy ML-DSA-65
   profile** (algorithm 11) in its existing ML-DSA signer wire format. It is
   `Address::Raw(SignerAddress)` (5,367 bytes): `account ‖ version 2 ‖ algorithm 11 ‖ generation 0 ‖
   public key ‖ next_commitment ‖ signature`, with the 64-byte `0x4d` Ed25519 carrier signature.
   - The runtime accepts it iff `account == SHA-384(v9 domain ‖ pk)[..32]`, the generation is 0,
-    `next_commitment` is the key's commitment (`SHAKE256-64("bittensor/ms/v2/key" ‖ [2, 4] ‖ pk)`),
+    `next_commitment` is the key's commitment (`SHAKE256-64("silt/ms/v2/key" ‖ [2, 4] ‖ pk)`),
     and the signature verifies. The signature is pure ML-DSA-65 under the context
-    `"silt-v2/legacy-mldsa65/v1"` over `"bittensor/ms/v2/transaction" ‖ header ‖ SCALE(call,
+    `"silt-v2/legacy-mldsa65/v1"` over `"silt/ms/v2/transaction" ‖ header ‖ SCALE(call,
     extensions, implicit)`. The payload includes the v2 genesis hash, so no old-chain signature
     can be replayed, and the algorithm byte and context keep it apart from native accounts.
   - Only accounts listed in the genesis field `hashedAccounts.legacyAccounts` may use it. The
@@ -208,7 +208,7 @@ The builder computes the following, all deterministic and in this order:
    rounds per decision 2), plus `emergencyKey`.
 6. `sudo.key` = `params.sudo`: `null`, an account, or `{"multisig": {"threshold", "signatories"}}`.
    A multisig's account is pallet-multisig's **safe** derivation (`safe_multi_account_id`:
-   `blake2_256(SCALE("subtensor/safe-multisig/v1", (sorted signatories, threshold)) ‖ attempt)`,
+   `blake2_256(SCALE("silt/safe-multisig/v1", (sorted signatories, threshold)) ‖ attempt)`,
    the first candidate that is not a curve point). So no classical key can ever sign for it, and
    the signatories act through `as_multi` in safe mode. **Mainnet (decision 6):** this must be the
    2-of-3 steward multisig, and the builder refuses anything else. It is **removed after 3

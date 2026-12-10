@@ -407,7 +407,7 @@ def test_cli_stake_show_rejects_malformed_hotkey_before_evm_rpc(evm_cli, monkeyp
         "bittensor.cli.commands.evm.stake._rpc",
         lambda *args: pytest.fail("EVM RPC opened for a malformed hotkey"),
     )
-    hotkey = "tao_bad"
+    hotkey = "silt_bad"
     result = CliRunner().invoke(
         app,
         [

@@ -435,7 +435,7 @@ def rejects_legacy_public_keys(account: bytes) -> bool:
     return not edwards_decompresses(account) and not ristretto_decompresses(account)
 
 
-SAFE_MULTISIG_DOMAIN = b"subtensor/safe-multisig/v1"
+SAFE_MULTISIG_DOMAIN = b"silt/safe-multisig/v1"
 
 
 def safe_derived_account(domain: bytes, manifest: bytes) -> bytes:

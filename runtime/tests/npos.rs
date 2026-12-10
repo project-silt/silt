@@ -210,6 +210,21 @@ fn closed_calls_and_sudo_end_at_day_90() {
         assert!(npos::NposCallFilter::contains(&sudo_count));
         System::set_block_number(npos::STEWARD_UNTIL);
         assert!(!npos::NposCallFilter::contains(&sudo_count));
+        // Post-quantum accounts can never be switched off (they could be switched on).
+        let off = RuntimeCall::AdminUtils(
+            pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { enabled: false },
+        );
+        let on = RuntimeCall::AdminUtils(
+            pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { enabled: true },
+        );
+        System::set_block_number(1);
+        assert!(!npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
+            call: Box::new(off)
+        })));
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
+            call: Box::new(on)
+        })));
+        System::set_block_number(npos::STEWARD_UNTIL);
         // Ordinary staking stays open.
         let nominate = staking(pallet_staking::Call::chill {});
         assert!(npos::NposCallFilter::contains(&nominate));

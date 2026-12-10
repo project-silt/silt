@@ -15,14 +15,16 @@ use super::CRYPTO_MLDSA65_FIXED;
 use super::{crypto_err, is_fixed_pq_crypto, Keypair};
 use crate::error::CoreError;
 
-const PREFIX: &str = "tao_";
-const DOMAIN: &[u8] = b"bittensor/hashed/v1/receiving";
+/// Silt receiving prefix (was Bittensor's `tao_`). Not part of the checksum input, so the
+/// checksum math is unchanged; the full string is one character longer (61 classical,
+/// 104 ML-DSA/Falcon).
+const PREFIX: &str = "silt_";
+const DOMAIN: &[u8] = b"silt/hashed/v1/receiving";
 const DESCRIPTOR_LEN: usize = 34;
 const PAYLOAD_LEN: usize = DESCRIPTOR_LEN;
 const CHECKSUM_LEN: usize = 8;
 const BODY_LEN: usize = PAYLOAD_LEN + CHECKSUM_LEN;
-const ADDRESS_LEN: usize = 60;
-const MLDSA_LEGACY_PREFIX: &str = "bth2_";
+const ADDRESS_LEN: usize = 61;
 const MLDSA_ENCODED_BODY_LEN: usize = 99;
 
 fn validate_descriptor(bytes: &[u8]) -> Result<(), CoreError> {
@@ -68,14 +70,12 @@ pub fn encode_hashed_receiving_address(descriptor: &[u8]) -> Result<String, Core
 pub fn decode_hashed_receiving_address(address: &str) -> Result<Vec<u8>, CoreError> {
     // Both formats share a prefix. Bound the encoded size before decoding, then
     // validate the format-specific descriptor and checksum below.
-    if (address.starts_with(PREFIX) && address.len() == PREFIX.len() + MLDSA_ENCODED_BODY_LEN)
-        || address.starts_with(MLDSA_LEGACY_PREFIX)
-    {
+    if address.starts_with(PREFIX) && address.len() == PREFIX.len() + MLDSA_ENCODED_BODY_LEN {
         return decode_mldsa_receiving_address(address);
     }
     if address.len() != ADDRESS_LEN {
         return Err(crypto_err(
-            "hashed receiving address must be exactly 60 characters",
+            "hashed receiving address must be exactly 61 characters",
         ));
     }
     let encoded = address
@@ -107,7 +107,7 @@ impl Keypair {
 }
 
 fn mldsa_checksum(descriptor: &[u8]) -> [u8; CHECKSUM_LEN] {
-    let mut bytes = b"bittensor/ms/v2/receiving".to_vec();
+    let mut bytes = b"silt/ms/v2/receiving".to_vec();
     bytes.extend_from_slice(descriptor);
     let mut checksum = [0; CHECKSUM_LEN];
     checksum.copy_from_slice(&blake2_256(&bytes)[..CHECKSUM_LEN]);
@@ -134,7 +134,6 @@ pub fn encode_mldsa_receiving_address(descriptor: &[u8]) -> Result<String, CoreE
 pub fn decode_mldsa_receiving_address(address: &str) -> Result<Vec<u8>, CoreError> {
     let encoded = address
         .strip_prefix(PREFIX)
-        .or_else(|| address.strip_prefix(MLDSA_LEGACY_PREFIX))
         .ok_or_else(|| crypto_err("unsupported post-quantum receiving prefix"))?;
     if encoded.len() != MLDSA_ENCODED_BODY_LEN {
         return Err(crypto_err(
@@ -191,7 +190,7 @@ mod tests {
     fn fixed_vector_matches_independent_blake2b_and_base64_implementation() {
         // Generated with Python hashlib.blake2b(digest_size=32) and
         // base64.urlsafe_b64encode, rather than this codec.
-        const EXPECTED: &str = "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l";
+        const EXPECTED: &str = "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt";
         let descriptor = descriptor();
         let address = encode_hashed_receiving_address(&descriptor).unwrap();
         assert_eq!(address, EXPECTED);
@@ -214,7 +213,7 @@ mod tests {
         );
         let mut body = descriptor.clone();
         body.extend_from_slice(&mldsa_checksum(&descriptor));
-        for prefix in [PREFIX, MLDSA_LEGACY_PREFIX] {
+        for prefix in [PREFIX, "tao_", "bth2_"] {
             let raw = format!("{prefix}{}", URL_SAFE_NO_PAD.encode(&body));
             assert!(decode_mldsa_receiving_address(&raw).is_err());
         }
@@ -247,10 +246,10 @@ mod tests {
             assert_eq!(restored.ss58_address(), key.ss58_address());
             assert_eq!(restored.hashed_receiving_address().unwrap(), address);
             if crypto_type != crate::keys::CRYPTO_MLDSA65 {
-                assert_eq!(address.len(), 60);
+                assert_eq!(address.len(), 61);
                 assert!(decode_mldsa_receiving_address(&address).is_err());
             } else {
-                assert_eq!(address.len(), 103);
+                assert_eq!(address.len(), 104);
             }
         }
     }
@@ -325,10 +324,11 @@ mod tests {
     fn alternate_spellings_padding_and_trailing_data_are_rejected() {
         let address = encode_hashed_receiving_address(&descriptor()).unwrap();
         for invalid in [
-            address.replacen("tao_", "bth1_", 1),
-            address.replacen("tao_", "bth2_", 1),
-            address.replacen("tao_", "TAO_", 1),
-            address.replacen("tao_", "ss58_", 1),
+            address.replacen("silt_", "bth1_", 1),
+            address.replacen("silt_", "bth2_", 1),
+            address.replacen("silt_", "SILT_", 1),
+            address.replacen("silt_", "tao_", 1),
+            address.replacen("silt_", "ss58_", 1),
             format!(" {address}"),
             format!("{address}\n"),
             format!("{address}="),

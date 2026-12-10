@@ -14,7 +14,7 @@ use super::{crypto_err, falcon, is_pq_crypto, Keypair, KeypairInner};
 use super::{CRYPTO_MLDSA65, CRYPTO_MLDSA65_FIXED};
 use crate::error::CoreError;
 
-const DERIVATION_SALT: &[u8] = b"bittensor/ms/v2/derive";
+const DERIVATION_SALT: &[u8] = b"silt/ms/v2/derive";
 /// Bound wallet key generation independently of runtime transaction validation.
 const STATELESS_KEY_SEARCH_LIMIT: u64 = 256;
 pub const ROLE_TRANSACTION: u8 = 0;
@@ -110,7 +110,7 @@ impl MldsaKeypair {
             return Err(crypto_err("unsupported post-quantum key role"));
         }
         let salt = if subtensor_hashed::falcon::is_account_profile(profile) {
-            b"bittensor/falcon/v1/derive".as_slice()
+            b"silt/falcon/v1/derive".as_slice()
         } else {
             DERIVATION_SALT
         };
@@ -398,12 +398,12 @@ mod tests {
             (
                 0,
                 0,
-                "ee5932d8d7f72ace8a35e6a7adaf0ddc3f247fb361e4a5002653af9fbc30675d",
+                "7307f1e65d35493bd52fd0404cc48321c1188ba525bcd5b5c761a37971aecba6",
             ),
             (
                 0,
                 41,
-                "226f863895c02488668a98d3bddf3796368b9616de8cea8143c65a9ee92ca379",
+                "17959847e55497d4a9056a973692d8c4fb5236587e06a7fba9a27585f9f91ccf",
             ),
         ] {
             assert_eq!(
@@ -417,7 +417,7 @@ mod tests {
                 *MldsaKeypair::derive_seed_for_profile(&[7; 32], mldsa::FIXED_ALGORITHM, 0, 0)
                     .unwrap()
             ),
-            "753832bab3583b97195c3878523e70d03a5695675a62c6527a004ef1957cb736"
+            "f1b9512e46931af6c421949e3716bfc9d91d8f6e698df8f19c90331e4982f480"
         );
         for unsupported_role in [1, 2, 3, u8::MAX] {
             assert!(MldsaKeypair::derive_seed(&[7; 32], unsupported_role, 0).is_err());
@@ -621,10 +621,10 @@ mod tests {
         let address = encode_hashed_receiving_address(&descriptor).unwrap();
         assert_eq!(
             address,
-            "tao_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHhs8-H4mAmmA"
+            "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M"
         );
-        assert_eq!(address.len(), 103);
-        for spelling in [address.clone(), address.replacen("tao_", "bth2_", 1)] {
+        assert_eq!(address.len(), 104);
+        for spelling in [address.clone()] {
             let decoded = decode_hashed_receiving_address(&spelling).unwrap();
             assert_eq!(decoded, descriptor);
             assert_eq!(encode_hashed_receiving_address(&decoded).unwrap(), address);
@@ -641,7 +641,7 @@ mod tests {
             bytes[30] = if bytes[30] == b'A' { b'B' } else { b'A' };
             assert!(decode_hashed_receiving_address(std::str::from_utf8(&bytes).unwrap()).is_err());
         }
-        assert!(decode_hashed_receiving_address(&address.replacen("tao_", "bth1_", 1)).is_err());
+        assert!(decode_hashed_receiving_address(&address.replacen("silt_", "tao_", 1)).is_err());
     }
 
     #[cfg(feature = "host")]
@@ -766,12 +766,12 @@ mod tests {
         let key = Keypair::from_seed(&[7; 32], CRYPTO_MLDSA65_FIXED).unwrap();
         assert_eq!(
             hex::encode(key.public_key_bytes()),
-            "aa4018475de4922453c911cc9b469f6c5b0c85135e77a3db98d8f6fe325064ef"
+            "ef3c445baf6d115875d8fb0edf683ab588770c0b578fe4b145575d02af5a23bd"
         );
-        assert_eq!(hex::encode(key.mldsa_descriptor().unwrap()), "020553f8916ec9b0b73b929d66357198a2ca70b33070e3b740e00c35cfb310c1c03e7c6ec79aaa8fad9714f94504759de1bbe3bf504f81725e0c348466b05996f49b");
+        assert_eq!(hex::encode(key.mldsa_descriptor().unwrap()), "020597c84a1ab5c6a0bf7666fc0aa5171c36c6697c589d7ba8407749ffaa21a4aea2f04a958c2fbc7bfaa70697603a52f6daf8cf3a0c59333e7076c5a88f7d606522");
         assert_eq!(
             key.ss58_address(),
-            "5Fuw396EmC877oPz39aopWXWdEwdJ3KkmYVzpWsDcPTsoy8d"
+            "5HUPCphR9v9TNkfXFNnBvv3joa66Y9hdqZ4qtYxGESfZk35i"
         );
         let index = key.mldsa().unwrap().transaction_index;
         assert!(index < STATELESS_KEY_SEARCH_LIMIT);

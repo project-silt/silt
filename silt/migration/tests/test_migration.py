@@ -377,6 +377,20 @@ class Genesis(unittest.TestCase):
         with self.assertRaisesRegex(gen.GenesisError, "export_sha256"):
             gen.check_params(wrong, self.e, self.sha)
 
+    def test_mainnet_stewards_must_be_post_quantum(self):
+        from siltstate import rejects_legacy_public_keys
+        off = [a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))
+               if rejects_legacy_public_keys(a)][:3]
+        legacy = acct(1)  # a v1 account: protected by its legacy record even if on-curve
+        p = params_for(self.e, network="mainnet",
+                       sudo={"multisig": {"threshold": 2, "signatories": [ss58_encode(a) for a in off]}})
+        gen.plan_genesis(self.e, p)
+        p["sudo"]["multisig"]["signatories"][2] = ss58_encode(legacy)
+        gen.plan_genesis(self.e, p)
+        p["sudo"]["multisig"]["signatories"][2] = ss58_encode(bytes(32))  # a curve point
+        with self.assertRaisesRegex(gen.GenesisError, "classical key"):
+            gen.plan_genesis(self.e, p)
+
     def test_mainnet_template_is_refused_until_filled_in(self):
         import json
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
@@ -411,8 +425,8 @@ class Genesis(unittest.TestCase):
 
     def test_sudo_multisig_is_the_safe_derivation(self):
         # Rust vector (primitives/hashed/src/safe.rs): signatories [1;32], [2;32], threshold 2.
-        want = bytes([42, 34, 149, 134, 241, 8, 13, 143, 224, 200, 176, 5, 78, 113, 69, 82, 238,
-                      255, 93, 28, 133, 45, 147, 28, 7, 7, 92, 60, 90, 205, 95, 109])
+        want = bytes([9, 7, 213, 191, 80, 128, 124, 208, 208, 94, 116, 191, 227, 235, 104, 111, 220,
+                      52, 73, 131, 169, 51, 175, 198, 222, 255, 91, 174, 139, 116, 76, 234])
         sigs = [ss58_encode(bytes([2]) * 32), ss58_encode(bytes([1]) * 32)]  # any order
         plan = gen.sudo_plan({"multisig": {"threshold": 2, "signatories": sigs}})
         self.assertEqual(ss58_decode(plan["account"]), want)

@@ -43,7 +43,7 @@ RESERVE = 200_000_000
 def test_tao_receiving_address_preserves_rotating_identity(crypto_type):
     key = Keypair.create_from_seed(bytes([91]) * 32, crypto_type)
     address = receiving_address(key)
-    assert address.startswith("tao_")
+    assert address.startswith("silt_")
     recipient = parse_recipient(address)
     assert recipient.account == key.ss58_address
     assert recipient.descriptor == bytes(key.hashed_descriptor)
@@ -355,7 +355,7 @@ async def test_remote_wallet_object_uses_only_its_public_file(tmp_path, setup, m
     )
     plan = await Executor(chain).plan(Transfer(remote, 1), wallet)
     assert plan.extras["hashed_registration"] == remote.coldkeypub.ss58_address
-    assert plan.args["dest_ss58"].startswith("tao_")
+    assert plan.args["dest_ss58"].startswith("silt_")
 
 
 @pytest.mark.parametrize(
@@ -367,9 +367,9 @@ async def test_bad_receiving_addresses_fail_before_composition_or_submission(set
     if case == "checksum":
         address = address[:-2] + ("A" if address[-2] != "A" else "B") + address[-1]
     elif case == "version":
-        address = "bth1_" + address.removeprefix("tao_")
+        address = "bth1_" + address.removeprefix("silt_")
     elif case == "legacy_version":
-        address = "bth2_" + address.removeprefix("tao_")
+        address = "bth2_" + address.removeprefix("silt_")
     elif case == "whitespace":
         address = " " + address
     else:
@@ -754,7 +754,7 @@ async def test_cli_wallet_aggregations_resolve_receiving_addresses(code, indepen
 
     async def checked_runtime(api, method, params=None, **kwargs):
         # The fake normally accepts any string; real SCALE encoding rejects receiving descriptors.
-        assert "tao_" not in repr(params)
+        assert "silt_" not in repr(params)
         return await runtime_call(api, method, params, **kwargs)
 
     chain.runtime_call = checked_runtime
