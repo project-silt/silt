@@ -63,6 +63,8 @@ impl SeatKeystore {
                 continue;
             }
             let signer = Signer::from_seed(parse_hex32(&file.seed)?);
+            // Silt: the key's signing watermark (an unreadable one stops the node).
+            crate::watermark::register(signer.key_hash(), crate::watermark::Watermark::open(dir, &signer.key_hash())?);
             store.keys.write().insert(signer.key_hash(), Arc::new(signer));
         }
         Ok(store)
@@ -90,6 +92,7 @@ impl SeatKeystore {
             let mut f = opts.open(&path).map_err(|e| e.to_string())?;
             f.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
             f.sync_all().map_err(|e| e.to_string())?;
+            crate::watermark::register(kh, crate::watermark::Watermark::open(dir, &kh)?);
         }
         self.keys.write().insert(kh, Arc::new(signer));
         Ok(kh)

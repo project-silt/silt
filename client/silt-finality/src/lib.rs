@@ -30,6 +30,7 @@ pub mod keystore;
 pub mod messages;
 pub mod metrics;
 pub mod rpc;
+pub mod watermark;
 pub mod worker;
 
 pub use chain::{ChainAccess, ClientChain};
