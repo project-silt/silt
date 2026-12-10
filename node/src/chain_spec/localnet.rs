@@ -287,6 +287,9 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
             // The dev emergency key is the test key `//Emergency`.
             "emergencyKey": format!("0x{}", hex::encode(dev_seat_public("Emergency"))),
             "initialSeats": seats,
+            // The first genesis validator's seat is guaranteed until it ends it (silt/NPOS.md,
+            // review P-1), as on mainnet.
+            "guaranteedValidator": setup.seats.first().map(|name| get_account_id_from_seed::<sr25519::Public>(name)),
         },
         // Silt: subnet registration is open from genesis on local chains.
         "subtensorModule": {

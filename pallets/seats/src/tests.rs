@@ -256,7 +256,8 @@ fn no_unbond_call_exists() {
     assert!(names.iter().all(|n| !n.contains("unbond")
         && (!n.contains("set_") || *n == "set_validator_key")
         && !n.contains("sudo")));
-    assert_eq!(names.len(), 8);
+    // `end_guaranteed_seat`: the genesis validator ends its guaranteed seat (review P-1).
+    assert_eq!(names.len(), 9);
 }
 
 // ------------------------------------------------------------------ probation

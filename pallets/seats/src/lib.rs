@@ -350,6 +350,12 @@ pub mod pallet {
     #[pallet::storage]
     pub type EmergencyNonce<T> = StorageValue<_, u32, ValueQuery>;
 
+    /// Session-driven (Lee, Dec 10, review P-1): the genesis validator's stash, which the
+    /// runtime's election always includes while this is set. Only that stash can clear it
+    /// (`end_guaranteed_seat`), once and for ever; nothing can set it after genesis.
+    #[pallet::storage]
+    pub type GuaranteedValidator<T: Config> = StorageValue<_, T::AccountId>;
+
     #[pallet::storage]
     pub type LastEmergencySlot<T> = StorageValue<_, u64, ValueQuery>;
 
@@ -393,6 +399,10 @@ pub mod pallet {
         /// (Active at that first check-in within `FOUNDING_KEY_WINDOW` epochs).
         #[serde(default)]
         pub founding_seats: Vec<FoundingSeat<T::AccountId>>,
+        /// Session-driven: the stash whose validator seat is guaranteed (see
+        /// [`GuaranteedValidator`]).
+        #[serde(default)]
+        pub guaranteed_validator: Option<T::AccountId>,
     }
 
     impl<T: Config> GenesisConfig<T> {
@@ -424,6 +434,8 @@ pub mod pallet {
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {
+        /// The genesis validator gave up its guaranteed seat; elections are now open.
+        GuaranteedSeatEnded { stash: T::AccountId },
         SeatBonded { seat: SeatId, owner: T::AccountId, key_hash: KeyHash },
         CheckedIn { seat: SeatId, window: u32 },
         SeatReady { seat: SeatId },
@@ -450,6 +462,8 @@ pub mod pallet {
 
     #[pallet::error]
     pub enum Error<T> {
+        /// Only the guaranteed validator's own stash can end its guarantee.
+        NotGuaranteedValidator,
         AlreadyHasSeat,
         BadKeyScheme,
         BadKeyLength,
@@ -650,6 +664,19 @@ pub mod pallet {
             let who = ensure_signed(origin)?;
             ensure!(T::SessionDriven::get(), Error::<T>::NotSessionDriven);
             Self::do_set_validator_key(&who, key, &pop)?;
+            Ok(())
+        }
+
+        /// Session-driven: the guaranteed validator's stash ends its guaranteed seat. One-way:
+        /// no call can set it again. Only that stash (a signed origin, not Root) can do this,
+        /// so neither sudo nor the stewards can take the seat away (Lee, Dec 10).
+        #[pallet::call_index(8)]
+        #[pallet::weight(T::DbWeight::get().reads_writes(1, 1))]
+        pub fn end_guaranteed_seat(origin: OriginFor<T>) -> DispatchResult {
+            let who = ensure_signed(origin)?;
+            ensure!(GuaranteedValidator::<T>::get().as_ref() == Some(&who), Error::<T>::NotGuaranteedValidator);
+            GuaranteedValidator::<T>::kill();
+            Self::deposit_event(Event::GuaranteedSeatEnded { stash: who });
             Ok(())
         }
     }
@@ -889,6 +916,9 @@ impl<T: Config> Pallet<T> {
     }
 
     fn build_genesis(cfg: &GenesisConfig<T>) {
+        if let Some(stash) = &cfg.guaranteed_validator {
+            GuaranteedValidator::<T>::put(stash);
+        }
         let defaults = types::SeatParams::default();
         let pick = |v: u64, d: u64| if v == 0 { d } else { v };
         let params = types::SeatParams {

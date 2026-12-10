@@ -338,6 +338,8 @@ def make_patch(export: dict, params: dict, plan: dict) -> dict:
     stash = ss58_encode(unhex(v["stash"]))
     seats_cfg = dict(params["seats"])
     seats_cfg["initialSeats"] = [{"owner": stash, "key": v["session_key"]}]
+    # Lee's stash always holds one seat until it ends the guarantee itself (NPOS.md, P-1).
+    seats_cfg["guaranteedValidator"] = stash
     return {
         "balances": {"balances": [[ss58_encode(account_hex(a)), v_] for a, v_ in plan["balances"].items()]},
         "seats": seats_cfg,

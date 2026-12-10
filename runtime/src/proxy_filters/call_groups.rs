@@ -84,6 +84,7 @@ call_filter_group!(
     NposCalls,
     [
         RuntimeCall::AutoBuy(AutoBuyCall::set_plan),
+        RuntimeCall::Seats(SeatsCall::end_guaranteed_seat),
         RuntimeCall::Seats(SeatsCall::set_validator_key),
         RuntimeCall::Session(SessionCall::purge_keys),
         RuntimeCall::Session(SessionCall::set_keys),

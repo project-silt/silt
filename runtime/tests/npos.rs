@@ -285,3 +285,133 @@ fn rewards_conserve_silt_to_the_rao() {
         assert_eq!(free(&pot) - ed + paid, minted);
     });
 }
+
+// ---------------------------------------------------------------- review P-1: the guaranteed seat
+
+use frame_election_provider_support::ElectionProvider;
+use pallet_silt_seats::OnValidatorKey;
+
+/// A funded candidate that bonds `bond` SILT and validates; with session keys if `keys`.
+fn candidate(seed: &str, bond: u64, keys: bool) -> AccountId {
+    let who = account(seed);
+    pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), who.clone().into(), ((bond + 10) * SILT).into()).unwrap();
+    assert!(signed(&who, staking(pallet_staking::Call::bond { value: (bond * SILT).into(), payee: RewardDestination::Stash })).is_ok());
+    assert!(signed(&who, staking(pallet_staking::Call::validate { prefs: Default::default() })).is_ok());
+    if keys {
+        npos::SetSessionKeys::key_set(&who, sp_core::blake2_256(seed.as_bytes()).into()).unwrap();
+    }
+    who
+}
+
+/// `count` nominators, each backing `targets` with `bond` SILT.
+fn nominators(tag: &str, count: u32, bond: u64, targets: &[AccountId]) {
+    for i in 0..count {
+        let who = account(&format!("//{tag}{i}"));
+        pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), who.clone().into(), ((bond + 10) * SILT).into()).unwrap();
+        assert!(signed(&who, staking(pallet_staking::Call::bond { value: (bond * SILT).into(), payee: RewardDestination::Stash })).is_ok());
+        let targets = targets.iter().cloned().map(sp_runtime::MultiAddress::Id).collect();
+        assert!(signed(&who, staking(pallet_staking::Call::nominate { targets })).is_ok());
+    }
+}
+
+fn winners() -> Vec<AccountId> {
+    let mut w: Vec<_> = npos::SiltElection::elect(0).unwrap().0.into_iter().map(|(v, _)| v).collect();
+    w.sort();
+    w
+}
+
+fn end_guarantee(who: &AccountId) -> sp_runtime::DispatchResultWithInfo<frame_support::dispatch::PostDispatchInfo> {
+    signed(who, RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat {}))
+}
+
+#[test]
+fn c1_takeover_fails_against_the_guaranteed_seat_with_and_without_keys() {
+    ext().execute_with(|| {
+        run_to(1);
+        assert_eq!(pallet_silt_seats::GuaranteedValidator::<Runtime>::get(), Some(alice()));
+        // The reproduction from review P-1: richer candidates, many nominators, count 1.
+        let keyed = candidate("//Keyed", 2_000, true);
+        let keyless = candidate("//Keyless", 3_000, false);
+        nominators("Nom", 20, 200, &[keyed.clone(), keyless.clone()]);
+        assert_eq!(winners(), vec![alice()]);
+        run_to_era(2);
+        assert_eq!(Session::validators(), vec![alice()]);
+        // The seat's exposure is Alice's real backing only (the election's voter is removed).
+        let era = ActiveEra::<Runtime>::get().unwrap().index;
+        let exposure = pallet_staking::ErasStakersOverview::<Runtime>::get(era, alice()).unwrap();
+        assert_eq!(exposure.total, TaoBalance::from(1_000 * SILT));
+
+        // Once Alice ends her guarantee the election is open: the keyed candidate wins, and
+        // the richer keyless one is never elected (option c).
+        assert!(end_guarantee(&alice()).is_ok());
+        assert_eq!(winners(), vec![keyed.clone()]);
+        pallet_staking::Validators::<Runtime>::remove(&keyed);
+        assert_eq!(winners(), vec![alice()], "keyless candidates are not electable");
+    });
+}
+
+#[test]
+fn ending_the_guarantee_is_stash_only_one_way_and_open_after_day_90() {
+    ext().execute_with(|| {
+        run_to(1);
+        assert!(end_guarantee(&bob()).is_err());
+        // Root cannot end it either: the call needs the stash's own signature.
+        assert!(RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat {})
+            .dispatch(RuntimeOrigin::root())
+            .is_err());
+        let call = RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat {});
+        System::set_block_number(npos::STEWARD_UNTIL + 1);
+        assert!(npos::NposCallFilter::contains(&call));
+        assert!(node_subtensor_runtime::SafeModeWhitelistedCalls::contains(&call));
+        assert!(end_guarantee(&alice()).is_ok());
+        assert_eq!(pallet_silt_seats::GuaranteedValidator::<Runtime>::get(), None);
+        // One-way: a second call fails, and there is no call that sets it.
+        assert!(end_guarantee(&alice()).is_err());
+        // Keys can be replaced but never removed (a purged winner would leave the seat empty).
+        let purge = RuntimeCall::Session(pallet_session::Call::purge_keys {});
+        assert!(!npos::NposCallFilter::contains(&purge));
+    });
+}
+
+#[test]
+fn with_count_4_the_guaranteed_seat_and_the_3_best_are_elected() {
+    ext().execute_with(|| {
+        run_to(1);
+        let c: Vec<_> = (0..5).map(|i| candidate(&format!("//Cand{i}"), 2_000 + 500 * i, true)).collect();
+        nominators("Back", 10, 300, &c[2..]);
+        pallet_staking::ValidatorCount::<Runtime>::put(4);
+        let mut want = vec![alice(), c[2].clone(), c[3].clone(), c[4].clone()];
+        want.sort();
+        assert_eq!(winners(), want);
+    });
+}
+
+#[test]
+fn the_guaranteed_validator_is_slashable_and_an_unready_seat_keeps_the_previous_set() {
+    ext().execute_with(|| {
+        run_to(1);
+        let other = candidate("//Other", 5_000, true);
+        run_to_era(2);
+        // Full (100%) slash of Alice's own stake for an equivocation, applied after the delay.
+        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
+            alice(),
+            pallet_silt_seats::EquivocationKind::Block,
+        );
+        let era = ActiveEra::<Runtime>::get().unwrap().index;
+        let apply_at = era + <Runtime as pallet_staking::Config>::SlashDeferDuration::get() + 1;
+        assert_eq!(UnappliedSlashes::<Runtime>::get(apply_at).len(), 1);
+        let before = Staking::ledger(alice().into()).unwrap().active;
+        run_to_era(apply_at);
+        let after = Staking::ledger(alice().into()).map(|l| l.active).unwrap_or_default();
+        assert!(after < before, "the guaranteed validator was slashed");
+        // Below the minimum bond the guaranteed seat is not ready: the election fails and
+        // staking keeps the previous set rather than electing nobody or handing the seat on.
+        assert!(!npos::guaranteed_seat_ready(&alice()));
+        assert!(npos::SiltElection::elect(0).is_err());
+        let era_now = ActiveEra::<Runtime>::get().unwrap().index;
+        run_to(System::block_number() + 3 * 6 * EPOCH as u32);
+        assert_eq!(Session::validators(), vec![alice()]);
+        assert_eq!(ActiveEra::<Runtime>::get().unwrap().index, era_now, "no new era while not ready");
+        let _ = other;
+    });
+}

@@ -157,6 +157,8 @@ def main(argv=None) -> int:
     key_values = [get(k) for k in keys(storage_prefix("Seats", "SeatKeys"))]
     check(len(key_values) == 1 and unhex(v["session_key"]) in key_values[0],
           "the engine holds exactly one key, the validator's ML-DSA-65 key")
+    check(get(storage_prefix("Seats", "GuaranteedValidator")) == stash,
+          "Seats::GuaranteedValidator == the validator (its seat is guaranteed until it ends it)")
     chill = get(CHILL_THRESHOLD_KEY)
     check(chill == bytes([CHILL_THRESHOLD_PERCENT]), f"Staking::ChillThreshold == {CHILL_THRESHOLD_PERCENT}%")
 
