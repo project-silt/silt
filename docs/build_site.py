@@ -330,7 +330,7 @@ def main():
     cards = {
         "network": ("How Silt works", "Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
         "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how stakers are paid."),
-        "silt-consensus": ("Silt v2 consensus", "Nominated proof of stake modeled on Polkadot: validators, nominators, elections and rewards."),
+        "silt-consensus": ("Silt v2 consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
         "roadmap": ("The plan", "Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
         "join": ("Mine SILT", "Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
         "launch": ("Run a node", "Run an observer, miner or RPC node: v47 upgrades, checkpoints and backups."),
@@ -354,7 +354,7 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor secured by nominated proof of stake. Validators run nodes, anyone can nominate them with SILT, and new SILT goes to the people who secure the network.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor secured by nominated proof of stake. Chain validators run nodes, anyone can nominate them with SILT, and new SILT goes to the people who secure the network.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
     home += ('<h2 class="section-title">Before Silt v2: nothing to do</h2><p>Balances and accounts carry over to Silt v2 unchanged. '
              '<strong>Don’t bond on the current chain</strong> and don’t use <code>siltcli participate</code>: it isn’t needed and won’t carry over as anything special. '
