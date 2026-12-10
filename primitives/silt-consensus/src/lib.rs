@@ -26,6 +26,9 @@ pub use subtensor_hashed::mldsa::{PUBLIC_KEY_LEN, SIGNATURE_LEN};
 #[cfg(test)]
 mod tests;
 
+/// Silt v2 seat-key declarations, signed before the old chain halts.
+pub mod v2_declaration;
+
 /// A seat: one permanently bonded consensus position. Ids are never reused.
 pub type SeatId = u32;
 /// Generation of a seat's consensus key (bumped by each rotation).

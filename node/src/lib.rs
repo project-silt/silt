@@ -6,5 +6,6 @@ pub mod consensus;
 pub mod dev_keystore;
 pub mod measure;
 pub mod seat_cli;
+pub mod v2_migration_cli;
 pub mod rpc;
 pub mod service;

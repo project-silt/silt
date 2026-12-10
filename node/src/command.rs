@@ -189,6 +189,10 @@ pub fn run() -> sc_cli::Result<()> {
         Some(Subcommand::Emergency(cmd)) => {
             crate::seat_cli::run_emergency(cmd).map_err(sc_cli::Error::Input)
         }
+        Some(Subcommand::V2Migration(cmd)) => {
+            crate::v2_migration_cli::run(cmd, |chain| Ok(cli.load_spec(chain)?.id().to_string()))
+                .map_err(sc_cli::Error::Input)
+        }
         Some(Subcommand::MeasureConsensusBytes(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.sync_run(|mut config| {

@@ -161,6 +161,11 @@ pub(crate) fn mldsa_authorization_weight(profile: u8, len: u32) -> Weight {
         subtensor_hashed::mldsa::FIXED_ALGORITHM => {
             Weights::authorize_fixed_mldsa65(len).max(Weights::authorize_fixed_mldsa65_invalid(len))
         }
+        // Silt v1 accounts: the fixed-profile verification (SHA-384 instead of SHAKE for
+        // the account binding, same ML-DSA-65 work) plus one read of the legacy marker.
+        subtensor_hashed::mldsa::LEGACY_ALGORITHM => Weights::authorize_fixed_mldsa65(len)
+            .max(Weights::authorize_fixed_mldsa65_invalid(len))
+            .saturating_add(<Runtime as frame_system::Config>::DbWeight::get().reads(1)),
         _ => Weight::MAX,
     }
 }
@@ -274,7 +279,7 @@ impl TransactionExtension<RuntimeCall> for AccountTxExtension {
             // queued consecutive transactions. Their proof generation is always zero.
             let stateless = match address {
                 AccountAuthorization::MlDsa(header) => {
-                    header.algorithm == subtensor_hashed::mldsa::FIXED_ALGORITHM
+                    subtensor_hashed::mldsa::is_stateless_profile(header.algorithm)
                 }
                 AccountAuthorization::Falcon(header) => {
                     subtensor_hashed::falcon::is_fixed_profile(header.algorithm)

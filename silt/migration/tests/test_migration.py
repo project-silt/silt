@@ -1,0 +1,447 @@
+"""Unit tests for the v2 migration tools (V2-MIGRATION.md section 11). Standard library only:
+
+    python3 -I -m unittest discover -s silt/migration/tests
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+import export as ex  # noqa: E402
+import genesis as gen  # noqa: E402
+from siltstate import (  # noqa: E402
+    EMPTY_TRIE_ROOT,
+    blake2_128,
+    blake2_256,
+    canonical_json,
+    compact,
+    edwards_decompresses,
+    h,
+    header_hash,
+    old_account_id,
+    rejects_legacy_public_keys,
+    ristretto_decompresses,
+    sha256_hex,
+    ss58_decode,
+    ss58_encode,
+    storage_prefix,
+    trie_root,
+    twox64,
+    twox128,
+    unhex,
+)
+
+GRAIN = 10**9
+GENESIS = bytes.fromhex(ex.MAINNET_GENESIS[2:])
+
+
+def acct(i: int) -> bytes:
+    return hashlib.sha256(b"acct" + bytes([i])).digest()
+
+
+def mldsa_key(i: int) -> bytes:
+    return (hashlib.sha256(b"key" + bytes([i])).digest() * 61)[:1952]
+
+
+def b128(prefix: bytes, a: bytes) -> bytes:
+    return prefix + blake2_128(a) + a
+
+
+def t64(prefix: bytes, n: int) -> bytes:
+    enc = n.to_bytes(4, "little")
+    return prefix + twox64(enc) + enc
+
+
+class OldState:
+    """A synthetic old-chain state at height `n`, consistent with v47's invariant."""
+
+    def __init__(self, n: int = 400_000, spec: int = 47):
+        self.n = n
+        self.pairs: dict[bytes, bytes] = {
+            b":code": b"\0asm-old-runtime",
+            ex.P_NUMBER: n.to_bytes(4, "little"),
+            t64(ex.P_BLOCK_HASH, 0): GENESIS,
+            ex.P_LAST_UPGRADE: compact(spec) + compact(7) + b"silt-pq",
+            twox128("System") + twox128("ParentHash"): b"\1" * 32,
+            twox128("Silt") + ex.STORAGE_VERSION: b"\0\0",
+            storage_prefix("Silt", "Params"): b"\x01\x02",
+        }
+        self.free: dict[bytes, int] = {}
+        self.immature: list[tuple[int, bytes, int]] = []
+        self.bonds: dict[bytes, int] = {}
+        self.burned = 0
+
+    def finish(self, minted: int | None = None) -> tuple[dict, str, dict]:
+        p = dict(self.pairs)
+        for a, v in self.free.items():
+            p[b128(ex.P_FREE, a)] = v.to_bytes(8, "little")
+        for height, a, v in self.immature:
+            p[t64(ex.P_IMMATURE, height)] = a + v.to_bytes(8, "little")
+        for a, at in self.bonds.items():
+            p[b128(ex.P_BONDED_AT, a)] = at.to_bytes(4, "little")
+        if self.bonds:
+            p[storage_prefix("ScpBondCustody", "ScpBondCustody")] = (len(self.bonds) * 10 * GRAIN).to_bytes(8, "little")
+        if self.burned:
+            p[storage_prefix("Silt", "NativeBurned")] = self.burned.to_bytes(8, "little")
+        total = sum(self.free.values()) + sum(v for _, _, v in self.immature) + 10 * GRAIN * len(self.bonds) + self.burned
+        if minted is None:
+            minted = total
+        p[storage_prefix("Silt", "PowIssued")] = minted.to_bytes(8, "little")
+        p[storage_prefix("SiltTransactions", "NativeTotals")] = b"".join(
+            x.to_bytes(8, "little") for x in (0, 0, sum(self.free.values()), 0, 0, sum(v for _, _, v in self.immature)))
+        header = {"parentHash": h(b"\2" * 32), "number": hex(self.n), "stateRoot": h(trie_root(p, 1)),
+                  "extrinsicsRoot": h(EMPTY_TRIE_ROOT), "digest": {"logs": []}}
+        return header, h(header_hash(header)), p
+
+
+def mainnet_like(n: int = 400_000) -> OldState:
+    """Free + immature + bonds adding up to exactly supply_through(n)."""
+    s = OldState(n)
+    s.bonds = {acct(1): 300_100, acct(2): 350_000, acct(3): 399_999}
+    s.immature = [(n - i, acct(4), 250_000_000) for i in range(100)]
+    s.free = {acct(1): 5 * GRAIN, acct(2): 0, acct(5): 300}  # acct(5) is dust
+    target = ex.supply_through(n, 47)
+    s.free[acct(4)] = target - sum(s.free.values()) - 25 * GRAIN - 30 * GRAIN
+    s.free = {a: v for a, v in s.free.items() if v}
+    return s
+
+
+def run_export(state: OldState, **kw) -> dict:
+    header, block_hash, pairs = state.finish(**kw)
+    return ex.build_export(header, block_hash, pairs, expect_genesis=ex.MAINNET_GENESIS, expect_height=None)
+
+
+class Primitives(unittest.TestCase):
+    def test_twox_and_prefixes(self):
+        self.assertEqual(twox128("System").hex(), "26aa394eea5630e07c48ae0c9558cef7")
+        self.assertEqual(storage_prefix("System", "Account").hex(),
+                         "26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9")
+        # Observed on mainnet: the pallet storage-version key.
+        self.assertEqual(ex.STORAGE_VERSION.hex(), "4e7b9012096b41c4eb3aaf947f6ea429")
+
+    def test_ss58(self):
+        alice = bytes.fromhex("d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d")
+        self.assertEqual(ss58_encode(alice), "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY")
+        self.assertEqual(ss58_decode(ss58_encode(acct(9))), acct(9))
+
+    def test_compact(self):
+        for n, enc in [(0, "00"), (1, "04"), (63, "fc"), (64, "0101"), (16383, "fdff"),
+                       (16384, "02000100"), (2**30, "0300000040")]:
+            self.assertEqual(compact(n).hex(), enc)
+
+    def test_old_account_id(self):
+        pk = mldsa_key(1)
+        want = hashlib.sha384(b"silt-ml-dsa-65-account-v9\0" + pk).digest()[:32]
+        self.assertEqual(old_account_id(pk), want)
+
+    def test_pot_account(self):
+        self.assertEqual(gen.POT_ACCOUNT[:12], b"modlsilt/sts")
+        self.assertEqual(len(gen.POT_ACCOUNT), 32)
+
+
+class Trie(unittest.TestCase):
+    def test_empty_root(self):
+        self.assertEqual(trie_root({}, 1), blake2_256(b"\0"))
+
+    def test_single_leaf_v0_v1(self):
+        # A one-leaf trie: header 0x40|nibbles, partial key, compact-length value.
+        k, v = b"\x01\x23", b"abc"
+        node = bytes([0x40 | 4]) + b"\x01\x23" + compact(3) + v
+        self.assertEqual(trie_root({k: v}, 0), blake2_256(node))
+        self.assertEqual(trie_root({k: v}, 1), blake2_256(node))
+
+    def test_hashed_value_only_in_v1(self):
+        k, v = b"\x01", b"x" * 33
+        self.assertNotEqual(trie_root({k: v}, 0), trie_root({k: v}, 1))
+        leaf_v1 = bytes([0x20 | 2]) + b"\x01" + blake2_256(v)
+        self.assertEqual(trie_root({k: v}, 1), blake2_256(leaf_v1))
+        k32 = {k: b"y" * 32}
+        self.assertEqual(trie_root(k32, 0), trie_root(k32, 1))
+
+    def test_branch_with_value_and_order_independence(self):
+        pairs = {b"\x12": b"a", b"\x12\x34": b"b", b"\x12\x35": b"c" * 40, b"\x99": b""}
+        r = trie_root(pairs, 1)
+        self.assertEqual(r, trie_root(list(reversed(sorted(pairs.items()))), 1))
+        changed = dict(pairs)
+        changed[b"\x12\x34"] = b"B"
+        self.assertNotEqual(r, trie_root(changed, 1))
+
+    def test_long_partial_key_header(self):
+        # 64+ nibbles exercises the multi-byte size encoding.
+        pairs = {bytes(40): b"v"}
+        node = bytes([0x40 | 63, 80 - 63]) + bytes(40) + compact(1) + b"v"
+        self.assertEqual(trie_root(pairs, 1), blake2_256(node))
+
+
+class Export(unittest.TestCase):
+    def test_mainnet_like_export(self):
+        e = run_export(mainnet_like())
+        self.assertEqual(e["totals"]["supply"], str(100_000 * GRAIN))
+        self.assertEqual(e["totals"]["minted"], str(100_000 * GRAIN))
+        self.assertEqual([b["account"] for b in e["bonds"]], sorted(h(acct(i)) for i in (1, 2, 3)))
+        self.assertTrue(all(b["voting_key"] is None for b in e["bonds"]))
+        a4 = next(a for a in e["accounts"] if a["account"] == h(acct(4)))
+        self.assertEqual(a4["immature"], str(25 * GRAIN))
+        self.assertEqual(e["totals"]["bond_custody"], str(30 * GRAIN))
+        # Byte-identical when run twice.
+        self.assertEqual(canonical_json(e), canonical_json(run_export(mainnet_like())))
+
+    def test_voting_keys_effective_at_next_height(self):
+        s = mainnet_like(400_010)
+        k_now, k_later, k_cur = mldsa_key(1), mldsa_key(2), mldsa_key(3)
+        # acct(1): scheduled for N+1 (in effect); acct(2): scheduled for N+5 with a current key.
+        s.pairs[b128(ex.P_VOTING_CHANGE, acct(1))] = (400_011).to_bytes(4, "little") + compact(1952) + k_now
+        s.pairs[b128(ex.P_VOTING_CHANGE, acct(2))] = (400_015).to_bytes(4, "little") + compact(1952) + k_later
+        s.pairs[b128(ex.P_CURRENT_KEY, acct(2))] = compact(1952) + k_cur
+        for k, owner in ((k_now, acct(1)), (k_later, acct(2)), (k_cur, acct(2))):
+            s.pairs[b128(ex.P_VOTING_OWNER, old_account_id(k))] = owner
+        e = run_export(s)
+        keys = {b["account"]: (b["voting_key"], b["voting_key_source"]) for b in e["bonds"]}
+        self.assertEqual(keys[h(acct(1))], (h(k_now), "scheduled"))
+        self.assertEqual(keys[h(acct(2))], (h(k_cur), "current"))
+        self.assertEqual(keys[h(acct(3))], (None, None))
+
+    def test_voting_key_must_be_bound_to_owner(self):
+        s = mainnet_like()
+        s.pairs[b128(ex.P_CURRENT_KEY, acct(1))] = compact(1952) + mldsa_key(1)
+        with self.assertRaisesRegex(ex.ExportError, "not bound"):
+            run_export(s)
+
+    def test_burned_silt_is_minted_but_not_supply(self):
+        s = mainnet_like()
+        s.free[acct(4)] -= 7
+        s.burned = 7
+        e = run_export(s)
+        self.assertEqual(e["totals"]["minted"], str(100_000 * GRAIN))
+        self.assertEqual(e["totals"]["supply"], str(100_000 * GRAIN - 7))
+
+    def test_refusals(self):
+        cases = {
+            "unknown state key": lambda p: p.__setitem__(b"\x55" * 40, b"\1"),
+            "no v2 rule": lambda p: p.__setitem__(b128(storage_prefix("Silt", "Bonds"), acct(1)), (5).to_bytes(8, "little")),
+            "child storage": lambda p: p.__setitem__(b":child_storage:default:x", b"\1"),
+        }
+        for why, mutate in cases.items():
+            header, block_hash, pairs = mainnet_like().finish()
+            mutate(pairs)
+            header["stateRoot"] = h(trie_root(pairs, 1))
+            with self.subTest(why), self.assertRaisesRegex(ex.ExportError, why):
+                ex.build_export(header, h(header_hash(header)), pairs, expect_genesis=None, expect_height=None)
+
+    def test_zero_valued_refused_item_is_allowed(self):
+        header, _, pairs = mainnet_like().finish()
+        pairs[storage_prefix("ScpUnassigned", "ScpUnassigned")] = bytes(8)
+        header["stateRoot"] = h(trie_root(pairs, 1))
+        e = ex.build_export(header, h(header_hash(header)), pairs, expect_genesis=None, expect_height=None)
+        self.assertEqual(e["dropped"]["ScpUnassigned::ScpUnassigned (zero)"], 1)
+
+    def test_tampered_or_incomplete_state(self):
+        header, block_hash, pairs = mainnet_like().finish()
+        missing = dict(pairs)
+        missing.pop(b128(ex.P_FREE, acct(5)))
+        with self.assertRaisesRegex(ex.ExportError, "trie root"):
+            ex.build_export(header, block_hash, missing, expect_genesis=None, expect_height=None)
+        with self.assertRaisesRegex(ex.ExportError, "header does not hash"):
+            ex.build_export(header, h(b"\7" * 32), pairs, expect_genesis=None, expect_height=None)
+
+    def test_wrong_genesis_or_height(self):
+        header, block_hash, pairs = mainnet_like().finish()
+        with self.assertRaisesRegex(ex.ExportError, "old genesis"):
+            ex.build_export(header, block_hash, pairs, expect_genesis=h(b"\1" * 32), expect_height=None)
+        with self.assertRaisesRegex(ex.ExportError, "expected 400001"):
+            ex.build_export(header, block_hash, pairs, expect_genesis=None, expect_height=400_001)
+
+    def test_conservation_to_the_grain(self):
+        with self.assertRaisesRegex(ex.ExportError, "conservation"):
+            run_export(mainnet_like(), minted=100_000 * GRAIN + 1)
+        s = mainnet_like()
+        s.free[acct(4)] += 1  # minted follows, so supply_through(N) is off by one grain
+        with self.assertRaisesRegex(ex.ExportError, "supply_through"):
+            run_export(s)
+        header, _, pairs = mainnet_like().finish()
+        pairs[storage_prefix("ScpBondCustody", "ScpBondCustody")] = (20 * GRAIN).to_bytes(8, "little")
+        header["stateRoot"] = h(trie_root(pairs, 1))
+        with self.assertRaisesRegex(ex.ExportError, "bond custody"):
+            ex.build_export(header, h(header_hash(header)), pairs, expect_genesis=None, expect_height=None)
+
+    def test_supply_after_400000_follows_v47(self):
+        self.assertEqual(ex.supply_through(400_000, 47), 100_000 * GRAIN)
+        self.assertEqual(ex.supply_through(450_000, 47), 100_000 * GRAIN)
+        with self.assertRaises(ex.ExportError):
+            ex.supply_through(450_000, 46)
+
+    def test_every_v47_item_is_classified_once(self):
+        self.assertEqual(sum(len(v) for v in ex._CLASSES.values()), len(ex.ITEMS))
+        self.assertGreaterEqual(len(ex.ITEMS), 180)
+
+
+def params_for(e: dict, **over) -> dict:
+    p = {
+        "format": gen.PARAMS_FORMAT, "network": "rehearsal", "id": "silt-v2-rehearsal-test",
+        "name": "t", "protocol_id": "t", "boot_nodes": [],
+        "expect": {"old_genesis": e["source"]["genesis_hash"], "block_number": e["source"]["block_number"]},
+        "sudo": None, "ed_sponsor": h(acct(4)),
+        "seats": {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"emergencyKey": h(mldsa_key(9))},
+        "seat_keys": {h(acct(1)): h(mldsa_key(1))},
+    }
+    p.update(over)
+    return p
+
+
+class Genesis(unittest.TestCase):
+    def setUp(self):
+        self.e = run_export(mainnet_like())
+        self.sha = sha256_hex(canonical_json(self.e))
+
+    def test_plan_balances_dust_sponsor_seats(self):
+        plan = gen.plan_genesis(self.e, params_for(self.e))
+        b = plan["balances"]
+        self.assertEqual(sum(b.values()), 100_000 * GRAIN)
+        # Bond restored to the owner; immature rewards matured.
+        self.assertEqual(b[h(acct(1))], 15 * GRAIN)
+        # acct(5) held 300 grains, below ED: it goes to the pot, the sponsor tops the pot up to ED,
+        # and pays ED for the seats of acct(2) and acct(3), which hold only their bond.
+        self.assertNotIn(h(acct(5)), b)
+        self.assertEqual(plan["dust"], [{"account": h(acct(5)), "grains": 300}])
+        self.assertEqual(b[h(gen.POT_ACCOUNT)], 500)
+        sponsored = {x["to"]: x["grains"] for x in plan["sponsored"]}
+        self.assertEqual(sponsored, {h(gen.POT_ACCOUNT): 200, h(acct(2)): 500, h(acct(3)): 500})
+        self.assertEqual(b[h(acct(2))], 10 * GRAIN + 500)
+        # Seat order is (bonded_at, account); only acct(1) has a key.
+        self.assertEqual([s["owner"] for s in plan["seats"]], [h(acct(1)), h(acct(2)), h(acct(3))])
+        self.assertEqual([bool(s["key"]) for s in plan["seats"]], [True, False, False])
+
+    def test_needs_a_keyed_seat(self):
+        with self.assertRaisesRegex(gen.GenesisError, "at least one founding seat with a key"):
+            gen.plan_genesis(self.e, params_for(self.e, seat_keys={}))
+
+    def test_seat_key_needs_a_bond(self):
+        with self.assertRaisesRegex(gen.GenesisError, "no old-chain bond"):
+            gen.plan_genesis(self.e, params_for(self.e, seat_keys={h(acct(4)): h(mldsa_key(4))}))
+
+    def test_key_conflicts(self):
+        e = copy.deepcopy(self.e)
+        e["bonds"][0]["voting_key"] = h(mldsa_key(7))
+        e["bonds"][0]["voting_key_source"] = "current"
+        with self.assertRaisesRegex(gen.GenesisError, "differ"):
+            gen.plan_genesis(e, params_for(e))
+        # A declared key that differs from params, and a declaration for a non-bonder.
+        with self.assertRaisesRegex(gen.GenesisError, "differ"):
+            gen.plan_genesis(self.e, params_for(self.e), {h(acct(1)): h(mldsa_key(8))})
+        with self.assertRaisesRegex(gen.GenesisError, "no old-chain bond"):
+            gen.plan_genesis(self.e, params_for(self.e), {h(acct(4)): h(mldsa_key(8))})
+        dup = params_for(self.e, seat_keys={h(acct(1)): h(mldsa_key(1)), h(acct(2)): h(mldsa_key(1))})
+        with self.assertRaisesRegex(gen.GenesisError, "used twice"):
+            gen.plan_genesis(self.e, dup)
+
+    def test_mainnet_guards(self):
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(self.e, network="mainnet", id="silt-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seat_keys={}, seat_key_declarations={"file": "d.json", "sha256": "ab" * 32})
+        base["expect"] |= {"block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
+        gen.check_params(base, self.e, self.sha)
+        for over, why in (
+            ({"rehearsal_bonds": [h(acct(4))]}, "rehearsal_bonds"),
+            ({"id": "silt-v2-rehearsal-x"}, "rehearsal id"),
+            ({"runtime_code_sha256": None}, "runtime_code_sha256"),
+            ({"sudo": None}, "2-of-3"),
+            ({"sudo": stewards[0]}, "2-of-3"),
+            ({"sudo": {"multisig": {"threshold": 3, "signatories": stewards}}}, "2-of-3"),
+            ({"sudo": {"multisig": {"threshold": 2, "signatories": stewards[:2]}}}, "2-of-3"),
+            ({"seat_keys": {h(acct(1)): h(mldsa_key(1))}}, "verified declarations"),
+            ({"seat_key_declarations": None}, "seat_key_declarations"),
+        ):
+            with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.check_params(base | over, self.e, self.sha)
+        wrong = copy.deepcopy(base)
+        wrong["expect"]["export_sha256"] = "11" * 32
+        with self.assertRaisesRegex(gen.GenesisError, "export_sha256"):
+            gen.check_params(wrong, self.e, self.sha)
+
+    def test_rehearsal_bonds(self):
+        e = run_export(mainnet_like())
+        p = params_for(e, rehearsal_bonds=[h(acct(4))], seat_keys={h(acct(4)): h(mldsa_key(4))})
+        plan = gen.plan_genesis(e, p)
+        self.assertIn(h(acct(4)), [s["owner"] for s in plan["seats"] if s["rehearsal"]])
+        self.assertEqual(sum(plan["balances"].values()), 100_000 * GRAIN)
+        with self.assertRaisesRegex(gen.GenesisError, "already has a bond"):
+            gen.plan_genesis(e, params_for(e, rehearsal_bonds=[h(acct(1))]))
+
+    def test_patch_and_predecessor(self):
+        p = params_for(self.e)
+        plan = gen.plan_genesis(self.e, p)
+        patch = gen.make_patch(self.e, p, plan)
+        self.assertEqual(patch["subtensorModule"]["siltHeightOffset"], 400_000)
+        self.assertEqual(patch["subtensorModule"]["balancesIssuance"], 100_000 * GRAIN)
+        self.assertEqual(patch["subtensorModule"]["subnetRegistrationStartBlock"], 0)
+        self.assertEqual(patch["seats"]["initialSeats"], [])
+        self.assertEqual(len(patch["seats"]["foundingSeats"]), 3)
+        rec = gen.predecessor_record(self.e, self.sha, "ab" * 32)
+        self.assertEqual(len(rec), 1 + 32 + 4 + 32 * 4)
+        d = gen.decode_predecessor(rec)
+        self.assertEqual((d["height"], d["export_sha256"], d["params_sha256"]), (400_000, self.sha, "ab" * 32))
+
+    def test_sudo_multisig_is_the_safe_derivation(self):
+        # Rust vector (primitives/hashed/src/safe.rs): signatories [1;32], [2;32], threshold 2.
+        want = bytes([42, 34, 149, 134, 241, 8, 13, 143, 224, 200, 176, 5, 78, 113, 69, 82, 238,
+                      255, 93, 28, 133, 45, 147, 28, 7, 7, 92, 60, 90, 205, 95, 109])
+        sigs = [ss58_encode(bytes([2]) * 32), ss58_encode(bytes([1]) * 32)]  # any order
+        plan = gen.sudo_plan({"multisig": {"threshold": 2, "signatories": sigs}})
+        self.assertEqual(ss58_decode(plan["account"]), want)
+        self.assertTrue(rejects_legacy_public_keys(want))
+        self.assertEqual(plan["remove_by_block"], 90 * 28_800)
+        self.assertEqual(gen.sudo_plan(None), None)
+        for bad in ({"multisig": {"threshold": 3, "signatories": sigs}},
+                    {"multisig": {"threshold": 1, "signatories": sigs[:1]}},
+                    {"multisig": {"threshold": 2, "signatories": [sigs[0], sigs[0]]}},
+                    {"multisig": {"threshold": 2}}, {"other": 1}):
+            with self.subTest(bad), self.assertRaises((gen.GenesisError, ValueError)):
+                gen.sudo_plan(bad)
+        # The patch uses the derived account.
+        p = params_for(self.e, sudo={"multisig": {"threshold": 2, "signatories": sigs}})
+        patch = gen.make_patch(self.e, p, gen.plan_genesis(self.e, p))
+        self.assertEqual(patch["sudo"]["key"], plan["account"])
+
+    def test_curve_checks(self):
+        self.assertTrue(edwards_decompresses(bytes(32)))
+        self.assertTrue(ristretto_decompresses(bytes(32)))
+        basepoint = bytes.fromhex("e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76")
+        self.assertTrue(ristretto_decompresses(basepoint))
+        self.assertFalse(ristretto_decompresses(bytes([1]) + bytes(31)))  # negative s
+        self.assertFalse(ristretto_decompresses(b"\xff" * 32))  # non-canonical
+
+    def test_legacy_accounts_and_declared_keys(self):
+        p = params_for(self.e, seat_keys={})
+        plan = gen.plan_genesis(self.e, p, {h(acct(2)): h(mldsa_key(2))})
+        # Every old account (dust acct(5) included, the pot excluded) is a legacy account.
+        self.assertEqual(plan["legacy_accounts"], sorted(h(acct(i)) for i in (1, 2, 3, 4, 5)))
+        patch = gen.make_patch(self.e, p, plan)
+        self.assertEqual(patch["hashedAccounts"]["legacyAccounts"],
+                         [ss58_encode(acct_hex) for acct_hex in map(unhex, plan["legacy_accounts"])])
+        by_owner = {s["owner"]: s for s in plan["seats"]}
+        self.assertEqual(by_owner[h(acct(2))]["key_source"], "declaration (verified)")
+        self.assertEqual(by_owner[h(acct(1))]["key"], "")
+
+    def test_hashed_accounts_switch_key(self):
+        # Without this switch the runtime refuses every legacy signature (BadProof),
+        # so the builder writes it whenever there are legacy accounts.
+        self.assertEqual(gen.HASHED_ACCOUNTS_ENABLED_KEY,
+                         twox128(b"AdminUtils") + twox128(b"HashedAccountsEnabled"))
+
+    def test_genesis_hash_of_raw(self):
+        top = {"0x3a636f6465": "0x00", h(gen.PREDECESSOR_KEY): "0x01"}
+        raw = {"genesis": {"raw": {"top": top, "childrenDefault": {}}}}
+        root = trie_root({b":code": b"\0", gen.PREDECESSOR_KEY: b"\1"}, 1)
+        want = blake2_256(bytes(32) + b"\0" + root + EMPTY_TRIE_ROOT + b"\0")
+        self.assertEqual(gen.genesis_hash_of(raw), h(want))
+
+
+if __name__ == "__main__":
+    unittest.main()
