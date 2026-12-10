@@ -112,10 +112,17 @@ impl pallet_staking::Config for Runtime {
     type HistoryDepth = StakingHistoryDepth;
     type EventListeners = ();
     type WeightInfo = pallet_staking::weights::SubstrateWeight<Runtime>;
-    type BenchmarkingConfig = pallet_staking::TestBenchmarkingConfig;
+    type BenchmarkingConfig = StakingBenchmarkingConfig;
     type Filter = frame_support::traits::Nothing;
     type MaxValidatorSet = MaxValidatorSet;
     type RewardDivert = AutoBuy;
+}
+
+/// Sizes for staking's benchmarks (Polkadot uses the same bounds as its election).
+pub struct StakingBenchmarkingConfig;
+impl pallet_staking::BenchmarkingConfig for StakingBenchmarkingConfig {
+    type MaxValidators = ConstU32<1_000>;
+    type MaxNominators = ConstU32<1_000>;
 }
 
 /// The era reward: everything in the seats reward pot (each block's 0.25 SILT subsidy plus

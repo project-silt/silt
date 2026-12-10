@@ -111,6 +111,10 @@ where
     }
 
     async fn claim_slot(&mut self, header: &B::Header, slot: Slot, _: &()) -> Option<Claim> {
+        // The best block's slot is part of a first-use key's floor (silt/NPOS.md 6.3).
+        if let Some(parent) = find_pre_digest(header.digest().logs()) {
+            sc_silt_finality::watermark::observe_slot(parent.slot);
+        }
         let (seat, kg, key) = self.client.runtime_api().slot_leader(header.hash(), *slot).ok()??;
         let signer = self.keystore.signer(&key.key_hash())?;
         if !self.doppelganger.can_sign(seat) {
@@ -141,6 +145,12 @@ where
         if !journal_seal(&*self.client, claim.0, pre.slot, *header_hash) {
             return Err(ConsensusError::Other(
                 format!("seal journal: seat {} already sealed another block for slot {}", claim.0, pre.slot).into(),
+            ));
+        }
+        // Silt: the signing watermark next to the key (silt/NPOS.md 6.3).
+        if !sc_silt_finality::watermark::allow_seal(&claim.2.key_hash(), pre.slot) {
+            return Err(ConsensusError::Other(
+                format!("signing watermark: seat {} may not seal slot {} (at or below its watermark, or no watermark yet)", claim.0, pre.slot).into(),
             ));
         }
         let sig = claim.2.sign(context::SEAL, &seal_payload(&self.genesis, header_hash));
@@ -241,6 +251,8 @@ where
         if check_header_seal(&block.header, &self.genesis, &key) != Some(pre) {
             return Err(format!("block {hash:?}: bad seal"));
         }
+        // The slot floor of a first-use key (silt/NPOS.md 6.3).
+        sc_silt_finality::watermark::observe_slot(pre.slot);
 
         // Doppelganger: a seal by one of our seats that this node did not make.
         if block.origin != BlockOrigin::Own

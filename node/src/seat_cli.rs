@@ -136,7 +136,8 @@ pub fn run_seat_key(cmd: &SeatKeyCmd, chain_id: impl Fn(&str) -> Result<String, 
         }
         SeatKeyCmd::InsertDev { ks, name } => {
             let store = open(ks, &chain_id)?;
-            let kh = store.insert_seed(sp_silt_consensus::dev_seed(&format!("//{name}")))?;
+            // Public dev keys (tests only): their watermark starts at zero.
+            let kh = store.insert_unused_seed(sp_silt_consensus::dev_seed(&format!("//{name}")))?;
             println!("key_hash: {kh:?}");
         }
         SeatKeyCmd::List(ks) => {

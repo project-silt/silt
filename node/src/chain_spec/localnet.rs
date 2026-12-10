@@ -114,12 +114,32 @@ impl SeatsSetup {
         }
     }
 
+    /// `silt-npos-single`: the Dec 19 shape, one validator (One), committee of one, with
+    /// 20-slot sessions (an era is 6 sessions, 6 minutes) for the staking tests.
+    pub fn npos_single() -> Self {
+        Self {
+            id: "silt-npos-single",
+            name: "Silt NPoS Single",
+            chain_type: ChainType::Local,
+            seats: vec!["One".into()],
+            committee_size: 1,
+            epoch_length: 20,
+            check_in_window: 5,
+            probation_windows: 4,
+            cert_note_interval: 10,
+            round_period_ms: 6_000,
+            emergency_stall_slots: 200,
+            recent_producer_window: 20,
+        }
+    }
+
     pub fn by_id(id: &str) -> Option<Self> {
         Some(match id {
             "dev" => Self::dev(),
             "local" => Self::local(),
             "silt-local-fast" => Self::local_fast(),
             "silt-local-long" => Self::local_long(),
+            "silt-npos-single" => Self::npos_single(),
             _ => return None,
         })
     }

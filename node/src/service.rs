@@ -47,6 +47,8 @@ pub struct SiltOptions {
     pub seat_keystore_path: Option<PathBuf>,
     pub voter: bool,
     pub skip_doppelganger: bool,
+    /// `--first-use-of-key=i-have-fenced-the-primary` (silt/NPOS.md 6.3).
+    pub first_use_of_key: bool,
 }
 
 /// Consensus parts shared by the import queue, the slot worker and Silt finality.
@@ -121,6 +123,7 @@ pub fn new_partial(
 
     // Seat keys: the keystore directory (or memory for chain operations), plus the dev seed
     // of `--dev`/`--one` etc. (test keys only).
+    sc_silt_finality::watermark::set_first_use(options.is_some_and(|o| o.first_use_of_key));
     let keystore = match options {
         Some(o) => {
             let dir = o
@@ -133,7 +136,7 @@ pub fn new_partial(
     };
     if let (Some(_), Some(seed)) = (options, config.dev_key_seed.as_ref()) {
         let kh = keystore
-            .insert_seed(sp_silt_consensus::dev_seed(seed))
+            .insert_unused_seed(sp_silt_consensus::dev_seed(seed))
             .map_err(ServiceError::Other)?;
         log::info!(target: LOG_TARGET, "🔑 Dev seat key {seed} loaded ({})", sc_silt_finality::keystore::short(&kh));
     }

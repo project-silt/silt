@@ -54,6 +54,24 @@ January, before Lee raises the count):
 | 4 | Fenced cold standby | The primary is stopped; the key and watermark move to the standby; the standby produces and finalizes. A deliberate start while the primary still runs is refused by the doppelganger check |
 | 5 | Auto-buy | Against a thin and a thick test order book: slices spread over blocks, never above the price cap, unspent SILT carried over, alpha split pro rata and staked by default |
 
+**Results so far (Dec 10, `silt/localnet/npos/`, chain `silt-npos-single`, fast-runtime
+binary: 250 ms slots, 5 s sessions, 30 s eras):**
+- Test 1: passed live (`staking.py`): Bob bonded 100 SILT and nominated One, was in era 4's
+  exposure, `payout_stakers` paid him 2.727 SILT, and `unbond` of 40 SILT freed it in the
+  same block with no unlocking chunk. Slashing with deferral, steward cancel before block
+  2,592,000 and refusal after are covered in the runtime (`runtime/tests/npos.rs`), not live.
+- Test 2: passed. Restart with the database: blocks and finality resumed, no offence.
+- Test 3: passed. Restart on an empty database (keys and watermark kept): the watermark
+  refused the round it had voted in, the voter moved on, no offence.
+- Test 4: passed. Normal handover (key and watermark copied to the standby) produced and
+  finalized; restarting the old primary with the key was refused by the doppelganger check.
+  Dead-disk handover (only the seed copied): without the flag the key signed nothing; with
+  `--first-use-of-key=i-have-fenced-the-primary` the floor was the old primary's last sealed
+  slot and set 56 round 3 (the old primary had voted up to round 1), the voter started at
+  round 4, finality resumed, no offence.
+- Five `docker stop`s exited cleanly (code 0); the Drand stop segfault did not reproduce.
+- Test 5 (auto-buy): pallet tests with a thick and a thin book pass; not yet run live.
+
 **Build order:** staking wiring, then tests 1–4, then auto-buy and test 5. Commits start with
 `Silt: NPoS-`.
 
@@ -527,10 +545,16 @@ which also:
   A key with no file then listens for 65 s (longer than the 60 s gossip resend period), and its
   watermark starts at a **floor, never zero**:
   - slots: the highest slot of any block this node verified;
-  - votes: the highest `(set, round)` in any verified vote, commit or justification it
-    received. Unsigned neighbor announcements are not used: a peer could announce a huge round
-    and stop the key from ever voting. Until the key's first vote, the vote floor keeps rising
-    with what is heard, and the finality worker listens again (66 s) after sync before voting.
+  - votes: in the set the node's own chain is in, the highest round seen in a verified
+    vote, commit, justification or completed round, or announced by a peer in a neighbor
+    message, **plus 2 rounds** (the old node may have started a round nobody recorded). A
+    peer's unsigned announcement counts only up to 10,000 rounds past what was verified, so
+    a lying peer can only push the floor up a bounded amount (a single voter completes
+    rounds alone, so a high floor costs nothing). Until the key's first vote the vote floor
+    keeps rising with what is heard, and the finality worker listens again after sync
+    before voting.
+  - The finality voter then **starts above the floor**: a voter that waited in a round it
+    can never vote in would stall finality, as the only voter, until the next set.
   - It signs only strictly above the floor (not even in the floor round). The floor is stored,
     so a restart keeps it.
   - Test: `a_first_use_key_never_signs_at_or_below_the_observed_floor`.
