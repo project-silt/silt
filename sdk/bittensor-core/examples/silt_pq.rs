@@ -8,6 +8,13 @@
 //!     silt_pq seed <uri>                         -> {"uri", "seed"}   (the 32-byte master seed)
 //!     silt_pq submit <ws> <uri> <call-hex> [--finalized]
 //!                                                -> {"success", "block_number", "message", ...}
+//!     silt_pq sign-offchain <uri> <domain> <msg-hex>
+//!                                                -> {"ss58", "proof", "proof_b64"}
+//!     silt_pq verify-offchain <ss58> <domain> <msg-hex> <proof hex or base64>
+//!                                                -> {"valid"}   (exit 0 only if valid)
+//!
+//! `<domain>` is `silt/msg/v1` or `silt/http/v1` (docs/design/pq-offchain-signatures.md). The
+//! btauth/1 `X-Bittensor-Signature` header is `proof_b64`. Only fixed keys sign off-chain.
 //!
 //! `<uri>` is a dev URI (`//Alice`, `//A13-3`, `//silt-tn//role//7`): master seed
 //! `blake2_256("silt/dev-uri/v1" ‖ uri)` (`keys::dev_uri_seed`), then the wallet's own
@@ -22,7 +29,12 @@ use bittensor_core::keys::{
     dev_uri_seed, Keypair, CRYPTO_FALCON1024, CRYPTO_FALCON1024_HASHED, CRYPTO_FALCON512,
     CRYPTO_FALCON512_HASHED, CRYPTO_MLDSA65, CRYPTO_MLDSA65_FIXED,
 };
+use base64::Engine as _;
 use serde_json::json;
+
+fn hex_arg(arg: &str, what: &str) -> Vec<u8> {
+    hex::decode(arg.trim_start_matches("0x")).unwrap_or_else(|_| fail(&format!("bad {what} hex")))
+}
 
 fn crypto() -> (u8, String) {
     let name = std::env::var("SILT_PQ_CRYPTO").unwrap_or_else(|_| "mldsa65-fixed".into());
@@ -88,6 +100,40 @@ fn main() {
             );
             std::process::exit(if out.success { 0 } else { 1 });
         }
-        _ => fail("usage: silt_pq address <uri> | seed <uri> | submit <ws> <uri> <call-hex> [--finalized]"),
+        Some("sign-offchain") if args.len() == 4 => {
+            let key = Keypair::from_seed(&seed(&args[1]), crypto).unwrap();
+            let proof = key
+                .sign_offchain(args[2].as_bytes(), &hex_arg(&args[3], "message"))
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            println!(
+                "{}",
+                json!({
+                    "ss58": key.ss58_address(),
+                    "proof": format!("0x{}", hex::encode(&proof)),
+                    "proof_b64": base64::engine::general_purpose::STANDARD.encode(&proof),
+                })
+            );
+        }
+        Some("verify-offchain") if args.len() == 5 => {
+            let proof = if args[4].starts_with("0x") {
+                hex_arg(&args[4], "proof")
+            } else {
+                base64::engine::general_purpose::STANDARD
+                    .decode(&args[4])
+                    .unwrap_or_else(|_| fail("proof is neither 0x hex nor base64"))
+            };
+            let valid = bittensor_core::keys::verify_offchain(
+                args[2].as_bytes(),
+                &args[1],
+                &hex_arg(&args[3], "message"),
+                &proof,
+            );
+            println!("{}", json!({ "valid": valid }));
+            std::process::exit(if valid { 0 } else { 1 });
+        }
+        _ => fail(
+            "usage: silt_pq address <uri> | seed <uri> | submit <ws> <uri> <call-hex> [--finalized] \
+             | sign-offchain <uri> <domain> <msg-hex> | verify-offchain <ss58> <domain> <msg-hex> <proof>",
+        ),
     }
 }
