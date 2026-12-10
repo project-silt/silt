@@ -1,6 +1,6 @@
 # SILT grants
 
-Silt v2 is safer when many independent people stake. To help people take part, the founder sends **small SILT grants**, one per person, **after Silt v2 is live**, for you to stake under nominated proof of stake. Grants are plain SILT: they aren't founding seats or any special role, and nothing opens before v2. [How Silt v2 staking works](silt-consensus.md)
+Silt v2 is safer when many independent people stake. To help people take part, the founder sends **small SILT grants**, one per person, **after Silt v2 is live**, for you to stake under nominated proof of stake. A grant is plain SILT with no special role, and nothing opens before v2. [How Silt v2 staking works](silt-consensus.md)
 
 | | |
 |---|---|
