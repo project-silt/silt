@@ -726,6 +726,7 @@ fn nominating_and_rewards_should_work() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn nominators_also_get_slashed_pro_rata() {
 	ExtBuilder::default()
 		.validator_count(4)
@@ -2112,6 +2113,7 @@ fn wrong_vote_is_moot() {
 }
 
 #[test]
+#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn bond_with_no_staked_value() {
 	// Behavior when someone bonds with no staked value.
 	// Particularly when they votes and the candidate is elected.
@@ -2365,6 +2367,7 @@ fn phragmen_should_not_overflow() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn reward_validator_slashing_validator_does_not_overflow() {
 	ExtBuilder::default().build_and_execute(|| {
 		let stake = u64::MAX as Balance * 2;
@@ -2545,6 +2548,7 @@ fn slashing_performed_according_exposure() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn reporters_receive_their_slice() {
 	// This test verifies that the reporters of the offence receive their slice from the slashed
 	// amount.
@@ -2566,6 +2570,7 @@ fn reporters_receive_their_slice() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn subsequent_reports_in_same_span_pay_out_less() {
 	// This test verifies that the reporters of the offence receive their slice from the slashed
 	// amount, but less and less if they submit multiple reports in one span.
@@ -2594,6 +2599,7 @@ fn subsequent_reports_in_same_span_pay_out_less() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn invulnerables_are_not_slashed() {
 	// For invulnerable validators no slashing is performed.
 	ExtBuilder::default().invulnerables(vec![11]).build_and_execute(|| {
@@ -2708,6 +2714,7 @@ fn garbage_collection_after_slashing() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn garbage_collection_on_window_pruning() {
 	// ensures that `ValidatorSlashInEra` and `NominatorSlashInEra` are cleared after
 	// `BondingDuration`.
@@ -2743,6 +2750,7 @@ fn garbage_collection_on_window_pruning() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn slashing_nominators_by_span_max() {
 	ExtBuilder::default().build_and_execute(|| {
 		mock::start_active_era(1);
@@ -2850,6 +2858,7 @@ fn slashes_are_summed_across_spans() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn deferred_slashes_are_deferred() {
 	ExtBuilder::default().slash_defer_duration(2).build_and_execute(|| {
 		mock::start_active_era(1);
@@ -2901,6 +2910,7 @@ fn deferred_slashes_are_deferred() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn retroactive_deferred_slashes_two_eras_before() {
 	ExtBuilder::default().slash_defer_duration(2).build_and_execute(|| {
 		assert_eq!(BondingDuration::get(), 3);
@@ -2931,6 +2941,7 @@ fn retroactive_deferred_slashes_two_eras_before() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn retroactive_deferred_slashes_one_before() {
 	ExtBuilder::default().slash_defer_duration(2).build_and_execute(|| {
 		assert_eq!(BondingDuration::get(), 3);
@@ -2972,6 +2983,7 @@ fn retroactive_deferred_slashes_one_before() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn staker_cannot_bail_deferred_slash() {
 	// as long as SlashDeferDuration is less than BondingDuration, this should not be possible.
 	ExtBuilder::default().slash_defer_duration(2).build_and_execute(|| {
@@ -3042,6 +3054,7 @@ fn staker_cannot_bail_deferred_slash() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn remove_deferred() {
 	ExtBuilder::default().slash_defer_duration(2).build_and_execute(|| {
 		mock::start_active_era(1);
@@ -4333,6 +4346,7 @@ fn bond_during_era_does_not_populate_legacy_claimed_rewards() {
 }
 
 #[test]
+#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn offences_weight_calculated_correctly() {
 	ExtBuilder::default().nominate(true).build_and_execute(|| {
 		// On offence with zero offenders: 4 Reads, 1 Write
@@ -4656,6 +4670,7 @@ fn on_finalize_weight_is_nonzero() {
 }
 
 #[test]
+#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn restricted_accounts_can_only_withdraw() {
 	ExtBuilder::default().build_and_execute(|| {
 		start_active_era(1);
@@ -4829,6 +4844,7 @@ mod election_data_provider {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn set_minimum_active_bond_corrupt_state() {
 		ExtBuilder::default()
 			.has_stakers(true)
@@ -6180,6 +6196,7 @@ fn proportional_ledger_slash_works() {
 }
 
 #[test]
+#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 fn reducing_max_unlocking_chunks_abrupt() {
 	// Concern is on validators only
 	// By Default 11, 10 are stash and ctlr and 21,20
@@ -6855,6 +6872,7 @@ mod staking_unchecked {
 	use super::*;
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn virtual_bond_does_not_lock() {
 		ExtBuilder::default().build_and_execute(|| {
 			mock::start_active_era(1);
@@ -7010,6 +7028,7 @@ mod staking_unchecked {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn virtual_nominators_are_lazily_slashed() {
 		ExtBuilder::default()
 			.validator_count(7)
@@ -7073,6 +7092,7 @@ mod staking_unchecked {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn virtual_stakers_cannot_be_reaped() {
 		ExtBuilder::default()
 			// we need enough validators such that disables are allowed.
@@ -8019,6 +8039,7 @@ mod validator_disabling_integration {
 	use super::*;
 
 	#[test]
+	#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn reenable_lower_offenders() {
 		ExtBuilder::default()
 			.validator_count(7)
@@ -8093,6 +8114,7 @@ mod validator_disabling_integration {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn do_not_reenable_higher_offenders_mock() {
 		ExtBuilder::default()
 			.validator_count(7)
@@ -8246,6 +8268,7 @@ mod validator_disabling_integration {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn non_slashable_offence_disables_validator() {
 		ExtBuilder::default()
 			.validator_count(7)
@@ -8306,6 +8329,7 @@ mod validator_disabling_integration {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators are never slashed (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn slashing_independent_of_disabling_validator() {
 		ExtBuilder::default()
 			.validator_count(5)
@@ -8794,6 +8818,7 @@ mod hold_migration {
 	use sp_staking::{Stake, StakingInterface};
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn ledger_update_creates_hold() {
 		ExtBuilder::default().has_stakers(true).build_and_execute(|| {
 			// GIVEN alice who is a nominator with old currency
@@ -8975,6 +9000,7 @@ mod hold_migration {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn overstaked_and_partially_unbonding() {
 		ExtBuilder::default().has_stakers(true).build_and_execute(|| {
 			// GIVEN alice who is a nominator with T::OldCurrency.
@@ -9121,6 +9147,7 @@ mod hold_migration {
 	}
 
 	#[test]
+	#[ignore = "Silt: nominators unbond instantly (silt/NPOS.md 2A.1); see tests_silt.rs"]
 	fn remove_old_lock_when_stake_already_on_hold() {
 		// When the hold is already migrated because of interactions with the ledger, we still
 		// want to remove the old lock via the explicit `migrate_currency`.
