@@ -41,7 +41,7 @@ impl SubstrateCli for Cli {
         Ok(match id {
             "finney" | "test_finney" | "devnet" | "" => {
                 return Err(format!(
-                    "chain '{id}' was removed in Silt phase 3; use dev, local, silt-local-fast, silt-local-long, silt-npos-single or a JSON spec"
+                    "chain '{id}' was removed in Silt phase 3; use dev, local, silt-local-fast, silt-local-long, silt-npos-single, silt-a13 or a JSON spec"
                 ));
             }
             id if chain_spec::localnet::SeatsSetup::by_id(id).is_some() => Box::new(

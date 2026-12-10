@@ -133,6 +133,14 @@ impl SeatsSetup {
         }
     }
 
+    /// `silt-a13`: the A13 multi-validator test chain (silt/localnet/a13). The genesis
+    /// validator One (guaranteed seat) plus 8 funded stashes `//A13-1..8` that W6 bonds and
+    /// gives keys; committee of up to 16; 6-minute eras as on `silt-npos-single`. Sudo is
+    /// `//Alice` (test keys only; never a real network).
+    pub fn a13() -> Self {
+        Self { id: "silt-a13", name: "Silt A13", committee_size: 16, ..Self::npos_single() }
+    }
+
     pub fn by_id(id: &str) -> Option<Self> {
         Some(match id {
             "dev" => Self::dev(),
@@ -140,6 +148,7 @@ impl SeatsSetup {
             "silt-local-fast" => Self::local_fast(),
             "silt-local-long" => Self::local_long(),
             "silt-npos-single" => Self::npos_single(),
+            "silt-a13" => Self::a13(),
             _ => return None,
         })
     }
@@ -204,6 +213,12 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
     // signer (silt/V2-MIGRATION.md section 6). Its key is the public test seed 0x01..0x20.
     let legacy_v1 = <AccountId as sp_core::crypto::Ss58Codec>::from_ss58check(LEGACY_V1_TEST_ACCOUNT).expect("valid SS58");
     balances.push((legacy_v1.clone(), 1_000_000_000_000u128));
+    // A13: 8 stashes with 10,000 SILT each, enough to bond above the 1,000 SILT minimum.
+    if setup.id == "silt-a13" {
+        for i in 1..=8 {
+            balances.push((get_account_id_from_seed::<sr25519::Public>(&format!("A13-{i}")), 10_000_000_000_000u128));
+        }
+    }
     for name in &setup.seats {
         let who = get_account_id_from_seed::<sr25519::Public>(name);
         if !balances.iter().any(|(a, _)| a == &who) {

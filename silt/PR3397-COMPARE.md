@@ -63,7 +63,12 @@ Example `sdk/bittensor-core/examples/silt_accounts_live.rs`, run against a `--de
 - for rotating accounts, checks that the generation advanced and the commitment changed after each transfer;
 - then spends from the Silt v1 legacy test account with its v1 key. The SDK has no legacy crypto type, so the example builds the legacy envelope (`0x84`, `MultiAddress::Raw` header, `0x4d` carrier).
 
-LIVE-RESULTS
+**Result (Dec 10, `silt-npos-single`, release node at `e31e5987b`): all passed.**
+- `HashedAccountsEnabled` was true at genesis, and the deposit read 100,000,000 grains (0.1 SILT).
+- Fixed ML-DSA-65, fixed Falcon-512 and fixed Falcon-1024: funded, and two transfers out each.
+- Rotating ML-DSA-65, rotating Falcon-512 and rotating Falcon-1024: each registered (Alice sponsoring), funded, and made two transfers out. The key rotated with each transfer: generation 0 → 1 → 2, with a new commitment each time.
+- Silt v1 legacy `5D6FeUcf…ugsH`: two transfers signed with its v1 key.
+- The same chain also passed the review P-1 live retest (`silt/localnet/attacks/c1_takeover.sh`). Phase 1: the guaranteed seat held against richer keyed and keyless candidates. Phase 2: after the guarantee ended, the keyless candidate was never elected and the set was never empty.
 
 ## 2. Bittensor strings renamed before genesis
 
@@ -104,7 +109,7 @@ Tests that pass:
 - `bittensor-core` lib: 141;
 - `silt/migration`: 36.
 
-RUNTIME-RESULTS
+- Runtime (`node-subtensor-runtime`, lib and integration): all 497 pass, after the 0.1 SILT deposit updates.
 
 The Python SDK unit tests (`sdk/python/tests`) were updated to `silt_` and to refuse `bth2_` and `tao_`. They were **not run**, because they need the `bittensor_core` pyo3 module built from `sdk/bittensor-core-py`. W5 runs them in its CLI environment.
 
