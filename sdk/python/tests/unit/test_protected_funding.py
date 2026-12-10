@@ -53,6 +53,7 @@ def test_existing_announcement_reserve_is_not_charged_twice():
     assert state.target_rao == budget().target_rao - 36_000_000
 
 
+@pytest.mark.skip(reason="Silt: root baskets were removed from the runtime")
 def test_root_basket_staking_also_offers_a_refill(monkeypatch):
     ctx = SimpleNamespace(
         assume_yes=True,

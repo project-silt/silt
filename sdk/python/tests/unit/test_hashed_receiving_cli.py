@@ -790,6 +790,7 @@ def test_cli_multisig_add_and_show_with_named_protected_member(
     assert json.loads(shown.output)["multisig_address"] == expected
 
 
+@pytest.mark.skip(reason="Silt: EVM (Frontier) was removed from the runtime")
 @pytest.mark.parametrize("code", [4, 6])
 @pytest.mark.parametrize("independent", [False, True])
 @pytest.mark.parametrize("proxy_form", [None, "ss58", "receiving"])
@@ -834,6 +835,7 @@ def test_cli_evm_associate_uses_protected_account_identity(
     assert intent.signature == association_proof(account, proof_hotkey, intent.block_number)[0]
 
 
+@pytest.mark.skip(reason="Silt: EVM (Frontier) was removed from the runtime")
 def test_cli_evm_associate_rejects_malformed_address_before_unlock(wallet_path, monkeypatch):
     from types import SimpleNamespace
 

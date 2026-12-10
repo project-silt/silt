@@ -21,18 +21,31 @@ class Recipient:
     descriptor: bytes | None = None
 
 
+PREFIX = "silt_"
+# Bittensor's spellings of the same format. No Silt address was ever issued with them;
+# they are refused so a Bittensor address pasted into siltcli never reaches a transfer.
+FOREIGN_PREFIXES = ("tao_", "bth1_", "bth2_")
+
+
 def is_receiving_address(value: Any) -> bool:
     """Recognize the reserved family, including malformed/unsupported versions.
 
-    This is a routing predicate, not validation. Invalid family members must
-    reach the strict decoder rather than fall through to a wallet-name lookup.
+    This is a routing predicate, not validation. Invalid family members, and the
+    refused Bittensor prefixes, must reach the strict decoder rather than fall
+    through to a wallet-name or SS58 lookup.
     """
-    return isinstance(value, str) and value.lstrip().lower().startswith("silt_")
+    return isinstance(value, str) and value.lstrip().lower().startswith((PREFIX, *FOREIGN_PREFIXES))
 
 
 def parse_recipient(value: str) -> Recipient:
     if not isinstance(value, str):
         raise ValueError("recipient must be an address string")
+    foreign = next((p for p in FOREIGN_PREFIXES if value.lstrip().lower().startswith(p)), None)
+    if foreign is not None:
+        raise ValueError(
+            f"{foreign!r} is a Bittensor address prefix; Silt receiving addresses start with "
+            f"{PREFIX!r}"
+        )
     if is_receiving_address(value):
         descriptor = sp_core.decode_hashed_receiving_address(value)
         public = sp_core.Keypair.from_hashed_descriptor(bytes(descriptor))

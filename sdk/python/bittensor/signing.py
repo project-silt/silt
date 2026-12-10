@@ -262,6 +262,11 @@ class WalletSigner:
         # avoid the pause.
         return self._unlock().sign(payload)
 
+    def sign_offchain(self, domain: bytes, payload: bytes) -> bytes:
+        """Off-chain post-quantum proof (fixed ML-DSA-65 or Falcon keys); see
+        :func:`bittensor.sp_core.sign_offchain`."""
+        return self._unlock().sign_offchain(domain, payload)
+
     def __repr__(self) -> str:
         state = "unlocked" if self._keypair is not None else "locked"
         return f"WalletSigner({self._wallet.name!r}, role={self._role!r}, {state})"

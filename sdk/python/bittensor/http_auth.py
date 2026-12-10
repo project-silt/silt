@@ -41,14 +41,18 @@ the nanosecond-timestamp nonce plus a seen-nonce cache
 multi-process servers).
 
 The wire format is deliberately language-neutral — sha256 over the raw body
-bytes, a newline-joined signed payload, sr25519/ed25519 signatures — so
-miners and validators in other languages interoperate from the spec alone.
+bytes, a newline-joined signed payload, and (on Silt, which accepts only
+post-quantum hotkeys) a base64 ML-DSA-65 or Falcon proof in the ``silt/http/v1``
+domain (docs/design/pq-offchain-signatures.md) — so miners and validators in
+other languages interoperate from the spec alone.
 See the signed-requests guide (https://www.bittensor.com/docs/guides/signed-requests)
 for the normative spec, framework recipes, and golden test vectors.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import threading
 import time
@@ -59,7 +63,16 @@ from typing import Optional, Protocol
 
 from .result import BittensorError
 from .signing import WalletLike, resolve_signer
-from .sp_core import CLASSICAL_HASHED_CRYPTO_TYPES, PQ_CRYPTO_TYPES
+from .sp_core import (
+    CLASSICAL_HASHED_CRYPTO_TYPES,
+    FIXED_PQ_CRYPTO_TYPES,
+    OFFCHAIN_HTTP_DOMAIN,
+    OFFCHAIN_PROFILE_CRYPTO_TYPES,
+    PQ_CRYPTO_TYPES,
+    offchain_proof_profile,
+    sign_offchain,
+    verify_offchain,
+)
 from .sp_core import verify as _sp_core_verify
 from .wallets import CRYPTO_TYPE_NAMES, parse_crypto_type
 
@@ -171,8 +184,8 @@ def _validate_trusted_crypto_type(crypto_type: int) -> None:
         or crypto_type not in CRYPTO_TYPE_NAMES
     ):
         raise ValueError("unsupported trusted sender crypto type")
-    if crypto_type in PQ_CRYPTO_TYPES:
-        raise ValueError("post-quantum HTTP authentication is not supported")
+    if crypto_type in PQ_CRYPTO_TYPES and crypto_type not in FIXED_PQ_CRYPTO_TYPES:
+        raise ValueError("rotating post-quantum keys cannot authenticate HTTP requests")
 
 
 def configure_verifier(self_hotkey_ss58: str, *, trusted_sender_schemes: Mapping[str, int]) -> None:
@@ -260,8 +273,10 @@ async def prepare_signer(wallet: WalletLike, *, client):
     from .hashed import descriptor_bytes
 
     signer = resolve_signer(wallet, role="hotkey")
+    if signer.crypto_type in FIXED_PQ_CRYPTO_TYPES:
+        return signer
     if signer.crypto_type in PQ_CRYPTO_TYPES:
-        raise ValueError("post-quantum HTTP signing is not supported")
+        raise ValueError("rotating post-quantum keys cannot sign HTTP requests")
     if signer.crypto_type not in CLASSICAL_HASHED_CRYPTO_TYPES:
         return signer
     derive = getattr(signer, "at_generation", None)
@@ -313,8 +328,8 @@ def sign(
     its generation to bypass the finalized-state check.
     """
     signer = resolve_signer(wallet, role="hotkey")
-    if signer.crypto_type in PQ_CRYPTO_TYPES:
-        raise ValueError("post-quantum HTTP signing is not supported")
+    if signer.crypto_type in PQ_CRYPTO_TYPES and signer.crypto_type not in FIXED_PQ_CRYPTO_TYPES:
+        raise ValueError("rotating post-quantum keys cannot sign HTTP requests")
     scheme = CRYPTO_TYPE_NAMES.get(signer.crypto_type)
     if scheme is None:
         raise ValueError(f"cannot sign btauth requests with crypto type {signer.crypto_type}")
@@ -328,17 +343,25 @@ def sign(
         sender_ss58=signer.ss58_address,
         receiver_ss58=receiver_ss58,
     )
-    signature = signer.sign(payload)
-    if not isinstance(signature, (bytes, bytearray)):
-        raise TypeError(
-            "http_auth.sign requires a synchronous signer; "
-            f"sign() returned {type(signature).__name__}"
-        )
+    if signer.crypto_type in FIXED_PQ_CRYPTO_TYPES:
+        # Silt: a post-quantum proof (domain silt/http/v1) in standard base64, which keeps an
+        # ML-DSA-65 header near 7 KB, under common 8 KB header limits
+        # (docs/design/pq-offchain-signatures.md).
+        proof = sign_offchain(signer, OFFCHAIN_HTTP_DOMAIN, payload)
+        signature_header = base64.b64encode(proof).decode()
+    else:
+        signature = signer.sign(payload)
+        if not isinstance(signature, (bytes, bytearray)):
+            raise TypeError(
+                "http_auth.sign requires a synchronous signer; "
+                f"sign() returned {type(signature).__name__}"
+            )
+        signature_header = "0x" + bytes(signature).hex()
     headers = {
         HEADER_VERSION: VERSION,
         HEADER_HOTKEY: signer.ss58_address,
         HEADER_NONCE: str(nonce),
-        HEADER_SIGNATURE: "0x" + bytes(signature).hex(),
+        HEADER_SIGNATURE: signature_header,
     }
     if scheme != _DEFAULT_SCHEME:
         headers[HEADER_CRYPTO] = scheme
@@ -419,10 +442,20 @@ def verify(
     raw_signature = lowered.get(HEADER_SIGNATURE.lower())
     if raw_signature is None:
         raise MalformedAuth(f"missing {HEADER_SIGNATURE}")
+    post_quantum = crypto_type in FIXED_PQ_CRYPTO_TYPES
     try:
-        signature = bytes.fromhex(raw_signature.removeprefix("0x"))
-    except ValueError:
-        raise MalformedAuth(f"{HEADER_SIGNATURE} is not hex") from None
+        if post_quantum:
+            signature = base64.b64decode(raw_signature, validate=True)
+        else:
+            signature = bytes.fromhex(raw_signature.removeprefix("0x"))
+    except (ValueError, binascii.Error):
+        raise MalformedAuth(
+            f"{HEADER_SIGNATURE} is not {'base64' if post_quantum else 'hex'}"
+        ) from None
+    if post_quantum:
+        profile = offchain_proof_profile(signature)
+        if profile is None or OFFCHAIN_PROFILE_CRYPTO_TYPES[profile] != crypto_type:
+            raise MalformedAuth(f"{HEADER_SIGNATURE} is not a post-quantum proof of the declared scheme")
 
     receiver = lowered.get(HEADER_RECEIVER.lower())
     if receiver is None:
@@ -449,7 +482,10 @@ def verify(
         receiver_ss58=receiver,
     )
     try:
-        valid = _sp_core_verify(payload, signature, sender, crypto_type)
+        if post_quantum:
+            valid = verify_offchain(OFFCHAIN_HTTP_DOMAIN, sender, payload, signature)
+        else:
+            valid = _sp_core_verify(payload, signature, sender, crypto_type)
     except ValueError:
         # Undecodable ss58 address or wrong-length signature bytes.
         raise MalformedAuth("invalid hotkey address or signature encoding") from None

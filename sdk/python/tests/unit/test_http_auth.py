@@ -20,9 +20,12 @@ from bittensor.sp_core import (
     CRYPTO_HASHED,
     CRYPTO_HASHED_ED25519,
     CRYPTO_SR25519,
+    FIXED_PQ_CRYPTO_TYPES,
     PQ_CRYPTO_TYPES,
     Keypair,
 )
+
+ROTATING_PQ_CRYPTO_TYPES = sorted(set(PQ_CRYPTO_TYPES) - set(FIXED_PQ_CRYPTO_TYPES))
 from tests.unit.test_hashed_accounts import MNEMONIC
 
 FIXED_NONCE = 1_752_076_800_000_000_000  # 2025-07-09T16:00:00Z in ns
@@ -285,7 +288,8 @@ def test_verifier_refresh_replaces_prior_senders(alice_sr: Keypair, bob: Keypair
     assert legacy_check(make_headers(bob, bob), bob).hotkey_ss58 == bob.ss58_address
 
 
-@pytest.mark.parametrize("invalid_scheme", [True, 1.0, None, -1, 99, *PQ_CRYPTO_TYPES])
+# Silt: fixed ML-DSA-65 and Falcon schemes are valid (off-chain proofs); rotating ones are not.
+@pytest.mark.parametrize("invalid_scheme", [True, 1.0, None, -1, 99, *ROTATING_PQ_CRYPTO_TYPES])
 def test_invalid_refresh_preserves_configuration(
     invalid_scheme, alice_sr: Keypair, bob: Keypair, verifier_config
 ):
@@ -332,9 +336,11 @@ def test_clear_verifier_removes_only_selected_receiver(
     assert legacy_check(make_headers(alice_sr, charlie), charlie).crypto_type == CRYPTO_SR25519
 
 
-@pytest.mark.parametrize("crypto_type", PQ_CRYPTO_TYPES)
-def test_explicit_post_quantum_scheme_remains_unsupported(crypto_type: int, bob: Keypair):
-    with pytest.raises(ValueError, match="post-quantum HTTP authentication is not supported"):
+# Silt: fixed ML-DSA-65 and Falcon hotkeys authenticate with off-chain proofs
+# (tests/unit/test_pq_offchain_signatures.py); rotating keys change every transaction.
+@pytest.mark.parametrize("crypto_type", ROTATING_PQ_CRYPTO_TYPES)
+def test_explicit_rotating_post_quantum_scheme_remains_unsupported(crypto_type: int, bob: Keypair):
+    with pytest.raises(ValueError, match="rotating post-quantum keys cannot authenticate"):
         check({}, bob, expected_crypto_type=crypto_type)
 
 

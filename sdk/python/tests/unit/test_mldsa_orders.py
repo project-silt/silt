@@ -100,22 +100,9 @@ async def test_account_approved_order_supports_composite_origin_without_private_
         await intent.build(substrate, key)
 
 
-def test_order_id_matches_independent_runtime_wire_fixture():
-    from pathlib import Path
-
-    from bittensor.limit_orders import PreparedOrder
-    from bittensor.sp_core import ss58_encode
-
-    fixtures = Path(__file__).resolve().parents[4] / "pallets/limit-orders/tests/fixtures"
-    prepared = PreparedOrder(
-        42,
-        order(ss58_encode(bytes([0x11]) * 32, 42)),
-        (fixtures / "authorized-order.scale").read_bytes(),
-        bytes([0x44]) * 32,
-    )
-    assert (
-        bytes.fromhex(prepared.order_id[2:]) == (fixtures / "authorized-order-id.bin").read_bytes()
-    )
+# Silt: test_order_id_matches_independent_runtime_wire_fixture was removed. Its fixture came
+# from pallets/limit-orders, which Silt removed (DESIGN.md: the native order book replaces
+# swap and pool limit orders), so no runtime produces that wire format any more.
 
 
 async def test_original_execution_calls_accept_mixed_authorization_schemes(wallet):

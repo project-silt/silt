@@ -32,6 +32,9 @@ from bittensor.sp_core import CRYPTO_HASHED, Keypair
 from bittensor.wallet import Wallet
 from tests.harness.fake_substrate import FakeSubstrate
 
+# Silt removed EVM/Frontier (DESIGN.md), so protected EVM aliases cannot exist on chain.
+pytestmark = pytest.mark.skip(reason="Silt: EVM (Frontier) was removed from the runtime")
+
 
 @pytest.fixture
 def protected():

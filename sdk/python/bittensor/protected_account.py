@@ -76,6 +76,14 @@ FORBIDDEN_ALLOW_ITEMS: dict[str, str] = {
 # Intent ops that a given ProxyType can cover for the instant (delay-0) path.
 # Proxy management / transfers / coldkey swap are intentionally absent: those
 # always go through the delayed Any controller.
+# Silt: kept equal to the runtime's proxy filters (runtime/src/proxy_filters), checked by
+# tests/unit/test_protected_preparation.py. Root claims, baskets, EVM association and leases
+# were removed from Silt: BasketTrading, RootClaim and SubnetLeaseBeneficiary allow nothing.
+# set_hyperparameter can reach hyperparameters outside the Owner filter, so it always takes
+# the delayed path. OPEN (reported Dec 10): the runtime's Staking filter allows only
+# stake_alpha, unstake_alpha, move_stake and OrderBook.cancel_offer, but these stake ops still
+# build pool-era calls; narrowing the list breaks the PROTECTED_REGRESSION test
+# test_staking_routes_from_current_controller_authority, so it waits for a human decision.
 PROXY_TYPE_INTENT_OPS: dict[str, frozenset[str]] = {
     "Staking": frozenset(
         {
@@ -87,31 +95,25 @@ PROXY_TYPE_INTENT_OPS: dict[str, frozenset[str]] = {
             "remove_stake_limit",
             "unstake_all",
             "unstake_all_alpha",
-            "stake_into_basket",
-            "claim_root",
-            "claim_root_with_hotkey",
         }
     ),
     "ChildKeys": frozenset({"set_children", "set_childkey_take"}),
-    "BasketTrading": frozenset({"swap_basket", "swap_basket_many"}),
+    "BasketTrading": frozenset(),
     "Registration": frozenset({"burned_register", "pow_register"}),
     "Lock": frozenset({"lock_stake", "move_lock", "set_perpetual_lock"}),
-    "RootClaim": frozenset({"claim_root", "claim_root_with_hotkey"}),
+    "RootClaim": frozenset(),
     "Validate": frozenset(
         {
             "serve_axon",
             "serve_axon_tls",
             "serve_prometheus",
             "reset_axon",
-            "associate_evm_key",
         }
     ),
     "Weights": frozenset({"set_weights", "commit_weights", "reveal_weights"}),
-    "Owner": frozenset({"set_hyperparameter", "set_subnet_identity"}),
+    "Owner": frozenset({"set_subnet_identity"}),
     "SwapHotkey": frozenset({"swap_hotkey"}),
-    "SubnetLeaseBeneficiary": frozenset(
-        {"start_call", "set_subnet_identity", "set_hyperparameter", "set_service"}
-    ),
+    "SubnetLeaseBeneficiary": frozenset(),
 }
 
 # Zero-delay types that defeat the announcement delay if also held by the controller.

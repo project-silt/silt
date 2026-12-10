@@ -81,6 +81,45 @@ def is_stateless_mldsa(keypair) -> bool:
     return getattr(keypair, "crypto_type", None) == CRYPTO_MLDSA65_FIXED
 
 
+# Off-chain post-quantum signatures (docs/design/pq-offchain-signatures.md): a proof
+# `1 || profile || public key || signature` over a message in a domain. Only fixed ML-DSA-65
+# and Falcon keys (profiles 5, 7, 9) sign off-chain; rotating keys change with each transaction.
+OFFCHAIN_MESSAGE_DOMAIN = b"silt/msg/v1"
+OFFCHAIN_HTTP_DOMAIN = b"silt/http/v1"
+OFFCHAIN_PROOF_LENGTHS = {5: 2 + 1952 + 3309, 7: 2 + 897 + 666, 9: 2 + 1793 + 1280}
+OFFCHAIN_PROFILE_CRYPTO_TYPES = {5: CRYPTO_MLDSA65_FIXED, 7: CRYPTO_FALCON512, 9: CRYPTO_FALCON1024}
+
+
+def offchain_proof_profile(proof: bytes):
+    """The profile of a well-formed off-chain proof (by version, profile and exact length), else None."""
+    if len(proof) < 2 or proof[0] != 1:
+        return None
+    profile = proof[1]
+    return profile if OFFCHAIN_PROOF_LENGTHS.get(profile) == len(proof) else None
+
+
+def sign_offchain(keypair, domain: bytes, message: bytes) -> bytes:
+    """Sign ``message`` in ``domain`` with a fixed ML-DSA-65 or Falcon key."""
+    if getattr(keypair, "crypto_type", None) not in FIXED_PQ_CRYPTO_TYPES:
+        raise ValueError(
+            "off-chain signatures need a fixed ML-DSA-65 or Falcon key "
+            "(rotating keys change with every transaction; classical keys cannot sign on Silt)"
+        )
+    signer = getattr(keypair, "sign_offchain", None)
+    if not callable(signer):
+        raise ValueError("this bittensor-core build has no off-chain post-quantum signing")
+    return bytes(signer(domain, message))
+
+
+def verify_offchain(domain: bytes, ss58_address: str, message: bytes, proof: bytes) -> bool:
+    """Did ``ss58_address`` sign ``message`` in ``domain``? The account is recomputed from the
+    public key inside the proof, so no trusted crypto type is needed."""
+    verifier = getattr(_backend, "verify_offchain", None)
+    if verifier is None:
+        raise ValueError("this bittensor-core build has no off-chain post-quantum verification")
+    return bool(verifier(domain, ss58_address, message, proof))
+
+
 def requires_registration(keypair) -> bool:
     """Only rotating hashed accounts require authority registration."""
     return getattr(keypair, "crypto_type", None) in HASHED_CRYPTO_TYPES

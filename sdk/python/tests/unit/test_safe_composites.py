@@ -489,8 +489,10 @@ def test_native_safe_derivation_shared_runtime_golden():
     import bittensor_core
 
     account, keys = bittensor_core.safe_multisig_account_id([bytes([n]) * 32 for n in [3, 1, 2]], 2)
+    # Domain silt/safe-multisig/v1; independently recomputed with
+    # silt/migration/siltstate.py safe_multisig_account (silt/npos).
     assert (
-        bytes(account).hex() == "ac41577a3fbc8615cae86a48a256f1878be1ea6b4c59301dbe1ceeb90324602e"
+        bytes(account).hex() == "df4bb2c3dc8b56d3bf0d77ff47a51662b17c19f60b02ce3d30de091626cda97e"
     )
     assert [bytes(k) for k in keys] == [bytes([n]) * 32 for n in [1, 2, 3]]
 
