@@ -11,12 +11,13 @@ IMAGE="${IMAGE:-silt-subtensor-toolchain:1.89}"
 BIN=/target/release/node-subtensor
 STATE="$PWD/../npos/state"
 GEN=$(../npos/rpc.sh 1 chain_getBlockHash '[0]' | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"])')
-KEYED=$(docker run --rm -v silt-npos-target:/target:ro "$IMAGE" $BIN key inspect //Keyed --output-type json \
-  | python3 -c 'import sys,json; print(json.load(sys.stdin)["ss58Address"])')
+PQ=/target/release/examples/silt_pq  # cargo build --release -p bittensor-core --example silt_pq
+KEYED=$(docker run --rm -v silt-npos-target:/target:ro "$IMAGE" $PQ address //Keyed \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["ss58"])')
 # The keyed candidate's ML-DSA-65 seat key is the public dev key //Two, in a throwaway keystore.
 read -r PUB POP < <(docker run --rm -v silt-npos-target:/target:ro -v "$STATE:/state:ro" "$IMAGE" sh -c "
   KS='--seat-keystore-path /tmp/ks --chain /state/silt-npos-single.json'
   KH=\$($BIN seat-key insert-dev \$KS --name Two | sed 's/key_hash: //')
   echo \$($BIN seat-key inspect \$KS --key-hash \$KH) \$($BIN seat-key sign-pop \$KS --key-hash \$KH --account $KEYED --genesis $GEN)")
-docker run --rm --network silt-npos -v "$PWD:/w:ro" silt-sg-py:1 \
-  python /w/c1_takeover.py ws://silt-npos-v1:9944 "$PUB" "$POP"
+docker run --rm --network silt-npos -v "$PWD/..:/w:ro" -v silt-npos-target:/target:ro -e SILT_PQ=$PQ silt-sg-py:1 \
+  python /w/attacks/c1_takeover.py ws://silt-npos-v1:9944 "$PUB" "$POP"

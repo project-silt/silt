@@ -14,11 +14,16 @@ which has `substrate-interface`: `docker cp tx.py silt-p3-py:/tx.py`).
   tx.py conservation FROM TO       every EpochRewarded in blocks FROM..TO paid out exactly its pot
   tx.py issuance                   total SILT issuance (rao) at the finalized block
 
-Test keys and dev accounts only.
+Test keys and dev accounts only: fixed ML-DSA-65 dev keys signed through silt_pq (pq.py; copy
+it and the silt_pq binary into the container too, SILT_PQ=path). Silt refuses classical signers.
 """
+import os
 import sys
 
-from substrateinterface import Keypair, SubstrateInterface
+from substrateinterface import SubstrateInterface
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pq import PqSigner  # noqa: E402
 
 URL = "ws://silt-p3-n1:9944"
 RAO = 10**9
@@ -36,20 +41,20 @@ def main():
     if cmd == "genesis":
         print(s.get_block_hash(0))
     elif cmd == "address":
-        print(Keypair.create_from_uri("//" + sys.argv[2]).ss58_address)
+        print(PqSigner("//" + sys.argv[2]).ss58_address)
     elif cmd == "fund":
         prefix, n, amount = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
-        alice = Keypair.create_from_uri("//Alice")
+        alice = PqSigner("//Alice")
         calls = [
             s.compose_call("Balances", "transfer_keep_alive", {
-                "dest": Keypair.create_from_uri(f"//{prefix}{i}").ss58_address,
+                "dest": PqSigner(f"//{prefix}{i}").ss58_address,
                 "value": amount * RAO,
             })
             for i in range(1, n + 1)
         ]
         batch = s.compose_call("Utility", "batch_all", {"calls": calls})
-        r = s.submit_extrinsic(s.create_signed_extrinsic(batch, keypair=alice), wait_for_inclusion=True)
-        print("funded", n, "block", r.block_hash, "ok" if r.is_success else r.error_message)
+        r = alice.submit_call(s.url, batch.data.to_hex())
+        print("funded", n, "block", r["block_hash"], "ok" if r["success"] else r["message"])
     elif cmd in ("bond", "bond-file"):
         if cmd == "bond":
             rows = [sys.argv[2:5]]
@@ -57,15 +62,14 @@ def main():
             rows = [l.split() for l in open(sys.argv[2]) if l.strip()]
         sent = []
         for name, pub, pop in rows:
-            kp = Keypair.create_from_uri("//" + name)
+            kp = PqSigner("//" + name)
             call = s.compose_call("Seats", "bond_seat", {
                 "key": {"scheme": 0, "public": pub},
                 "pop": sig_parts(pop),
             })
-            ext = s.create_signed_extrinsic(call, keypair=kp)
-            sent.append((name, s.submit_extrinsic(ext, wait_for_inclusion=False)))
+            sent.append((name, kp.submit_call(s.url, call.data.to_hex())))
         for name, r in sent:
-            print("bond", name, r.extrinsic_hash)
+            print("bond", name, r["extrinsic_hash"], "ok" if r["success"] else r["message"])
     elif cmd == "redraw":
         msg, sig = sys.argv[2], sys.argv[3]
         m = bytes.fromhex(msg[2:] if msg.startswith("0x") else msg)
@@ -88,11 +92,11 @@ def main():
         slot = s.query("Seats", "CurrentSlot").value
         print(nonce, noted[0], noted[1], noted[2], slot)
     elif cmd == "transfer":
-        alice = Keypair.create_from_uri("//Alice")
-        dest = Keypair.create_from_uri("//Load" + sys.argv[2]).ss58_address
+        alice = PqSigner("//Alice")
+        dest = PqSigner("//Load" + sys.argv[2]).ss58_address
         call = s.compose_call("Balances", "transfer_keep_alive", {"dest": dest, "value": RAO})
-        r = s.submit_extrinsic(s.create_signed_extrinsic(call, keypair=alice), wait_for_inclusion=False)
-        print("transfer", r.extrinsic_hash)
+        r = alice.submit_call(s.url, call.data.to_hex())
+        print("transfer", r["extrinsic_hash"])
     elif cmd == "conservation":
         lo, hi = int(sys.argv[2]), int(sys.argv[3])
         ok = bad = 0
