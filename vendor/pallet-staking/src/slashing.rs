@@ -294,8 +294,9 @@ pub(crate) fn compute_slash<T: Config>(
 		}
 	}
 
-	let mut nominators_slashed = Vec::new();
-	reward_payout += slash_nominators::<T>(params.clone(), prior_slash_p, &mut nominators_slashed);
+	// Silt: nominators are never slashed (silt/NPOS.md 2A.1); only the validator's own stake.
+	let nominators_slashed = Vec::new();
+	let _ = prior_slash_p;
 
 	Some(UnappliedSlash {
 		validator: params.stash.clone(),
@@ -329,6 +330,7 @@ fn kick_out_if_recent<T: Config>(params: SlashParams<T>) {
 /// Slash nominators. Accepts general parameters and the prior slash percentage of the validator.
 ///
 /// Returns the amount of reward to pay out.
+#[allow(dead_code)] // Silt: unused, nominators are not slashed
 fn slash_nominators<T: Config>(
 	params: SlashParams<T>,
 	prior_slash_p: Perbill,

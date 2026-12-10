@@ -3775,7 +3775,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d162beedaa69905488a8da94f5ac3edb4dd4788b732fadb7bd120b2625c1976"
 dependencies = [
  "data-encoding",
- "syn 1.0.109",
+ "syn 2.0.106",
 ]
 
 [[package]]
@@ -10367,6 +10367,7 @@ dependencies = [
  "frame-system",
  "log",
  "pallet-balances",
+ "pallet-session",
  "parity-scale-codec",
  "proptest",
  "scale-info",
@@ -10376,6 +10377,7 @@ dependencies = [
  "sp-io",
  "sp-runtime",
  "sp-silt-consensus",
+ "sp-staking",
 ]
 
 [[package]]
@@ -10410,7 +10412,6 @@ dependencies = [
 [[package]]
 name = "pallet-staking"
 version = "41.0.0"
-source = "git+https://github.com/RaoFoundation/polkadot-sdk.git?rev=cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a#cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a"
 dependencies = [
  "frame-benchmarking",
  "frame-election-provider-support",
@@ -10418,15 +10419,23 @@ dependencies = [
  "frame-system",
  "log",
  "pallet-authorship",
+ "pallet-bags-list",
+ "pallet-balances",
  "pallet-session",
+ "pallet-staking-reward-curve",
+ "pallet-timestamp",
  "parity-scale-codec",
  "rand_chacha 0.3.1",
  "scale-info",
  "serde",
  "sp-application-crypto",
+ "sp-core",
  "sp-io",
+ "sp-npos-elections",
  "sp-runtime",
  "sp-staking",
+ "sp-tracing",
+ "substrate-test-utils",
 ]
 
 [[package]]
@@ -13361,7 +13370,7 @@ dependencies = [
  "once_cell",
  "socket2 0.6.0",
  "tracing",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -17899,6 +17908,11 @@ dependencies = [
  "sp-trie",
  "trie-db",
 ]
+
+[[package]]
+name = "substrate-test-utils"
+version = "3.0.0"
+source = "git+https://github.com/RaoFoundation/polkadot-sdk.git?rev=cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a#cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a"
 
 [[package]]
 name = "substrate-typenum"

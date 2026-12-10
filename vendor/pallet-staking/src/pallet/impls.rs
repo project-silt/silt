@@ -372,7 +372,9 @@ impl<T: Config> Pallet<T> {
 		// Lets now calculate how this is split to the nominators.
 		// Reward only the clipped exposures. Note this is not necessarily sorted.
 		for nominator in exposure.others().iter() {
-			let nominator_exposure_part = Perbill::from_rational(nominator.value, exposure.total());
+			// Silt: SILT unstaked during the era earns nothing for it (it stays in the pot).
+			let bearing = Self::reward_bearing(era, &nominator.who, nominator.value);
+			let nominator_exposure_part = Perbill::from_rational(bearing, exposure.total());
 
 			let nominator_reward: BalanceOf<T> =
 				nominator_exposure_part * validator_leftover_payout;
@@ -390,6 +392,8 @@ impl<T: Config> Pallet<T> {
 			}
 		}
 
+		// Silt
+		ErasRewardPaid::<T>::mutate(era, |paid| *paid = paid.saturating_add(total_imbalance.peek()));
 		T::Reward::on_unbalanced(total_imbalance);
 		debug_assert!(nominator_payout_count <= T::MaxExposurePageSize::get());
 
@@ -416,6 +420,16 @@ impl<T: Config> Pallet<T> {
 			return None
 		}
 		let dest = Self::payee(StakingAccount::Stash(stash.clone()))?;
+
+		// Silt: auto-buy may take a share of the payout; it is minted to its account here and
+		// counted in the returned imbalance like the rest of the reward.
+		let mut diverted = PositiveImbalanceOf::<T>::zero();
+		let mut amount = amount;
+		if let Some((to, share)) = <T::RewardDivert as crate::RewardDivert<_, _>>::divert(stash, amount) {
+			let share = share.min(amount);
+			diverted = asset::mint_creating::<T>(&to, share);
+			amount = amount.saturating_sub(diverted.peek());
+		}
 
 		let maybe_imbalance = match dest {
 			RewardDestination::Stash => asset::mint_into_existing::<T>(stash, amount),
@@ -444,7 +458,15 @@ impl<T: Config> Pallet<T> {
 						asset::mint_creating::<T>(&controller, amount)
 		}),
 		};
-		maybe_imbalance.map(|imbalance| (imbalance, dest))
+		// Silt: fold the diverted share into the imbalance.
+		match maybe_imbalance {
+			Some(mut imbalance) => {
+				imbalance.subsume(diverted);
+				Some((imbalance, dest))
+			},
+			None if !diverted.peek().is_zero() => Some((diverted, dest)),
+			None => None,
+		}
 	}
 
 	/// Plan a new session potentially trigger a new era.
@@ -812,8 +834,12 @@ impl<T: Config> Pallet<T> {
 		debug_assert!(cursor.maybe_cursor.is_none());
 		cursor = <ErasStakersOverview<T>>::clear_prefix(era_index, u32::MAX, None);
 		debug_assert!(cursor.maybe_cursor.is_none());
+		// Silt
+		cursor = <UnbondedInEra<T>>::clear_prefix(era_index, u32::MAX, None);
+		debug_assert!(cursor.maybe_cursor.is_none());
 
 		<ErasValidatorReward<T>>::remove(era_index);
+		ErasRewardPaid::<T>::remove(era_index); // Silt
 		<ErasRewardPoints<T>>::remove(era_index);
 		<ErasTotalStake<T>>::remove(era_index);
 		ErasStartSessionIndex::<T>::remove(era_index);
@@ -1120,6 +1146,11 @@ impl<T: Config> Pallet<T> {
 	pub fn do_remove_validator(who: &T::AccountId) -> bool {
 		let outcome = if Validators::<T>::contains_key(who) {
 			Validators::<T>::remove(who);
+			// Silt: keep the full unbonding delay for `BondingDuration` eras after validating.
+			let from = CurrentEra::<T>::get()
+				.unwrap_or(0)
+				.saturating_add(T::BondingDuration::get());
+			ValidatorUnbondFrom::<T>::insert(who, from);
 			let _ = T::VoterList::on_remove(who).defensive();
 			true
 		} else {
@@ -1402,9 +1433,12 @@ impl<T: Config> Pallet<T> {
 
 		// we need to fetch the ledger again because it may have been mutated in the call
 		// to `Self::do_withdraw_unbonded` above.
-		let mut ledger = Self::ledger(Controller(controller))?;
+		let mut ledger = Self::ledger(Controller(controller.clone()))?;
 		let mut value = value.min(ledger.active);
 		let stash = ledger.stash.clone();
+		// Silt: a stash that is not, and lately was not, a validator unbonds instantly.
+		let instant = Self::unbonds_instantly(&stash);
+		let active_before = ledger.active;
 
 		ensure!(
 			ledger.unlocking.len() < T::MaxUnlockingChunks::get() as usize,
@@ -1433,9 +1467,14 @@ impl<T: Config> Pallet<T> {
 			ensure!(ledger.active >= min_active_bond, Error::<T>::InsufficientBond);
 
 			// Note: in case there is no current era it is fine to bond one era more.
-			let era = CurrentEra::<T>::get()
-				.unwrap_or(0)
-				.defensive_saturating_add(T::BondingDuration::get());
+			// Silt: an instant unbond unlocks in the current era and is withdrawn below.
+			let era = if instant {
+				CurrentEra::<T>::get().unwrap_or(0)
+			} else {
+				CurrentEra::<T>::get()
+					.unwrap_or(0)
+					.defensive_saturating_add(T::BondingDuration::get())
+			};
 			if let Some(chunk) = ledger.unlocking.last_mut().filter(|chunk| chunk.era == era) {
 				// To keep the chunk count down, we only keep one chunk per era. Since
 				// `unlocking` is a FiFo queue, if a chunk exists for `era` we know that it will
@@ -1447,6 +1486,7 @@ impl<T: Config> Pallet<T> {
 					.try_push(UnlockChunk { value, era })
 					.map_err(|_| Error::<T>::NoMoreChunks)?;
 			};
+			let active_after = ledger.active; // Silt
 			// NOTE: ledger must be updated prior to calling `Self::weight_of`.
 			ledger.update()?;
 
@@ -1455,7 +1495,17 @@ impl<T: Config> Pallet<T> {
 				let _ = T::VoterList::on_update(&stash, Self::weight_of(&stash)).defensive();
 			}
 
-			Self::deposit_event(Event::<T>::Unbonded { stash, amount: value });
+			Self::deposit_event(Event::<T>::Unbonded { stash: stash.clone(), amount: value });
+
+			// Silt: withdraw at once, and record the drop for every era whose exposure is
+			// already fixed (the active era, and the next one if it is already planned).
+			if instant {
+				Self::note_instant_unbond(&stash, active_before, active_after);
+				let spans = SlashingSpans::<T>::get(&stash).map_or(0, |s| s.iter().count());
+				let w = Self::do_withdraw_unbonded(&controller, spans as u32)?;
+				let total = maybe_withdraw_weight.unwrap_or_default().saturating_add(w);
+				return Ok(Some(T::WeightInfo::unbond().saturating_add(total)))
+			}
 		}
 
 		let actual_weight = if let Some(withdraw_weight) = maybe_withdraw_weight {
@@ -1465,6 +1515,45 @@ impl<T: Config> Pallet<T> {
 		};
 
 		Ok(actual_weight)
+	}
+}
+
+// Silt: instant nominator unbonding and mid-era forfeiture (silt/NPOS.md 2A.1).
+impl<T: Config> Pallet<T> {
+	/// Whether `stash` unbonds without the `BondingDuration` delay: it is not a validator and
+	/// stopped being one at least `BondingDuration` eras ago.
+	pub fn unbonds_instantly(stash: &T::AccountId) -> bool {
+		if Validators::<T>::contains_key(stash) {
+			return false
+		}
+		match ValidatorUnbondFrom::<T>::get(stash) {
+			None => true,
+			Some(from) if from <= CurrentEra::<T>::get().unwrap_or(0) => {
+				ValidatorUnbondFrom::<T>::remove(stash);
+				true
+			},
+			Some(_) => false,
+		}
+	}
+
+	fn note_instant_unbond(stash: &T::AccountId, before: BalanceOf<T>, after: BalanceOf<T>) {
+		let current = CurrentEra::<T>::get().unwrap_or(0);
+		let first = ActiveEra::<T>::get().map_or(current, |a| a.index).min(current);
+		for era in first..=current {
+			UnbondedInEra::<T>::mutate(era, stash, |entry| match entry {
+				Some((_, lowest)) => *lowest = (*lowest).min(after),
+				None => *entry = Some((before, after)),
+			});
+		}
+	}
+
+	/// The part of `value` (a stash's exposure in `era`) that still earns that era's reward.
+	pub fn reward_bearing(era: EraIndex, stash: &T::AccountId, value: BalanceOf<T>) -> BalanceOf<T> {
+		match UnbondedInEra::<T>::get(era, stash) {
+			None => value,
+			Some((before, lowest)) if before.is_zero() => value.min(lowest),
+			Some((before, lowest)) => Perbill::from_rational(lowest, before) * value,
+		}
 	}
 }
 
