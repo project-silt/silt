@@ -16,8 +16,9 @@
 //! `--first-use-of-key=i-have-fenced-the-primary` (the dead-disk handover, NPOS.md 6.3). Then
 //! the key first listens for [`FIRST_USE_LISTEN`] (65 s, longer than a gossip resend period),
 //! and its watermark starts at a **floor**, never at zero: the highest slot of any block this
-//! node verified, and the highest `(set, round)` in any verified vote, commit or
-//! justification it received. It signs only
+//! node verified, and the highest round of the chain's current set seen in a verified vote,
+//! commit, justification or completed round, or announced by a peer (capped), plus a margin
+//! of 2 rounds. It signs only
 //! strictly above that floor. Keys made by `seat-key generate` (never used) and the public
 //! dev keys start at zero.
 
@@ -50,9 +51,8 @@ pub fn observe_slot(slot: u64) {
     SEEN_SLOT.fetch_max(slot, Ordering::SeqCst);
 }
 
-/// A round seen in a verified vote, commit or justification (the vote floor of a first-use
-/// key). Unsigned neighbor announcements are not used: a peer could name a huge round and
-/// stop the key from ever voting.
+/// A round seen in a verified vote, commit or justification, or the set this node's chain
+/// is in (the vote floor of a first-use key).
 pub fn observe_round(set_id: u64, round: u64) {
     let mut seen = SEEN_ROUND.lock();
     if (set_id, round) > *seen {
@@ -60,8 +60,36 @@ pub fn observe_round(set_id: u64, round: u64) {
     }
 }
 
+/// The current finality set, as this node's chain says (a vote floor of `(set, 0)`).
+pub fn observe_set(set_id: u64) {
+    observe_round(set_id, 0);
+}
+
+static NEIGHBOR_ROUND: Mutex<(u64, u64)> = parking_lot::const_mutex((0, 0));
+
+/// A round a peer announced in an (unsigned) neighbor message. Trusted only in the set this
+/// node knows from its chain, and at most [`NEIGHBOR_ROUND_CAP`] rounds past what it verified:
+/// a lying peer can then only push a first-use key's floor up by a bounded amount.
+pub fn observe_neighbor_round(set_id: u64, round: u64) {
+    let mut seen = NEIGHBOR_ROUND.lock();
+    if (set_id, round) > *seen {
+        *seen = (set_id, round);
+    }
+}
+
+/// See [`observe_neighbor_round`].
+pub const NEIGHBOR_ROUND_CAP: u64 = 10_000;
+
+/// Rounds a first-use floor adds on top of the highest round seen: the old node may have
+/// voted in a round nobody else has yet recorded (it can be at most one round past the last
+/// one anyone saw it start, plus one more if that round's commit was lost).
+pub const FIRST_USE_ROUND_MARGIN: u64 = 2;
+
 fn observed() -> Mark {
-    let (set_id, round) = *SEEN_ROUND.lock();
+    let (set_id, verified) = *SEEN_ROUND.lock();
+    let (n_set, n_round) = *NEIGHBOR_ROUND.lock();
+    let announced = if n_set == set_id { n_round.min(verified.saturating_add(NEIGHBOR_ROUND_CAP)) } else { 0 };
+    let round = verified.max(announced).saturating_add(FIRST_USE_ROUND_MARGIN);
     Mark { seal_slot: SEEN_SLOT.load(Ordering::SeqCst), set_id, round }
 }
 
@@ -238,6 +266,47 @@ impl Watermark {
     }
 }
 
+/// What the finality worker must respect before starting a voter for a set.
+#[derive(Debug, PartialEq, Eq)]
+pub enum VoteFloor {
+    /// A first-use key still listening: start no voter yet.
+    Wait,
+    /// The key voted up to this round of the set (0: nothing in this set).
+    Round(u64),
+    /// The key voted in a later set: it must not vote in this one at all.
+    LaterSet,
+}
+
+impl Watermark {
+    /// The vote floor for `set_id` (fixes a first-use floor once its listen is over).
+    pub fn vote_floor(&self, set_id: u64) -> VoteFloor {
+        let mut state = self.state.lock();
+        if !self.settle(&mut state) {
+            return VoteFloor::Wait;
+        }
+        let State::Marked { mark, strict_round } = &mut *state else { return VoteFloor::Wait };
+        if *strict_round {
+            let o = observed();
+            if (o.set_id, o.round) > (mark.set_id, mark.round) {
+                let new = Mark { set_id: o.set_id, round: o.round, ..*mark };
+                if self.store(&new) {
+                    *mark = new;
+                }
+            }
+        }
+        match mark.set_id.cmp(&set_id) {
+            core::cmp::Ordering::Greater => VoteFloor::LaterSet,
+            core::cmp::Ordering::Equal => VoteFloor::Round(mark.round),
+            core::cmp::Ordering::Less => VoteFloor::Round(0),
+        }
+    }
+}
+
+/// The vote floor of `key_hash` (no watermark: no floor).
+pub fn vote_floor(key_hash: &KeyHash, set_id: u64) -> VoteFloor {
+    of(key_hash).map_or(VoteFloor::Round(0), |w| w.vote_floor(set_id))
+}
+
 fn registry() -> &'static Mutex<HashMap<KeyHash, Arc<Watermark>>> {
     static REG: OnceLock<Mutex<HashMap<KeyHash, Arc<Watermark>>>> = OnceLock::new();
     REG.get_or_init(Default::default)
@@ -329,11 +398,14 @@ mod tests {
         // After the listen period the floor is what was observed (never zero).
         let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
         observe_round(3, 41); // heard during the listen period
+        observe_neighbor_round(3, 45); // a peer is ahead
+        observe_neighbor_round(2, 900); // an older set: ignored
         for slot in [0, 1, 499, 500] {
             assert!(!w.allow_seal(slot), "slot {slot}");
         }
         let floor = w.mark().unwrap();
-        assert!(floor.seal_slot >= 500 && (floor.set_id, floor.round) >= (3, 41));
+        assert!(floor.seal_slot >= 500);
+        assert_eq!((floor.set_id, floor.round), (3, 45 + FIRST_USE_ROUND_MARGIN));
         for (s, r, j) in [(0, 1, false), (3, 1, true), (3, 40, true), (floor.set_id, floor.round, true)] {
             assert!(!w.allow_vote(s, r, j), "set {s} round {r}");
         }
@@ -343,6 +415,21 @@ mod tests {
         let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
         assert!(!w.allow_seal(floor.seal_slot + 1));
         assert!(!w.allow_vote(floor.set_id, floor.round, false));
+    }
+
+    #[test]
+    fn the_voter_starts_above_the_vote_floor() {
+        let dir = tempfile::tempdir().unwrap();
+        let kh = H256::repeat_byte(12);
+        let w = Watermark::open_with(dir.path(), &kh, true, Duration::from_secs(3600)).unwrap();
+        assert_eq!(w.vote_floor(1), VoteFloor::Wait);
+        Watermark::create_unused(dir.path(), &kh).unwrap();
+        let w = Watermark::open_with(dir.path(), &kh, false, Duration::ZERO).unwrap();
+        assert_eq!(w.vote_floor(4), VoteFloor::Round(0));
+        assert!(w.allow_vote(4, 7, false));
+        assert_eq!(w.vote_floor(4), VoteFloor::Round(7));
+        assert_eq!(w.vote_floor(5), VoteFloor::Round(0));
+        assert_eq!(w.vote_floor(3), VoteFloor::LaterSet);
     }
 
     #[test]

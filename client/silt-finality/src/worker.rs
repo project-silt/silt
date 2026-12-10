@@ -157,7 +157,37 @@ where
             st.completed.clone().filter(|c| c.set_id == set_id)
         };
         let completed_round = completed.as_ref().map_or(0, |c| c.round);
-        let last_round = completed_round.max(shared.journal.last_round(set_id).saturating_sub(2));
+        let journal_round = shared.journal.last_round(set_id);
+        crate::watermark::observe_set(set_id);
+        crate::watermark::observe_round(set_id, completed_round);
+        // Silt: the signing watermark (silt/NPOS.md 6.3). A key whose watermark is past this
+        // node's vote journal (empty database, standby, first use) cannot vote in rounds up
+        // to the watermark, so the voter starts above it: as the only voter, waiting in a
+        // round it can never vote in would stall finality for the rest of the set.
+        let mut watermark_wait = false;
+        let mut watermark_round = 0u64;
+        let voting: Vec<(SeatId, Arc<Signer>)> = voting
+            .into_iter()
+            .filter(|(seat, signer)| match crate::watermark::vote_floor(&signer.key_hash(), set_id) {
+                crate::watermark::VoteFloor::Wait => {
+                    watermark_wait = true;
+                    true
+                }
+                crate::watermark::VoteFloor::Round(r) => {
+                    if r > journal_round {
+                        watermark_round = watermark_round.max(r);
+                    }
+                    true
+                }
+                crate::watermark::VoteFloor::LaterSet => {
+                    log::warn!(target: LOG_TARGET, "seat {seat}: its key's watermark is in a later set than {set_id}; not voting in this set");
+                    false
+                }
+            })
+            .collect();
+        let last_round = completed_round
+            .max(journal_round.saturating_sub(2))
+            .max(watermark_round);
         // Hand the voter the stored votes of its starting round when it is the completed one.
         let (last_votes, last_base) = match completed {
             Some(c) if c.round == last_round => (c.votes, c.base),
@@ -208,6 +238,18 @@ where
         if !wait.is_zero() {
             log::info!(target: LOG_TARGET, "👀 Doppelganger check: listening for {}s before voting", wait.as_secs());
             let mut delay = Box::pin(futures_timer::Delay::new(wait)).fuse();
+            loop {
+                futures::select! {
+                    _ = delay => break,
+                    _ = engine_fut => return,
+                    _ = check_ins => {}
+                }
+            }
+            continue;
+        }
+        // A first-use key still listening (watermark.rs): no voter yet.
+        if watermark_wait {
+            let mut delay = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
             loop {
                 futures::select! {
                     _ = delay => break,

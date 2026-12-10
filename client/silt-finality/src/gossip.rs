@@ -262,6 +262,7 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
             }
             GossipMessage::Neighbor { set_id, round, .. } => {
                 self.peers.write().insert(*sender, (*set_id, *round));
+                crate::watermark::observe_neighbor_round(*set_id, *round);
                 if *set_id == set.set_id && *round > view.round.saturating_add(1) {
                     let mut last = self.last_catch_up_request.lock();
                     if last.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) {

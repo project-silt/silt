@@ -26,6 +26,13 @@ pub struct Cli {
     /// seat key would then be slashed).
     #[arg(long, default_value_t = false)]
     pub silt_unsafe_skip_doppelganger: bool,
+
+    /// Let seat keys that have no signing watermark sign, after a 65 s listen and only above
+    /// the highest slot and round this node sees (the dead-disk standby handover,
+    /// silt/NPOS.md 6.3). The value must be `i-have-fenced-the-primary`: the old node must be
+    /// stopped for good first, or its key gets slashed.
+    #[arg(long, value_name = "ACK")]
+    pub first_use_of_key: Option<String>,
 }
 
 #[allow(clippy::large_enum_variant)]

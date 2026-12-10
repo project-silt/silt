@@ -41,7 +41,7 @@ impl SubstrateCli for Cli {
         Ok(match id {
             "finney" | "test_finney" | "devnet" | "" => {
                 return Err(format!(
-                    "chain '{id}' was removed in Silt phase 3; use dev, local, silt-local-fast, silt-local-long or a JSON spec"
+                    "chain '{id}' was removed in Silt phase 3; use dev, local, silt-local-fast, silt-local-long, silt-npos-single or a JSON spec"
                 ));
             }
             id if chain_spec::localnet::SeatsSetup::by_id(id).is_some() => Box::new(
@@ -208,6 +208,16 @@ fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
         seat_keystore_path: cli.seat_keystore_path.clone(),
         voter: cli.silt_voter,
         skip_doppelganger: cli.silt_unsafe_skip_doppelganger,
+        first_use_of_key: match cli.first_use_of_key.as_deref() {
+            None => false,
+            Some(sc_silt_finality::watermark::FIRST_USE_ACK) => true,
+            Some(_) => {
+                return Err(sc_cli::Error::Input(format!(
+                    "--first-use-of-key needs the value {}: fence (stop for good) the node that ran the key first",
+                    sc_silt_finality::watermark::FIRST_USE_ACK
+                )));
+            }
+        },
     };
     runner
         .run_node_until_exit(|config| async move {
