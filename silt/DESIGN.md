@@ -18,7 +18,8 @@ Wherever Subtensor behaves differently from these rules, Silt follows the rules.
 - The default split is 41% miners, 41% validators, 18% owner. Owners can set their own splits (eTAO-style), plus the burn code without recycling.
 - Owner rules: fixed, editable or frozen; Yuma or Null scoring; task-based payouts.
 - Subnet services are paid directly in alpha. There are no gamma credits.
-- Fees can be paid by selling alpha into funded bids, even by an account holding zero SILT.
+- **Transaction fees are paid in SILT only** (Lee, Dec 8). There is no fee payment by selling alpha: it relied on an alpha price that thin markets can manipulate (security review H1). Accounts need a little SILT to transact. Wallets and siltcli must warn clearly when SILT is too low for fees.
+- The alpha price may be displayed, but no consensus, emission, reward or fee rule may depend on it.
 - UIDs beyond 256 are allowed.
 
 ## Order book (Alpha Market)
@@ -54,16 +55,16 @@ Built on Subtensor's shape (Aura-style block production + GRANDPA-style finality
 - Open point for the migration spec: the seat's consensus key. Use the account's scheduled v46 voting key if it has one (ML-DSA-65). Otherwise the seat must register a seat key before it can lead or vote. Until then it counts as inactive under the normal rules, and its bond stays.
 - Why: v2 security comes from drawing the 150-seat committee at random from many independent seats. A chain that starts with a handful of seats has a tiny committee that is cheap to take over: with 5 seats, 2 can stall finality and 4 can finalize anything. Because growth is capped at about 10% per hour, a small start would take about a day to reach 150 seats. Founding seats let v2 start with many independent seats from its first block.
 
-## Consensus: NPoS (Dec 9) — DRAFT, supersedes "Consensus" (seats and committee), "Founding seats" and SAFEGUARD-SEATS.md
-Lee's final direction (Dec 9, 5:35 pm): plain Polkadot NPoS that starts with one validator (Lee's) and grows through elections. Draft until Lee approves `silt/NPOS.md`, which has the deviation table and the reasons. Where this section and the older sections disagree, this section wins.
-- **Pallets, as verbatim as possible (polkadot-sdk rev `cacb431`):** classic `pallet-staking`, `pallet-session` (+ historical), `pallet-offences`, `pallet-bags-list`, on-chain sequential Phragmén. Polkadot defaults stay: 6 sessions per era (24 h), 28-era unbonding, 27-era slash deferral, 16 nominations, era points, commission, the `(3k/n)²` equivocation slash with nominators slashed by exposure, chilling after a slash, disabling, equal GRANDPA-style finality weights.
-- **Post-quantum:** blocks and finality come from the phase-3 Silt slots and Silt finality (ML-DSA-65), driven by pallet-session's validator set. The session key is the hash of an ML-DSA-65 key in the engine's key registry; the node signs from its own seat keystore. No BABE, no sr25519 or ed25519.
-- **Genesis:** exactly one validator, Lee's. The repo uses a placeholder test key; the mainnet public key comes from Lee's params. Only balances migrate from v1.
-- **Growth:** `ValidatorCount` = 1 while fewer than 4 eligible candidates exist (self-bond ≥ 100 SILT, session key, not chilled or recently slashed). Then it is `min(candidates, 100, max(4, prev + ceil(prev/6)))`. Why: 2 or 3 validators tolerate no fault (any one offline stalls finality), so the set jumps from 1 to 4. Growth of at most a sixth per day needs no governance.
-- **Rewards:** `EraPayout` pays exactly the era's 0.25 SILT/block subsidy plus all fees, all to staking. No inflation curve, no treasury. Era points: 20 per block, plus points for signing finality checkpoints.
-- **No governance after day 90:** sudo (2-of-3 steward multisig) is removed at v2 block 2,592,000. Deferred slashes can be cancelled only by the stewards until then, and by nobody after. Root staking setters are blocked; every parameter is a genesis value or a formula.
-- **Stall:** after 48 h without finality, the engine forces a set of the session's validators that produced blocks in the last 4 h, if they are more than half. No emergency key.
-- **Single validator down:** no blocks until it returns, and no slot catch-up. Standby is cold, with a fenced handover. A signing watermark stored with the key means a key never signs at or below what it already signed, even on an empty database.
+## Consensus: NPoS (Lee, Dec 9) — supersedes "Consensus" (seats and committee), "Founding seats" and SAFEGUARD-SEATS.md
+Binding (5:35 pm and 7 pm decisions). `silt/NPOS.md` has the deviation table and the reasons. Where this section and the older sections disagree, this section wins.
+- **Launch:** v2 starts at block 400,001 (~Dec 19) with NPoS, subnet registration and staker auto-buy (if ready; cut first) live from genesis. Genesis has exactly one validator (Lee's; the repo holds only a test key) and `ValidatorCount` 1. Only balances migrate from v1.
+- **Pallets, as verbatim as possible (polkadot-sdk rev `cacb431`):** classic `pallet-staking` (vendored with a small marked diff), `pallet-session` (+ historical), `pallet-offences`, `pallet-bags-list`, on-chain sequential Phragmén. Polkadot defaults stay: 6 sessions per era (24 h), 27-era slash deferral, 16 nominations, era points, commission 0–100% (validators also earn on their own stake), the `(3k/n)²` slash, chilling, disabling, equal GRANDPA-style finality weights.
+- **Staking model (Polkadot's 2026 reforms, as Lee states them):** nominators are not slashable and unstake instantly; rewards are per era by the era's snapshot, so SILT unstaked mid-era forfeits that era's reward. Validators' own stake stays slashable, with a 28-era unbonding delay (also for 28 eras after they stop validating). Minimum validator self-stake 1,000 SILT; minimum nominator bond 1 SILT.
+- **Post-quantum:** blocks and finality come from the phase-3 Silt slots and Silt finality (ML-DSA-65), driven by pallet-session's validator set. Session key = hash of an ML-DSA-65 key in the engine's registry; the node signs from its own seat keystore, guarded by a signing watermark stored with the key. No BABE, no sr25519 or ed25519.
+- **Rewards:** `EraPayout` pays exactly the era's 0.25 SILT/block subsidy plus all fees, all to staking. No inflation curve, no treasury.
+- **Governance:** sudo (2-of-3 steward multisig) is removed at v2 block 2,592,000. Until then sudo can set the validator count, and the stewards can cancel deferred slashes. After it, nobody can; the count follows the formula in NPOS.md 3.2. All other Root/admin staking calls are blocked from genesis.
+- **Auto-buy:** opt-in per staker (default 0%): a share of staking rewards per subnet, pooled per subnet each era and bought in small slices over 6 hours, never above the 24 h TWAP + 5%, alpha split pro rata and staked by default. It is a user-opted trade, not a rule that depends on the alpha price.
+- **Single validator down:** no blocks until it returns; cold standby with a fenced handover.
 - **Dropped:** founding-seat bonding and the v1 bond import, seat-key declarations as a public release, the safeguard seat, the fading ballast, the inflow cap.
 
 ## Documentation rule (Lee, Dec 8)
