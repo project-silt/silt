@@ -525,6 +525,15 @@ where
     task_manager
         .spawn_essential_handle()
         .spawn_blocking("silt-finality", None, finality);
+    // A validator that can't sign for its seats says so every minute (keys added after start
+    // need a restart: W6, A13 stage L).
+    if role.is_authority() {
+        task_manager.spawn_handle().spawn(
+            "silt-seat-key-watch",
+            None,
+            sc_silt_finality::worker::watch_seat_keys(silt.chain.client.clone(), silt.keystore.clone()),
+        );
+    }
 
     Ok(task_manager)
 }

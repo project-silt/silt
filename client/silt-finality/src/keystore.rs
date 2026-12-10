@@ -131,6 +131,61 @@ impl SeatKeystore {
     pub fn is_empty(&self) -> bool {
         self.keys.read().is_empty()
     }
+
+    /// Seat keys in the keystore directory that this process has not loaded: added after the
+    /// node started (`seat-key generate`/`insert` by another process, add_key.sh). They are
+    /// used only after a restart, which gives them the same doppelganger, watermark and
+    /// first-use checks as every key found at start (silt/NPOS.md 6.3). Never loaded live.
+    pub fn not_loaded_on_disk(&self) -> Vec<KeyHash> {
+        let Some(dir) = &self.dir else { return Vec::new() };
+        let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+        let loaded = self.keys.read();
+        entries
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter_map(|name| {
+                let hex_hash = name.strip_prefix("mldsa65-")?.strip_suffix(".json")?;
+                let raw = hex::decode(hex_hash).ok()?;
+                (raw.len() == 32).then(|| KeyHash::from_slice(&raw))
+            })
+            .filter(|kh| !loaded.contains_key(kh))
+            .collect()
+    }
+}
+
+/// Operator warnings about this node's seat keys (W6, A13 stage L, Dec 10): a validator node
+/// whose elected seat's key was added after start, or that has no key at all, authors and
+/// votes for nothing, and finality can stall without any other sign. `members` are the
+/// committee seats (current and pending set) with their key hashes.
+pub fn key_warnings(loaded: &[KeyHash], not_loaded: &[KeyHash], members: &[(u32, KeyHash)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (seat, kh) in members {
+        if not_loaded.contains(kh) {
+            out.push(format!(
+                "elected as seat {seat}, but its key {} was added to the keystore after this node started: \
+                 this node will not author or vote for it. Restart the node, then check the log shows \
+                 'local voting seats [{seat}]'",
+                short(kh)
+            ));
+        }
+    }
+    let idle: Vec<String> =
+        not_loaded.iter().filter(|kh| !members.iter().any(|(_, m)| m == *kh)).map(short).collect();
+    if !idle.is_empty() {
+        out.push(format!(
+            "seat key(s) {} were added to the keystore after this node started and are not in use; \
+             restart the node to load them",
+            idle.join(", ")
+        ));
+    }
+    if loaded.is_empty() && not_loaded.is_empty() {
+        out.push(
+            "validator node with no seat key: this node will not author or vote. Insert the key \
+             (`seat-key generate` or `insert`, then `Seats.set_validator_key`), restart, then check the \
+             log shows 'local voting seats [N]'"
+                .into(),
+        );
+    }
+    out
 }
 
 /// Short display of a key hash.
@@ -141,6 +196,30 @@ pub fn short(kh: &H256) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_added_after_start_are_reported_not_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let running = SeatKeystore::open(dir.path()).unwrap();
+        // A validator node with no key at all.
+        assert!(key_warnings(&running.key_hashes(), &running.not_loaded_on_disk(), &[])[0]
+            .starts_with("validator node with no seat key"));
+        // add_key.sh / `seat-key generate` writes a key while the node runs.
+        let kh = SeatKeystore::open(dir.path()).unwrap().generate().unwrap();
+        assert!(running.key_hashes().is_empty(), "never loaded live");
+        assert_eq!(running.not_loaded_on_disk(), vec![kh]);
+        // Elected with that key: the warning names the seat and says to restart.
+        let w = key_warnings(&running.key_hashes(), &running.not_loaded_on_disk(), &[(3, kh)]);
+        assert_eq!(w.len(), 1);
+        assert!(w[0].starts_with("elected as seat 3") && w[0].contains("Restart") && w[0].contains("local voting seats [3]"));
+        // Not elected yet: still told to restart.
+        let w = key_warnings(&running.key_hashes(), &running.not_loaded_on_disk(), &[]);
+        assert!(w[0].contains("restart the node to load them"));
+        // After a restart the key is loaded and nothing is reported.
+        let restarted = SeatKeystore::open(dir.path()).unwrap();
+        assert!(restarted.not_loaded_on_disk().is_empty());
+        assert!(key_warnings(&restarted.key_hashes(), &restarted.not_loaded_on_disk(), &[(3, kh)]).is_empty());
+    }
 
     #[test]
     fn roundtrip_on_disk() {

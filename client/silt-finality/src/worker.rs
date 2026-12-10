@@ -73,6 +73,33 @@ where
         .collect()
 }
 
+/// Warn every minute while this validator node can't sign for its seats (see
+/// [`crate::keystore::key_warnings`]). Keys are never loaded live: a restart gives a new key
+/// the doppelganger, watermark and first-use checks (silt/NPOS.md 6.3).
+pub async fn watch_seat_keys<B, C>(client: Arc<C>, keystore: Arc<SeatKeystore>)
+where
+    B: BlockT<Hash = H256>,
+    C: HeaderBackend<B> + ProvideRuntimeApi<B> + Send + Sync,
+    C::Api: SiltConsensusApi<B>,
+{
+    loop {
+        futures_timer::Delay::new(Duration::from_secs(60)).await;
+        let best = client.info().best_hash;
+        let state = client.runtime_api().finality_state(best).ok();
+        let mut sets: Vec<u64> = state.iter().map(|s| s.current_set_id).collect();
+        sets.extend(state.iter().flat_map(|s| s.pending_change.map(|p| p.0).into_iter().chain(s.pending_forced.map(|p| p.0))));
+        let members: Vec<(SeatId, sp_silt_consensus::KeyHash)> = sets
+            .into_iter()
+            .filter_map(|set| client.runtime_api().committee(best, set).ok().flatten())
+            .flatten()
+            .map(|(seat, _, key)| (seat, key.key_hash()))
+            .collect();
+        for w in crate::keystore::key_warnings(&keystore.key_hashes(), &keystore.not_loaded_on_disk(), &members) {
+            log::warn!(target: LOG_TARGET, "⚠️ {w}");
+        }
+    }
+}
+
 /// Run Silt finality until the node stops.
 pub async fn run_finality<B, BE, C>(params: FinalityParams<B, BE, C>)
 where
