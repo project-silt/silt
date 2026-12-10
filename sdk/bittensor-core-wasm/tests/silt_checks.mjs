@@ -53,4 +53,21 @@ for (const t of [C.Falcon512, C.Falcon512Hashed, C.Falcon1024, C.Falcon1024Hashe
     results.push(`FAIL Falcon type ${t}: ${e && e.message || e}`);
   }
 }
+// Off-chain post-quantum proofs (docs/design/pq-offchain-signatures.md).
+{
+  const enc = new TextEncoder();
+  const MSG = enc.encode("silt/msg/v1"), HTTP = enc.encode("silt/http/v1");
+  const lengths = {[C.MlDsa65Fixed]: 5263, [C.Falcon512]: 1565, [C.Falcon1024]: 3075};
+  for (const t of [C.MlDsa65Fixed, C.Falcon512, C.Falcon1024]) {
+    const k = core.Keypair.fromSeed(new Uint8Array(32).fill(21), t);
+    const proof = k.signOffchain(MSG, enc.encode("hello silt"));
+    assert.equal(proof.length, lengths[t]);
+    assert.equal(core.verifyOffchain(MSG, k.ss58Address, enc.encode("hello silt"), proof), true);
+    assert.equal(core.verifyOffchain(HTTP, k.ss58Address, enc.encode("hello silt"), proof), false);
+    assert.equal(core.verifyOffchain(MSG, k.ss58Address, enc.encode("hello silT"), proof), false);
+    ok(`off-chain proof type ${t}: ${proof.length} bytes, verifies; other domain and other message refused`);
+  }
+  assert.throws(() => core.Keypair.fromSeed(new Uint8Array(32).fill(21), C.MlDsa65).signOffchain(MSG, enc.encode("x")));
+  ok("rotating ML-DSA-65 cannot sign off-chain");
+}
 console.log(results.join("\n"));

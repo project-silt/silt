@@ -214,6 +214,14 @@ impl Keypair {
         self.inner.sign_mldsa(payload).map_err(to_js_err)
     }
 
+    /// Off-chain post-quantum proof (fixed ML-DSA-65 or Falcon) of `message` in `domain`
+    /// ("silt/msg/v1" or "silt/http/v1"): `1 ‖ profile ‖ public key ‖ signature`
+    /// (docs/design/pq-offchain-signatures.md).
+    #[wasm_bindgen(js_name = signOffchain)]
+    pub fn sign_offchain(&self, domain: &[u8], message: &[u8]) -> Result<Vec<u8>, JsValue> {
+        self.inner.sign_offchain(domain, message).map_err(to_js_err)
+    }
+
     #[wasm_bindgen(getter, js_name = hashedCurrentCommitment)]
     pub fn hashed_current_commitment(&self) -> Result<Vec<u8>, JsValue> {
         self.inner
@@ -334,4 +342,10 @@ pub fn decode_hashed_receiving_address(address: &str) -> Result<Vec<u8>, JsValue
 #[wasm_bindgen(js_name = decodeReceivingAddress)]
 pub fn decode_receiving_address(address: &str) -> Result<Vec<u8>, JsValue> {
     keys::decode_hashed_receiving_address(address).map_err(to_js_err)
+}
+
+/// Verify an off-chain post-quantum proof: did `ss58` sign `message` in `domain`?
+#[wasm_bindgen(js_name = verifyOffchain)]
+pub fn verify_offchain(domain: &[u8], ss58: &str, message: &[u8], proof: &[u8]) -> bool {
+    keys::verify_offchain(domain, ss58, message, proof)
 }
