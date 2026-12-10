@@ -12,7 +12,7 @@ All accounts and keys are test ones. Nothing here touches mainnet.
 
 | Build | How | Used for |
 |---|---|---|
-| rc node | `cargo build --release -p node-subtensor` from `silt/npos` | every test |
+| rc node | `cargo build --release -p node-subtensor` from `silt/npos` (handed over below) | every test |
 | test-only, no signing watermark | `cargo build --release -p node-subtensor --features unsafe-no-signing-watermark` | the double-sign node in test 4 only |
 | fast eras (optional) | add `--features fast-runtime` (slash deferral 2 eras instead of 27) | seeing a slash *applied* within the day |
 
@@ -23,6 +23,30 @@ The build is guarded so it cannot reach mainnet:
 - it logs `TEST BUILD` at start.
 
 Never ship it.
+
+## Handed over (Dec 10, built from `c2beebd9d`; P-1 fix included)
+
+Each binary is at `/node-subtensor` in its Docker volume. The raw spec is also at `/silt-a13.json` in `silt-a13-bin-rc`. Run every binary with the `silt-subtensor-toolchain:1.89` image.
+
+| Volume | Build | sha256 |
+|---|---|---|
+| `silt-a13-bin-rc` | rc | `27b2c78be8200d7fadff4891b92a40ee46e7a8bfdf3014e4bad8b58ded769798` |
+| `silt-a13-bin-nowm` | `unsafe-no-signing-watermark` (checked: refuses a `silt-mainnet-v2` id, logs `TEST BUILD`) | `3e4bc2aac9aaa95744efc176145cb3a0957853dd58fba5842a0d41048bee8804` |
+| `silt-a13-bin-fast` | `fast-runtime` (checked: slash deferral 2 eras, bonding 3; rc has 27) | `cce0d1610699663cd941d0b20efd88775e9edf241f31681d460754cf3ba5e904` |
+| `silt-a13.json` (raw, in the rc volume) | built-in preset `silt-a13` | `0287fda03f9e150c468979b015d1b53ab2d38e16279808f0087de491676b1213` |
+
+**Chain `silt-a13`** (test keys only):
+- Genesis validator and guaranteed stash: `//One` (`5Fxune7f…MR4n`). Its seat key is the dev key: `seat-key insert-dev --name One`.
+- Stashes `//A13-1` to `//A13-8` hold 10,000 SILT each.
+- Sudo is `//Alice`. Use `SUDO_URI=//Alice` for `a13.py grow` and `cancel-slash`. These are the steward actions; the stewards are sudo on this chain.
+- Committee of up to 16. Eras last 6 minutes (6 sessions of 20 slots).
+- Nodes need `--node-key` (64 hex characters) and `--seat-keystore-path`.
+
+**Checked on a one-node `silt-a13` chain:**
+1. `a13.py validate` for `//A13-1`.
+2. Then `SPEC=… ./add_key.sh 29961 //A13-1 <keystore volume>`.
+3. Result: the key was generated in the volume, and `Seats.set_validator_key` succeeded with `Session.NextKeys` set.
+4. The script reaches the RPC at `ws://host.docker.internal:PORT`; override it with `WS=`.
 
 ## Scripts
 
