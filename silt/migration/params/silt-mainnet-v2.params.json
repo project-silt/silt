@@ -1,0 +1,42 @@
+{
+  "format": "silt-v2-params/1",
+  "network": "mainnet",
+  "id": "silt-mainnet-v2",
+  "name": "Silt",
+  "protocol_id": "silt-v2",
+  "boot_nodes": [
+    "REPLACE-WITH-BOOT-NODE-MULTIADDRS"
+  ],
+  "expect": {
+    "old_genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "block_number": 400000,
+    "block_hash": "REPLACE-WITH-BLOCK-400000-HASH",
+    "export_sha256": "REPLACE-WITH-EXPORT-SHA256"
+  },
+  "runtime_code_sha256": "REPLACE-WITH-RELEASE-RUNTIME-CODE-SHA256",
+  "sudo": {
+    "multisig": {
+      "threshold": 2,
+      "signatories": [
+        "REPLACE-WITH-STEWARD-1-SS58",
+        "REPLACE-WITH-STEWARD-2-SS58",
+        "REPLACE-WITH-STEWARD-3-SS58"
+      ]
+    }
+  },
+  "ed_sponsor": "REPLACE-WITH-LEE-FOUNDER-ACCOUNT",
+  "seats": {
+    "epochLength": 4800,
+    "checkInWindow": 300,
+    "probationWindows": 4,
+    "committeeSize": 150,
+    "certNoteInterval": 400,
+    "roundPeriodMs": 30000,
+    "emergencyStallSlots": 28800,
+    "recentProducerWindow": 4800
+  },
+  "validator": {
+    "stash": "REPLACE-WITH-LEE-VALIDATOR-STASH",
+    "session_key": "REPLACE-WITH-LEE-VALIDATOR-ML-DSA-65-PUBLIC-KEY"
+  }
+}

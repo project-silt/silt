@@ -16,6 +16,17 @@ Status: **being built** (Dec 9, 2026, 7 pm decision). Branch `silt/npos`, based 
   - `set_validator_count` stays with the stewards until day 90.
   - Transaction fees are paid in SILT only.
 
+**Lee's decisions (Dec 10):**
+1. **Chain specs (A8):** `silt-testnet` and `silt-mainnet-v2` are built in this branch with
+   the balance migration (5.6). Lee's validator is backed by **exactly 1,000 SILT** at genesis:
+   the minimum, with no extra backing. Its session key is a placeholder in the mainnet params
+   until Lee gives the public key; nobody touches key folders. The testnet validator key is
+   generated privately, never a public dev key.
+2. **Era points:** Polkadot's, unchanged (20 per authored block). No extra points for
+   finality: deviation 10 is withdrawn. **Slashed SILT stays burned** (deviation 11).
+3. **Standby and watermark (6.3, 6.4):** accepted as designed. Rehearsed on the testnet
+   spec (fenced standby and dead-disk first use).
+
 This replaces the seat design (DESIGN.md "Consensus", "Founding seats"), SAFEGUARD-SEATS.md
 and the earlier drafts of this file (`0596c24d5`, `ef5fff32d`, `cb1489720`).
 
@@ -78,6 +89,27 @@ binary: 250 ms slots, 5 s sessions, 30 s eras):**
   holds the order book's 0.01 SILT offer deposit from the pot, so a round's last ~0.01 SILT
   carries over. Fix found: a slice's unfilled remainder rested on the book (OnLimit::Cancel
   refunds only at the crossing limit); the runtime adapter now cancels it. Not run on a node.
+
+**Testnet spec rehearsal (Dec 10, `silt/localnet/testnet/`, chain `silt-testnet`, production
+binary: 3 s slots, 30 s rounds; genesis `0x544d0775…afdb` from the 113,430 export):**
+- `verify_v2.py`: all 16 checks pass (balances with the stash's 1,000 SILT held by staking,
+  issuance = the v1 supply, `SiltMinted`, offset, predecessor, 3 legacy accounts, sudo, bond,
+  `Session::Validators`, the engine's one key, `ChillThreshold`). Blocks every 3 s; finality
+  from the first round.
+- Staking smoke: the test nominator bonded 100 SILT, nominated the validator and unbonded 40
+  SILT, free in the same block.
+- Fenced standby (6.4 normal path): primary stopped (exit 0), key and watermark copied to the
+  standby, which produced and finalized (finalized #18 → #37). Restarting the old primary with
+  the key while the standby ran: refused ("Doppelganger: seat 0 signed a block seal this node
+  did not make … will never sign"). Its keystore was then wiped and it rejoined keyless.
+- Dead-disk first use (6.4): standby fenced (exit 0); a third node got only the seed file.
+  Without the flag it refused to seal ("watermark is missing: this key will not sign").
+  With `--first-use-of-key=i-have-fenced-the-primary` it listened 65 s, fixed the floor at
+  set 0 round 6 (the fenced node had voted up to round 4), voted from round 7, produced
+  blocks and finality resumed (finalized #37 → #69). No offence reports.
+- Not run live: slashing (a real equivocation is exactly what the watermark refuses; a live
+  test needs a test-only build without it) and auto-buy on a node (needs a subnet with resting
+  alpha asks). Both are covered in the runtime tests.
 
 **Build order:** staking wiring, then tests 1–4, then auto-buy and test 5. Commits start with
 `Silt: NPoS-`.
@@ -220,9 +252,12 @@ validator.
   the one place to the **most-backed** candidate. Backing costs nominators nothing, so anyone
   who gathers more nominations than Lee's validator, and self-stakes 1,000 SILT, takes the
   only place: all block production and finality.
-- **Mitigation (no new code):** Lee's validator is backed at genesis by Lee's own holdings,
-  more than the rest of the supply combined. Until the count is raised, Lee should watch the
-  candidate list. `set_validator_count` stays with the stewards for exactly this phase.
+- **Lee's decision (Dec 10):** his validator is backed at genesis by exactly the 1,000 SILT
+  minimum, with no extra. So from the first election (era 1) any candidate whose total backing
+  (1,000 SILT self-stake plus nominations) beats Lee's takes the only place. What still
+  protects it: few accounts hold 1,000 SILT at block 400,000; Lee's other accounts can
+  nominate his validator after genesis; the stewards can act with sudo until block 2,592,000.
+  Lee should watch the candidate list from block 1.
 
 ### 2A.4 Validator count
 
@@ -330,8 +365,8 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 7 | Era payout | Inflation curve; part to treasury | `EraPayout` returns exactly the subsidy minted in the era plus the era's fees (and recovered leftovers), remainder 0. `MaxStakedRewards` unset | Fixed 0.25 SILT/block, all to staking |
 | 8 | Minting | Lazy at `payout_stakers`; unclaimed rewards never minted | Subsidy minted per block into the reward pot as today (`halving.rs`, `SiltMinted`). Payouts come out of the pot. Rewards unclaimed after 84 eras, and dust, roll into the next era | Keeps the exact supply accounting; no burn of emission |
 | 9 | Fees | 80% treasury, 20% and tips to the author | All fees and tips to the reward pot | No treasury; all to staking |
-| 10 | Era points for finality | Blocks and parachain work only | Plus `20 × (blocks since the previous noted checkpoint) / (validators in set)` to each signer of a noted checkpoint | No parachain work here; without it, a validator that never votes is paid in full |
-| 11 | Slash destination | Treasury (minus the reporter's share) | Burned (minus the reporter's share) | No treasury; nobody profits from a slash |
+| 10 | Era points for finality | Blocks and parachain work only | **Withdrawn (Lee, Dec 10).** Same as Polkadot: 20 points per authored block, nothing for finality | Keep Polkadot's points exactly |
+| 11 | Slash destination | Treasury (minus the reporter's share) | Burned (minus the reporter's share). Confirmed by Lee, Dec 10 | No treasury; nobody profits from a slash |
 | 12 | Cancelling a deferred slash | Governance | 2-of-3 stewards until v2 block 2,592,000, then nobody | No governance after day 90 |
 | 13 | Root and admin staking calls | Governance, forever | Blocked or time-limited (5.5) | Every parameter is final or a formula by day 90 |
 | 14 | Stall recovery | Root `pallet_grandpa::note_stalled` | Automatic after 48 h with no noted checkpoint: a forced change to the session's validators that produced a block in the last 4 h, only if they are more than half the set. Phase 3's emergency key is removed | No governance; without it a set with more than a third offline could stall forever. "More than half" stops both sides of a split from forcing a set |
@@ -346,7 +381,7 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
 | 24 | Voter list | `pallet-bags-list` | For launch, staking's plain maps (`UseNominatorsAndValidatorsMap`). Bags-list is needed only when voters approach the 10,000 snapshot bound (deviation 27) | Fewer moving parts for Dec 19. Add bags-list by upgrade before about 10,000 nominators |
 | 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
-| 26 | Not in the Dec 19 build | | Finality era points (deviation 10), automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4) | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
+| 26 | Not in the Dec 19 build | | Automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4) | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
 | 27 | Election size | Multi-block election (EPMB) over up to 22,500 voters | On-chain sequential Phragmén in one block, at most 10,000 voters and 1,000 targets. Benchmarked: about 1.4 s of the 2.5 s block at that size (RocksDB weights); 22,500 voters would not fit. Beyond 10,000 voters, the ones left out of an era's election are arbitrary (storage order: there is no bags-list, deviation 24) | Enough for launch and the first months. A multi-block election comes by upgrade before the voter count nears 10,000 |
 
 **Not used:**
@@ -404,9 +439,8 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
   `Staking::NextNewSession = Session`.
 - The leader comes from phase 3's seeded rule over the session's validators.
 - Finality weights are equal, unchanged.
-- Era points:
-  - 20 to the author's stash in `on_initialize`;
-  - finality points to the checkpoint signers when `note_finality` lands.
+- Era points: 20 to the author's stash in `on_initialize`, as Polkadot. No finality points
+  (Lee, Dec 10).
 
 ### 5.3 Offences into slashing
 
@@ -473,24 +507,60 @@ removes the sudo key, and also:
 
 Tested in `runtime/tests/npos.rs` (`at_day_90_sudo_root_schedules_and_safe_mode_end`).
 
-### 5.6 Genesis
+### 5.6 Genesis (A8: built)
 
-- **Balances:** from the v1 export, unchanged (V2-MIGRATION.md). Any 10 SILT bond that does
-  exist at the halt (bonding is still possible on v47 after block 300,000) is simply returned
-  to the account's free balance. `genesis.py` rule 1 already adds the bond to the balance.
-- **Staking:**
-  - `validator_count` 1, `minimum_validator_count` 1, `invulnerables` [],
-    `force_era` NotForcing, `slash_reward_fraction` 10%;
-  - min bonds 1 SILT (nominator) and 1,000 SILT (validator), and the counts from deviation 16;
-  - `stakers`: Lee's stash `(stash, self_bond, Validator)`. Optionally Lee's other accounts as
-    nominators of it (decision 2).
-- **Session:** `keys = [(stash, stash, SiltSessionKeys { silt: KeyHash })]`. The engine's
-  genesis registers the full key.
-- **The key in the repo:** chain specs and tests use a placeholder test key (dev seed
-  `//Lee-Validator`). The mainnet key is generated by Lee on his validator machine and goes
-  only into the mainnet `params.json` as a public key. Nothing is ever read from his key
-  folders.
-- **Sudo:** the steward multisig, removed at block 2,592,000.
+Both specs come from one builder, `silt/migration/genesis.py`, from a v1 export
+(`export.py`, V2-MIGRATION.md sections 2–5) and a params file in `silt/migration/params/`:
+
+| Spec | Params | Export | Validator | Sudo |
+|---|---|---|---|---|
+| `silt-mainnet-v2` | `silt-mainnet-v2.params.json` (template; every `REPLACE-…` value must be filled in, or the builder refuses) | v1 block 400,000 | Lee's stash and ML-DSA-65 public key (placeholders) | 2-of-3 steward multisig (enforced) |
+| `silt-testnet` | `silt-testnet.params.json` | v1 block 113,430 for now (the real export of Dec 9), re-run on a newer one when there is one | a test stash and a privately generated seat key (below) | a test account |
+
+What the builder does (V2-MIGRATION.md section 8, amended):
+- **Balances:** every v1 account's free + immature balance, unchanged. A v1 bond that exists
+  at the halt (bonding is still possible on v47 after block 300,000) is returned to free
+  balance. No seats, declarations or founding seats.
+- **Dust and pots:** balances below the 500-grain ED go to the staking reward pot
+  (`silt/sts`). The reward pot and the auto-buy pot (`silt/abu`) each need the ED; any
+  shortfall is paid by `ed_sponsor`, so no pallet mints at genesis and the supply is exact
+  (`balancesIssuance` = the v1 supply). `autoBuy.endowPot` is false.
+- **Staking:** `validatorCount` 1, `minimumValidatorCount` 1, no invulnerables,
+  `slashRewardFraction` 10%, min bonds 1 SILT (nominator) and 1,000 SILT (validator), max
+  counts 1,000 and 50,000, and one staker: `(stash, stash, 1,000 SILT, Validator)`. **Exactly
+  the minimum, no other backing** (Lee, Dec 10). The stash must hold at least 1,000 SILT plus
+  the ED. `ChillThreshold` 90% is written to the raw genesis (staking's genesis config has no
+  field for it).
+- **Session and engine:** `session.keys = [(stash, stash, {silt: key_hash})]`, with
+  `key_hash = blake2_256(0x00 ‖ public key)`; `seats.initialSeats = [{stash, public key}]`.
+  Seat parameters are mainnet's: 4,800-slot sessions (deviation 4; enforced on mainnet),
+  30 s rounds, no emergency key (deviation 14; refused).
+- **Unchanged from V2-MIGRATION.md:** `SiltHeightOffset`, `SiltMinted`, the predecessor
+  record, legacy ML-DSA records for every v1 account, `HashedAccountsEnabled`, the sudo
+  multisig derivation, the export and runtime pins.
+- **Testnet only:** `testnet_transfers` move SILT from a v1 account to test accounts (here
+  2,000 SILT to the validator stash, 100 to sudo, 500 to a nominator), so the supply stays
+  exact. Refused on mainnet.
+
+**Keys.** The mainnet session key is Lee's: he generates it on his validator machine with
+`node-subtensor seat-key generate` and gives only the public key (`seat-key inspect`), which
+goes into the mainnet params. Nothing is read from his key folders. The testnet key was
+generated with the same command into the Docker volume `silt-testnet-keys-v1`; its public key
+is in the testnet params. The testnet stash, sudo and nominator are sr25519 accounts generated
+locally; their seeds are in `silt/localnet/testnet/keys/` (ignored by git, mode 0600). None of
+them is a public dev key.
+
+**Build and check:**
+```
+python3 -I silt/migration/genesis.py build --export export.json \
+    --params silt/migration/params/silt-testnet.params.json \
+    --node <release node-subtensor> [--docker-image IMAGE] --out-dir out/
+python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
+    --params … --report out/genesis-report.json
+```
+`verify_v2.py` checks the balances (the stash's 1,000 SILT held by staking), issuance,
+`SiltMinted`, the offset, the predecessor record, legacy records, sudo, the validator's bond,
+`Session::Validators`, the engine's one key and `ChillThreshold`.
 
 ## 6. If the only validator is down
 
@@ -582,6 +652,8 @@ once; nothing has signed with the key before, so the floor is the genesis state.
 the key on the validator with `seat-key generate`, which starts at zero.
 
 ### 6.4 Standby procedure
+
+Accepted by Lee on Dec 10.
 
 The standby is a synced node with no seat key: a full node that follows the chain. It never
 holds the key while the primary runs.
@@ -763,6 +835,9 @@ It is removed in this build with the smallest change. A signer short of SILT get
 "cannot pay fees" error. The alpha-fee tests are deleted, and kept fee tests are updated.
 
 ## 10. Decisions for Lee
+
+Answered Dec 10: 1 (exactly 1,000 SILT, no extra backing), 3 (no finality points; slashes
+burned). Still open: 2 and 4.
 
 1. **Validator control while the count is 1:** the single place goes to the most-backed
    candidate, and backing is free for nominators. Back Lee's validator at genesis with most of
