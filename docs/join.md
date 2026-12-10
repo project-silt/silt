@@ -143,19 +143,11 @@ Paste your address into **Accounts** on Siltapp. It shows each block you mined, 
 
 **Why the 100-block wait?** Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v47 also has fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000, and refuses reorganizations deeper than 100 blocks, so the history before them can never be replaced.
 
-## Bond a founding seat (from block 300,000)
+## Install siltcli (optional)
 
-From block 300,000, you can permanently bond 10 SILT for a **founding seat**. Under v46 it gives no vote, but it carries over as an eligible Silt v2 seat at block 400,001. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
+siltcli is Silt's command-line wallet. You don't need it to mine. **Don't use `siltcli participate`:** bonding on the current chain isn't needed and won't carry over to Silt v2 as anything special. Stake or nominate after Silt v2 launches. [How Silt v2 staking works](silt-consensus.md)
 
-No SILT? The founder gives 11 SILT per person to help people run founding seats. [Founding seat grants](founding-seat-grants.md)
-
-**Before you start:**
-
-- The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v47 node (Step 3) is synced.
-- The account holds at least **10.0001 SILT spendable**: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).
-- **The bond is permanent.** The 10 SILT can never be withdrawn or moved, and each account can bond only once.
-
-These steps use the signed siltcli 1.0.0rc5 release next to your v47 node. The bonding flow was tested on local copies of the chain running the real v46 and v47 runtimes. [siltcli 1.0.0rc5 release](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc5)
+These steps use the signed siltcli 1.0.0rc5 release next to your v47 node. [siltcli 1.0.0rc5 release](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc5)
 
 **1. Download, verify and install siltcli.** It needs Python 3.9 or later, `curl`, and OpenSSL 3.5 or later (as in Step 1). It picks the right file for Linux x86-64, Linux ARM64 or an Apple Silicon Mac.
 
@@ -199,25 +191,9 @@ cp ~/silt/keys/miner.key ~/.siltcli/accounts/miner/wallet.key
 siltcli --account miner wallet balance
 ```
 
-Check that the address shown is your mining address and that the balance is at least 10.0001 SILT.
+Check that the address shown is your mining address.
 
-**4. Bond.**
-
-```sh
-siltcli --account miner participate
-```
-
-siltcli shows **Bond 10 SILT for a seat**, the fee and the total. Type your wallet password at the hidden prompt yourself, then answer `y`. It waits until a mined block includes the bond and prints `Permanent seat bond  10 SILT` with the block number.
-
-**5. Check it.**
-
-```sh
-siltcli --account miner status
-```
-
-Look for `Seat bond  10 SILT, bonded at block …`. Running `participate` again is refused with `already holds a permanent 10 SILT bond`.
-
-On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: `docker exec -it silt-miner bash`, then `apt-get update && apt-get install -y curl openssl`. Use `/silt/artifacts/bin/silt-wallet` for `SILT_WALLET_BIN`. First copy your key into the container from your computer with `docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key`, and use `/root/miner.key` in the step 3 `cp` line. Delete that copy with `rm /root/miner.key` once step 3 has worked.
+On a Mac or Windows PC, run steps 1 to 3 in a shell inside the same container as your miner: `docker exec -it silt-miner bash`, then `apt-get update && apt-get install -y curl openssl`. Use `/silt/artifacts/bin/silt-wallet` for `SILT_WALLET_BIN`. First copy your key into the container from your computer with `docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key`, and use `/root/miner.key` in the step 3 `cp` line. Delete that copy with `rm /root/miner.key` once step 3 has worked.
 
 ## Mine with Docker (Mac or Windows)
 
@@ -253,4 +229,4 @@ Your address and balance stay the same. If you only use a wallet, you don't need
 
 ## After mining ends
 
-Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. From block 300,000 you can already bond 10 SILT for a founding seat that carries over to v2. [How to bond](#bond-a-founding-seat-from-block-300000) Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)
+Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over, secured by nominated proof of stake: chain validators run nodes, anyone can nominate them with SILT, and new SILT goes to the chain validators and nominators who secure the network. Mined SILT and your address carry over unchanged. You don't need to do anything before then, and you shouldn't bond on the current chain. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)

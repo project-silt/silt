@@ -16,11 +16,11 @@ Mainnet opened on December 4, 2026 with zero SILT. There was no presale and ther
 
 | Block | Around | What happens |
 | --- | --- | --- |
-| 300,000 | December 15, 2026 | The chain installs v47. Nodes on v46 or older stop following it. Founding-seat bonds open. |
+| 300,000 | December 15, 2026 | The chain installs v47. Nodes on v46 or older stop following it. |
 | 400,000 | December 19, 2026 | The last mined block. About 100,000 SILT mined in total. |
 | 400,001 | right after | **Silt v2** begins. Mining never resumes. |
 
-**Founding seats:** from block 300,000, anyone can permanently bond 10 SILT. It gives no vote under v47, but carries over as an eligible Silt v2 seat at block 400,001, so v2 starts with many independent seats. A small committee would be cheap to take over.
+**Before Silt v2: nothing to do.** Balances and accounts carry over unchanged. Don't bond on the current chain and don't use `siltcli participate`: it isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches.
 
 **v47** is the safety release for the current chain, required before block 300,000. Mining still ends at 400,000, when supply reaches 100,000 SILT. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at 100,000 SILT until v2 arrives. v47 also refuses reorganizations deeper than 100 blocks and adds checkpoints at blocks 100,000 and 105,000. [The full plan and the reasons behind it](docs/roadmap.md)
 
@@ -28,9 +28,8 @@ Mainnet opened on December 4, 2026 with zero SILT. There was no presale and ther
 
 Silt v2 is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain behind Bittensor. It keeps all of Silt's mainnet history, and every address and balance carries over.
 
-- **Open seats.** Anyone can bond 10 SILT for one seat. There is no cap on seats, and every seat counts equally. Seats take turns producing 3-second blocks. *Why:* securing the chain should reward running a node, not holding a large balance. [Consensus](docs/silt-consensus.md)
-- **A 150-seat finality committee.** Each hour, 150 seats are drawn at random. A block is final when 101 of them agree. *Why:* post-quantum signatures are large, so a fixed-size committee keeps costs flat however many seats join. A random draw of 150 is very unlikely to hand an attacker control. For the first year, a founder safeguard seat also controls finality, so a takeover is impossible while the seat pool grows; it earns no SILT and ends by itself. [Safeguard seat](docs/silt-consensus.md#the-founder-safeguard-seat-first-year)
-- **Equal rewards.** Each epoch's subsidy and fees are split equally among active seats. Double-signing burns the 10 SILT bond. *Why:* everyone who keeps the chain safe gets paid, and only provable attacks are punished.
+- **Nominated proof of stake.** Modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond at least 1,000 SILT of their own (being finalized), anyone can nominate them with their SILT, and Phragmén elections pick the chain validator set. Nominators aren't slashable and unstake instantly; a chain validator's own stake is slashed for double-signing. Silt v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. *Why:* anyone can help secure the chain, with or without running a node, and it's a model with years of real-world use. Being built. [Consensus](docs/silt-consensus.md)
+- **Rewards for securing the chain.** All new SILT, 0.25 per block (about 7,200 a day), goes to chain validators and nominators, paid per 24-hour era and shared by stake after the chain validator's commission (0–100%). Stakers can opt in to auto-buy subnet alpha with a share of their rewards (being built). Early issuance is high by design, like early Bitcoin and Bittensor. Fees are paid in SILT only. *Why:* the people who secure the network should earn the new coins.
 - **No pools: an order book per alpha.** Alpha is held free or staked (staked by default) and trades against SILT on its own order book, modelled on Stellar's. *Why:* buyers and sellers set the prices, instead of a protocol pool that falls apart when many holders sell. [How Silt works](docs/network.md)
 - **Permanent subnets.** No deregistration, no pruning and no limit. Registering burns SILT: 1 SILT at first, doubling with each registration and decaying back to 1. *Why:* real work takes time, and contributors should be able to trust that their subnet will still exist.
 - **Post-quantum throughout.** Accounts and consensus use ML-DSA-65. No EVM. *Why:* a future quantum computer shouldn't be able to forge blocks or take over accounts.
@@ -45,7 +44,7 @@ The v2 code is in development and not yet public. It will be released, signed an
 | Mine SILT | [Step-by-step mining guide](docs/join.md) |
 | Upgrade or run a node | [Run a node](docs/launch.md) |
 | Understand the plan | [From mining to Silt v2](docs/roadmap.md) |
-| Understand seats and finality | [Silt v2 consensus](docs/silt-consensus.md) |
+| Understand staking and finality | [Silt v2 consensus](docs/silt-consensus.md) |
 | Understand the supply | [SILT supply and rewards](docs/tokenomics.md) |
 | Use a wallet | [siltcli](docs/siltcli.md) · [Browser wallet](docs/browser-wallet.md) |
 | Try subnets and trading on a practice network | [Subnet guide](docs/subnet-guide.md) · [Alpha Market](docs/alpha-markets.md) · [Bring a Bittensor subnet](docs/bittensor-pilot.md) |

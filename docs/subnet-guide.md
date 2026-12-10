@@ -16,7 +16,7 @@ For a team that already runs a Bittensor subnet, start with one existing job and
 | Subnet miner | Performs the task and sends results by the subnet's work protocol | Miner incentives in that subnet's alpha |
 | Subnet validator | Evaluates miners and signs eligible weight updates | A share of validator dividends in that subnet's alpha |
 | Subnet staker | Delegates already-held alpha to a subnet validator | A share of that validator's dividends after commission |
-| Chain miner or seat | Mines blocks until block 400,000. From block 400,001, runs a node with a permanent 10 SILT seat bond. | The winning miner earns SILT. In Silt v2, active seats share each epoch's subsidy and fees equally. |
+| Chain miner or validator | Mines blocks until block 400,000. From block 400,001, chain validators run nodes and bond SILT, and nominators back them. | The winning miner earns SILT. In Silt v2, new SILT goes to chain validators and nominators, shared by stake. |
 
 The same person can hold several roles. Running a chain node alone does not perform subnet work. Each subnet publishes how a miner obtains assignments, submits answers and finds the software its validators use.
 

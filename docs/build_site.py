@@ -25,7 +25,7 @@ PAGES = [
     ("roadmap", "The plan", "Understand Silt"),
     ("join", "Mine SILT", "Take part"),
     ("launch", "Run a node", "Take part"),
-    ("founding-seat-grants", "Founding seat grants", "Take part"),
+    ("silt-grants", "SILT grants", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
     ("siltcli", "siltcli", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
@@ -62,7 +62,7 @@ ICONS = {
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
     "subnet-guide": "M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4",
     "bittensor-pilot": "M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3",
-    "founding-seat-grants": "M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1",
+    "silt-grants": "M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1",
     "governance": "M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z",
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
@@ -203,9 +203,9 @@ def render(path, tokens, destinations, checkout):
 # One shared picture of the launch plan: mining, the v47 switch, the end of mining, Silt v2.
 STAGES = [
     ("mine", "Block 0", "Mining", "Anyone can mine SILT with a CPU.", "Dec 4"),
-    ("v47", "Block 300,000", "v47 rules", "Install v47 before this block. Seat bonds open.", "About Dec 15"),
+    ("v47", "Block 300,000", "v47 rules", "Install v47 before this block.", "About Dec 15"),
     ("end", "Block 400,000", "Mining ends", "About 100,000 SILT mined in total.", "About Dec 19"),
-    ("v2", "Block 400,001", "Silt v2", "Bonded seats run the chain.", "Right after"),
+    ("v2", "Block 400,001", "Silt v2", "Staking (NPoS) secures the chain.", "Right after"),
 ]
 
 def timeline():
@@ -329,12 +329,12 @@ def main():
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
     cards = {
         "network": ("How Silt works", "Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
-        "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how seats are paid."),
-        "silt-consensus": ("Silt v2 consensus", "Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
+        "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how stakers are paid."),
+        "silt-consensus": ("Silt v2 consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
         "roadmap": ("The plan", "Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
         "join": ("Mine SILT", "Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
         "launch": ("Run a node", "Run an observer, miner or RPC node: v47 upgrades, checkpoints and backups."),
-        "founding-seat-grants": ("Founding seat grants", "11 SILT per person to bond and run a founding seat, who can apply, and the timeline."),
+        "silt-grants": ("SILT grants", "Small SILT grants, one per person, to stake in Silt v2. Who can apply."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
         "siltcli": ("Use siltcli", "Create an account, check balances and mining rewards, and send SILT from a terminal."),
         "alpha-markets": ("The Alpha Market", "Use a practice market to learn how bids, asks and trades work."),
@@ -354,13 +354,13 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor secured by nominated proof of stake. Chain validators run nodes, anyone can nominate them with SILT, and new SILT goes to the people who secure the network.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
-    home += ('<h2 class="section-title">Bond a founding seat</h2><p>From block 300,000, any account can permanently bond 10 SILT with '
-             '<code>siltcli participate</code>. The bond gives no vote under v47 but carries over as an eligible Silt v2 seat at block 400,001. '
-             '<a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a></p>'
-             '<p>To help people run founding seats, the founder gives 11 SILT per person (10 for the bond, 1 for fees). '
-             '<a href="founding-seat-grants.html">Founding seat grants</a></p>'
+    home += ('<h2 class="section-title">Before Silt v2: nothing to do</h2><p>Balances and accounts carry over to Silt v2 unchanged. '
+             '<strong>Don’t bond on the current chain</strong> and don’t use <code>siltcli participate</code>: it isn’t needed and won’t carry over as anything special. '
+             'Stake or nominate after Silt v2 launches. <a href="silt-consensus.html">How Silt v2 staking works</a></p>'
+             '<p>To help people take part, the founder gives small SILT grants, one per person, to stake in Silt v2. '
+             '<a href="silt-grants.html">SILT grants</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'

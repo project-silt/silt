@@ -1,13 +1,13 @@
 # The plan: from mining to Silt v2
 
-Silt starts as a proof-of-work chain so that SILT is spread fairly from zero. It then switches to **Silt v2**, a chain built on Bittensor's Subtensor, where anyone who bonds 10 SILT can help run the network. This page lists what happens and when, and explains why. Heights are fixed. Dates are estimates that assume blocks keep their 3-second pace.
+Silt starts as a proof-of-work chain so that SILT is spread fairly from zero. It then switches to **Silt v2**, a chain built on Bittensor's Subtensor, secured by nominated proof of stake: anyone can stake SILT to help run the network. This page lists what happens and when, and explains why. Heights are fixed. Dates are estimates that assume blocks keep their 3-second pace.
 
 ## Timeline
 
 | Block | Around | What happens |
 | --- | --- | --- |
 | 0 | December 4, 2026 | Mainnet starts with zero SILT. CPU mining opens to everyone. |
-| 300,000 | December 15, 2026 | The v47 rules switch on. Nodes on v46 or older stop following the chain. **Install v47 before this block.** Founding-seat bonds open. |
+| 300,000 | December 15, 2026 | The v47 rules switch on. Nodes on v46 or older stop following the chain. **Install v47 before this block.** |
 | 400,000 | December 19, 2026 | The last mined block. About **100,000 SILT** has been mined in total (400,000 blocks × 0.25 SILT). |
 | 400,001 | right after | The first block of **Silt v2**. Mining never resumes. If v2 isn't live yet, the v47 bridge runs with no block reward until it is. |
 
@@ -19,43 +19,36 @@ The current height is on the [explorer](https://siltapp.io/#explorer). If miners
 
 v47 is the release everyone should run today. It replaces v46, which was never activated. It runs on Linux x86-64 and ARM64, so most PCs and cloud servers can mine. It has fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000, and it refuses any reorganization deeper than 100 blocks, so nobody can replace mined history with a private chain. [Mine SILT step by step](join.md)
 
-## Founding seats (from block 300,000)
+## Before Silt v2: nothing to do
 
-From block 300,000, anyone can permanently bond 10 SILT on the current chain. Under v47 the bond gives no vote: only the founding validator finalizes blocks. But every bond made under v47 **carries over as a Silt v2 seat at block 400,001**. It starts eligible: it can produce blocks and be drawn for the committee from v2's first block, without waiting through probation or the hourly growth limit. As in v2, the bond is permanent and one account holds at most one seat.
-
-**Why?** Silt v2 is secure because its 150-seat committee is drawn at random from many independent seats. A chain that starts with only a handful of seats has a tiny committee, and a tiny committee is cheap to take over. With 5 seats, an attacker who controls 2 can stall finality and one who controls 4 can finalize anything. Seats can only be added at about 10% an hour, so growing from a handful to 150 seats would take about a day. Founding seats let v2 start with many independent seats from its first block.
-
-**What you need:** 10.0001 SILT of spendable (matured) balance: 10 SILT for the bond plus a 0.0001 SILT fee. The bond can never be withdrawn.
-
-**How to bond:** once the chain passes block 300,000, run `siltcli --account miner participate` against your synced v47 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and `siltcli --account miner status` then shows `Seat bond  10 SILT, bonded at block …`. [Step-by-step bonding instructions](join.md#bond-a-founding-seat-from-block-300000)
-
-**Grants:** to help people run founding seats, the founder gives 11 SILT per person, 10 for the bond and 1 for fees, and pledges to run at most 3 seats. [Founding seat grants](founding-seat-grants.md)
+Balances and accounts carry over to Silt v2 unchanged. **Don't bond on the current chain**, and don't use `siltcli participate`. It isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches. [SILT grants](silt-grants.md)
 
 ## At block 400,000: mining ends
 
-**Why end mining at all?** Proof of work was chosen to hand out the first coins fairly: anyone with a CPU could earn them, with no presale and no founder allocation. It is a poor long-term way to secure a small chain. Whoever rents the most CPU can rewrite recent blocks, and energy goes into hashing instead of useful work. Once enough SILT is spread among many holders, bonded seats can secure the chain more cheaply and give faster, final confirmations.
+**Why end mining at all?** Proof of work was chosen to hand out the first coins fairly: anyone with a CPU could earn them, with no presale and no founder allocation. It is a poor long-term way to secure a small chain. Whoever rents the most CPU can rewrite recent blocks, and energy goes into hashing instead of useful work. Once enough SILT is spread among many holders, staking can secure the chain more cheaply and give faster, final confirmations.
 
 **Why a fixed height?** Everyone can see exactly when mining ends, from the first block. Nobody can extend mining for their own benefit, and miners can plan around a known end.
 
-**Why about 100,000 SILT?** That is 0.48% of the 21 million cap. It is enough for thousands of people to bond a 10 SILT seat, and small enough that most SILT is still earned later by the people who run the network.
+**Why about 100,000 SILT?** That is 0.48% of the 21 million cap. It is spread widely enough for many people to stake, and small enough that most SILT is still earned later by the people who secure the network.
 
 ## At block 400,001: Silt v2
 
 Silt v2 is Silt's next chain software. It is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain that runs Bittensor. It keeps all of Silt's mainnet history: every address, balance and mined block carries over. It changes three things.
 
-- **Consensus.** Miners are replaced by **seats**. Anyone can bond 10 SILT for one seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them. For the first year, a founder safeguard seat also controls finality, so a takeover is impossible while the seat pool grows. [How Silt v2 consensus works](silt-consensus.md) · [The safeguard seat](silt-consensus.md#the-founder-safeguard-seat-first-year)
+- **Consensus.** Miners are replaced by **nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. [How Silt v2 consensus works](silt-consensus.md)
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
 - **Subnets.** Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.
 
 The v2 code is in development and is not public yet. It will be published, with a signed release and its own tests, before it runs on mainnet.
 
-| Part of Silt v2 | Status (December 8, 2026) |
+| Part of Silt v2 | Status (December 9, 2026) |
 | --- | --- |
 | Remove Subtensor features Silt doesn't use (root network, EVM, leasing, crowdloans, pool orders) | Done, tested locally |
 | Remove pools, add the order book, Silt's halvings and 3-second blocks | Done, tested locally |
 | Permanent subnets with a SILT burn to register | Done, tested locally |
-| Seats, block production and the 150-seat finality committee with post-quantum keys | Specified, in development |
-| Founder safeguard seat for the first year | Decided, being built |
+| Nominated proof of stake (chain validators, nominators, Phragmén elections, per-era rewards, instant unstaking for nominators, unbonding delay and slashing for chain validators) with post-quantum keys | Decided, being built |
+| More chain validators, after multi-validator testing | Target early January |
+| Auto-buy subnet alpha with a share of staking rewards (opt-in) | Decided, being built |
 | Migration that keeps all mainnet history | To do |
 | Updated wallets, CLI and docs | To do |
 
@@ -79,6 +72,6 @@ v47 is the safety release for the current chain. **Every node and miner must ins
 | --- | --- |
 | A miner | Install v47 before block 300,000 and keep mining until 400,000. [Mining guide](join.md) |
 | A SILT holder | Nothing. Your address and balance carry over to Silt v2. |
-| Planning to run a seat | Bond 10 SILT from block 300,000 for a founding seat that carries over to Silt v2. [Founding seats](#founding-seats-from-block-300000) |
+| Planning to stake or run a chain validator | Nothing yet, and don't bond on the current chain. Stake, nominate or run a chain validator after Silt v2 launches. [Silt v2 consensus](silt-consensus.md) |
 | Planning a subnet | Registration opens in Silt v2. It costs at least 1 SILT, which is burned. Practice on a local network now. [Subnet guide](subnet-guide.md) |
 | Running a Bittensor subnet | Read how subnets, alpha and staking map over. [Bring a Bittensor subnet](bittensor-pilot.md) |

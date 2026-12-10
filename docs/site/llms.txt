@@ -1,8 +1,8 @@
 # Silt
 
-> Silt is a universal incentive layer: a blockchain where anyone can create a subnet that pays people for a kind of work in its own token (alpha). SILT is the native token. It pays for chain security and is the quote currency for every alpha. Mainnet is a live CPU proof-of-work chain until block 400,000. From block 400,001, Silt v2 (a fork of Bittensor's Subtensor) runs with open 10-SILT seats and a 150-seat finality committee.
+> Silt is a universal incentive layer: a blockchain where anyone can create a subnet that pays people for a kind of work in its own token (alpha). SILT is the native token. It pays for chain security and is the quote currency for every alpha. Mainnet is a live CPU proof-of-work chain until block 400,000. From block 400,001, Silt v2 (a fork of Bittensor's Subtensor) runs with nominated proof of stake, modeled on Polkadot (being built).
 
-Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 seconds per block.
+Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 seconds per block.
 
 ## Key facts
 
@@ -13,33 +13,31 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
 - Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
 - Block 300,000 (around December 15, 2026): the v47 rules switch on. Nodes on v46 or older stop following the chain.
-- Founding seats: from block 300,000 anyone can permanently bond 10 SILT. No vote under v47, but each bond carries over as an eligible Silt v2 seat at block 400,001 (no probation), so v2 starts with many independent seats. How to bond: `siltcli --account NAME participate` against a synced v47 node, then `siltcli --account NAME status` shows the seat bond. Steps: https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000
-- Founding seat grants: the founder gives 11 SILT per person (10 for the seat bond, 1 for fees), one grant per person, to people the founder can vouch for or with an established X, GitHub or Discord account. Recipients run a node on a small cloud server, bond after block 300,000, declare their seat key before block 400,000 and keep their own keys. Window December 15 to 19, 2026. Rewards start once Silt v2 is live. The founder runs at most 3 seats. Grant addresses are published after block 400,000. https://siltnetwork.org/docs/founding-seat-grants.html
+- Before Silt v2: holders do nothing. Balances and accounts carry over unchanged. Do NOT bond on the current chain and do NOT use `siltcli participate`: it isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches.
+- SILT grants: the founder gives SILT to people who will stake it in Silt v2, as a chain validator or nominator. Amount being decided. One grant per person. Rewards start once Silt v2 is live. https://siltnetwork.org/docs/silt-grants.html
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
 - Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
 - Block 400,001: Silt v2 begins. Mining never resumes.
 - v47: the safety release for the current chain, required before block 300,000. Mining still ends at 400,000. If Silt v2 is not live at 400,001, the founding validator finalizes blocks as a bridge with NO block reward, so supply stays ~100,000 SILT until v2. Also adds deep-reorg protection and fresh checkpoints during mining.
 - SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
 - Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
-- Silt v2 seats: bond 10 SILT permanently for one seat, one per account, no cap on seats, about 1 hour of probation, eligible seats grow at most 10% per hour.
-- Silt v2 finality: a committee of 150 seats drawn at random every epoch (about 1 hour). 101 of 150 votes finalize, GRANDPA-style. Block production continues if finality stalls.
-- Founder safeguard seat (first year, decided, being built): one founder seat has 450 finality votes next to the 150 drawn votes, so 401 of 600 finalize and it alone can finalize; no number of attacker seats can take over. Finality works like proof of authority for that year, while seats, block production and equal rewards for every other seat stay open. It earns no SILT until it ends; its bond can still be burned for double-signing. It ends by itself at v2 block 10,512,000 (about 1 year). Until then 2 of 3 offline steward keys can only switch off or replace its voting key. It can't make invalid blocks valid (no forged signatures, no moving others' funds, no extra SILT). If its node is down, finality pauses. The emergency key also ends at that block. Summary: governance decentralized after about 90 days, chain security after about 1 year.
-- Founding-seat risk (applies once the first-year safeguard ends): one seat per account, so about 1,000 SILT buys about 100 founding seats. With fewer than about 50 honest founding seats, 100 attacker seats can finalize anything; with 900 honest seats, stalling finality has odds of about 1 in 10^18 per draw. A founding seat without a declared key that registers a key and checks in within 7 days (168 epochs) of the switch becomes eligible at the next epoch, no probation, outside the growth limit, once.
-- Silt v2 rewards: each epoch's subsidy plus all fees, split equally among active seats. Double-signing burns the 10 SILT bond.
+- Silt v2 consensus (decided December 9, 2026; being built): nominated proof of stake (NPoS), modeled closely on Polkadot's current staking after its 2026 reforms. "Chain validators" (consensus) are separate from subnet validators. Chain validators run nodes, bond at least 1,000 SILT of their own (being finalized) and set a commission of 0-100%; their own stake is slashed for double-signing and has an unbonding delay (being built). Anyone can nominate chain validators with SILT; nominators are NOT slashable and unstake instantly (like TAO), but rewards are paid per era (24 hours), so unstaking mid-era forfeits that era's reward. Phragmén elections pick the chain validator set. Optional (being built): stakers can auto-buy a subnet's alpha with a share of their staking rewards, pooled per subnet, price-capped against the order book average, spread over time, bought alpha staked by default. Block production and finality use post-quantum ML-DSA-65 keys instead of BABE/GRANDPA keys.
+- Silt v2 launch: starts at block 400,001 with one chain validator, run by the founder. More chain validators are added after multi-validator testing, target early January; then the set grows through elections. Until others join the founder alone produces and finalizes blocks, but every node checks every block: the founder can't forge signatures, move others' funds, mint SILT or change rules outside the steward window.
+- Silt v2 rewards: all new SILT (0.25 per block, about 7,200 per day, halving by height, 21M cap) goes to chain validators and nominators, paid per 24-hour era, shared by stake after the chain validator's commission. Early issuance is high by design, like early Bitcoin and Bittensor. Fees are SILT only.
 - Accounts: post-quantum ML-DSA-65 (FIPS 204) since launch. At the switch to Silt v2, every address, key and balance carries over unchanged; holders do nothing. Bittensor and Polkadot (classical sr25519/ed25519) keys don't work on Silt. New v2 wallets get a newer ML-DSA-65 address type. In v2, consensus keys are ML-DSA-65 too. Post-quantum networking and RPC are planned to follow. No EVM.
 - Subnets: permanent (never removed, unlimited). Registration burns SILT: 1 SILT first, doubling per registration, decaying back to 1.
 - Alpha: one per subnet, 21,000,000 cap, own halving schedule from registration. Held free or staked (staked by default). Default split: 41% miners, 41% validators, 18% owner.
 - Trading: no liquidity pools. One order book per alpha against SILT, modelled on Stellar's SDEX. Partial fills. No trading fee.
 - Fees: SILT only. No paying fees by selling alpha, no fee sponsors. The alpha price drives nothing (no emission, reward, fee or threshold reads it). Accounts need a little SILT to transact.
-- Status of Silt v2: in development, not yet public. The strip, no-pools order book and permanent subnets are done and tested locally. The seat consensus is specified and in development. The migration and clients are still to do.
+- Status of Silt v2: in development, not yet public. The strip, no-pools order book and permanent subnets are done and tested locally. Nominated proof of stake is decided and being built. The migration and clients are still to do.
 
 ## Pages
 
 ### Understand Silt
 
 - [How Silt works](https://siltnetwork.org/docs/network.html): subnets, alpha, order books, fees and accounts, with reasons.
-- [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, seat rewards and alpha.
-- [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): seats, probation, block production, the 150-seat committee, the first-year founder safeguard seat, rewards, slashing, emergency fallback, with reasons.
+- [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, staking rewards and alpha.
+- [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): nominated proof of stake modeled on Polkadot: chain validators, nominators, elections, launch with one chain validator, rewards per era, auto-buy alpha, unstaking, slashing, post-quantum keys, with reasons.
 - [The plan](https://siltnetwork.org/docs/roadmap.html): timeline from mining to Silt v2, v47, and why mining ends.
 - [Litepaper](https://siltnetwork.org/docs/litepaper.html): why Silt exists and why it uses order books instead of pools.
 
@@ -47,12 +45,12 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 
 - [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v47, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
 - [Run a node](https://siltnetwork.org/docs/launch.html): v47 operators, upgrades, checkpoints and backups.
-- [Founding seat grants](https://siltnetwork.org/docs/founding-seat-grants.html): 11 SILT per person to run a founding seat; who can apply, what recipients do, timeline, the founder's 3-seat pledge.
+- [SILT grants](https://siltnetwork.org/docs/silt-grants.html): SILT to stake in Silt v2; who can apply, what recipients do, how to apply.
 
 ### Use Silt
 
 - [Browser wallet](https://siltnetwork.org/docs/browser-wallet.html): install, create or restore an account, stake and trade in the browser.
-- [siltcli](https://siltnetwork.org/docs/siltcli.html): create an account, check balances and mining rewards, send SILT and bond a founding seat from a terminal.
+- [siltcli](https://siltnetwork.org/docs/siltcli.html): create an account, check balances and mining rewards, and send SILT from a terminal.
 - [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills), practised on a local network.
 
 ### Build
@@ -60,12 +58,12 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - [Subnet participants](https://siltnetwork.org/docs/subnet-guide.html): subnet ownership, mining, validation and dividends on a practice network.
 - [Bring a Bittensor subnet](https://siltnetwork.org/docs/bittensor-pilot.html): run one of your subnet's jobs on a local Silt network and verify the payout.
 - [RPC & extrinsics](https://siltnetwork.org/docs/developers.html): public RPC endpoints, the Silt runtime API, signing and moving code from the Bittensor SDK.
-- [Exchange integration (Silt v2)](https://siltnetwork.org/docs/exchange-integration.html): for exchanges and custodians listing SILT after v2. Run an archive v2 node; addresses are SS58 prefix 42 (old proof-of-work addresses unchanged; new wallets use fixed ML-DSA-65 keys); credit deposits from Balances.Transfer events in finalized blocks only (150-seat committee, more than two-thirds; no block count); withdraw with transfer_keep_alive, mortal era, SILT fee quoted by payment_queryInfo; existential deposit 500 grains; v2 block numbers restart at 0 (height = v2 block + 400,000); balances carried over exactly at block 400,000. Items not final are marked 'To be confirmed'.
+- [Exchange integration (Silt v2)](https://siltnetwork.org/docs/exchange-integration.html): for exchanges and custodians listing SILT after v2. Run an archive v2 node; addresses are SS58 prefix 42 (old proof-of-work addresses unchanged; new wallets use fixed ML-DSA-65 keys); credit deposits from Balances.Transfer events in finalized blocks only (more than two-thirds of validators; no block count); withdraw with transfer_keep_alive, mortal era, SILT fee quoted by payment_queryInfo; existential deposit 500 grains; v2 block numbers restart at 0 (height = v2 block + 400,000); balances carried over exactly at block 400,000. Items not final are marked 'To be confirmed'.
 
 ### Trust and governance
 
 - [Governance: who controls Silt's future?](https://siltnetwork.org/docs/governance.html): until Silt v2 block 2,592,000 (~90 days) the 2-of-3 steward keys (all held by the founder today) can upgrade the chain; the runtime then removes sudo by itself and nobody can push an on-chain change. After that, every fix or feature is a new signed node release that operators choose to install, like Bitcoin. No foundation, no treasury, no token vote. How releases work: signed manifests, reproducible builds, release notes, announcements, critical fixes, planned independent co-signers.
-- [Security model](https://siltnetwork.org/docs/security.html): every anti-exploit protection with its reason (mining reorg limit and checkpoints, consensus, order book, SILT-only fees, permanent subnets, post-quantum accounts), plus trust assumptions: the founder's emergency key, the 2-of-3 steward sudo that the runtime removes automatically at v2 block 2,592,000 (about 90 days), the founding-seat phase, and the founder's mining share (as of block 117,861: 111,582 of 117,861 blocks, about 95%, about 27,900 SILT). In Silt v2 the alpha price drives nothing: no emission, reward, fee or threshold reads it. Fees are SILT only; there are no alpha-funded fees.
+- [Security model](https://siltnetwork.org/docs/security.html): every anti-exploit protection with its reason (mining reorg limit and checkpoints, consensus, order book, SILT-only fees, permanent subnets, post-quantum accounts), plus trust assumptions: the founder's single validator at launch, the 2-of-3 steward sudo that the runtime removes automatically at v2 block 2,592,000 (about 90 days), and the founder's mining share (as of block 117,861: 111,582 of 117,861 blocks, about 95%, about 27,900 SILT). In Silt v2 the alpha price drives nothing: no emission, reward, fee or threshold reads it. Fees are SILT only; there are no alpha-funded fees.
 - [Audit & readiness](https://siltnetwork.org/docs/review.html): public mainnet checks, local rehearsals and what each one proved.
 
 ## Sources
