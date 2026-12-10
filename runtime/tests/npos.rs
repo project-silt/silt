@@ -242,3 +242,31 @@ fn at_day_90_sudo_root_schedules_and_safe_mode_end() {
         assert!(cancel.dispatch(RuntimeOrigin::root()).is_err());
     });
 }
+
+#[test]
+fn rewards_conserve_silt_to_the_rao() {
+    ext().execute_with(|| {
+        let issuance0 = u64::from(Balances::total_issuance());
+        let minted0 = u64::from(pallet_subtensor::SiltMinted::<Runtime>::get());
+        let pot = Seats::pot_account();
+        let alice0 = u64::from(Staking::ledger(alice().into()).unwrap().active);
+        run_to_era(4);
+        let blocks = u64::from(System::block_number());
+        let minted = u64::from(pallet_subtensor::SiltMinted::<Runtime>::get()) - minted0;
+        // Exactly 0.25 SILT per block, all of it into the reward pot.
+        assert_eq!(minted, blocks * SILT / 4);
+        assert_eq!(u64::from(Balances::total_issuance()) - issuance0, minted);
+        let pot_before = free(&pot);
+        for era in 1..=3 {
+            assert!(signed(&bob(), staking(pallet_staking::Call::payout_stakers { validator_stash: alice(), era })).is_ok());
+        }
+        let paid = u64::from(Staking::ledger(alice().into()).unwrap().active) - alice0;
+        assert!(paid > 0);
+        // Payouts move SILT from the pot to the staker: nothing minted, nothing lost.
+        assert_eq!(pot_before - free(&pot), paid);
+        assert_eq!(u64::from(Balances::total_issuance()) - issuance0, minted);
+        // Every rao minted is either paid out or still in the pot (above its ED).
+        let ed = u64::from(<Runtime as pallet_balances::Config>::ExistentialDeposit::get());
+        assert_eq!(free(&pot) - ed + paid, minted);
+    });
+}
