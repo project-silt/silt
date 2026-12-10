@@ -70,8 +70,19 @@ impl SeatKeystore {
         Ok(store)
     }
 
-    /// Add a seed (written to disk if the keystore has a directory). Returns its key hash.
+    /// Add an imported seed (written to disk if the keystore has a directory). It may have
+    /// signed elsewhere, so without its watermark it signs nothing until a first-use floor
+    /// (silt/NPOS.md 6.3). Returns its key hash.
     pub fn insert_seed(&self, seed: [u8; 32]) -> Result<KeyHash, String> {
+        self.insert(seed, false)
+    }
+
+    /// Add a key that has never signed (a public dev key): its watermark starts at zero.
+    pub fn insert_unused_seed(&self, seed: [u8; 32]) -> Result<KeyHash, String> {
+        self.insert(seed, true)
+    }
+
+    fn insert(&self, seed: [u8; 32], unused: bool) -> Result<KeyHash, String> {
         let signer = Signer::from_seed(seed);
         let kh = signer.key_hash();
         if let Some(dir) = &self.dir {
@@ -92,6 +103,9 @@ impl SeatKeystore {
             let mut f = opts.open(&path).map_err(|e| e.to_string())?;
             f.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
             f.sync_all().map_err(|e| e.to_string())?;
+            if unused {
+                crate::watermark::Watermark::create_unused(dir, &kh)?;
+            }
             crate::watermark::register(kh, crate::watermark::Watermark::open(dir, &kh)?);
         }
         self.keys.write().insert(kh, Arc::new(signer));
@@ -103,7 +117,7 @@ impl SeatKeystore {
         let mut seed = [0u8; 32];
         use rand::RngCore;
         rand::rngs::OsRng.fill_bytes(&mut seed);
-        self.insert_seed(seed)
+        self.insert(seed, true)
     }
 
     pub fn signer(&self, kh: &KeyHash) -> Option<Arc<Signer>> {

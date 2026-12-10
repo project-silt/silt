@@ -209,6 +209,7 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 if !set.verify_vote(&g, *round, *id, message, signature) {
                     return ValidationResult::Discard;
                 }
+                crate::watermark::observe_round(*set_id, *round);
                 // A vote by one of our seats that this process did not sign: adopt it into
                 // the journal, so this node never signs a different vote in that round. It
                 // is usually our own vote from before a restart that lost the journal, and
@@ -241,7 +242,10 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                         return ValidationResult::Discard;
                     }
                 }
-                let accept = |this: &Self| *this.best_commit.lock() = (cert.set_id, cert.target_number);
+                let accept = |this: &Self| {
+                    *this.best_commit.lock() = (cert.set_id, cert.target_number);
+                    crate::watermark::observe_round(cert.set_id, cert.round);
+                };
                 if cert.set_id == set.set_id {
                     if cert.check(&g, &set.keyed(), |_, _| true).is_ok() {
                         accept(self);
