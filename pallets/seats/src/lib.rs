@@ -27,6 +27,7 @@ pub use pallet::*;
 mod draw;
 mod finality;
 mod rewards;
+pub mod session;
 pub mod types;
 pub mod weights;
 
@@ -38,6 +39,7 @@ mod tests;
 mod scale;
 
 pub use rewards::RewardSink;
+pub use session::{OnSeatAuthor, OnValidatorKey, SeatOffence, SiltSessionKeys, SILT_KEY_TYPE};
 pub use types::*;
 
 use alloc::vec::Vec;
@@ -127,6 +129,16 @@ pub mod pallet {
         type SlotDuration: Get<u64>;
         /// Burned bonds are reported here.
         type OnBurn: OnSeatBurn<BalanceOf<Self>>;
+        /// Silt v2: membership comes from `pallet-session` (see [`session`]). Bonding,
+        /// check-in admission, seat payouts and bond burning are then off.
+        #[pallet::constant]
+        type SessionDriven: Get<bool>;
+        /// Session-driven: equivocations are reported here (to staking's offences).
+        type OnOffence: SeatOffence<Self::AccountId>;
+        /// Session-driven: each block's author (era points).
+        type OnAuthor: OnSeatAuthor<Self::AccountId>;
+        /// Session-driven: sets the session keys after `set_validator_key`.
+        type OnValidatorKey: OnValidatorKey<Self::AccountId>;
         type WeightInfo: WeightInfo;
     }
 
@@ -286,6 +298,27 @@ pub mod pallet {
     #[pallet::storage]
     pub type EmergencyKey<T> = StorageValue<_, ConsensusKey>;
 
+    // ---------------------------------------------------------------- storage: v2 (NPoS)
+
+    /// Session-driven: the seat of each session validator, by validator index.
+    #[pallet::storage]
+    pub type SessionSeats<T> =
+        StorageValue<_, BoundedVec<Option<SeatId>, ConstU32<MAX_COMMITTEE>>, ValueQuery>;
+
+    /// Session-driven: the epoch in which the current session started.
+    #[pallet::storage]
+    pub type LastSessionEpoch<T> = StorageValue<_, u64, ValueQuery>;
+
+    /// Session-driven: equivocation proofs already reported (by `blake2_256` of the proof),
+    /// so one proof is accepted once. A seat is not tombstoned in this mode.
+    #[pallet::storage]
+    pub type ReportedProofs<T> = StorageMap<_, Identity, H256, ()>;
+
+    /// Session-driven: SILT committed from the reward pot to each staking era's payout
+    /// (written by the runtime's `EraPayout`).
+    #[pallet::storage]
+    pub type StakingCommitted<T: Config> = StorageMap<_, Twox64Concat, u32, BalanceOf<T>, ValueQuery>;
+
     #[pallet::storage]
     pub type EmergencyNonce<T> = StorageValue<_, u32, ValueQuery>;
 
@@ -418,6 +451,10 @@ pub mod pallet {
         BadEmergencySignature,
         NoEmergencyKey,
         NoRecentProducers,
+        /// Seats come from staking (session-driven): use `set_validator_key`.
+        SessionDriven,
+        /// `set_validator_key` is only for the session-driven mode.
+        NotSessionDriven,
     }
 
     // ---------------------------------------------------------------- hooks
@@ -442,6 +479,7 @@ pub mod pallet {
         #[pallet::weight(T::WeightInfo::bond_seat())]
         pub fn bond_seat(origin: OriginFor<T>, key: ConsensusKey, pop: alloc::boxed::Box<Signature>) -> DispatchResult {
             let who = ensure_signed(origin)?;
+            ensure!(!T::SessionDriven::get(), Error::<T>::SessionDriven);
             if let Some(seat) = SeatOf::<T>::get(&who) {
                 if Seats::<T>::get(seat).is_some_and(|s| !s.status.is_slashed()) {
                     return Err(Error::<T>::AlreadyHasSeat.into());
@@ -479,6 +517,7 @@ pub mod pallet {
         #[pallet::weight(T::WeightInfo::rotate_seat_key())]
         pub fn rotate_seat_key(origin: OriginFor<T>, key: ConsensusKey, pop: alloc::boxed::Box<Signature>) -> DispatchResult {
             let who = ensure_signed(origin)?;
+            ensure!(!T::SessionDriven::get(), Error::<T>::SessionDriven);
             let seat_id = SeatOf::<T>::get(&who).ok_or(Error::<T>::SeatNotFound)?;
             let mut seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
             ensure!(!seat.status.is_slashed(), Error::<T>::SeatSlashed);
@@ -530,6 +569,7 @@ pub mod pallet {
         ) -> DispatchResult {
             ensure_none(origin)?;
             let seat = Self::check_block_equivocation(&proof)?;
+            Self::mark_reported(&proof.encode());
             Self::slash(seat, EquivocationKind::Block);
             Ok(())
         }
@@ -543,6 +583,7 @@ pub mod pallet {
         ) -> DispatchResult {
             ensure_none(origin)?;
             let seat = Self::check_vote_equivocation(&proof)?;
+            Self::mark_reported(&proof.encode());
             Self::slash(seat, EquivocationKind::Vote);
             Ok(())
         }
@@ -559,6 +600,23 @@ pub mod pallet {
             ensure_none(origin)?;
             Self::check_emergency(&msg, &signature)?;
             Self::apply_emergency(&msg)?;
+            Ok(())
+        }
+
+        /// Silt v2: register or rotate the caller's validator key (ML-DSA-65) and set its
+        /// session keys. A new key takes effect for slots and finality from the next
+        /// session in which the account is an elected validator. `pop` is as for
+        /// `bond_seat`. Bonds and elections are `pallet-staking`'s.
+        #[pallet::call_index(7)]
+        #[pallet::weight(T::WeightInfo::rotate_seat_key())]
+        pub fn set_validator_key(
+            origin: OriginFor<T>,
+            key: ConsensusKey,
+            pop: alloc::boxed::Box<Signature>,
+        ) -> DispatchResult {
+            let who = ensure_signed(origin)?;
+            ensure!(T::SessionDriven::get(), Error::<T>::NotSessionDriven);
+            Self::do_set_validator_key(&who, key, &pop)?;
             Ok(())
         }
     }
@@ -832,8 +890,10 @@ impl<T: Config> Pallet<T> {
             let key = ConsensusKey::mldsa65_from_slice(&s.key).expect("seat key must be 1,952 bytes");
             assert!(!KeyOwner::<T>::contains_key(key.key_hash()), "duplicate genesis seat key");
             assert!(!SeatOf::<T>::contains_key(&s.owner), "one genesis seat per account");
-            T::Currency::hold(&HoldReason::SeatBond.into(), &s.owner, T::SeatBond::get())
-                .expect("genesis seat owner must hold at least the seat bond plus ED");
+            if !T::SessionDriven::get() {
+                T::Currency::hold(&HoldReason::SeatBond.into(), &s.owner, T::SeatBond::get())
+                    .expect("genesis seat owner must hold at least the seat bond plus ED");
+            }
             let position = EligibleCount::<T>::get();
             let seat = Self::create_seat(s.owner.clone(), key, 0, SeatStatus::Active { position });
             Eligible::<T>::insert(position, seat);
@@ -891,6 +951,10 @@ impl<T: Config> Pallet<T> {
         LastCheckInWindow::<T>::insert(seat_id, window);
         Self::mark_seen(seat_id, CurrentEpoch::<T>::get());
         Self::deposit_event(Event::CheckedIn { seat: seat_id, window });
+        if T::SessionDriven::get() {
+            // Membership is the session's; a check-in only marks the seat seen.
+            return;
+        }
         let p = Self::params();
         match seat.status {
             SeatStatus::Probation { streak, last_window } => {
@@ -1083,6 +1147,11 @@ impl<T: Config> Pallet<T> {
         });
         LastProduced::<T>::insert(pre.seat, pre.slot);
         Self::mark_seen(pre.seat, epoch);
+        if T::SessionDriven::get() {
+            if let Some(seat) = Seats::<T>::get(pre.seat) {
+                T::OnAuthor::authored(&seat.owner);
+            }
+        }
 
         // Emergency change enactment.
         if let Some((set_id, enact_at, base)) = PendingForced::<T>::get() {
@@ -1129,6 +1198,12 @@ impl<T: Config> Pallet<T> {
                     }
                 }
             });
+        }
+
+        if T::SessionDriven::get() {
+            // Rewards are staking's; the committee is redrawn at the session change.
+            let _ = prev;
+            return weight.saturating_add(db.reads_writes(8, 8));
         }
 
         // Rewards of the epochs that ended.
@@ -1205,7 +1280,22 @@ impl<T: Config> Pallet<T> {
         ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
         let key = SeatKeys::<T>::get(proof.seat, proof.key_gen).ok_or(Error::<T>::InvalidProof)?;
         ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
+        Self::ensure_not_reported(&proof.encode())?;
         Ok(proof.seat)
+    }
+
+    fn ensure_not_reported(encoded: &[u8]) -> Result<(), Error<T>> {
+        if T::SessionDriven::get() {
+            let h = H256(sp_io::hashing::blake2_256(encoded));
+            ensure!(!ReportedProofs::<T>::contains_key(h), Error::<T>::AlreadySlashed);
+        }
+        Ok(())
+    }
+
+    fn mark_reported(encoded: &[u8]) {
+        if T::SessionDriven::get() {
+            ReportedProofs::<T>::insert(H256(sp_io::hashing::blake2_256(encoded)), ());
+        }
     }
 
     pub(crate) fn check_vote_equivocation(proof: &VoteEquivocationProof) -> Result<SeatId, Error<T>> {
@@ -1219,6 +1309,7 @@ impl<T: Config> Pallet<T> {
         ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
         let key = SeatKeys::<T>::get(proof.seat, key_gen).ok_or(Error::<T>::InvalidProof)?;
         ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
+        Self::ensure_not_reported(&proof.encode())?;
         Ok(proof.seat)
     }
 
@@ -1226,6 +1317,12 @@ impl<T: Config> Pallet<T> {
     pub(crate) fn slash(seat_id: SeatId, kind: EquivocationKind) {
         let Some(mut seat) = Seats::<T>::get(seat_id) else { return };
         if seat.status.is_slashed() {
+            return;
+        }
+        if T::SessionDriven::get() {
+            // Staking slashes the validator's own stake (and disables it); offences
+            // deduplicate repeated reports.
+            T::OnOffence::report(seat.owner.clone(), kind);
             return;
         }
         let bond = T::SeatBond::get();

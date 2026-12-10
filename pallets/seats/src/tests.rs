@@ -251,8 +251,12 @@ fn insufficient_balance_fails() {
 #[test]
 fn no_unbond_call_exists() {
     let names = <Call<Test> as GetCallName>::get_call_names();
-    assert!(names.iter().all(|n| !n.contains("unbond") && !n.contains("set_") && !n.contains("sudo")));
-    assert_eq!(names.len(), 7);
+    // Silt v2: `set_validator_key` registers a validator's ML-DSA-65 key (session-driven mode
+    // only); bonds are pallet-staking's.
+    assert!(names.iter().all(|n| !n.contains("unbond")
+        && (!n.contains("set_") || *n == "set_validator_key")
+        && !n.contains("sudo")));
+    assert_eq!(names.len(), 8);
 }
 
 // ------------------------------------------------------------------ probation

@@ -18,8 +18,10 @@ impl<T: Config> OnUnbalanced<Credit<T::AccountId, T::Currency>> for RewardSink<T
         let pot = Pallet::<T>::pot_account();
         match T::Currency::resolve(&pot, credit) {
             Ok(()) => {
-                let epoch = CurrentEpoch::<T>::get();
-                EpochPot::<T>::mutate(epoch, |p| *p = p.saturating_add(amount));
+                if !T::SessionDriven::get() {
+                    let epoch = CurrentEpoch::<T>::get();
+                    EpochPot::<T>::mutate(epoch, |p| *p = p.saturating_add(amount));
+                }
                 TotalRouted::<T>::mutate(|t| *t = t.saturating_add(amount));
             }
             Err(dropped) => {

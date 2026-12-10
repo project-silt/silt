@@ -100,6 +100,10 @@ impl pallet_silt_seats::Config for Test {
     type SeatBond = SeatBond;
     type SlotDuration = SlotDuration;
     type OnBurn = RecordBurn;
+    type SessionDriven = frame_support::traits::ConstBool<false>;
+    type OnOffence = ();
+    type OnAuthor = ();
+    type OnValidatorKey = ();
     type WeightInfo = ();
 }
 
