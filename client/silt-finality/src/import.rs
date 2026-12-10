@@ -66,6 +66,7 @@ where
         sp_blockchain::tree_route(&**client, hash, *h).is_ok_and(|r| r.common_block().hash == hash)
     })
     .map_err(|e| format!("{e:?}"))?;
+    crate::watermark::observe_round(cert.set_id, cert.round);
     Ok(cert)
 }
 

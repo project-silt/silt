@@ -120,8 +120,9 @@ switch. So classic `pallet-staking` is vendored with the smallest diff (2A.5).
 ### 2A.1 Nominators
 
 - **Not slashable.** A validator's slash never touches its nominators. In `slashing.rs`, the
-  nominator part of `compute_slash` is skipped, and nominations are not withdrawn after a
-  slash.
+  nominator part of `compute_slash` is skipped. Polkadot's protection for nominators stays:
+  a slashed validator is chilled, and nominations made before its slash are ignored by the next
+  election until the nominator nominates again.
 - **Instant unstake.** `unbond` by a stash that is not a validator, and has not been one in the
   last `BondingDuration` eras, releases the SILT at once (`withdraw_unbonded` runs in the same
   call), with no unlocking chunk.
@@ -217,7 +218,10 @@ The changes:
    the era (`pallet/impls.rs`).
 4. A `RewardDivert` hook in `make_payout` for auto-buy, default `()` (section 8).
 
-The diff size is recorded in the deviations table once built.
+**Diff size (commit `076b75d81`):** 150 lines added and 9 removed in 4 files (`lib.rs`,
+`pallet/mod.rs`, `pallet/impls.rs`, `slashing.rs`), plus `tests_silt.rs`. Commit `208f0c052`
+is the unchanged upstream copy, so `git diff 208f0c052 076b75d81 -- vendor/pallet-staking` is
+the whole Silt change.
 
 ## 3. Starting with one validator, and how the set grows
 
@@ -305,6 +309,9 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 21 | Minimum validator self-stake | Governance-set (DOT amounts) | **1,000 SILT** | The self-stake is the whole slashing budget (2A.3) |
 | 22 | Payout hook | none | `RewardDivert` in `make_payout`: an opted-in share of a staker's payout is minted to the auto-buy pot instead of the payee. Default `()` (none) | Auto-buy (section 8). Staking reads nothing back |
 | 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
+| 24 | Voter list | `pallet-bags-list` | For launch, staking's plain maps (`UseNominatorsAndValidatorsMap`). Bags-list is needed only when voters approach the 22,500 snapshot bound | Fewer moving parts for Dec 19. Add bags-list by upgrade before about 10,000 nominators |
+| 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
+| 26 | Not in the Dec 19 build | | Finality era points (deviation 10), automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4), the sudo-removal hook | Not needed while there is one validator. All must land by upgrade before block 2,592,000, while sudo still exists |
 
 **Not used:**
 - BABE and the GRANDPA pallet;
@@ -386,9 +393,11 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
 - **Unchanged:** each block, the halving schedule mints the subsidy into the reward pot, and
   `SiltMinted` keeps the cap exact. Fees and tips go to the pot too. The pot records each era's
   inflow.
-- **`era_payout` returns `(EraInflow[era] + Recovered, 0)`.** `Recovered` is the pot balance −
-  ED − everything still owed to the last 84 eras. When an era expires, its unclaimed part is
-  dropped from what is owed, so it is paid again in a later era.
+- **`era_payout` returns `(pot balance − ED − owed, 0)`** (`runtime/src/npos.rs`,
+  `SiltEraPayout`). `owed` is, for each of the last 84 eras, what was committed to it
+  (`Seats::StakingCommitted`) minus what was paid (`Staking::ErasRewardPaid`). This equals the
+  era's inflow plus anything recovered. When an era expires, its unclaimed part (including SILT
+  forfeited by mid-era unstaking) is no longer owed, so a later era pays it.
 - **Payout:** staking mints each payout and passes the total to `T::Reward`
   (`sdk/substrate/frame/staking/src/pallet/impls.rs:393`). Silt's handler burns the same amount
   from the pot. A payout is therefore a transfer, and issuance stays exact.
@@ -396,10 +405,19 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
 
 ### 5.5 Governance calls and day 90
 
-The steward origin is `EnsureSignedBy` the 2-of-3 steward multisig account (the sudo account)
-**and** `block < 2,592,000`. It is a custom origin, not a `pallet-collective`. A collective adds
-proposals, voting and Root-only membership changes. The multisig already exists and the wallets
-can already sign for it.
+The steward origin is Root (sudo; the sudo key is the 2-of-3 steward multisig) **and**
+`block < 2,592,000`. It is not a `pallet-collective`: a collective adds proposals, voting and
+Root-only membership changes, and the multisig already exists and the wallets can already sign
+for it.
+
+As built (`runtime/src/npos.rs`):
+- `RootUntilDay90` is staking's `AdminOrigin` (`cancel_deferred_slash`, `restore_ledger`).
+- `sudo_allowed` refuses every sudo call from block 2,592,000, and any sudo call that wraps a
+  call from the "Blocked always" row (also inside `utility` batches). It is checked twice: in
+  the sudo transaction extension, and in the call filter (so sudo reached through the multisig
+  or a proxy gets the same limits).
+- `NposCallFilter` blocks the "Blocked always" calls, `Session::set_keys` (validators use
+  `Seats::set_validator_key`) and the phase-3 seat calls `bond_seat` and `rotate_seat_key`.
 
 | Staking call (index) | Polkadot | Silt |
 |---|---|---|
@@ -410,7 +428,8 @@ can already sign for it.
 | `restore_ledger` 29 | Admin | Stewards until 2,592,000 (repairs a ledger from on-chain holds) |
 | Everything signed (`bond`, `nominate`, `validate`, `payout_stakers*`, `chill_other`, …) | Signed | Unchanged |
 
-The sudo-removal hook at block 2,592,000 also:
+Deferred to a runtime upgrade before block 2,592,000 (deviation row 26): the sudo-removal hook,
+which also:
 - resets `ForceEra`;
 - clears `Invulnerables`;
 - cancels Root-origin schedules;
@@ -481,40 +500,81 @@ The sudo-removal hook at block 2,592,000 also:
 
 ### 6.3 The fenced handover and the signing watermark
 
-**Code change (work item 5): a signing watermark next to the key.**
+**Code change (work item 5): a signing watermark next to the key.** Built in
+`client/silt-finality/src/watermark.rs`:
 - The seat keystore keeps `mldsa65-<KeyHash>.watermark` beside the seed, holding the highest
-  sealed slot and the highest `(set_id, round, phase)` voted.
-- It is written and fsync'd **before** every signature, as the vote journal already is.
-- The node refuses to sign at or below the watermark.
-- **A key with no watermark file refuses to sign** unless the node is started once with an
-  explicit `--first-use-of-key` flag.
+  sealed slot and the highest `(set_id, round)` voted (SCALE).
+- It is written, fsync'd and renamed into place **before** every signature it allows.
+- The node refuses to seal at or below the slot. It refuses to vote below the round, and in
+  the same round unless its own vote journal already holds a vote of that key in that round
+  (then the database voted, and the journal guards the phases).
+- An unreadable watermark file stops the node at start.
+- **A key with no watermark file signs nothing.** That is any key added with
+  `seat-key insert` (an imported seed may have signed elsewhere) or copied without its
+  watermark. Keys made by `seat-key generate` (never used) and the public dev keys
+  (`--alice`, `seat-key insert-dev`) start at zero.
+- **First use:** `--first-use-of-key=i-have-fenced-the-primary` (any other value is refused).
+  A key with no file then listens for 65 s (longer than the 60 s gossip resend period), and its
+  watermark starts at a **floor, never zero**:
+  - slots: the highest slot of any block this node verified;
+  - votes: the highest `(set, round)` in any verified vote, commit or justification it
+    received. Unsigned neighbor announcements are not used: a peer could announce a huge round
+    and stop the key from ever voting. Until the key's first vote, the vote floor keeps rising
+    with what is heard, and the finality worker listens again (66 s) after sync before voting.
+  - It signs only strictly above the floor (not even in the floor round). The floor is stored,
+    so a restart keeps it.
+  - Test: `a_first_use_key_never_signs_at_or_below_the_observed_floor`.
+- Not built: `--skip-signing-for` (not needed: the first-use floor replaces it).
 
 **Why this fixes the empty-database bug.** The safeguard test (`silt/localnet/safeguard/RESULTS.md`)
 found that a node restarted on an empty database during a stall lost its vote journal. It
 voted again in rounds it had already voted in, and was slashed. The watermark lives with the
 key, not in the chain database, so wiping the database no longer wipes the memory of what the
-key has signed. On restart the voter starts above the watermark round.
+key has signed.
 
-**Handover runbook (standby takes over):**
+**Genesis validator, first start.** Lee's key is imported with `seat-key insert` (no watermark
+file), so the first start at block 400,001 uses `--first-use-of-key=i-have-fenced-the-primary`
+once; nothing has signed with the key before, so the floor is the genesis state. Or generate
+the key on the validator with `seat-key generate`, which starts at zero.
+
+### 6.4 Standby procedure
+
+The standby is a synced node with no seat key: a full node that follows the chain. It never
+holds the key while the primary runs.
+
+**Normal path (the primary's disk is readable):**
 1. **Fence the primary.** Confirm it is down. Stop and disable its service. If it can't be
-   reached, power it off through the provider's console, and detach or snapshot its disk.
+   reached, power it off through the provider's console and detach or snapshot its disk.
    Never skip this step.
-2. **Move the key and its watermark together.** Take them from the primary's disk (mount the
-   detached volume, or use a fresh snapshot), not from an old backup. A stale watermark is
-   dangerous.
-3. **If the primary's disk can't be read,** start the standby with `--skip-signing-for 10m`.
-   For 10 minutes it signs nothing; after that it seals only new slots. Slots are wall-clock, so
-   seals can never collide with anything the dead primary signed. It votes only in rounds above
-   the highest round seen in any commit or justification on the network, plus a margin of 100.
-   Without the primary nobody else can have voted for that key, so this is safe.
-4. **Start** the standby with the key. The doppelganger check (66 s listen, probe slot) is a
-   last safety net: if the primary was in fact still running, the standby refuses to sign.
-5. **Never bring the old primary back with the key.** Wipe its keystore before it rejoins as a
+2. **Copy the key and its watermark together** from the primary's disk (mount the detached
+   volume or a fresh snapshot), not from an old backup: an old watermark is dangerous.
+   Files: `mldsa65-<KeyHash>.json` and `mldsa65-<KeyHash>.watermark` from the seat-key
+   directory, into the standby's seat-key directory (directory mode 0700, files 0600).
+3. **Restart the standby** with the key, no special flags. It signs above the copied watermark.
+   The doppelganger check (66 s listen, probe slot) is a last net: if the primary was in fact
+   still running, the standby refuses to sign.
+4. **Never bring the old primary back with the key.** Wipe its keystore before it rejoins as a
    keyless node.
+
+**Dead-disk path (the primary's disk can't be read):**
+1. **Fence the primary for good**: power it off at the provider and destroy or detach its disk,
+   so it can never come back with the key. This is what the flag's value acknowledges.
+2. **Add the key from the offline backup** of the seed: `seat-key insert --seed-file …`. It has
+   no watermark, so it will not sign yet.
+3. **Restart the standby once with `--first-use-of-key=i-have-fenced-the-primary`.** It listens
+   65 s, sets the floor from what it has seen (above), and signs only above it. Slots are
+   wall-clock, so new slots are past anything the dead primary sealed; rounds start above the
+   highest round anyone has shown a signed vote or commit for.
+4. Remove the flag from the service file once the key has signed (the watermark file now
+   exists, and the flag would let the next imported key skip its check).
+5. Residual risk: a vote the primary made in a round **above** everything the network still
+   holds (sent to nobody, or lost). With one validator, such a vote did not finalize anything,
+   and a peer would need it to prove an equivocation; nobody has it. This is the risk the
+   project accepts to avoid a chain halt with no recovery short of a hard fork.
 
 Test it in the six-node run:
 - handover with the disk readable;
-- handover with the disk unreadable;
+- handover with the disk dead (first use);
 - a deliberate attempt with the primary still running, which must be refused by the
   doppelganger check;
 - an empty-database restart, which must not double-vote.

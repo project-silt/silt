@@ -8,8 +8,18 @@
 //! sign a second block for a slot or a second vote in a round the key already used.
 //!
 //! File: `<keystore>/mldsa65-<hex(KeyHash)>.watermark`, SCALE `(seal_slot, set_id, round)`,
-//! replaced atomically (write, fsync, rename) before every signature it allows. A key with no
-//! file starts at zero. An in-memory keystore has no watermark (dev and tests).
+//! replaced atomically (write, fsync, rename) before every signature it allows. An in-memory
+//! keystore has no watermark (dev and tests).
+//!
+//! **A key with no file** (an imported seed, or a key moved without its watermark) signs
+//! nothing, unless the node was started with
+//! `--first-use-of-key=i-have-fenced-the-primary` (the dead-disk handover, NPOS.md 6.3). Then
+//! the key first listens for [`FIRST_USE_LISTEN`] (65 s, longer than a gossip resend period),
+//! and its watermark starts at a **floor**, never at zero: the highest slot of any block this
+//! node verified, and the highest `(set, round)` in any verified vote, commit or
+//! justification it received. It signs only
+//! strictly above that floor. Keys made by `seat-key generate` (never used) and the public
+//! dev keys start at zero.
 
 use codec::{Decode, Encode};
 use parking_lot::Mutex;
@@ -19,8 +29,41 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    sync::{Arc, OnceLock},
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
 };
+
+static FIRST_USE: AtomicBool = AtomicBool::new(false);
+static SEEN_SLOT: AtomicU64 = AtomicU64::new(0);
+static SEEN_ROUND: Mutex<(u64, u64)> = parking_lot::const_mutex((0, 0));
+
+/// `--first-use-of-key` was given (call before the keystore opens).
+pub fn set_first_use(allowed: bool) {
+    FIRST_USE.store(allowed, Ordering::SeqCst);
+}
+
+/// A verified block's slot (the slot floor of a first-use key).
+pub fn observe_slot(slot: u64) {
+    SEEN_SLOT.fetch_max(slot, Ordering::SeqCst);
+}
+
+/// A round seen in a verified vote, commit or justification (the vote floor of a first-use
+/// key). Unsigned neighbor announcements are not used: a peer could name a huge round and
+/// stop the key from ever voting.
+pub fn observe_round(set_id: u64, round: u64) {
+    let mut seen = SEEN_ROUND.lock();
+    if (set_id, round) > *seen {
+        *seen = (set_id, round);
+    }
+}
+
+fn observed() -> Mark {
+    let (set_id, round) = *SEEN_ROUND.lock();
+    Mark { seal_slot: SEEN_SLOT.load(Ordering::SeqCst), set_id, round }
+}
 
 #[derive(Clone, Copy, Debug, Default, Encode, Decode, PartialEq, Eq)]
 pub struct Mark {
@@ -29,26 +72,95 @@ pub struct Mark {
     pub round: u64,
 }
 
+/// How long a first-use key listens before its floor is fixed.
+pub const FIRST_USE_LISTEN: Duration = Duration::from_secs(65);
+
+/// The acknowledgement `--first-use-of-key` must be given.
+pub const FIRST_USE_ACK: &str = "i-have-fenced-the-primary";
+
+enum State {
+    /// The file exists (or was just created): sign strictly above it (votes: see `allow_vote`).
+    Marked { mark: Mark, strict_round: bool },
+    /// No file. With first use allowed: listening since `since`. Without: never signs.
+    Fresh { first_use: bool, since: Instant },
+}
+
 pub struct Watermark {
     path: PathBuf,
-    mark: Mutex<Mark>,
+    state: Mutex<State>,
+    listen: Duration,
 }
 
 impl Watermark {
-    /// Open (or start) the watermark of `key_hash` in keystore directory `dir`.
-    pub fn open(dir: &Path, key_hash: &KeyHash) -> Result<Self, String> {
-        let path = dir.join(format!("mldsa65-{}.watermark", hex::encode(key_hash.as_bytes())));
-        let mark = match fs::read(&path) {
-            Ok(bytes) => Mark::decode(&mut &bytes[..])
-                .map_err(|e| format!("{}: unreadable watermark ({e}); refusing to sign", path.display()))?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Mark::default(),
-            Err(e) => return Err(format!("{}: {e}", path.display())),
-        };
-        Ok(Self { path, mark: Mutex::new(mark) })
+    fn path_of(dir: &Path, key_hash: &KeyHash) -> PathBuf {
+        dir.join(format!("mldsa65-{}.watermark", hex::encode(key_hash.as_bytes())))
     }
 
-    pub fn mark(&self) -> Mark {
-        *self.mark.lock()
+    /// Open the watermark of `key_hash` in keystore directory `dir`. Without a file, the key
+    /// is fresh: it signs only after a first-use floor (if `--first-use-of-key` was given).
+    pub fn open(dir: &Path, key_hash: &KeyHash) -> Result<Self, String> {
+        Self::open_with(dir, key_hash, FIRST_USE.load(Ordering::SeqCst), FIRST_USE_LISTEN)
+    }
+
+    pub fn open_with(dir: &Path, key_hash: &KeyHash, first_use: bool, listen: Duration) -> Result<Self, String> {
+        let path = Self::path_of(dir, key_hash);
+        let state = match fs::read(&path) {
+            Ok(bytes) => State::Marked {
+                mark: Mark::decode(&mut &bytes[..])
+                    .map_err(|e| format!("{}: unreadable watermark ({e}); refusing to sign", path.display()))?,
+                strict_round: false,
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if first_use {
+                    log::warn!(target: crate::LOG_TARGET, "🔑 First use of a key without a watermark ({}): listening {}s, then signing only above the highest slot and round seen", path.display(), listen.as_secs());
+                } else {
+                    log::error!(target: crate::LOG_TARGET, "🛑 {} is missing: this key will not sign. Move the key's watermark with it, or (after fencing the old node) start once with --first-use-of-key={FIRST_USE_ACK}. See silt/NPOS.md 6.3.", path.display());
+                }
+                State::Fresh { first_use, since: Instant::now() }
+            }
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        Ok(Self { path, state: Mutex::new(state), listen })
+    }
+
+    /// Create the watermark of a key that has never signed (a newly generated or dev key) at
+    /// zero, unless it exists.
+    pub fn create_unused(dir: &Path, key_hash: &KeyHash) -> Result<(), String> {
+        let path = Self::path_of(dir, key_hash);
+        if path.exists() {
+            return Ok(());
+        }
+        let w = Self { path, state: Mutex::new(State::Fresh { first_use: false, since: Instant::now() }), listen: Duration::ZERO };
+        if w.store(&Mark::default()) { Ok(()) } else { Err("cannot write the signing watermark".into()) }
+    }
+
+    /// The current mark (`None` while the key is fresh).
+    pub fn mark(&self) -> Option<Mark> {
+        match &*self.state.lock() {
+            State::Marked { mark, .. } => Some(*mark),
+            State::Fresh { .. } => None,
+        }
+    }
+
+    /// For a fresh key: fix the floor once the listen period is over. False if it may not
+    /// sign yet (or ever).
+    fn settle(&self, state: &mut State) -> bool {
+        match state {
+            State::Marked { .. } => true,
+            State::Fresh { first_use: false, .. } => false,
+            State::Fresh { first_use: true, since } => {
+                if since.elapsed() < self.listen {
+                    return false;
+                }
+                let floor = observed();
+                if !self.store(&floor) {
+                    return false;
+                }
+                log::warn!(target: crate::LOG_TARGET, "🔑 First-use floor fixed: slot {}, set {} round {}; signing only above it", floor.seal_slot, floor.set_id, floor.round);
+                *state = State::Marked { mark: floor, strict_round: true };
+                true
+            }
+        }
     }
 
     fn store(&self, mark: &Mark) -> bool {
@@ -64,7 +176,11 @@ impl Watermark {
 
     /// May the key seal a block for `slot`? Raises the watermark first.
     pub fn allow_seal(&self, slot: u64) -> bool {
-        let mut mark = self.mark.lock();
+        let mut state = self.state.lock();
+        if !self.settle(&mut state) {
+            return false;
+        }
+        let State::Marked { mark, .. } = &mut *state else { return false };
         if slot <= mark.seal_slot {
             return false;
         }
@@ -79,11 +195,29 @@ impl Watermark {
     /// May the key vote in `(set_id, round)`? `journal_has_round` is whether this node's vote
     /// journal already holds a vote of this key in that round (then the database is the one
     /// that voted, and the journal guards the phases). Raises the watermark first.
+    /// A first-use floor is strict: never a vote in the floor's round, journal or not.
     pub fn allow_vote(&self, set_id: u64, round: u64, journal_has_round: bool) -> bool {
-        let mut mark = self.mark.lock();
+        let mut state = self.state.lock();
+        if !self.settle(&mut state) {
+            return false;
+        }
+        let State::Marked { mark, strict_round } = &mut *state else { return false };
+        // Until a first-use key's first vote, its vote floor keeps rising with what is seen
+        // (the floor may have been fixed by a seal right after sync, before the rounds were
+        // heard; the finality worker listens again after sync before voting).
+        if *strict_round {
+            let o = observed();
+            if (o.set_id, o.round) > (mark.set_id, mark.round) {
+                let new = Mark { set_id: o.set_id, round: o.round, ..*mark };
+                if !self.store(&new) {
+                    return false;
+                }
+                *mark = new;
+            }
+        }
         let here = (set_id, round);
         let seen = (mark.set_id, mark.round);
-        if here < seen || (here == seen && !journal_has_round && seen != (0, 0)) {
+        if here < seen || (here == seen && (*strict_round || (!journal_has_round && seen != (0, 0)))) {
             return false;
         }
         if here == seen {
@@ -94,6 +228,7 @@ impl Watermark {
             return false;
         }
         *mark = new;
+        *strict_round = false;
         true
     }
 }
@@ -132,6 +267,7 @@ mod tests {
     fn seal_is_strictly_increasing_and_survives_reopen() {
         let dir = tempfile::tempdir().unwrap();
         let kh = H256::repeat_byte(7);
+        Watermark::create_unused(dir.path(), &kh).unwrap();
         let w = Watermark::open(dir.path(), &kh).unwrap();
         assert!(w.allow_seal(10));
         assert!(!w.allow_seal(10));
@@ -147,6 +283,7 @@ mod tests {
     fn votes_need_a_new_round_unless_the_journal_has_it() {
         let dir = tempfile::tempdir().unwrap();
         let kh = H256::repeat_byte(8);
+        Watermark::create_unused(dir.path(), &kh).unwrap();
         let w = Watermark::open(dir.path(), &kh).unwrap();
         assert!(w.allow_vote(0, 1, false)); // prevote, round 1
         assert!(w.allow_vote(0, 1, true)); // precommit, same round, journal has the prevote
@@ -158,6 +295,49 @@ mod tests {
         // A new set starts again at round 1.
         assert!(w.allow_vote(1, 1, false));
         assert!(!w.allow_vote(0, 5, true));
+    }
+
+    #[test]
+    fn a_fresh_key_signs_nothing_without_first_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let kh = H256::repeat_byte(10);
+        let w = Watermark::open_with(dir.path(), &kh, false, Duration::ZERO).unwrap();
+        assert!(!w.allow_seal(1_000_000));
+        assert!(!w.allow_vote(9, 9, false));
+        // A generated (never used) key starts at zero.
+        Watermark::create_unused(dir.path(), &kh).unwrap();
+        let w = Watermark::open_with(dir.path(), &kh, false, Duration::ZERO).unwrap();
+        assert!(w.allow_seal(1));
+        assert!(w.allow_vote(0, 1, false));
+    }
+
+    #[test]
+    fn a_first_use_key_never_signs_at_or_below_the_observed_floor() {
+        let dir = tempfile::tempdir().unwrap();
+        let kh = H256::repeat_byte(11);
+        observe_slot(500);
+        observe_round(3, 40);
+        // Still listening: nothing.
+        let w = Watermark::open_with(dir.path(), &kh, true, Duration::from_secs(3600)).unwrap();
+        assert!(!w.allow_seal(10_000));
+        assert!(!w.allow_vote(3, 99, false));
+        // After the listen period the floor is what was observed (never zero).
+        let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
+        observe_round(3, 41); // heard during the listen period
+        for slot in [0, 1, 499, 500] {
+            assert!(!w.allow_seal(slot), "slot {slot}");
+        }
+        let floor = w.mark().unwrap();
+        assert!(floor.seal_slot >= 500 && (floor.set_id, floor.round) >= (3, 41));
+        for (s, r, j) in [(0, 1, false), (3, 1, true), (3, 40, true), (floor.set_id, floor.round, true)] {
+            assert!(!w.allow_vote(s, r, j), "set {s} round {r}");
+        }
+        assert!(w.allow_seal(floor.seal_slot + 1));
+        assert!(w.allow_vote(floor.set_id, floor.round + 1, false));
+        // The floor is on disk: a restart keeps it.
+        let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
+        assert!(!w.allow_seal(floor.seal_slot + 1));
+        assert!(!w.allow_vote(floor.set_id, floor.round, false));
     }
 
     #[test]
