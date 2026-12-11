@@ -157,7 +157,14 @@
 <h2 id="exchange-note-silt-addresses-and-signing">Exchange note: Silt addresses and signing</h2>
 <p>A short summary for exchanges and custodians. In user-facing text, say &quot;Silt address&quot; and &quot;v1 account&quot;.</p>
 <ol>
-<li><strong><code>silt_</code> addresses (being built).</strong> Converting a <code>silt_</code> address to its <code>5…</code> form takes one SDK call: <code>&lt;SDK call, being built&gt;</code>. Credit and pay the <code>5…</code> account. Both forms name the same account.</li>
+<li><strong><code>silt_</code> addresses (being built).</strong> Converting a <code>silt_</code> address to its <code>5…</code> form takes one SDK call, which returns the <code>5…</code> string or raises an error for an invalid address. Credit and pay the <code>5…</code> account. Both forms name the same account.
+<ul>
+<li>Python (bittensor-core): <code>bittensor_core.silt_address_to_ss58(address)</code></li>
+<li>siltcli SDK: <code>from silt.receiving import silt_address_to_ss58</code></li>
+<li>Rust: <code>bittensor_core::keys::silt_address_to_ss58(address)</code></li>
+<li>JavaScript (wasm): <code>siltAddressToSs58(address)</code></li>
+</ul>
+</li>
 <li><strong>Withdrawals are signed with ML-DSA-65.</strong> Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.</li>
 <li><strong>Use fixed accounts for deposit addresses and hot wallets.</strong> They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.</li>
 <li><strong>Rotating accounts are optional, for cold storage only.</strong> They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.</li>

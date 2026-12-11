@@ -81,7 +81,11 @@ Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte a
 
 A short summary for exchanges and custodians. In user-facing text, say "Silt address" and "v1 account".
 
-1. **`silt_` addresses (being built).** Converting a `silt_` address to its `5…` form takes one SDK call: `<SDK call, being built>`. Credit and pay the `5…` account. Both forms name the same account.
+1. **`silt_` addresses (being built).** Converting a `silt_` address to its `5…` form takes one SDK call, which returns the `5…` string or raises an error for an invalid address. Credit and pay the `5…` account. Both forms name the same account.
+   - Python (bittensor-core): `bittensor_core.silt_address_to_ss58(address)`
+   - siltcli SDK: `from silt.receiving import silt_address_to_ss58`
+   - Rust: `bittensor_core::keys::silt_address_to_ss58(address)`
+   - JavaScript (wasm): `siltAddressToSs58(address)`
 2. **Withdrawals are signed with ML-DSA-65.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.
 3. **Use fixed accounts for deposit addresses and hot wallets.** They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.
 4. **Rotating accounts are optional, for cold storage only.** They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.
