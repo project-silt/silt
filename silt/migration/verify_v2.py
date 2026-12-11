@@ -136,9 +136,10 @@ def main(argv=None) -> int:
           + ("" if not bad and not extra else f": {bad[:5]} extra {extra[:5]}"))
 
     enabled = get(storage_prefix("AdminUtils", "HashedAccountsEnabled"))
-    check(enabled == b"\x01" or not plan["legacy_accounts"],
-          "AdminUtils::HashedAccountsEnabled is on, so legacy accounts can sign"
-          + ("" if enabled == b"\x01" or not plan["legacy_accounts"] else f": got {enabled!r}"))
+    # The raw key must be present and true: clients read an absent key as off.
+    check(enabled == b"\x01",
+          "AdminUtils::HashedAccountsEnabled raw key is present and true (PQ and legacy accounts sign)"
+          + ("" if enabled == b"\x01" else f": got {enabled!r}"))
 
     sudo = get(storage_prefix("Sudo", "Key"))
     want_sudo = ss58_decode(plan["sudo"]["account"]) if plan["sudo"] else None

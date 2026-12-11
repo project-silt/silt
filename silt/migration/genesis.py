@@ -493,14 +493,18 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
     writes = [(SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
               (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256)),
               (CHILL_THRESHOLD_KEY, bytes([CHILL_THRESHOLD_PERCENT]))]
-    if plan["legacy_accounts"]:
-        writes.append((HASHED_ACCOUNTS_ENABLED_KEY, b"\x01"))
     for key, value in writes:
         if h(key) in top:
             raise GenesisError(f"runtime genesis already wrote {h(key)}")
         top[h(key)] = h(value)
-    if plan["legacy_accounts"] and top.get(h(HASHED_ACCOUNTS_ENABLED_KEY)) != "0x01":
-        raise GenesisError("legacy accounts at genesis but AdminUtils::HashedAccountsEnabled is off")
+    # AdminUtils::HashedAccountsEnabled must be written explicitly as true: clients that read the
+    # raw key treat an absent key as off. Newer runtimes write it in their genesis build; older
+    # ones (silt-testnet's) leave it to the storage default, so write it here if it is absent.
+    enabled = top.get(h(HASHED_ACCOUNTS_ENABLED_KEY))
+    if enabled is None:
+        top[h(HASHED_ACCOUNTS_ENABLED_KEY)] = "0x01"
+    elif enabled != "0x01":
+        raise GenesisError(f"AdminUtils::HashedAccountsEnabled is {enabled} at genesis, not true")
     raw["genesis"]["raw"]["top"] = dict(sorted(top.items()))
     raw_bytes = (json.dumps(raw, indent=2, sort_keys=True) + "\n").encode()
     raw_path = os.path.join(out_dir, f"{params['id']}.raw.json")
