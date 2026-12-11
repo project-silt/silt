@@ -15,8 +15,9 @@
 //! - voter ids are seat ids (`u32`) and signatures are ML-DSA-65 (3,309 bytes);
 //! - rounds are paced at `RoundPeriodMs` (genesis parameter, 30 s on mainnet);
 //! - a node can hold several seats and runs one voter per committee seat it holds;
-//! - commits are gossiped only every [`COMMIT_GOSSIP_EVERY_ROUNDS`] rounds (and for
-//!   committee changes), since voters do not need them;
+//! - with a large committee, commits are gossiped only every [`COMMIT_GOSSIP_EVERY_ROUNDS`]
+//!   rounds (and for committee changes); with a small one ([`COMMIT_EVERY_ROUND_UP_TO`]
+//!   members or fewer) every round, so observers finalize as fast as voters;
 //! - committee changes are read from runtime state (`finality_state`) at the finalized block
 //!   rather than tracked in a client-side fork tree;
 //! - warp sync is not supported in this phase.
@@ -43,8 +44,13 @@ pub use worker::{FinalityParams, run_finality};
 use sp_core::H256;
 use sp_silt_consensus::{SeatId, Signature};
 
-/// Commits are gossiped only every this many rounds.
+/// With a large committee, commits are gossiped only every this many rounds.
 pub const COMMIT_GOSSIP_EVERY_ROUNDS: u64 = 10;
+/// Committees up to this size gossip a commit every round. Full nodes (RPC, explorers,
+/// exchanges) finalize only from commits: they no longer catch up on rounds (W7 N-M2), so
+/// every-10-rounds left them up to 10 rounds (5 minutes on mainnet) behind. A commit carries
+/// about two thirds of the members' signatures (3,309 bytes each): ~75 KB at 32 members.
+pub const COMMIT_EVERY_ROUND_UP_TO: usize = 32;
 /// Most bytes in one finality notification (a catch-up of 150 × 2 votes fits).
 pub const MAX_NOTIFICATION_SIZE: u64 = 2 * 1024 * 1024;
 /// Log target.
