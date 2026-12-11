@@ -112,6 +112,53 @@ def _account(s: str, what: str) -> str:
         raise GenesisError(f"{what}: not an account ({e})") from e
 
 
+# Every storage item a v2 genesis may hold (G-M1): anything else (a Root Scheduler::Agenda
+# entry, a Proxy record over the stash, ...) is refused by genesis.py and verify_v2.py. Pallet
+# storage versions (`:__STORAGE_VERSION__:`) are allowed for every pallet.
+GENESIS_STORAGE_ALLOW = {
+    "AdminUtils": ["HashedAccountsEnabled"],
+    "Balances": ["Holds", "TotalIssuance"],
+    "HashedAccounts": ["MlDsaAccounts"],
+    "Historical": ["HistoricalSessions", "StoredRange"],
+    "Seats": ["Committee", "CurrentSetId", "Eligible", "EligibleCount", "EmergencyKey", "EpochSeeds",
+              "GuaranteedValidator", "KeyOwner", "NextSeatId", "Params", "SeatKeys", "SeatOf", "Seats",
+              "SessionSeats", "GenesisHash", "GenesisSlot"],
+    "Session": ["KeyOwner", "NextKeys", "QueuedKeys", "Validators"],
+    "Staking": ["ActiveEra", "Bonded", "BondedEras", "CanceledSlashPayout", "CounterForValidators", "CurrentEra",
+                "CurrentPlannedSession", "ErasStakersOverview", "ErasStakersPaged", "ErasStartSessionIndex",
+                "ErasTotalStake", "ErasValidatorPrefs", "ForceEra", "Invulnerables", "Ledger",
+                "MaxNominatorsCount", "MaxValidatorsCount", "MinNominatorBond", "MinValidatorBond",
+                "MinimumActiveStake", "MinimumValidatorCount", "Payee", "SlashRewardFraction", "ValidatorCount",
+                "Validators", "ChillThreshold", "MinCommission"],
+    "SubtensorModule": ["Active", "AlphaV2", "BlockAtRegistration", "Consensus", "Dividends", "Emission",
+                        "Incentive", "IsNetworkMember", "Keys", "LargestLocked", "LastUpdate", "MaxAllowedUids",
+                        "MaxAllowedValidators", "MinAllowedWeights", "NetworkRegistrationAllowed",
+                        "NetworksAdded", "Owner", "SiltHeightOffset", "StakingHotkeys", "SubnetAlphaOut",
+                        "SubnetMechanism", "SubnetOwner", "SubnetRegistrationStartBlock", "SubnetState",
+                        "SubnetworkN", "Tempo", "TokenSymbol", "TotalAlphaStaked", "TotalHotkeyAlpha",
+                        "TotalHotkeySharesV2", "TotalIssuance", "TotalNetworks", "Uids", "ValidatorPermit",
+                        "ValidatorTrust", "SiltMinted"],
+    "Sudo": ["Key"],
+    "System": ["Account", "BlockHash", "BlockWeight", "LastRuntimeUpgrade", "ParentHash",
+               "UpgradedToTripleRefCount", "UpgradedToU32RefCount", "Number", "ExtrinsicCount"],
+    "TransactionPayment": ["NextFeeMultiplier", "StorageVersion"],
+}
+GENESIS_WELL_KNOWN = {b":code", b":extrinsic_index", b":heappages", PREDECESSOR_KEY}
+
+
+def unknown_storage(keys: list[bytes]) -> list[str]:
+    """Keys outside [`GENESIS_STORAGE_ALLOW`], as hex (sorted)."""
+    from siltstate import twox128
+    allowed = {storage_prefix(p, i) for p, items in GENESIS_STORAGE_ALLOW.items() for i in items}
+    version = twox128(":__STORAGE_VERSION__:")
+    out = []
+    for k in keys:
+        if k in GENESIS_WELL_KNOWN or k[:32] in allowed or (len(k) == 32 and k[16:] == version):
+            continue
+        out.append(h(k))
+    return sorted(out)
+
+
 def public_dev_keys() -> tuple[set[str], set[str]]:
     """The fixed ML-DSA-65 dev accounts (node/src/chain_spec/dev_accounts.json) as account hex,
     and the dev seat key hashes (dev_seat_keys.json). Both are public test keys."""
@@ -526,6 +573,12 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         top[h(HASHED_ACCOUNTS_ENABLED_KEY)] = "0x01"
     elif enabled != "0x01":
         raise GenesisError(f"AdminUtils::HashedAccountsEnabled is {enabled} at genesis, not true")
+    # The node's raw output is trusted for nothing (G-M1): its :code must be the runtime we hashed.
+    if sha256_hex(unhex(top.get(":code" if ":code" in top else h(b":code"), "0x"))) != code_sha256:
+        raise GenesisError("the raw spec's :code is not the runtime whose sha256 was checked")
+    unknown = unknown_storage([unhex(k) for k in top])
+    if unknown:
+        raise GenesisError(f"the raw spec holds storage outside the allow list: {unknown[:5]}")
     raw["genesis"]["raw"]["top"] = dict(sorted(top.items()))
     raw_bytes = (json.dumps(raw, indent=2, sort_keys=True) + "\n").encode()
     raw_path = os.path.join(out_dir, f"{params['id']}.raw.json")
