@@ -12,7 +12,7 @@ Wherever Subtensor behaves differently from these rules, Silt follows the rules.
 - SILT: 21M cap, 9 decimals, Bitcoin-style halving by block height. SILT emission pays only for chain security (block producers and the finality committee). It never goes to subnets.
 - Alpha (one per subnet): 21M cap, 9 decimals, with its own halving schedule counted in blocks from that subnet's registration.
 - No pools or reserves. Alpha is a user-held balance, either free (earns nothing) or staked to a validator (earns dividends). Staked is the default.
-- Instant unstake (staked to free). Auto-restaking and automatic alpha buys stay.
+- Instant unstake (staked to free). Auto-restaking stays, and alpha a user buys on the order book is staked by default. The protocol itself never buys alpha for anyone (staker auto-buy was removed on Dec 10).
 
 ## Subnet economics
 - The default split is 41% miners, 41% validators, 18% owner. Owners can set their own splits (eTAO-style), plus the burn code without recycling.

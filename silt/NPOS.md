@@ -538,6 +538,18 @@ Tested in `runtime/tests/npos.rs`:
 - `an_upgrade_authorized_before_day_90_cannot_be_applied_after_it`;
 - `closed_calls_stay_closed_inside_every_wrapper`.
 
+**Day-90 gates (C-M3).** After block 2,592,000 there are no upgrades, so these must land in
+the last steward upgrade before it. Each is a hard gate for that upgrade, and each needs a test
+that runs at a block of 2,592,000 or later:
+1. The validator-count formula (2A.4, deviation 26). Without it `ValidatorCount` freezes
+   forever.
+2. Automatic stall recovery (deviation 14). Without it, losing a third of the validators stalls
+   finality forever.
+3. Bags-list and a multi-block election (deviations 24 and 27). Without them, past 10,000
+   voters nominators are dropped arbitrarily.
+4. A test that no `Root` or `AdminOrigin` path is reachable after the cutoff. Partly built:
+   the sudo key is removed, `RootUntilDay90` refuses, and the upgrade path is closed.
+
 ### 5.6 Genesis (A8: built)
 
 Both specs come from one builder, `silt/migration/genesis.py`, from a v1 export
