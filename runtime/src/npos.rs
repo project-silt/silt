@@ -339,13 +339,16 @@ impl Offence<IdentificationTuple<Runtime>> for SiltEquivocationOffence {
         self.session_index
     }
 
-    /// `min((3k/n)², 1)`, as GRANDPA and BABE equivocation in Polkadot.
+    /// `min((3(k−1)/n)², 1)`, Polkadot's current equivocation formula (Lee, Dec 10): a lone
+    /// equivocation (`k = 1`, often a botched failover) costs nothing, and only coordinated
+    /// equivocation by several validators in one session is punished, up to 100% once
+    /// `k − 1 ≥ n/3`. `from_rational` saturates at 100%, which is the cap.
     fn slash_fraction(&self, offenders_count: u32) -> Perbill {
-        let x = Perbill::from_rational(
-            offenders_count.saturating_mul(3),
+        Perbill::from_rational(
+            offenders_count.saturating_sub(1).saturating_mul(3),
             self.validator_set_count.max(1),
-        );
-        x.square()
+        )
+        .square()
     }
 }
 

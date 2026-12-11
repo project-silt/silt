@@ -162,15 +162,11 @@ fn validator_slash_is_deferred_and_the_stewards_can_cancel_until_day_90() {
             targets: vec![sp_runtime::MultiAddress::Id(alice())],
         })).is_ok());
         run_to_era(2);
-        // An equivocation by the only validator: (3·1/1)² capped at 100% of its own stake.
+        // A coordinated equivocation (k = 2) against one validator: (3·1/1)² capped at 100%
+        // of its own stake. A lone one (k = 1) would cost nothing.
         let now_session = Session::current_index();
         let validators = Session::validators().len() as u32;
-        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
-            alice(),
-            pallet_silt_seats::EquivocationKind::Block,
-            now_session,
-            validators,
-        );
+        report_coordinated(alice(), now_session, validators);
         let era = ActiveEra::<Runtime>::get().unwrap().index;
         // Staking applies a slash at the start of era slash_era + SlashDeferDuration + 1.
         let apply_at = era + <Runtime as pallet_staking::Config>::SlashDeferDuration::get() + 1;
@@ -355,12 +351,8 @@ fn equivocations_are_dated_by_their_evidence_and_reported_once() {
         // A slot in the future is not evidence of anything.
         assert!(Seats::offence_session(OffenceTime::Slot(u64::MAX)).is_err());
         // Staking slashes the era the offence happened in (era 0), not the active era.
-        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
-            alice(),
-            pallet_silt_seats::EquivocationKind::Block,
-            0,
-            1,
-        );
+        // (Coordinated, k = 2: a lone equivocation slashes nothing.)
+        report_coordinated(alice(), 0, 1);
         let defer = <Runtime as pallet_staking::Config>::SlashDeferDuration::get();
         assert_eq!(UnappliedSlashes::<Runtime>::get(defer + 1).len(), 1, "slashed for era 0");
         // C-M1: one canonical key per offence; a second report of it (however its proof is
@@ -541,15 +533,11 @@ fn the_guaranteed_validator_is_slashable_and_an_unready_seat_keeps_the_previous_
         run_to(1);
         let other = candidate("//Other", 5_000, true);
         run_to_era(2);
-        // Full (100%) slash of Alice's own stake for an equivocation, applied after the delay.
+        // Full (100%) slash of Alice's own stake for a coordinated equivocation (k = 2),
+        // applied after the delay.
         let now_session = Session::current_index();
         let validators = Session::validators().len() as u32;
-        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
-            alice(),
-            pallet_silt_seats::EquivocationKind::Block,
-            now_session,
-            validators,
-        );
+        report_coordinated(alice(), now_session, validators);
         let era = ActiveEra::<Runtime>::get().unwrap().index;
         let apply_at = era + <Runtime as pallet_staking::Config>::SlashDeferDuration::get() + 1;
         assert_eq!(UnappliedSlashes::<Runtime>::get(apply_at).len(), 1);
@@ -586,4 +574,235 @@ fn ending_the_guarantee_works_before_day_90_too() {
         let rich = candidate("//Rich", 3_000, true);
         assert_eq!(winners(), vec![rich]);
     });
+}
+
+// ---------------------------------------------------------------- R-H1 / R-M6 (W7, Dec 10)
+
+use sp_silt_consensus::{KeyGen, SeatId, Signer};
+
+fn dev_signer(name: &str) -> Signer {
+    Signer::from_seed(sp_silt_consensus::dev_seed(name))
+}
+
+/// Produce the next block in the next slot that has a leader (a banned seat's slots stay
+/// empty, C-L2), sealed (in the digest) by that leader. Returns the leader's seat.
+fn produce_led() -> SeatId {
+    let n = System::block_number() + 1;
+    let mut slot = pallet_silt_seats::CurrentSlot::<Runtime>::get().max(S0) + 1;
+    let (seat, key_gen, _) = loop {
+        if let Some(l) = Seats::slot_leader(slot) {
+            break l;
+        }
+        slot += 1;
+        assert!(slot < S0 + 10_000_000, "R-H1: no slot has a leader");
+    };
+    let parent = if n == 1 { H256::repeat_byte(0x11) } else { System::parent_hash() };
+    let digest = sp_runtime::Digest { logs: vec![SiltPreDigest { slot, seat, key_gen }.to_digest_item()] };
+    Executive::initialize_block(&Header::new(n, Default::default(), Default::default(), parent, digest));
+    RuntimeCall::Timestamp(pallet_timestamp::Call::set { now: slot * SLOT_DURATION })
+        .dispatch(RuntimeOrigin::none())
+        .unwrap();
+    Executive::finalize_block();
+    seat
+}
+
+/// Note a finality certificate for the previous block, signed by every member of the
+/// current set whose (seat, key_gen) has a signer in `signers`. Returns the set's size.
+fn finalize_previous(signers: &[(SeatId, KeyGen, &Signer)]) -> usize {
+    let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+    let members = pallet_silt_seats::Committee::<Runtime>::get(set).expect("current set");
+    let target = System::block_number() - 1;
+    let hash = System::block_hash(target);
+    let genesis = pallet_silt_seats::GenesisHash::<Runtime>::get();
+    let msg = sp_silt_consensus::VoteMessage::Precommit(hash, target);
+    let payload = sp_silt_consensus::vote_payload(&genesis, set, 1, &msg);
+    let precommits = members
+        .iter()
+        .filter_map(|(seat, kg)| signers.iter().find(|(s, g, _)| s == seat && g == kg))
+        .map(|(seat, _, signer)| sp_silt_consensus::CertPrecommit {
+            seat: *seat,
+            target_hash: hash,
+            target_number: target,
+            signature: signer.sign(sp_silt_consensus::context::FINALITY_VOTE, &payload),
+        })
+        .collect();
+    let cert = sp_silt_consensus::FinalityCertificate { set_id: set, round: 1, target_hash: hash, target_number: target, precommits };
+    RuntimeCall::Seats(pallet_silt_seats::Call::note_finality { cert })
+        .dispatch(RuntimeOrigin::none())
+        .expect("finality advances");
+    assert_eq!(pallet_silt_seats::LastNoted::<Runtime>::get().0, target);
+    members.len()
+}
+
+/// Two different headers for one slot, both sealed by `signer` as `seat` (a double seal, as
+/// a botched failover makes), reported and included as an unsigned call.
+fn report_double_seal(seat: SeatId, signer: &Signer) {
+    let key_gen = pallet_silt_seats::Seats::<Runtime>::get(seat).unwrap().key_gen;
+    let slot = pallet_silt_seats::CurrentSlot::<Runtime>::get();
+    let genesis = pallet_silt_seats::GenesisHash::<Runtime>::get();
+    let sealed = |extra: u8| {
+        let mut h = Header::new(7, H256::repeat_byte(extra), H256::zero(), System::parent_hash(), Default::default());
+        h.digest_mut().push(SiltPreDigest { slot, seat, key_gen }.to_digest_item());
+        let sig = signer.sign(sp_silt_consensus::context::SEAL, &sp_silt_consensus::seal_payload(&genesis, &h.hash()));
+        h.digest_mut().push(sp_silt_consensus::seal_item(&sig));
+        h
+    };
+    let proof = sp_silt_consensus::BlockEquivocationProof { slot, seat, key_gen, first: sealed(1), second: sealed(2) };
+    RuntimeCall::Seats(pallet_silt_seats::Call::report_block_equivocation { proof: Box::new(proof) })
+        .dispatch(RuntimeOrigin::none())
+        .expect("the report is included");
+    assert!(Seats::current_key_banned(seat));
+}
+
+/// Produce blocks to the end of the session, noting finality after every block.
+fn finish_session_finalizing(signers: &[(SeatId, KeyGen, &Signer)]) {
+    let session = Session::current_index();
+    while Session::current_index() == session {
+        produce_led();
+        finalize_previous(signers);
+    }
+}
+
+fn set_key(who: &AccountId, signer: &Signer) {
+    let genesis = pallet_silt_seats::GenesisHash::<Runtime>::get();
+    let pop = signer.sign(
+        sp_silt_consensus::context::SEAT_POP,
+        &sp_silt_consensus::pop_payload(&genesis, who, &signer.key_hash()),
+    );
+    assert!(signed(who, RuntimeCall::Seats(pallet_silt_seats::Call::set_validator_key {
+        key: signer.public(),
+        pop: Box::new(pop),
+    })).is_ok());
+}
+
+#[test]
+fn one_validator_that_double_seals_keeps_blocks_and_finality_going_and_replaces_its_key() {
+    // R-H1: with one validator, as at mainnet launch, its node reports its own double seal.
+    // Its key is banned, but with every eligible key banned the seat still leads, so blocks
+    // and finality continue and a block can carry the replacement key. Without that the
+    // chain would halt for good and only a hard fork could restart it.
+    ext().execute_with(|| {
+        run_to(1);
+        let seat = pallet_silt_seats::SeatOf::<Runtime>::get(alice()).unwrap();
+        let one = dev_signer("//One");
+        produce_led();
+        let stake = Staking::ledger(alice().into()).unwrap().active;
+        report_double_seal(seat, &one);
+        // A lone equivocation (k = 1) slashes nothing (Lee, Dec 10): no slash is queued.
+        assert!(pallet_staking::UnappliedSlashes::<Runtime>::iter().next().is_none());
+        let (block, noted) = (System::block_number(), pallet_silt_seats::LastNoted::<Runtime>::get().0);
+        finish_session_finalizing(&[(seat, 0, &one)]);
+        finish_session_finalizing(&[(seat, 0, &one)]);
+        assert!(System::block_number() >= block + 2, "blocks continue");
+        assert!(pallet_silt_seats::LastNoted::<Runtime>::get().0 > noted + 1, "finality advances");
+        assert_eq!(pallet_silt_seats::EligibleCount::<Runtime>::get(), 1, "never an empty set");
+        // The validator sets a new key; from the next epoch it is current and not banned.
+        let new = dev_signer("//One-replacement");
+        set_key(&alice(), &new);
+        let both = [(seat, 0, &one), (seat, 1, &new)];
+        finish_session_finalizing(&both);
+        assert!(!Seats::current_key_banned(seat), "the replacement key is current");
+        finish_session_finalizing(&both);
+        assert_eq!(Staking::ledger(alice().into()).unwrap().active, stake, "no stake burned");
+    });
+}
+
+#[test]
+fn of_two_validators_the_banned_one_leads_nothing_and_the_next_set_is_the_other_alone() {
+    // C-L2, R-H1 and R-M6: Alice's key is banned. Her slots stay empty (never handed to Bob),
+    // Bob's are unchanged; from the next session only Bob is eligible, the next committee
+    // has one member with threshold 1, and finality continues with Bob alone.
+    ext().execute_with(|| {
+        run_to(1);
+        let one = dev_signer("//One");
+        let bob_signer = dev_signer("//Bob-seat");
+        let bob = candidate("//Bob", 5_000, false);
+        set_key(&bob, &bob_signer);
+        pallet_staking::ValidatorCount::<Runtime>::put(2);
+        let alice_seat = pallet_silt_seats::SeatOf::<Runtime>::get(alice()).unwrap();
+        let bob_seat = pallet_silt_seats::SeatOf::<Runtime>::get(&bob).unwrap();
+        let both = [(alice_seat, 0, &one), (bob_seat, 0, &bob_signer)];
+        let mut tries = 0;
+        while pallet_silt_seats::EligibleCount::<Runtime>::get() < 2 {
+            finish_session_finalizing(&both);
+            tries += 1;
+            assert!(tries < 40, "Bob never became eligible");
+        }
+        // Let the committee with both seats become the current set.
+        finish_session_finalizing(&both);
+        let set_before = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+        assert_eq!(pallet_silt_seats::Committee::<Runtime>::get(set_before).unwrap().len(), 2);
+
+        let schedule: Vec<_> = (1..=40u64)
+            .map(|d| Seats::slot_leader(pallet_silt_seats::CurrentSlot::<Runtime>::get() + d).map(|l| l.0))
+            .collect();
+        report_double_seal(alice_seat, &one);
+        for (d, before) in (1..=40u64).zip(schedule) {
+            let now = Seats::slot_leader(pallet_silt_seats::CurrentSlot::<Runtime>::get() + d).map(|l| l.0);
+            if before == Some(alice_seat) {
+                assert_eq!(now, None, "Alice's slots stay empty, not handed on");
+            } else {
+                assert_eq!(now, before);
+            }
+        }
+        // The rest of this session: only Bob produces; Alice's still-valid set key (R-M5)
+        // keeps the 2-member set finalizing until the change.
+        let session = Session::current_index();
+        while Session::current_index() == session {
+            assert_eq!(produce_led(), bob_seat);
+            finalize_previous(&both);
+        }
+        assert_eq!(pallet_silt_seats::EligibleCount::<Runtime>::get(), 1);
+        assert_eq!(pallet_silt_seats::Eligible::<Runtime>::get(0), Some(bob_seat));
+        // The next set is Bob alone; once enacted, Bob's precommit alone finalizes.
+        let mut tries = 0;
+        loop {
+            produce_led();
+            let size = finalize_previous(&[(bob_seat, 0, &bob_signer), (alice_seat, 0, &one)]);
+            let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+            if set > set_before && size == 1 {
+                break;
+            }
+            tries += 1;
+            assert!(tries < 200, "the one-member set never took over");
+        }
+        let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+        assert_eq!(pallet_silt_seats::Committee::<Runtime>::get(set).unwrap().into_inner(), vec![(bob_seat, 0)]);
+        assert_eq!(sp_silt_consensus::threshold(1), 1);
+        for _ in 0..(2 * EPOCH) {
+            assert_eq!(produce_led(), bob_seat);
+            finalize_previous(&[(bob_seat, 0, &bob_signer)]);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- slash formula (Lee, Dec 10)
+
+/// Report `offender` and an accomplice for one session: k = 2 offenders, so the slash is
+/// `min((3·1/n)², 1)`. (A lone equivocation, k = 1, slashes nothing.)
+fn report_coordinated(offender: AccountId, session: u32, validators: u32) {
+    for who in [offender, account("//Accomplice")] {
+        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
+            who,
+            pallet_silt_seats::EquivocationKind::Block,
+            session,
+            validators,
+        );
+    }
+}
+
+#[test]
+fn the_equivocation_slash_is_polkadots_3_k_minus_1_over_n_squared() {
+    use sp_runtime::Perbill;
+    use sp_staking::offence::Offence;
+    let fraction = |k: u32, n: u32| {
+        npos::SiltEquivocationOffence { session_index: 0, validator_set_count: n, offender: (alice(), ()) }.slash_fraction(k)
+    };
+    for n in [1, 2, 3, 4, 10, 150, 1000] {
+        assert_eq!(fraction(1, n), Perbill::zero(), "a lone equivocation costs nothing (n = {n})");
+    }
+    assert_eq!(fraction(2, 4), Perbill::from_rational(9u32, 16u32));
+    assert_eq!(fraction(2, 3), Perbill::one());
+    assert_eq!(fraction(2, 1), Perbill::one(), "capped at 100%");
+    assert_eq!(fraction(51, 150), Perbill::one());
 }

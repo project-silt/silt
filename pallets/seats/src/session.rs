@@ -141,11 +141,22 @@ impl<T: Config> Pallet<T> {
             })
             .collect();
         let all: Vec<SeatId> = aligned.iter().flatten().copied().collect();
-        // Seats that kept missing their slots last session sit this one out (C-M2), unless
-        // that would leave no leader at all.
-        let present: Vec<SeatId> = all.iter().copied().filter(|s| !SitOutNextSession::<T>::contains_key(s)).collect();
+        // R-M6: a seat whose current key is banned (it equivocated) is left out until it sets
+        // a new key, so it neither leads nor joins the committee nor counts toward the
+        // finality threshold. Seats that kept missing their slots last session sit this one
+        // out too (C-M2). Neither rule may leave no leader (R-H1): if every validator's key is
+        // banned they all stay; if every unbanned one should sit out, those stay.
+        let unbanned: Vec<SeatId> = all.iter().copied().filter(|s| !Self::current_key_banned(*s)).collect();
+        let present: Vec<SeatId> =
+            unbanned.iter().copied().filter(|s| !SitOutNextSession::<T>::contains_key(s)).collect();
         let _ = SitOutNextSession::<T>::clear(u32::MAX, None);
-        let seats = if present.is_empty() { all } else { present };
+        let seats = if !present.is_empty() {
+            present
+        } else if !unbanned.is_empty() {
+            unbanned
+        } else {
+            all
+        };
         SessionSeats::<T>::put(BoundedVec::truncate_from(aligned));
         if seats.is_empty() {
             log::error!(target: LOG_TARGET, "no session validator has a seat key; keeping the old set");
