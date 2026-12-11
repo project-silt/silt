@@ -336,6 +336,11 @@ impl GossipValidator {
         if (distinct(precommits.iter().map(|p| p.seat).collect())? as u32) < set.threshold {
             return None;
         }
+        // R9b-L1 (W7): the base is signed by nobody. It must at least not be above any vote
+        // target; the node never waits on it or asks peers for it (worker.rs `Pending`).
+        if prevotes.iter().map(|p| p.target_number).chain(precommits.iter().map(|p| p.target_number)).any(|n| n < *base_number) {
+            return None;
+        }
         let mut seen = HashSet::new();
         let mut out_pv = Vec::new();
         for p in prevotes {
@@ -1057,6 +1062,25 @@ mod tests {
         assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 1))).is_some());
         assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 2))).is_none());
         assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 0))).is_none(), "below threshold");
+    }
+
+    #[test]
+    fn a_catch_up_base_above_its_vote_targets_is_refused() {
+        // R9b-L1: the base is unsigned; real precommits with a base above them are refused.
+        let (v, signer) = validator_with_set();
+        let set = v.view.read().set.clone().unwrap();
+        let mut msg = GossipMessage::decode(&mut &catch_up_bytes(5, &signer, 1)[..]).unwrap();
+        if let GossipMessage::CatchUp { base_hash, base_number, .. } = &mut msg {
+            *base_hash = H256::random();
+            *base_number = 2;
+        }
+        assert!(v.check_catch_up(&set, &msg).is_none());
+        // A random base at or below the targets passes here: the voter checks its ancestry,
+        // and the node never waits on it (worker.rs).
+        if let GossipMessage::CatchUp { base_number, .. } = &mut msg {
+            *base_number = 1;
+        }
+        assert!(v.check_catch_up(&set, &msg).is_some());
     }
 
     #[test]

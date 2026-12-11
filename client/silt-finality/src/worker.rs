@@ -622,8 +622,11 @@ pub struct Pending {
     catch_up: Option<(CatchUpMsg, std::time::Instant, bool)>,
 }
 
+/// The blocks a catch-up waits for: its signed vote targets only. The base is signed by
+/// nobody (R9b-L1, W7): a peer could name a random base and hold the slot for a minute, so
+/// the node neither waits on it nor asks peers for it; the voter checks it.
 fn catch_up_blocks(c: &CatchUpMsg) -> Vec<(H256, Number)> {
-    let mut v = vec![(c.base_hash, c.base_number)];
+    let mut v = Vec::new();
     v.extend(c.prevotes.iter().map(|p| (p.prevote.target_hash, p.prevote.target_number)));
     v.extend(c.precommits.iter().map(|p| (p.precommit.target_hash, p.precommit.target_number)));
     v
@@ -643,10 +646,17 @@ impl Pending {
 
     /// A verified catch-up: `Some` to hand to the voter now, or `None` if it is held.
     pub fn offer_catch_up(&mut self, c: CatchUpMsg, imported: impl Fn(H256) -> bool) -> Option<CatchUpMsg> {
-        if catch_up_blocks(&c).iter().all(|(h, _)| imported(*h)) {
+        let missing = |c: &CatchUpMsg| catch_up_blocks(c).iter().filter(|(h, _)| !imported(*h)).count();
+        let m = missing(&c);
+        if m == 0 {
             return Some(c);
         }
-        if self.catch_up.as_ref().is_none_or(|(old, _, _)| old.round_number < c.round_number) {
+        // A later round replaces the held one; so does the same round with fewer missing
+        // blocks (R9b-L1: an honest catch-up displaces one padded with unknown targets).
+        let replace = self.catch_up.as_ref().is_none_or(|(old, _, _)| {
+            old.round_number < c.round_number || (old.round_number == c.round_number && m < missing(old))
+        });
+        if replace {
             self.catch_up = Some((c, std::time::Instant::now(), false));
         }
         None
@@ -833,5 +843,52 @@ mod behind_tests {
         let mut q = Progress::default();
         assert!(!q.stalled(100, 100, t0));
         assert!(!q.stalled(100, 100, t0 + STALL_AFTER * 2));
+    }
+
+    fn catch_up(round: u64, targets: &[u8], base: H256) -> CatchUpMsg {
+        let sig = sp_silt_consensus::Signature([0u8; sp_silt_consensus::SIGNATURE_LEN]);
+        finality_grandpa::CatchUp {
+            round_number: round,
+            prevotes: targets
+                .iter()
+                .map(|t| finality_grandpa::SignedPrevote {
+                    prevote: finality_grandpa::Prevote::new(H256::repeat_byte(*t), *t as Number),
+                    signature: sig.clone(),
+                    id: 0,
+                })
+                .collect(),
+            precommits: targets
+                .iter()
+                .map(|t| finality_grandpa::SignedPrecommit {
+                    precommit: finality_grandpa::Precommit::new(H256::repeat_byte(*t), *t as Number),
+                    signature: sig.clone(),
+                    id: 0,
+                })
+                .collect(),
+            base_hash: base,
+            base_number: 1,
+        }
+    }
+
+    #[test]
+    fn a_random_catch_up_base_cannot_hold_the_slot() {
+        // R9b-L1: real votes with a random (unsigned) base. Only the vote targets count, so
+        // with them imported it goes straight to the voter (which checks the base).
+        let mut p = Pending::default();
+        let have = |h: H256| h == H256::repeat_byte(5) || h == H256::repeat_byte(6);
+        assert!(p.offer_catch_up(catch_up(9, &[5], H256::random()), have).is_some());
+        // A same-round catch-up with fewer missing targets replaces a held one.
+        assert!(p.offer_catch_up(catch_up(9, &[7, 8], H256::random()), have).is_none());
+        assert!(p.offer_catch_up(catch_up(9, &[6, 8], H256::random()), have).is_none());
+        let eight = |h: H256| have(h) || h == H256::repeat_byte(8);
+        let (_, c, _) = p.ready(0, eight);
+        assert_eq!(c.map(|c| c.prevotes.len()), Some(2), "the one missing only #8 was kept");
+        // The base is never asked of peers, only vote targets.
+        let mut q = Pending::default();
+        let base = H256::random();
+        assert!(q.offer_catch_up(catch_up(9, &[7], base), |_| false).is_none());
+        q.catch_up.as_mut().unwrap().1 -= Duration::from_secs(2);
+        let (_, _, asked) = q.ready(0, |_| false);
+        assert!(!asked.is_empty() && asked.iter().all(|(h, _)| *h != base));
     }
 }
