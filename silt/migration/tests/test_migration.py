@@ -355,6 +355,25 @@ class Genesis(unittest.TestCase):
         with self.assertRaisesRegex(gen.GenesisError, "silt-testnet"):
             gen.check_params(p | {"id": "silt-v2-rehearsal-x"}, self.e, self.sha)
 
+    def test_testnet_legacy_account_gets_the_v1_record_and_moved_silt(self):
+        # A v1 account that was not on the old testnet (W3's Silt Wallet 3 to 4 test): it is a
+        # legacy account like every migrated one, funded by a transfer, and the supply is exact.
+        target = next(a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))
+                      if rejects_legacy_public_keys(a))
+        v1 = acct(77)
+        p = params_for(self.e, network="testnet", id="silt-testnet",
+                       validator={"stash": ss58_encode(target), "session_key": h(mldsa_key(1))},
+                       testnet_legacy_accounts=[ss58_encode(v1)],
+                       testnet_transfers=[{"from": h(acct(4)), "to": h(target), "grains": 2_000 * GRAIN},
+                                          {"from": h(acct(4)), "to": h(v1), "grains": 100 * GRAIN}])
+        gen.check_params(p, self.e, self.sha)
+        plan = gen.plan_genesis(self.e, p)
+        self.assertIn(h(v1), plan["legacy_accounts"])
+        self.assertEqual(plan["balances"][h(v1)], 100 * GRAIN)
+        self.assertEqual(sum(plan["balances"].values()), 100_000 * GRAIN)
+        patch = gen.make_patch(self.e, p, plan)
+        self.assertIn(ss58_encode(v1), patch["hashedAccounts"]["legacyAccounts"])
+
     def test_mainnet_guards(self):
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
         seats = {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800}
@@ -364,6 +383,7 @@ class Genesis(unittest.TestCase):
         gen.check_params(base, self.e, self.sha)
         for over, why in (
             ({"testnet_transfers": [{"from": h(acct(4)), "to": h(acct(1)), "grains": 1}]}, "testnet_transfers"),
+            ({"testnet_legacy_accounts": [h(acct(1))]}, "testnet_legacy_accounts"),
             ({"id": "silt-v2-rehearsal-x"}, "silt-mainnet-v2"),
             ({"runtime_code_sha256": None}, "runtime_code_sha256"),
             ({"sudo": None}, "2-of-3"),

@@ -80,6 +80,7 @@ MAINNET_SESSION_SLOTS = 4_800
 PARAM_FIELDS = {
     "format", "network", "id", "name", "protocol_id", "boot_nodes", "expect",
     "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "validator", "testnet_transfers",
+    "testnet_legacy_accounts",
 }
 NETWORK_IDS = {"mainnet": "silt-mainnet-v2", "testnet": "silt-testnet"}
 PLACEHOLDER_PREFIX = "REPLACE-"
@@ -233,6 +234,8 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     if network == "mainnet":
         if params.get("testnet_transfers"):
             raise GenesisError("testnet_transfers are not allowed on mainnet")
+        if params.get("testnet_legacy_accounts"):
+            raise GenesisError("testnet_legacy_accounts are not allowed on mainnet")
         if not params.get("runtime_code_sha256"):
             raise GenesisError("mainnet params must pin runtime_code_sha256")
         for field in ("block_hash", "export_sha256"):
@@ -273,6 +276,9 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
             raise GenesisError("params.testnet_transfers entries must be {from, to, grains > 0}")
         _account(t["from"], "testnet_transfers.from")
         _account(t["to"], "testnet_transfers.to")
+    for a in params.get("testnet_legacy_accounts", []):
+        _account(a, "testnet_legacy_accounts")
+
 
 
 def sudo_plan(sudo) -> dict | None:
@@ -370,7 +376,11 @@ def plan_genesis(export: dict, params: dict) -> dict:
         raise GenesisError(f"genesis balances sum to {sum(balance.values())}, not the supply {supply}")
     # Every old-chain account (dust included) is a legacy ML-DSA account on v2: protected
     # from ordinary signatures, spendable only with its v1 key (section 6).
-    legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
+    legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]}
+                    # Testnet only: v1 accounts that were not on the old testnet get the same
+                    # legacy record, so a real v1 wallet can be tested against v2 (e.g. the
+                    # Silt Wallet 3 to 4 move). They are funded with testnet_transfers.
+                    | {_account(a, "testnet_legacy_accounts") for a in params.get("testnet_legacy_accounts", [])})
     if pot_hex in legacy:
         raise GenesisError("a pot account cannot be a legacy account")
     # Post-quantum only (NPOS.md 6.6): the runtime refuses every classical signer, so on mainnet
