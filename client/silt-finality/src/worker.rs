@@ -52,7 +52,8 @@ type GlobalInTx = mpsc::UnboundedSender<Result<CommunicationIn<H256, Number, sp_
 /// behind it, and all later ones, are read only when something else wakes the voter. A
 /// voting node is woken all the time by its own timers and votes; an observer is not, and
 /// val8 sat on unread commits until it restarted (rc9b). Upstream sc-consensus-grandpa
-/// avoids this by filtering stale catch-ups before they reach the voter; and this wrapper makes the voter read on whatever it refuses.
+/// avoids this by filtering stale catch-ups before they reach the voter; we do that too
+/// ([`CatchUpGate`]), and this wrapper makes the voter read on whatever it refuses.
 pub struct Rewake<S>(pub S);
 
 impl<S: futures::Stream + Unpin> futures::Stream for Rewake<S> {
@@ -65,6 +66,32 @@ impl<S: futures::Stream + Unpin> futures::Stream for Rewake<S> {
             cx.waker().wake_by_ref();
         }
         r
+    }
+}
+
+/// Forwards a catch-up to the voters only if its round is above every round already
+/// forwarded to them and above the voters' best round (which moves on by itself too, W7).
+/// Peers answer the same request, and re-answer it, so most copies are stale; the voter
+/// refuses those (see [`Rewake`]). One gate per set of voters: new voters start a new gate.
+#[derive(Default)]
+pub struct CatchUpGate {
+    highest: Option<u64>,
+}
+
+impl CatchUpGate {
+    /// Would the voters use a catch-up of `round`? `voter_best` is the lowest best round of
+    /// the local voters.
+    pub fn fresh(&self, round: u64, voter_best: Option<u64>) -> bool {
+        !self.highest.is_some_and(|h| round <= h) && !voter_best.is_some_and(|b| round <= b)
+    }
+
+    /// `fresh`, and if so remembered as forwarded.
+    pub fn admit(&mut self, round: u64, voter_best: Option<u64>) -> bool {
+        let ok = self.fresh(round, voter_best);
+        if ok {
+            self.highest = Some(round);
+        }
+        ok
     }
 }
 
@@ -354,6 +381,7 @@ where
         let locals: Vec<Option<(SeatId, Arc<Signer>)>> =
             if voting.is_empty() { vec![None] } else { voting.into_iter().map(Some).collect() };
         let mut senders: Vec<GlobalInTx> = Vec::new();
+        let mut states = Vec::new();
         let mut voters: FuturesUnordered<BoxFuture<'static, Result<(), Error>>> = FuturesUnordered::new();
         for local in locals {
             let env = Arc::new(Environment {
@@ -374,12 +402,17 @@ where
                 last_base,
                 (info.finalized_hash, info.finalized_number),
             );
+            states.push(voter.voter_state());
             voters.push(voter.boxed());
         }
 
         // rc9 fix (val8): verified commits and catch-ups whose blocks are not imported yet wait
         // here and reach the voter once they are, instead of being dropped (see `Pending`).
         let mut pending = Pending::default();
+        let mut gate = CatchUpGate::default();
+        let voter_best = |states: &Vec<Box<dyn finality_grandpa::voter::VoterState<SeatId> + Send + Sync>>| {
+            states.iter().map(|s| s.get().best_round.0).min()
+        };
         let mut commits = net.commits(set_id).fuse();
         let mut tick = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
         let mut ticks = 0u64;
@@ -425,7 +458,11 @@ where
                         // other way back into the current round: hold it like a commit.
                         let imported = |h: H256| crate::chain::ChainAccess::has_block(&*chain, h);
                         let r = catch_up.round_number;
-                        if let Some(catch_up) = pending.offer_catch_up(catch_up, imported) {
+                        let best = voter_best(&states);
+                        if !gate.fresh(r, best) {
+                            log::debug!(target: LOG_TARGET, "catch-up round {r}: not above the voter's round {best:?} or the last one forwarded; dropped");
+                        } else if let Some(catch_up) = pending.offer_catch_up(catch_up, imported) {
+                            gate.admit(r, best);
                             log::debug!(target: LOG_TARGET, "catch-up round {r}: to the voter");
                             for tx in &senders {
                                 let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), Callback::Blank)));
@@ -474,6 +511,7 @@ where
                         if let Some(c) = &cert {
                             log::debug!(target: LOG_TARGET, "held commit for #{}: block imported; to the voter", c.target_number);
                         }
+                        let catch_up = catch_up.filter(|c| gate.admit(c.round_number, voter_best(&states)));
                         if let Some(c) = &catch_up {
                             log::debug!(target: LOG_TARGET, "held catch-up round {}: blocks imported; to the voter", c.round_number);
                         }
@@ -932,5 +970,19 @@ mod behind_tests {
         assert!(ask_due(held, None));
         assert!(!ask_due(held, Some(std::time::Instant::now())));
         assert!(ask_due(held, Some(std::time::Instant::now() - ASK_EVERY)));
+    }
+    #[test]
+    fn duplicate_catch_ups_are_forwarded_once() {
+        // rc9c (val8): peers answered the same catch-up over and over, and every copy reached
+        // the voter, which refuses all but the first (and then stopped reading, see Rewake).
+        let mut gate = CatchUpGate::default();
+        assert!(gate.admit(246, Some(244)));
+        assert!(!gate.admit(246, Some(244)), "the same round again");
+        assert!(!gate.admit(245, Some(244)), "an older round");
+        assert!(!gate.admit(247, Some(247)), "not above the voter's own best round");
+        assert!(!gate.fresh(240, None));
+        assert!(gate.admit(248, Some(247)));
+        // New voters start a new gate.
+        assert!(CatchUpGate::default().admit(246, None));
     }
 }
