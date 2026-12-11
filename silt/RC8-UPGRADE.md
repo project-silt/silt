@@ -50,6 +50,27 @@ So a node syncing the current testnet from genesis needs one of:
 - **3 GB** with `--db-cache 256 --trie-cache-size 268435456`;
 - **3 GB** with `--state-pruning archive`.
 
+## rc8c (the build to roll out)
+
+rc8c is rc8b plus W7's sixth and seventh re-check fixes. Still node only: the wasm is
+`e6827f61…`, the same as rc7's, so there is no `set_code`.
+
+- Source: rc7 (`702e2f581`) plus `63c7b3791 f1ff33c28 fe8b69a3c 1a912a41f daa2386ea 6b5936e3a
+  0a49f61f8`, cherry-picked.
+- Volume `silt-a13-bin-rc8c-amd64`; `node-subtensor`
+  `f6a34de268a914304a30b1a8aa3f9494148c01c9996f641e6dbcbe834aa22c09`.
+- What rc8c adds:
+  - Voting no longer depends on peers' claimed best numbers (one lying peer could switch
+    finality off). Local seats only observe while a commit this node verified is more than
+    32 blocks past its best, and vote again at 4 or fewer (R8-M1, R9-L1).
+  - The observer always runs; commits for blocks not yet imported are dropped.
+  - No voter in a set older than the key's watermark set (R9-L2).
+  - Finalizing is serialized by a lock (R8-L1).
+  - Metrics `silt_finality_stalled` and `silt_finality_lag_blocks`; the missing-state
+    warning repeats about once a minute (R8-L2).
+- Not in rc8c: the commit-sender rotation (R-L2, `093140ae0`) and HEAD's runtime changes. They
+  ship in rc9.
+
 ## Rollout
 
 A rolling restart onto the rc8 node, any order; rc7 and rc8 nodes interoperate (no wire or
