@@ -67,9 +67,10 @@ pub fn observe_set(set_id: u64) {
 
 static NEIGHBOR_ROUND: Mutex<(u64, u64)> = parking_lot::const_mutex((0, 0));
 
-/// A round a peer announced in an (unsigned) neighbor message. Trusted only in the set this
-/// node knows from its chain, and at most [`NEIGHBOR_ROUND_CAP`] rounds past what it verified:
-/// a lying peer can then only push a first-use key's floor up by a bounded amount.
+/// A round a reserved peer announced in an (unsigned) neighbor message. Used only in the set
+/// this node knows from its chain, at most [`NEIGHBOR_ROUND_CAP`] rounds past what it verified,
+/// and only while a first-use key is listening: a lying peer can push the floor up by a few
+/// rounds at most, never far enough to silence the key (N-M1).
 pub fn observe_neighbor_round(set_id: u64, round: u64) {
     let mut seen = NEIGHBOR_ROUND.lock();
     if (set_id, round) > *seen {
@@ -78,17 +79,35 @@ pub fn observe_neighbor_round(set_id: u64, round: u64) {
 }
 
 /// See [`observe_neighbor_round`].
-pub const NEIGHBOR_ROUND_CAP: u64 = 10_000;
+/// The first-use margin only has to cover a vote the old node made a round or two past what
+/// anyone verified; it was 10,000, which let one forged packet silence a standby for a set.
+pub const NEIGHBOR_ROUND_CAP: u64 = 3;
 
 /// Rounds a first-use floor adds on top of the highest round seen: the old node may have
 /// voted in a round nobody else has yet recorded (it can be at most one round past the last
 /// one anyone saw it start, plus one more if that round's commit was lost).
 pub const FIRST_USE_ROUND_MARGIN: u64 = 2;
 
+#[cfg(test)]
+pub(crate) fn neighbor_seen() -> (u64, u64) {
+    *NEIGHBOR_ROUND.lock()
+}
+
 fn observed() -> Mark {
+    observed_with(true)
+}
+
+/// Verified input only (signed votes and commits): after the listen period a first-use floor
+/// keeps rising only with these, never with unsigned neighbor packets.
+fn observed_verified() -> Mark {
+    observed_with(false)
+}
+
+fn observed_with(neighbors: bool) -> Mark {
     let (set_id, verified) = *SEEN_ROUND.lock();
     let (n_set, n_round) = *NEIGHBOR_ROUND.lock();
-    let announced = if n_set == set_id { n_round.min(verified.saturating_add(NEIGHBOR_ROUND_CAP)) } else { 0 };
+    let announced =
+        if neighbors && n_set == set_id { n_round.min(verified.saturating_add(NEIGHBOR_ROUND_CAP)) } else { 0 };
     let round = verified.max(announced).saturating_add(FIRST_USE_ROUND_MARGIN);
     Mark { seal_slot: SEEN_SLOT.load(Ordering::SeqCst), set_id, round }
 }
@@ -239,7 +258,7 @@ impl Watermark {
         // (the floor may have been fixed by a seal right after sync, before the rounds were
         // heard; the finality worker listens again after sync before voting).
         if *strict_round {
-            let o = observed();
+            let o = observed_verified();
             if (o.set_id, o.round) > (mark.set_id, mark.round) {
                 let new = Mark { set_id: o.set_id, round: o.round, ..*mark };
                 if !self.store(&new) {
@@ -286,7 +305,7 @@ impl Watermark {
         }
         let State::Marked { mark, strict_round } = &mut *state else { return VoteFloor::Wait };
         if *strict_round {
-            let o = observed();
+            let o = observed_verified();
             if (o.set_id, o.round) > (mark.set_id, mark.round) {
                 let new = Mark { set_id: o.set_id, round: o.round, ..*mark };
                 if self.store(&new) {
@@ -406,14 +425,14 @@ mod tests {
         // After the listen period the floor is what was observed (never zero).
         let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
         observe_round(3, 41); // heard during the listen period
-        observe_neighbor_round(3, 45); // a peer is ahead
+        observe_neighbor_round(3, u64::MAX); // a lying peer: capped a few rounds past verified
         observe_neighbor_round(2, 900); // an older set: ignored
         for slot in [0, 1, 499, 500] {
             assert!(!w.allow_seal(slot), "slot {slot}");
         }
         let floor = w.mark().unwrap();
         assert!(floor.seal_slot >= 500);
-        assert_eq!((floor.set_id, floor.round), (3, 45 + FIRST_USE_ROUND_MARGIN));
+        assert_eq!((floor.set_id, floor.round), (3, 41 + NEIGHBOR_ROUND_CAP + FIRST_USE_ROUND_MARGIN));
         for (s, r, j) in [(0, 1, false), (3, 1, true), (3, 40, true), (floor.set_id, floor.round, true)] {
             assert!(!w.allow_vote(s, r, j), "set {s} round {r}");
         }
@@ -423,6 +442,16 @@ mod tests {
         let w = Watermark::open_with(dir.path(), &kh, true, Duration::ZERO).unwrap();
         assert!(!w.allow_seal(floor.seal_slot + 1));
         assert!(!w.allow_vote(floor.set_id, floor.round, false));
+
+        // N-M1: after the listen, only verified rounds raise a first-use floor. A second key
+        // fixes its floor, then the committee verifiably moves to round 60: the floor follows
+        // the verified round (+ margin), not the u64::MAX neighbor (+ cap).
+        let kh2 = H256::repeat_byte(13);
+        let w2 = Watermark::open_with(dir.path(), &kh2, true, Duration::ZERO).unwrap();
+        assert_eq!(w2.vote_floor(3), VoteFloor::Round(41 + NEIGHBOR_ROUND_CAP + FIRST_USE_ROUND_MARGIN));
+        observe_round(3, 60);
+        assert_eq!(w2.vote_floor(3), VoteFloor::Round(60 + FIRST_USE_ROUND_MARGIN));
+        assert!(w2.allow_vote(3, 60 + FIRST_USE_ROUND_MARGIN + 1, false), "votes within a few rounds of the committee");
     }
 
     #[test]

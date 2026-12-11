@@ -64,7 +64,9 @@ pub struct GossipValidator {
     shared: Arc<Shared>,
     own_seats: RwLock<HashSet<SeatId>>,
     peers: RwLock<HashMap<PeerId, (SetId, u64)>>,
-    last_catch_up_request: Mutex<Option<Instant>>,
+    /// Catch-up requests this node sent and is waiting on: peer -> when (N-M2, N-L1). Only an
+    /// answer to one of these is accepted, and each peer has its own timer.
+    catch_up_asked: Mutex<HashMap<PeerId, Instant>>,
     inbound: mpsc::UnboundedSender<Inbound>,
     /// Highest commit target accepted per set: a commit that finalizes nothing newer is
     /// dropped (not verified, not forwarded).
@@ -75,8 +77,11 @@ pub struct GossipValidator {
     next_rebroadcast: Mutex<Instant>,
     /// The node's reserved peers: never rate-limited, always sent votes.
     trusted: RwLock<HashSet<PeerId>>,
-    /// Connected peers that say they are validators (they get votes).
+    /// Connected untrusted peers that say they are validators (they get votes). The role is
+    /// self-declared, so at most [`MAX_UNTRUSTED_AUTHORITIES`] are kept; more are disconnected.
     authorities: RwLock<HashSet<PeerId>>,
+    /// Per untrusted authority-role peer: (window start, vote verifies) for the verify budget.
+    verifies: Mutex<HashMap<PeerId, (Instant, u32)>>,
     /// Per untrusted peer: (window start, messages, bytes) for the inbound rate limit.
     rates: Mutex<HashMap<PeerId, (Instant, u32, usize)>>,
     /// Per peer: when its last catch-up request was served.
@@ -92,6 +97,19 @@ pub const UNTRUSTED_MSGS_PER_SEC: u32 = 200;
 pub const UNTRUSTED_BYTES_PER_SEC: usize = 2 * 1024 * 1024;
 /// An untrusted peer's catch-up request is answered at most this often.
 pub const CATCH_UP_SERVE_EVERY: Duration = Duration::from_secs(5);
+/// How long a catch-up request waits for its answer; after that the answer is refused and
+/// another peer may be asked.
+pub const CATCH_UP_TIMEOUT: Duration = Duration::from_secs(10);
+/// Catch-up requests in flight at once (to reserved or validator-role peers; a stranger is
+/// asked only when none is in flight).
+pub const MAX_CATCH_UP_IN_FLIGHT: usize = 3;
+/// Untrusted peers that may hold the (self-declared) authority role at once. Real validators
+/// reserve each other (silt/NPOS.md 6.5) and do not count. Without a cap, strangers claiming
+/// the role could fill a validator's inbound slots and each get votes and a verify budget.
+pub const MAX_UNTRUSTED_AUTHORITIES: usize = 4;
+/// Vote signature checks per second for an untrusted authority-role peer. A real validator
+/// sends ~4 votes a round per seat it holds; this caps a liar's cost to us.
+pub const UNTRUSTED_VERIFIES_PER_SEC: u32 = 20;
 
 const COST_UNDECODABLE: ReputationChange = ReputationChange::new(-(1 << 10), "silt-finality: undecodable");
 const COST_BAD_SIGNATURE: ReputationChange = ReputationChange::new(-(1 << 13), "silt-finality: bad vote signature");
@@ -100,6 +118,12 @@ const COST_BAD_CATCH_UP: ReputationChange = ReputationChange::new(-(1 << 12), "s
 const COST_RATE: ReputationChange = ReputationChange::new(-(1 << 10), "silt-finality: over rate limit");
 const COST_UNSOLICITED_VOTE: ReputationChange = ReputationChange::new(-(1 << 8), "silt-finality: vote from non-validator");
 const COST_CATCH_UP_SPAM: ReputationChange = ReputationChange::new(-(1 << 8), "silt-finality: catch-up request too soon");
+const COST_UNSOLICITED_CATCH_UP: ReputationChange = ReputationChange::new(-(1 << 10), "silt-finality: catch-up not asked for");
+/// A bad signature from an untrusted peer: a few of these and the peer is banned.
+const COST_STRANGER_BAD_SIGNATURE: ReputationChange =
+    ReputationChange::new(-(1 << 28), "silt-finality: bad vote signature from untrusted peer");
+const COST_AUTHORITY_POOL_FULL: ReputationChange =
+    ReputationChange::new_fatal("silt-finality: too many untrusted authority-role peers");
 
 const NULL_TOPIC: H256 = H256::zero();
 
@@ -116,13 +140,14 @@ impl GossipValidator {
             shared,
             own_seats: RwLock::new(HashSet::new()),
             peers: RwLock::new(HashMap::new()),
-            last_catch_up_request: Mutex::new(None),
+            catch_up_asked: Mutex::new(HashMap::new()),
             inbound,
             best_commit: Mutex::new((0, 0)),
             first_vote_round: Mutex::new(HashMap::new()),
             next_rebroadcast: Mutex::new(Instant::now() + REBROADCAST_AFTER),
             trusted: RwLock::new(HashSet::new()),
             authorities: RwLock::new(HashSet::new()),
+            verifies: Mutex::new(HashMap::new()),
             rates: Mutex::new(HashMap::new()),
             catch_up_served: Mutex::new(HashMap::new()),
             reports: Mutex::new(Vec::new()),
@@ -162,6 +187,34 @@ impl GossipValidator {
         entry.1 = entry.1.saturating_add(1);
         entry.2 = entry.2.saturating_add(len);
         entry.1 <= UNTRUSTED_MSGS_PER_SEC && entry.2 <= UNTRUSTED_BYTES_PER_SEC
+    }
+
+    /// Count one vote verify for an untrusted authority-role peer; false if over its budget.
+    fn within_verify_budget(&self, who: &PeerId) -> bool {
+        let now = Instant::now();
+        let mut v = self.verifies.lock();
+        let entry = v.entry(*who).or_insert((now, 0));
+        if now.duration_since(entry.0) >= Duration::from_secs(1) {
+            *entry = (now, 0);
+        }
+        entry.1 = entry.1.saturating_add(1);
+        entry.1 <= UNTRUSTED_VERIFIES_PER_SEC
+    }
+
+    /// Ask `who` for a catch-up if the per-peer timers and the in-flight cap allow it.
+    /// Reserved and validator-role peers are preferred: a stranger is asked only when no
+    /// request is in flight, so a stranger that never answers holds nothing for long.
+    fn maybe_ask_catch_up(&self, who: &PeerId, preferred: bool) -> bool {
+        let mut asked = self.catch_up_asked.lock();
+        asked.retain(|_, t| t.elapsed() <= CATCH_UP_TIMEOUT);
+        if asked.contains_key(who) {
+            return false;
+        }
+        let room = if preferred { asked.len() < MAX_CATCH_UP_IN_FLIGHT } else { asked.is_empty() };
+        if room {
+            asked.insert(*who, Instant::now());
+        }
+        room
     }
 
     pub fn set_own_seats(&self, seats: HashSet<SeatId>) {
@@ -222,6 +275,20 @@ impl GossipValidator {
             return None;
         };
         let g = self.shared.genesis;
+        // Cheap checks before any signature (N-M2): each list at most one vote per member,
+        // every seat a member, and enough distinct precommits for the threshold.
+        let members = set.members.len();
+        if prevotes.len() > members || precommits.len() > members {
+            return None;
+        }
+        let distinct = |seats: Vec<SeatId>| {
+            let mut s = HashSet::new();
+            seats.into_iter().all(|seat| set.key(seat).is_some() && s.insert(seat)).then_some(s.len())
+        };
+        distinct(prevotes.iter().map(|p| p.seat).collect())?;
+        if (distinct(precommits.iter().map(|p| p.seat).collect())? as u32) < set.threshold {
+            return None;
+        }
         let mut seen = HashSet::new();
         let mut out_pv = Vec::new();
         for p in prevotes {
@@ -267,16 +334,26 @@ impl GossipValidator {
 impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
     fn new_peer(&self, _: &mut dyn ValidatorContext<B>, who: &PeerId, role: sc_network::ObservedRole) {
         self.peers.write().insert(*who, (0, 0));
-        if matches!(role, sc_network::ObservedRole::Authority) {
-            self.authorities.write().insert(*who);
+        if matches!(role, sc_network::ObservedRole::Authority) && !self.is_trusted(who) {
+            let mut auth = self.authorities.write();
+            if auth.len() < MAX_UNTRUSTED_AUTHORITIES {
+                auth.insert(*who);
+            } else {
+                drop(auth);
+                // The role is self-declared: past a small pool, a stranger claiming it is
+                // disconnected, so fake validators cannot hold the slots observers need.
+                self.report(who, COST_AUTHORITY_POOL_FULL);
+            }
         }
     }
 
     fn peer_disconnected(&self, _: &mut dyn ValidatorContext<B>, who: &PeerId) {
         self.peers.write().remove(who);
         self.authorities.write().remove(who);
+        self.verifies.lock().remove(who);
         self.rates.lock().remove(who);
         self.catch_up_served.lock().remove(who);
+        self.catch_up_asked.lock().remove(who);
     }
 
     fn validate(&self, context: &mut dyn ValidatorContext<B>, sender: &PeerId, data: &[u8]) -> ValidationResult<H256> {
@@ -304,8 +381,18 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                     self.report(sender, COST_UNSOLICITED_VOTE);
                     return ValidationResult::Discard;
                 }
-                if !set.verify_vote(&g, *round, *id, message, signature) {
+                // Cheap rejections before the verify: the seat must be in the set, and an
+                // untrusted (self-declared) validator has a small verify budget.
+                if set.key(*id).is_none() {
                     self.report(sender, COST_BAD_SIGNATURE);
+                    return ValidationResult::Discard;
+                }
+                if !trusted && !self.within_verify_budget(sender) {
+                    self.report(sender, COST_RATE);
+                    return ValidationResult::Discard;
+                }
+                if !set.verify_vote(&g, *round, *id, message, signature) {
+                    self.report(sender, if trusted { COST_BAD_SIGNATURE } else { COST_STRANGER_BAD_SIGNATURE });
                     return ValidationResult::Discard;
                 }
                 crate::watermark::observe_round(*set_id, *round);
@@ -365,17 +452,22 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
             }
             GossipMessage::Neighbor { set_id, round, .. } => {
                 self.peers.write().insert(*sender, (*set_id, *round));
-                crate::watermark::observe_neighbor_round(*set_id, *round);
+                // A neighbor packet is unsigned: only a reserved peer's may raise a first-use
+                // key's vote floor (N-M1; the watermark also caps it a few rounds past what
+                // was verified, and ignores it once the listen period is over).
+                if trusted {
+                    crate::watermark::observe_neighbor_round(*set_id, *round);
+                }
                 // Only voters catch up on rounds; an observer finalizes from commits alone, and
                 // its catch-up requests were most of a validator's upload to observers.
-                if *set_id == set.set_id && *round > view.round.saturating_add(1) && !self.own_seats.read().is_empty() {
-                    let mut last = self.last_catch_up_request.lock();
-                    if last.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) {
-                        *last = Some(Instant::now());
-                        let req = GossipMessage::CatchUpRequest { set_id: set.set_id, round: view.round }.encode();
-                        self.shared.metrics.bytes("out", "catch_up", req.len());
-                        context.send_message(sender, req);
-                    }
+                if *set_id == set.set_id
+                    && *round > view.round.saturating_add(1)
+                    && !self.own_seats.read().is_empty()
+                    && self.maybe_ask_catch_up(sender, trusted || self.authorities.read().contains(sender))
+                {
+                    let req = GossipMessage::CatchUpRequest { set_id: set.set_id, round: view.round }.encode();
+                    self.shared.metrics.bytes("out", "catch_up", req.len());
+                    context.send_message(sender, req);
                 }
                 ValidationResult::ProcessAndDiscard(NULL_TOPIC)
             }
@@ -398,6 +490,13 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 ValidationResult::ProcessAndDiscard(NULL_TOPIC)
             }
             GossipMessage::CatchUp { set_id, round, .. } => {
+                // Only an answer to a request this node sent, within the timeout (N-M2). An
+                // observer never asks (it has no seats), so it never verifies a catch-up.
+                let asked = self.catch_up_asked.lock().remove(sender).is_some_and(|t| t.elapsed() <= CATCH_UP_TIMEOUT);
+                if !asked || self.own_seats.read().is_empty() {
+                    self.report(sender, COST_UNSOLICITED_CATCH_UP);
+                    return ValidationResult::Discard;
+                }
                 if *set_id == set.set_id && *round > view.round {
                     match self.check_catch_up(&set, &msg) {
                         Some(inb) => {
@@ -730,7 +829,7 @@ mod tests {
             reports,
             vec![
                 (stranger, COST_UNSOLICITED_VOTE.reason),
-                (validator, COST_BAD_SIGNATURE.reason),
+                (validator, COST_STRANGER_BAD_SIGNATURE.reason),
                 (stranger, COST_UNDECODABLE.reason),
             ]
         );
@@ -765,5 +864,129 @@ mod tests {
         assert_eq!(v.take_reports().len(), 1);
         *v.catch_up_served.lock().get_mut(&stranger).unwrap() -= CATCH_UP_SERVE_EVERY;
         assert!(!matches!(Validator::<TestBlock>::validate(&v, &mut ctx, &stranger, &req), ValidationResult::Discard));
+    }
+
+    fn catch_up_bytes(round: u64, signer: &sp_silt_consensus::Signer, copies: usize) -> Vec<u8> {
+        let (h, n) = (H256::repeat_byte(1), 1u32);
+        let sig = |m: &VoteMessage| signer.sign(context::FINALITY_VOTE, &vote_payload(&H256::zero(), 1, round, m));
+        let pv = CatchUpPrevote { seat: 0, target_hash: h, target_number: n, signature: sig(&VoteMessage::Prevote(h, n)) };
+        let pc = CertPrecommit { seat: 0, target_hash: h, target_number: n, signature: sig(&VoteMessage::Precommit(h, n)) };
+        GossipMessage::CatchUp {
+            set_id: 1,
+            round,
+            prevotes: vec![pv; copies],
+            precommits: vec![pc; copies],
+            base_hash: h,
+            base_number: n,
+        }
+        .encode()
+    }
+
+    fn reasons(v: &GossipValidator) -> Vec<&'static str> {
+        v.take_reports().into_iter().map(|(_, r)| r.reason).collect()
+    }
+
+    #[test]
+    fn an_observer_drops_catch_ups_unverified() {
+        // An observer (no seats) never asks for a catch-up, so every one it gets is refused
+        // before any signature check, padded or not (W7 re-check of 0797775f8).
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let peer = PeerId::random();
+        for copies in [1, 150] {
+            let msg = catch_up_bytes(5, &signer, copies);
+            assert!(matches!(Validator::<TestBlock>::validate(&v, &mut ctx, &peer, &msg), ValidationResult::Discard));
+        }
+        assert_eq!(reasons(&v), vec![COST_UNSOLICITED_CATCH_UP.reason; 2]);
+    }
+
+    #[test]
+    fn a_voter_accepts_only_catch_ups_it_asked_for_and_checks_them_cheaply_first() {
+        let (v, signer) = validator_with_set();
+        v.set_own_seats([0].into());
+        let mut ctx = Ctx::default();
+        let (s1, s2, reserved) = (PeerId::random(), PeerId::random(), PeerId::random());
+        v.set_trusted([reserved]);
+        let ahead = GossipMessage::Neighbor { set_id: 1, round: 9, last_finalized: 0 }.encode();
+        // N-L1: a stranger is asked only when nothing is in flight; reserved peers always are
+        // (up to the cap), each on its own timer.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s1, &ahead);
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s2, &ahead);
+        Validator::<TestBlock>::validate(&v, &mut ctx, &reserved, &ahead);
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s1, &ahead); // same peer: not again
+        let asked: Vec<_> = ctx.sent.iter().map(|(p, _)| *p).collect();
+        assert_eq!(asked, vec![s1, reserved]);
+        // An answer from a peer we did not ask is refused unverified.
+        let good = catch_up_bytes(5, &signer, 1);
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s2, &good);
+        assert_eq!(reasons(&v), vec![COST_UNSOLICITED_CATCH_UP.reason]);
+        // A padded answer (duplicate seats, longer than the set) is refused before verifying.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s1, &catch_up_bytes(5, &signer, 2));
+        assert_eq!(reasons(&v), vec![COST_BAD_CATCH_UP.reason]);
+        // The request was used up: a second answer is unsolicited.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s1, &good);
+        assert_eq!(reasons(&v), vec![COST_UNSOLICITED_CATCH_UP.reason]);
+        // The reserved peer's real answer is accepted.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &reserved, &good);
+        assert!(reasons(&v).is_empty());
+        // A request that timed out frees its peer and its slot (retry elsewhere).
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s2, &ahead);
+        assert_eq!(ctx.sent.last().unwrap().0, s2);
+        *v.catch_up_asked.lock().get_mut(&s2).unwrap() -= CATCH_UP_TIMEOUT * 2;
+        Validator::<TestBlock>::validate(&v, &mut ctx, &s2, &good);
+        assert_eq!(reasons(&v), vec![COST_UNSOLICITED_CATCH_UP.reason]);
+    }
+
+    #[test]
+    fn check_catch_up_rejects_duplicates_oversize_and_short_lists_before_verifying() {
+        let (v, signer) = validator_with_set();
+        let set = v.view.read().set.clone().unwrap();
+        let decode = |b: Vec<u8>| GossipMessage::decode(&mut &b[..]).unwrap();
+        assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 1))).is_some());
+        assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 2))).is_none());
+        assert!(v.check_catch_up(&set, &decode(catch_up_bytes(5, &signer, 0))).is_none(), "below threshold");
+    }
+
+    #[test]
+    fn only_a_few_strangers_may_claim_the_authority_role() {
+        let (v, _) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let reserved = PeerId::random();
+        v.set_trusted([reserved]);
+        Validator::<TestBlock>::new_peer(&v, &mut ctx, &reserved, sc_network::ObservedRole::Authority);
+        let fakes: Vec<_> = (0..MAX_UNTRUSTED_AUTHORITIES + 2).map(|_| PeerId::random()).collect();
+        for f in &fakes {
+            Validator::<TestBlock>::new_peer(&v, &mut ctx, f, sc_network::ObservedRole::Authority);
+        }
+        let reports = v.take_reports();
+        assert_eq!(reports.len(), 2, "the extra claimants are disconnected");
+        assert!(reports.iter().all(|(p, r)| fakes[MAX_UNTRUSTED_AUTHORITIES..].contains(p) && r.reason == COST_AUTHORITY_POOL_FULL.reason));
+        let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+        assert!(allowed(&reserved, MessageIntent::Broadcast, &NULL_TOPIC, &[0u8; 8]));
+        assert!(!allowed(&fakes[MAX_UNTRUSTED_AUTHORITIES], MessageIntent::Broadcast, &NULL_TOPIC, &[0u8; 8]));
+    }
+
+    #[test]
+    fn a_strangers_neighbor_packet_never_moves_the_vote_floor() {
+        let (v, _) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let forged = GossipMessage::Neighbor { set_id: 1, round: u64::MAX, last_finalized: 0 }.encode();
+        Validator::<TestBlock>::validate(&v, &mut ctx, &PeerId::random(), &forged);
+        assert_ne!(crate::watermark::neighbor_seen(), (1, u64::MAX));
+    }
+
+    #[test]
+    fn a_self_declared_validator_has_a_small_verify_budget() {
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let fake = PeerId::random();
+        Validator::<TestBlock>::new_peer(&v, &mut ctx, &fake, sc_network::ObservedRole::Authority);
+        let bad = vote_bytes(1, false, &signer);
+        for _ in 0..UNTRUSTED_VERIFIES_PER_SEC + 5 {
+            Validator::<TestBlock>::validate(&v, &mut ctx, &fake, &bad);
+        }
+        let r = reasons(&v);
+        assert_eq!(r.iter().filter(|x| **x == COST_STRANGER_BAD_SIGNATURE.reason).count(), UNTRUSTED_VERIFIES_PER_SEC as usize);
+        assert_eq!(r.iter().filter(|x| **x == COST_RATE.reason).count(), 5);
     }
 }
