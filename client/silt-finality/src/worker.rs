@@ -268,27 +268,9 @@ where
         // node's vote journal (empty database, standby, first use) cannot vote in rounds up
         // to the watermark, so the voter starts above it: as the only voter, waiting in a
         // round it can never vote in would stall finality for the rest of the set.
-        let mut watermark_wait = false;
-        let mut watermark_round = 0u64;
-        let voting: Vec<(SeatId, Arc<Signer>)> = voting
-            .into_iter()
-            .filter(|(seat, signer)| match crate::watermark::vote_floor(&signer.key_hash(), set_id) {
-                crate::watermark::VoteFloor::Wait => {
-                    watermark_wait = true;
-                    true
-                }
-                crate::watermark::VoteFloor::Round(r) => {
-                    if r > journal_round {
-                        watermark_round = watermark_round.max(r);
-                    }
-                    true
-                }
-                crate::watermark::VoteFloor::LaterSet => {
-                    log::warn!(target: LOG_TARGET, "seat {seat}: its key's watermark is in a later set than {set_id}; not voting in this set");
-                    false
-                }
-            })
-            .collect();
+        let (voting, watermark_wait, watermark_round) = plan_voting(voting, set_id, journal_round, |signer: &Arc<Signer>| {
+            crate::watermark::vote_floor(&signer.key_hash(), set_id)
+        });
         let last_round = completed_round
             .max(journal_round.saturating_sub(2))
             .max(watermark_round);
@@ -524,6 +506,45 @@ where
     }
 }
 
+/// Which local seats may vote in `set_id`, from each key's signing watermark (`floor`):
+/// returns the seats, whether a first-use key is still listening (start no voter yet), and
+/// the round the voter must start above.
+///
+/// R9-L2: a seat whose key already voted in a later set (`VoteFloor::LaterSet`) gets no voter
+/// in this set. A node syncing through older sets cannot verify the current set's commits,
+/// so the behind gate does not stop it; the key's own watermark (local, and not spoofable by
+/// peers) keeps it from signing in a set it has left.
+pub fn plan_voting<K>(
+    seats: Vec<(SeatId, K)>,
+    set_id: sp_silt_consensus::SetId,
+    journal_round: u64,
+    floor: impl Fn(&K) -> crate::watermark::VoteFloor,
+) -> (Vec<(SeatId, K)>, bool, u64) {
+    use crate::watermark::VoteFloor;
+    let mut wait = false;
+    let mut round = 0u64;
+    let seats = seats
+        .into_iter()
+        .filter(|(seat, key)| match floor(key) {
+            VoteFloor::Wait => {
+                wait = true;
+                true
+            }
+            VoteFloor::Round(r) => {
+                if r > journal_round {
+                    round = round.max(r);
+                }
+                true
+            }
+            VoteFloor::LaterSet => {
+                log::warn!(target: LOG_TARGET, "seat {seat}: its key's watermark is in a later set than {set_id}; not voting in this set");
+                false
+            }
+        })
+        .collect();
+    (seats, wait, round)
+}
+
 /// How far a verified commit may target past our best block before local seats stop voting
 /// and only observe (R8-M1).
 pub const BEHIND_BLOCKS: Number = 32;
@@ -578,5 +599,24 @@ mod behind_tests {
         // did not wait again below 33.
         assert_eq!(flips_to_caught_up, 1);
         assert!(!waiting);
+    }
+
+    #[test]
+    fn no_voter_for_a_set_older_than_the_keys_watermark() {
+        use crate::watermark::VoteFloor;
+        // R9-L2: syncing through set 3; the key's watermark is in set 7.
+        let mark_set = 7u64;
+        let floor = |set: sp_silt_consensus::SetId| move |_: &()| match mark_set.cmp(&set) {
+            core::cmp::Ordering::Greater => VoteFloor::LaterSet,
+            core::cmp::Ordering::Equal => VoteFloor::Round(12),
+            core::cmp::Ordering::Less => VoteFloor::Round(0),
+        };
+        let (seats, wait, _) = plan_voting(vec![(1, ())], 3, 0, floor(3));
+        assert!(seats.is_empty() && !wait, "an old set gets no voter (observer only)");
+        // In the watermark's own set the voter starts above its round; later sets vote.
+        let (seats, _, round) = plan_voting(vec![(1, ())], 7, 0, floor(7));
+        assert_eq!((seats.len(), round), (1, 12));
+        let (seats, _, round) = plan_voting(vec![(1, ())], 8, 0, floor(8));
+        assert_eq!((seats.len(), round), (1, 0));
     }
 }
