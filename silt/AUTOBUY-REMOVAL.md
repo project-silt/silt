@@ -61,14 +61,14 @@ Commit: see section 5. **Waiting for Lee's sign-off**, because it deletes three 
 
 ## 3. Changed to fixed amounts (no price)
 
-The two staking rules are already done in `039ad1f14`, separately from gamma. The display values and the coldkey totals' layout are in the gamma commit.
+The two staking rules and the coldkey totals are done in `039ad1f14`, separately from gamma; the threshold became per subnet in W7's R-M4 fix. The display values below change in the gamma commit.
 
 | Rule | Before | Now | Why |
 |---|---|---|---|
-| Child-key `StakeThreshold` (`staking/set_children.rs`) | The hotkey's stake valued in SILT at the TWAP | The hotkey's raw alpha stake summed over all subnets (`get_total_alpha_stake_for_hotkey`), compared with `StakeThreshold` in alpha rao | A threshold anyone can move by trading one tick is not a threshold |
-| Small-nomination clearing (`staking/helpers.rs`) | Minimum = `NominatorMinRequiredStake` SILT ÷ TWAP, in alpha | `NominatorMinRequiredStake` read directly as alpha rao | Kept rather than removed: it still stops dust nominations piling up per hotkey. A fixed alpha amount is safe and simpler than a price |
+| Child-key `StakeThreshold` (`staking/set_children.rs`) | The hotkey's stake valued in SILT at the TWAP | The hotkey's raw alpha stake on the same subnet, compared with `StakeThreshold` in alpha rao (R-M4: alpha of different subnets is not comparable without a price, and a self-registered subnet's alpha must not qualify a parent elsewhere) | A threshold anyone can move by trading one tick is not a threshold |
+| Small-nomination clearing (`staking/helpers.rs`) | Minimum = `NominatorMinRequiredStake` SILT ÷ TWAP, in alpha | `get_nominator_min_required_stake()` (the `NominatorMinRequiredStake` per-million factor of `DefaultMinStake`) read directly as alpha rao | Kept rather than removed: it still stops dust nominations piling up per hotkey. A fixed alpha amount is safe and simpler than a price |
 
-Display values that used the price now return 0, with the struct layout unchanged so SDKs still decode:
+In the gamma commit, display values that used the price return 0, with the struct layout unchanged so SDKs still decode:
 - `moving_price` in `dynamic_info` and `metagraph`;
 - `tao_equivalent` in the stake-transfer events;
 - the `GetAlphaPriceV1` chain extension (function id kept).
