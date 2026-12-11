@@ -57,7 +57,7 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in Silt Wallet 4 and siltcli v2, have a plain `5…` address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a `silt_` form. A second `silt_` form of the same address is **being built**; today only rotating accounts (profile 4) produce one. v1 accounts have no `silt_` form. The `silt_` format specification will be published when that work is decided. Show users the words "Silt address" and "v1 account", not SS58 or legacy.
+Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in Silt Wallet 4 and siltcli v2, have a plain `5…` address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a `silt_` form. Every v2 account will also get a second, 104-character form of the same address that starts with `silt_` (**being built**; today only rotating accounts, profile 4, produce one). It is a client-side encoding: the chain sees the same account. v1 accounts have no `silt_` form. Keep accepting `5…` deposits either way. Show users the words "Silt address" and "v1 account", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
