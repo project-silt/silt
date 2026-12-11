@@ -14,6 +14,20 @@ re-genesis.
 | `runtime-rc9.compact.compressed.wasm` (2,468,402 bytes) | `c056f4f11e7a144ef6882bb2679ed9b736f0d977c40edacf31f7d28704104712` |
 | `sudo-set-code-rc9.call.hex` | `dce4d00fa779bcb05dab3b4b37dd699bea5b2a6eba17f6258bebbf934587e7f9` |
 
+## rc9b (the node to roll out with this runtime)
+
+rc9's node had a finality bug: a node that restarted behind (W6's standby val8) could stop
+finalizing for good. It dropped every gossiped commit that arrived before its block, and
+gossip delivers each commit only once. rc9b holds such commits and catch-ups until their
+blocks are imported (`8f18f0bab`). Same runtime: the wasm is still `c056f4f1…`, and the
+`set_code` call is unchanged.
+
+- Source: rc9 (`07997b182`) plus `8f18f0bab`, cherry-picked. Volume `silt-a13-bin-rc9b-amd64`.
+- `node-subtensor` `a8140e9416e497d97c901059be4b4fffdb56291c87508123bf1373095b5ac645`.
+- Use the rc9b node, not rc9's, in step 1 of the rollout below.
+- After the rollout, check: val8 catches up and stays finalized through a restart; one A13
+  validator stopped for 3 minutes rejoins voting and finalization.
+
 ## What changes
 
 Runtime (since rc7's wasm):
