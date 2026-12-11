@@ -57,11 +57,15 @@ Open **Send**, choose the asset, choose a saved Silt account or paste a Silt add
 
 1. An address that starts with `silt_`: no extra step.
 2. An address that starts with `5` that Silt already knows (a v1 account, or one that has sent something on Silt v2): a small green mark next to it, "✓ Silt account".
-3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default.
-4. A `tao_` address or another network's format: blocked. "That's a Bittensor address. Ask for their Silt address instead."
+3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as never used on Silt.
+4. A `tao_` address: blocked. "That's a Bittensor address. Ask for their Silt address instead." An address from another network, such as a Polkadot address starting with `1`, a raw hex ID or an Ethereum-style `0x` address: blocked. "That's an address on another network. Ask for their Silt address instead." The wallet never converts these into a `5` address.
 5. A typo in a `silt_` address: "This address has a typo: its check digits don't match. Copy it again."
 
-The same checks apply to SILT and alpha sends, and to staking rewards paid to another account. siltcli shows the same text and requires `--yes-not-silt-checked` to send to an address that has never been used on Silt.
+The same checks apply to SILT and alpha sends, to staking rewards paid to another account, to child hotkeys and to adding a proxy, because giving rewards or control to an address nobody can use loses them. They apply on every path, not just the Send screen: requests from websites and dApps, and transfers wrapped inside batch, proxy or multisig calls, however deeply nested.
+
+If a request's recipient can't be read, the wallet refuses it: "This call's recipient can't be read. Silt Wallet can't check who this pays, so it won't sign it." There is no Continue.
+
+siltcli shows the same text and requires `--yes-not-silt-checked` to send to an address that has never been used on Silt.
 
 ## Read the portfolio
 
