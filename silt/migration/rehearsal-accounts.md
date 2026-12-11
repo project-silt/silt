@@ -43,7 +43,8 @@ node-subtensor v2-migration verify-declarations --old-genesis <old genesis> decl
 python3 -I export.py --rpc ... --block-hash <400000 hash> --expect-height 400000 --out export.json --pairs-out pairs.json
 python3 -I genesis.py build --export export.json --params params.json --node node-subtensor --out-dir out
 node-subtensor --chain out/silt-v2.raw.json --validator --seat-keystore-path KS --node-key ...
-python3 -I verify_v2.py --rpc ... --export export.json --params params.json --report out/genesis-report.json
+python3 -I verify_v2.py --rpc ... --export export.json --params params.json --report out/genesis-report.json \
+    --expected-genesis 0x... --expected-code-sha256 ... --rebuilt-spec your-rebuild/silt-v2.raw.json
 ```
 
 `params.json` has the following settings:
