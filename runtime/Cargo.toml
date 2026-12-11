@@ -144,7 +144,9 @@ rstest.workspace = true
 substrate-wasm-builder = { workspace = true, optional = true }
 
 [features]
-default = ["std"]
+# metadata-hash is on by default: wallets sign with CheckMetadataHash mode 1 (RFC-78), which a
+# runtime built without it refuses (UnknownTransaction::CannotLookup).
+default = ["std", "metadata-hash"]
 pow-faucet = ["pallet-subtensor/pow-faucet"]
 fast-runtime = [
 	"pallet-subtensor/fast-runtime",
