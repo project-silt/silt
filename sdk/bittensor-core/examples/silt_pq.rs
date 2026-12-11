@@ -83,6 +83,20 @@ fn main() {
             let call = hex::decode(args[3].trim_start_matches("0x"))
                 .unwrap_or_else(|_| fail("bad call hex"));
             let client = Client::connect(args[1].clone()).unwrap_or_else(|e| fail(&e.to_string()));
+            // CheckMetadataHash mode 1 (W6 T-MH1): SILT_PQ_METADATA_HASH=1 signs with the
+            // chain's RFC-78 digest; SILT_PQ_METADATA_DIGEST=0x<32 bytes> signs with that digest
+            // instead (a wrong one must be refused). Without either: mode 0.
+            let digest = match std::env::var("SILT_PQ_METADATA_DIGEST") {
+                Ok(h) => {
+                    let b = hex::decode(h.trim_start_matches("0x")).unwrap_or_else(|_| fail("bad SILT_PQ_METADATA_DIGEST"));
+                    Some(<[u8; 32]>::try_from(b.as_slice()).unwrap_or_else(|_| fail("SILT_PQ_METADATA_DIGEST must be 32 bytes")))
+                }
+                Err(_) if std::env::var("SILT_PQ_METADATA_HASH").as_deref() == Ok("1") => {
+                    Some(client.chain_metadata_digest().unwrap_or_else(|e| fail(&e.to_string())))
+                }
+                Err(_) => None,
+            };
+            client.set_metadata_hash(digest).unwrap_or_else(|e| fail(&e.to_string()));
             let out = client
                 .submit(&call, &key, None, None, finalized)
                 .unwrap_or_else(|e| fail(&e.to_string()));
@@ -93,6 +107,7 @@ fn main() {
                     "signer": key.ss58_address(),
                     "extrinsic_hash": out.extrinsic_hash,
                     "block_hash": out.block_hash,
+                    "metadata_hash": digest.map(|d| format!("0x{}", hex::encode(d))),
                     "block_number": out.block_number,
                     "message": out.message,
                     "error": out.error.map(|e| format!("{e:?}")),
