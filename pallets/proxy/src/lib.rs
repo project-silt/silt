@@ -1010,6 +1010,24 @@ pub mod pallet {
     #[pallet::storage]
     pub type AnnouncementValidFrom<T: Config> = StorageValue<_, BlockNumberFor<T>, OptionQuery>;
 
+    /// Silt v2: a v2 chain is created under the restricted-proxy filter, so announcements are
+    /// valid from block 0. Writing the boundary at genesis means the first runtime upgrade
+    /// finds it set and changes nothing (W7 sweep; `on_runtime_upgrade` only fills it in on a
+    /// chain that predates it).
+    #[pallet::genesis_config]
+    #[derive(frame_support::DefaultNoBound)]
+    pub struct GenesisConfig<T: Config> {
+        #[serde(skip)]
+        pub _config: core::marker::PhantomData<T>,
+    }
+
+    #[pallet::genesis_build]
+    impl<T: Config> BuildGenesisConfig for GenesisConfig<T> {
+        fn build(&self) {
+            AnnouncementValidFrom::<T>::put(BlockNumberFor::<T>::zero());
+        }
+    }
+
     /// The result of the last call made by the proxy (key).
     #[pallet::storage]
     pub type LastCallResult<T: Config> =
