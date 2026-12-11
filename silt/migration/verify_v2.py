@@ -80,6 +80,10 @@ def main(argv=None) -> int:
                     help="sha256 of the runtime wasm you rebuilt yourself")
     ap.add_argument("--rebuilt-spec", required=True,
                     help="the raw chain spec you rebuilt yourself with genesis.py build")
+    # R-L4 (W7): the params hash comes from what Lee signs, not from the predecessor record
+    # of the spec under test (which a tampered spec would write to match its own params).
+    ap.add_argument("--expected-params-sha256", required=True,
+                    help="sha256 of params.json as published and signed by Lee")
     args = ap.parse_args(argv)
     rpc = Rpc(args.rpc, args.rpc_host)
     export_bytes = open(args.export, "rb").read()
@@ -96,6 +100,10 @@ def main(argv=None) -> int:
         print(("ok    " if ok else "FAIL  ") + what)
         if not ok:
             failures.append(what)
+
+    want_params = args.expected_params_sha256.lower().removeprefix("0x")
+    check(params_sha256 == want_params,
+          f"sha256(params.json) == the signed {want_params[:16]}… (R-L4)")
 
     g = rpc("chain_getBlockHash", 0)
     check(g == args.expected_genesis.lower(), f"genesis hash {g} == --expected-genesis")
