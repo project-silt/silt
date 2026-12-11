@@ -73,7 +73,7 @@ Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte a
 
 **Why post-quantum keys?** A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses have used it since launch. [Security model](security.md)
 
-**To be confirmed:** whether v2 mainnet accepts any classic (sr25519 or ed25519) account signatures. The Silt design calls for post-quantum accounts only. Don't generate classic keys for SILT.
+**Post-quantum accounts only.** Silt v2 accepts no classic (sr25519 or ed25519) account signatures. Don't generate classic keys for SILT.
 
 **Generating keys.** The reference tools are siltcli v2 and its Python SDK, which create fixed ML-DSA-65 wallets. Each key is about 1,952 bytes public and is derived from a 32-byte seed. **To be confirmed:** the public release of siltcli v2, its SDK and any standalone signing library for your own custody stack, and support in hardware security modules.
 

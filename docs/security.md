@@ -38,7 +38,7 @@ From block 400,001, nominated proof of stake secures the chain instead of miners
 - chain validators run nodes and bond at least 1,000 SILT of their own (being finalized); anyone can nominate them with their SILT;
 - Phragmén elections pick the chain validator set, spreading backing as evenly as possible;
 - a block is final with votes from more than two-thirds of the chain validators;
-- a chain validator's own stake is slashed for double-signing, and has an unbonding delay (being built) so it stays at risk long enough to be slashed;
+- a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (*k* offenders out of *n* chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay (being built) so it stays at risk long enough to be slashed;
 - nominators can't double-sign, so they aren't slashed and can unstake instantly;
 - post-quantum ML-DSA-65 signatures for blocks and finality votes.
 

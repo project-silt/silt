@@ -65,7 +65,7 @@
 </tr>
 <tr>
 <td>Double-signing</td>
-<td>A chain validator's own stake is slashed, and the slashed SILT is burned. Nominators are never slashed.</td>
+<td>A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed.</td>
 </tr>
 <tr>
 <td>Block time</td>
@@ -98,9 +98,10 @@
 <p><strong>Chain validators</strong> have an <strong>unbonding delay</strong> on their own stake (the length is being built). Their stake stays at risk of slashing for a while after they stop.</p>
 <p><strong>Why the difference?</strong> Only a chain validator can double-sign, so only its own stake needs to stay locked long enough for the proof to arrive. Nominators can't cause a double-sign, so they aren't slashed and don't need to wait. Polkadot's 2026 staking reforms made the same change.</p>
 <h2 id="slashing">Slashing</h2>
-<p>A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and <strong>its own stake is slashed</strong>. Slashed SILT is burned, not paid to anyone. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.</p>
+<p>A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and <strong>its own stake is slashed</strong>. Slashed SILT is burned, not paid to anyone.</p>
+<p>The share slashed uses Polkadot's formula: <strong>min((3(k−1)/n)², 1)</strong>, where <em>k</em> is the number of chain validators that misbehave in the same period and <em>n</em> is the number of chain validators. One chain validator on its own (<em>k</em> = 1) loses nothing. The share rises quickly as more misbehave together, and reaches all of their own stake once about a third of the set does. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.</p>
 <p>Until v2 block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. <a href="governance.html">Governance</a></p>
-<p><strong>Why slash double-signing?</strong> Signing two conflicting things is the actual attack on safety. With correct software it never happens by accident, and it can be proven.</p>
+<p><strong>Why this formula?</strong> Signing two conflicting things is the actual attack on safety, and it can be proven. A single chain validator doing it is almost always a setup mistake, such as running the same key on two machines, and can't break finality alone. Many doing it at once looks like a coordinated attack, so the penalty grows with the number involved.</p>
 <h2 id="post-quantum-keys">Post-quantum keys</h2>
 <p>Block production and finality use <strong>ML-DSA-65</strong>, the post-quantum signature standardized as FIPS 204, instead of the classical keys Polkadot uses for BABE and GRANDPA. Silt accounts already use ML-DSA-65.</p>
 <p><strong>Why?</strong> A large enough quantum computer could forge classical signatures. In consensus, that would mean forging blocks or votes, which breaks the chain whatever the account keys use. Silt aims to be quantum-resistant end to end.</p>
