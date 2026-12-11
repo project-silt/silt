@@ -37,7 +37,7 @@ Silt v2 is Silt's next chain software. It is a fork of [Subtensor](https://githu
 
 - **Consensus.** Miners are replaced by **nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. v2 starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. [How Silt v2 consensus works](silt-consensus.md)
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
-- **Subnets.** Subnet registration opens. Subnets are permanent: once registered, a subnet is never removed.
+- **Subnets.** Subnet registration opens, at most one new subnet per day across the network. Subnets are permanent: once registered, a subnet is never removed.
 
 The v2 code is in development and is not public yet. It will be published, with a signed release and its own tests, before it runs on mainnet.
 
@@ -72,5 +72,5 @@ v47 is the safety release for the current chain. **Every node and miner must ins
 | A miner | Install v47 before block 300,000 and keep mining until 400,000. [Mining guide](join.md) |
 | A SILT holder | Nothing. Your address and balance carry over to Silt v2. |
 | Planning to stake or run a chain validator | Nothing yet, and don't bond on the current chain. Stake, nominate or run a chain validator after Silt v2 launches. [Silt v2 consensus](silt-consensus.md) |
-| Planning a subnet | Registration opens in Silt v2. It costs at least 1 SILT, which is burned. Practice on a local network now. [Subnet guide](subnet-guide.md) |
+| Planning a subnet | Registration opens in Silt v2. It costs at least 1 SILT, which is burned, and the network accepts one new subnet per day. Practice on a local network now. [Subnet guide](subnet-guide.md) |
 | Running a Bittensor subnet | Read how subnets, alpha and staking map over. [Bring a Bittensor subnet](bittensor-pilot.md) |
