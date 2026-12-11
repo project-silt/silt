@@ -78,6 +78,7 @@ fn the_small_nomination_minimum_is_alpha_whatever_the_price() {
             set_mock_alpha_price(netuid, U64F64::from_num(price));
 
             SubtensorModule::clear_small_nominations();
+            run_small_nomination_sweep();
 
             assert_eq!(
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -152,5 +153,44 @@ fn the_r_m4_migration_past_its_cap_is_not_stamped() {
         ChildKeys::<Test>::remove(U256::from(10_000u64), one);
         migrate_recheck_child_thresholds::<Test>();
         assert!(HasMigrationRun::<Test>::get(&name), "within the cap: stamped");
+    });
+}
+
+#[test]
+fn the_small_nomination_sweep_runs_in_on_idle_in_batches() {
+    // R-L3 (W7): raising the nominator minimum only sets a cursor; on_idle clears small
+    // nominations a bounded batch at a time and removes the cursor at the end.
+    new_test_ext(1).execute_with(|| {
+        let netuid = NetUid::from(1);
+        add_network(netuid, 1, 0);
+        let owner_cold = U256::from(1);
+        let hot = U256::from(2);
+        SubtensorModule::create_account_if_non_existent(&owner_cold, &hot).unwrap();
+        let nominators: Vec<U256> = (100..110).map(U256::from).collect();
+        for n in &nominators {
+            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(&hot, n, netuid, AlphaBalance::from(10));
+        }
+        NominatorMinRequiredStake::<Test>::put(1_000_000);
+        SubtensorModule::clear_small_nominations();
+        assert!(SmallNominationSweep::<Test>::exists());
+        for n in &nominators {
+            assert!(SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, n, netuid) > AlphaBalance::ZERO, "nothing cleared in the call");
+        }
+        // A budget for about 3 checks per block.
+        let per = <Test as frame_system::Config>::DbWeight::get().reads_writes(10, 8);
+        let limit = <Test as frame_system::Config>::DbWeight::get()
+            .reads_writes(1, 1)
+            .saturating_add(per.saturating_mul(3));
+        let mut blocks = 0;
+        while SmallNominationSweep::<Test>::exists() {
+            let used = SubtensorModule::continue_small_nomination_sweep(limit);
+            assert!(used.all_lte(limit));
+            blocks += 1;
+            assert!(blocks < 50, "the sweep ends");
+        }
+        assert!(blocks >= 2, "batched over several blocks, not all at once");
+        for n in &nominators {
+            assert_eq!(SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, n, netuid), AlphaBalance::ZERO);
+        }
     });
 }

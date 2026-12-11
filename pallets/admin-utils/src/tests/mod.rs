@@ -1289,6 +1289,8 @@ mod sudo_set_nominator_min_required_stake {
                 <<Test as Config>::RuntimeOrigin>::root(),
                 20_000_000
             ));
+            // R-L3: the clearing runs in on_idle.
+            <SubtensorModule as frame_support::traits::Hooks<u64>>::on_idle(1, frame_support::weights::Weight::from_parts(1_000_000_000_000, 10_000_000));
             assert_eq!(
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &nominator, netuid),
                 AlphaBalance::ZERO
@@ -2060,6 +2062,8 @@ fn test_sets_a_lower_value_clears_small_nominations() {
             nominator_min_required_stake_0 * default_min_stake.to_u64() / 1_000_000
         );
 
+        // R-L3: the clearing runs in on_idle.
+        <SubtensorModule as frame_support::traits::Hooks<u64>>::on_idle(1, frame_support::weights::Weight::from_parts(1_000_000_000_000, 10_000_000));
         // Check this nomination is not cleared
         assert!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -2078,6 +2082,8 @@ fn test_sets_a_lower_value_clears_small_nominations() {
             nominator_min_required_stake_1 * default_min_stake.to_u64() / 1_000_000
         );
 
+        // R-L3: the clearing runs in on_idle.
+        <SubtensorModule as frame_support::traits::Hooks<u64>>::on_idle(1, frame_support::weights::Weight::from_parts(1_000_000_000_000, 10_000_000));
         // Check this nomination is cleared
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
