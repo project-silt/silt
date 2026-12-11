@@ -159,12 +159,12 @@ Fee payment in alpha is removed (section 9). Auto-buy is removed (section 8).
   points. Each validator takes its commission, then the rest goes pro rata to its exposure.
   `payout_stakers` is permissionless.
 - **Slashing** (validators only; see 2A for nominators):
-  - double-signing slashes `min((3k/n)², 1)`, where `k` is the number of offenders out of `n`
-    validators in the session (`sdk/substrate/frame/grandpa/src/equivocation.rs:103`,
-    `sdk/substrate/frame/babe/src/equivocation.rs:93`);
+  - double-signing slashes `min((3(k−1)/n)², 1)`, where `k` is the number of offenders out of
+    `n` validators in the session: Polkadot's current formula (Lee's decision, Dec 10). A lone
+    equivocation (`k = 1`) costs nothing; only coordinated equivocation is punished. See 5.3;
   - slashing spans take the maximum, not the sum (Polkadot also slashes nominators by exposure; Silt doesn't, 2A.1);
-  - slashed validators are chilled
-    (`sdk/substrate/frame/staking/src/slashing.rs:30-48`);
+  - slashed validators are not chilled: the vendored staking ends the slashing span and
+    disables the validator within the disabling limit instead (`vendor/pallet-staking/src/slashing.rs`);
   - every slash is deferred **27 eras** so it can be cancelled before it lands;
   - no reporter is paid: equivocation reports are unsigned and name no reporter, so the
     whole slash is burned (decision 3). `SlashRewardFraction` is set but never used.
@@ -206,7 +206,8 @@ switch. So classic `pallet-staking` is vendored with the smallest diff (2A.5).
 
 ### 2A.2 Validators
 
-- **Own stake stays slashable:** `min((3k/n)², 1)`, deferred 27 eras, and cancellable by the
+- **Own stake stays slashable:** `min((3(k−1)/n)², 1)` (a lone mistake, `k = 1`, costs
+  nothing; see 5.3), deferred 27 eras, and cancellable by the
   stewards until v2 block 2,592,000 (then by nobody).
 - **Unbonding delay: 28 eras (28 days), Polkadot's.** Not shorter, because:
   - the delay must be longer than the slash deferral (staking enforces
@@ -228,9 +229,11 @@ switch. So classic `pallet-staking` is vendored with the smallest diff (2A.5).
 
 **Why 1,000:**
 - Nominators can't be slashed, so a validator's own stake is the chain's **whole slashing
-  budget** for that validator. A double-sign must cost real money. At 1,000 SILT, a lone
-  double-sign (`k = 1`) in a 4-validator set costs `(3/4)² × 1,000 ≈ 562 SILT`. A
-  coordinated third of the set loses everything.
+  budget** for that validator. Coordinated double-signing must cost real money. A lone
+  double-sign (`k = 1`) costs nothing (`min((3·0/n)², 1) = 0`, Lee, Dec 10), because it is
+  almost always a botched failover, not an attack. Two validators double-signing in the same
+  session in a 4-validator set each lose `(3/4)² × 1,000 ≈ 562 SILT`. A coordinated third
+  of the set (`k − 1 ≥ n/3`) loses everything.
 - 1,000 SILT is 1% of the supply at the switch (about 100,000). It is a real commitment, but
   still small next to one day's emission (7,200 SILT).
 - It also limits spam candidates in the election snapshot.
@@ -464,7 +467,18 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
 - Each offence is reported once, keyed by `(seat, slot)` or `(seat, set, round, phase)`, not by
   the proof's bytes (C-M1: swapped halves were a second slash). The keys expire with their
   session.
-- The offence has `slash_fraction = (3k/n)²`.
+- The offence has `slash_fraction = min((3(k−1)/n)², 1)` (Polkadot's current formula; Lee's
+  decision, Dec 10). **Why:** an isolated mistake, such as a failover that double-seals,
+  costs nothing, and only coordinated equivocation, the kind that can attack finality, is
+  punished. A lone equivocation still has consequences:
+  - seats bans the key (it leads no more slots, and leaves the eligible set at the next
+    session);
+  - `pallet-offences` records the offence (a second report is a duplicate);
+  - staking emits `SlashReported`, ends the validator's slashing span and queues no slash;
+  - staking reports the offence to session, which disables the validator within the
+    disabling limit of `(n−1)/3` validators (so never when `n < 4`). Seats then stops its
+    slots, never the last eligible seat.
+  - It is not chilled.
 - It then calls `pallet_offences::report_offence` with no reporter. The whole slash is burned.
 - `pallet_offences`:
   - `IdentificationTuple = historical::IdentificationTuple<Runtime>`;
@@ -611,6 +625,76 @@ unseen (W7 R-M2). The build is deterministic: two builds give byte-identical raw
 `verify_v2.py` also checks the balances (the stash's 1,000 SILT held by staking), issuance,
 `SiltMinted`, the offset, the predecessor record, legacy records, sudo, the validator's bond,
 `Session::Validators`, the engine's one key and `ChillThreshold`.
+
+### 5.7 Runtime upgrades: no upstream migrations (G-C1, Dec 10)
+
+**Rule.** A Silt v2 chain never runs an upstream (Bittensor) storage migration. Every v2
+chain, mainnet and testnet alike, starts from a fresh genesis written by v2 code, so its
+storage is already in the current format from block 0. No upstream migration has anything
+to do on one.
+
+**Why the rule exists.** Most upstream migrations are guarded only by `HasMigrationRun`
+stamps, and a v2 genesis used to write none. So the FIRST `set_code` on a v2 chain would have
+run them against live v2 state. Among other things:
+- `migrate_set_first_emission_block_number` would have started subnet emissions;
+- `migrate_fix_subnet_hotkey_lock_swaps` would have moved netuid 28's locks to a Bittensor
+  hotkey;
+- several parameter resets would have run.
+The older steps (foundation ownership, deleting netuids 3 and 21, ...) are gated by the
+on-chain `StorageVersion` instead. A v2 genesis writes 7, so they skip; a test pins that.
+W7 rated this G-C1, high. The rc7 upgrade rehearsal found it before any v2 chain was
+upgraded.
+
+**How it is enforced:**
+- `pallet-subtensor`'s `on_runtime_upgrade` calls only Silt v2 migrations, today
+  `migrate_recheck_child_thresholds` (R-M4). The upstream calls are deleted, not skipped. The
+  runtime's `Migrations` tuple is `()`. Shield's `migrate_clear_v1_storage` is not run.
+- As a second guard, the v2 genesis stamps every migration name as done
+  (`UPSTREAM_MIGRATION_NAMES` and `SILT_MIGRATION_NAMES`). Even if a call crept back in, it
+  would find itself done.
+- Tests:
+  - `on_runtime_upgrade_calls_only_silt_v2_migrations` fails if the hook calls anything outside
+    the allow list.
+  - `every_migration_name_is_listed` fails if a new migration's name is missing from the
+    genesis stamps.
+  - `the_first_upgrade_of_a_fresh_v2_genesis_changes_only_allowed_keys` diffs every storage
+    key around a full `Executive` upgrade.
+  - `this_runtime_upgrades_the_state_of_the_given_spec` does the same on a real chain's state
+    (the rc6 testnet spec), then runs try-runtime's checks and five blocks.
+- Allowed to change in an upgrade:
+  - `HasMigrationRun` stamps;
+  - pallet storage versions;
+  - `Proxy::AnnouncementValidFrom` (benign: announcements made before an upgrade lapse);
+  - the keys of the Silt migration being shipped.
+- A new Silt migration must be added to the hook, to `SILT_MIGRATION_NAMES` and to that allow
+  list. Its test must apply it to a copy of a real v2 chain's state. The gamma removal
+  (`RemoveGammaAndTwapStorage`) will follow this path when Lee approves it.
+
+**Live testnet check.** The rc6 testnet ran no upstream migration. Nothing was stamped at its
+genesis, no upgrade has happened yet, and the `on_idle` continuations (alpha v2, storage GC,
+staking-hotkey cleanup and restore, total alpha staked) all wait for a kickoff cursor that only
+an upgrade writes. The rehearsal asserts that the rc6 state holds no `HasMigrationRun` entry.
+
+### 5.8 The drand beacon: outbound HTTP and whom it trusts (W7 sweep, Dec 10)
+
+`pallet-drand` (inherited from Bittensor) runs an offchain worker on every validating node.
+Each block, it fetches the latest round of drand's **quicknet** beacon over HTTPS from the
+first that answers of: `api.drand.sh`, `api2.drand.sh`, `api3.drand.sh`,
+`drand.cloudflare.com`, `api.drand.secureweb3.com:6875`. It submits the round as an unsigned
+transaction. The runtime accepts a round only if its BLS signature verifies against quicknet's
+public key in `BeaconConfig`, so the HTTP servers cannot forge randomness. They can only
+withhold it, which delays timelocked commit-reveal weights.
+
+What an operator should know:
+- A validator makes outbound HTTPS requests to those hosts, so the firewall must allow them,
+  and the image needs CA certificates (6.6). Each request tells those hosts the node's IP.
+- The randomness is trusted to the **League of Entropy**, the drand network's operators. If a
+  threshold of them colluded, they could predict or bias rounds, and so open timelocked
+  commits early. Silt uses those rounds only to reveal timelocked data: commit-reveal weights
+  and timelocked commitments (`pallet-commitments`). They are never used for block
+  production, leader election, finality or emissions.
+- `BeaconConfig` can be changed only by Root, through the stewards until day 90 and by nobody
+  after (5.5).
 
 ## 6. If the only validator is down
 
