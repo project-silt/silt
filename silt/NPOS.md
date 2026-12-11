@@ -456,7 +456,10 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
   equivocation by its slot's session, and a vote equivocation by the session its finality
   set was enacted in, from `Seats::SessionHistory` and `Seats::SetSession`. It passes that
   session and that session's validator count. Staking then slashes the exposure of the era it
-  happened in, even if the validator has since left the set. Proofs older than 162 sessions
+  happened in, even if the validator has since left the set. Seats counts sessions itself,
+  from 0 at genesis, in step with `pallet_session` (whose index also starts at 0 on a fresh
+  genesis). Every v2 chain starts from a fresh genesis, so the two always agree; a runtime
+  that adopted seats mid-chain would have to seed the count from `Session::current_index()`. Proofs older than 162 sessions
   (27 eras, the slash deferral) are refused.
 - Each offence is reported once, keyed by `(seat, slot)` or `(seat, set, round, phase)`, not by
   the proof's bytes (C-M1: swapped halves were a second slash). The keys expire with their

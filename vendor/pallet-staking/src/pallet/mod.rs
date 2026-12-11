@@ -715,15 +715,15 @@ pub mod pallet {
 	pub type ValidatorUnbondFrom<T: Config> =
 		StorageMap<_, Twox64Concat, T::AccountId, EraIndex>;
 
-	// Silt: instant (nominator) unbonds per era, as `(active bond before the first unbond in the
-	// era, lowest active bond since)`. A payout for that era pays the stash's exposure times
-	// `lowest / before`, so SILT unstaked mid-era forfeits the era's reward. Pruned with the era.
-	// Silt: SILT paid out (including diverted shares) for each era, so the runtime's
-	// `EraPayout` knows what is still owed from the reward pot. Pruned with the era.
+	// Silt: SILT paid out for each era, so the runtime's `EraPayout` knows what is still owed
+	// from the reward pot. Pruned with the era.
 	/// Rewards paid for an era.
 	#[pallet::storage]
 	pub type ErasRewardPaid<T: Config> = StorageMap<_, Twox64Concat, EraIndex, BalanceOf<T>, ValueQuery>;
 
+	// Silt: instant (nominator) unbonds per era, as `(active bond before the first unbond in the
+	// era, lowest active bond since)`. A payout for that era pays the stash's exposure times
+	// `lowest / before`, so SILT unstaked mid-era forfeits the era's reward. Pruned with the era.
 	/// Instant unbonds during an era, for reward forfeiture.
 	#[pallet::storage]
 	pub type UnbondedInEra<T: Config> = StorageDoubleMap<
