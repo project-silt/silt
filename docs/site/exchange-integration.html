@@ -117,7 +117,7 @@
 <p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
 <p><strong>Verify the genesis yourself (optional).</strong> The migration tools need only Python 3.10 or later. With an archive node of the old chain, run the exporter at block 400,000 and the genesis builder on its output. You get the same <code>export_sha256</code> and v2 genesis hash as everyone else, or the build fails. <strong>To be confirmed:</strong> the public location of the tools.</p>
 <h2 id="addresses-and-account-types">Addresses and account types</h2>
-<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format, so your address validator only needs to check SS58 prefix 42, a 32-byte payload and the checksum.</p>
+<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format. Accounts made on Silt v2 (Silt Wallet 4 or siltcli v2) also have a second form of the same address that starts with <code>silt_</code>; both forms mean the same account and paying either works. v1 accounts have no <code>silt_</code> form. Accept both forms in deposit and withdrawal fields (the <code>silt_</code> format specification is being published). Show users the words &quot;Silt address&quot; and &quot;v1 account&quot;, not SS58 or legacy.</p>
 <table>
 <thead>
 <tr>
@@ -129,7 +129,7 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Legacy Silt ML-DSA-65</strong></td>
+<td><strong>v1 account</strong> (legacy ML-DSA-65)</td>
 <td>Every account that existed on the proof-of-work chain at block 400,000</td>
 <td>Unchanged from the old chain</td>
 <td>Valid destination for withdrawals. Its owner spends it with their existing Silt key.</td>
@@ -148,7 +148,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Legacy accounts.</strong> On the old chain, an account ID is <code>SHA-384(&quot;silt-ml-dsa-65-account-v9\0&quot; ‖ public key)</code>, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.</p>
+<p><strong>v1 accounts (legacy).</strong> On the old chain, an account ID is <code>SHA-384(&quot;silt-ml-dsa-65-account-v9\0&quot; ‖ public key)</code>, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.</p>
 <p><strong>Fixed ML-DSA-65 accounts.</strong> The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.</p>
 <p><strong>Rotating accounts.</strong> Upstream Subtensor shows a rotating account's receiving descriptor as a long string starting with <code>tao_</code>. That is not an SS58 address, and the account must be registered before it receives funds. Accept only SS58 addresses in your withdrawal form, and ask customers with rotating wallets for their registered SS58 address. <strong>To be confirmed:</strong> whether Silt keeps, renames or disables the descriptor format.</p>
 <p><strong>Why post-quantum keys?</strong> A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses have used it since launch. <a href="security.html">Security model</a></p>

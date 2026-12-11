@@ -37,6 +37,14 @@ Nominations count from the next 24-hour era. Stake on day 1 to earn from era 1.
 
 Nominators are never slashed and can unstake anytime. If you unstake partway through an era, you give up that era's reward. [How Silt v2 staking works](silt-consensus.md)
 
+## Two kinds of Silt address
+
+Accounts made with Silt Wallet 4 have an address that starts with `silt_`. Accounts from before Silt v2 (Silt Wallet 3 or the v1 command-line tool) keep their address that starts with `5`. Both work the same way: you can send to, receive at, stake and trade from either one.
+
+## Only send to Silt addresses
+
+Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use Silt Wallet 4, it starts with `silt_`.
+
 ## Keep your phrase safe
 
 - Never reuse a recovery phrase from another chain.

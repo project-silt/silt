@@ -27,7 +27,7 @@ siltcli --account miner wallet show
 siltcli --account miner wallet verify-backup
 ```
 
-`siltcli wallet` shows the selected account, wallet directory and local receiving addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. An existing operator wallet at `~/silt-mainnet/keys` is used when `~/.siltcli` is absent. Override the path with `--wallet-path` or `SILTCLI_HOME`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
+`siltcli wallet` shows the selected account, wallet directory and local Silt addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. An existing operator wallet at `~/silt-mainnet/keys` is used when `~/.siltcli` is absent. Override the path with `--wallet-path` or `SILTCLI_HOME`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
 
 Choose a password at the hidden prompt when you create the account. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
 
@@ -53,7 +53,7 @@ siltcli wallet transfer --dest ADDRESS --amount 1 --dry-run
 siltcli wallet transfer --dest ADDRESS --amount 1
 ```
 
-These commands default to Silt mainnet and the local `operator` wallet. Use `--wallet NAME` or `-w NAME` to choose another wallet. The destination can be a full receiving address or a local wallet name. The confirmation lists the network, both addresses, the fee and the total debit before unlocking the sender. Use `--dry-run` to see the quote without unlocking and `--yes` for an explicitly approved scripted transfer. For a custom chain, supply its RPC and verified genesis. On macOS, use a Python build with TLS 1.3 support to reach the public mainnet RPC.
+These commands default to Silt mainnet and the local `operator` wallet. Use `--wallet NAME` or `-w NAME` to choose another wallet. The destination can be a full Silt address (starting with `silt_` or `5`) or a local wallet name. Only send to Silt addresses: SILT sent to a Bittensor, Polkadot or exchange address is lost for good. siltcli will require `--yes-not-silt-checked` to send to an address that has never been used on Silt (being built). The confirmation lists the network, both addresses, the fee and the total debit before unlocking the sender. Use `--dry-run` to see the quote without unlocking and `--yes` for an explicitly approved scripted transfer. For a custom chain, supply its RPC and verified genesis. On macOS, use a Python build with TLS 1.3 support to reach the public mainnet RPC.
 
 When you run `siltcli wallet transfer` from a terminal, it asks for the destination, amount, and wallet if those details are missing. Press Enter to accept the displayed wallet. Review the transaction and answer `y` to submit. Press Enter at the confirmation to cancel.
 

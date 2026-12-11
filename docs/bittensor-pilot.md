@@ -28,7 +28,7 @@ The commands below use `./siltcli` from the Silt checkout. With the installed CL
 ./siltcli subnets list
 ```
 
-Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new receiving addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Every fee is paid in SILT, so fund each account with a little SILT. Earning alpha doesn't cover fees.
+Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new Silt addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Every fee is paid in SILT, so fund each account with a little SILT. Earning alpha doesn't cover fees.
 
 ## 2. Owner registers the subnet
 
@@ -46,7 +46,7 @@ Publish your Silt netuid, ticker, worker software, job format, admission terms a
 
 ## 3. Miner and validator enroll their keys
 
-Each participant creates a custody account and a work account on their own machine. Set `SILT_COLD_ADDRESS` and `SILT_HOT_ADDRESS` to their respective receiving addresses. The custody account invites the work account. The work key accepts and claims the UID.
+Each participant creates a custody account and a work account on their own machine. Set `SILT_COLD_ADDRESS` and `SILT_HOT_ADDRESS` to their respective Silt addresses. The custody account invites the work account. The work key accepts and claims the UID.
 
 ```sh
 ./siltcli --account custody wallet create
