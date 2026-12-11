@@ -32,7 +32,8 @@ RUN rustup toolchain install 1.89.0 --profile minimal --component rust-src --tar
 ENV CARGO_HOME=/cargo
 
 COPY build-runtime.sh /usr/local/bin/build-runtime
-RUN chmod 0755 /usr/local/bin/build-runtime
+COPY vendor-sources.sh /usr/local/bin/vendor-sources
+RUN chmod 0755 /usr/local/bin/build-runtime /usr/local/bin/vendor-sources
 
 WORKDIR /build
 ENTRYPOINT ["/usr/local/bin/build-runtime"]

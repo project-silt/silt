@@ -14,9 +14,19 @@ an ordinary `cargo build` does not.
 
 ```
 git checkout <the tagged commit>
-silt/repro/build.sh linux/amd64 out/          # the canonical platform (also the default)
+silt/repro/build.sh --clean linux/amd64 out/  # the canonical platform (also the default)
 cat out/SHA256SUMS
 ```
+
+- The checkout must be clean: `build.sh` refuses to run if `git status --porcelain` shows
+  anything, because an uncommitted or untracked file could change the wasm (RB-1).
+- `--clean` builds on new volumes named for the run (`silt-repro-cargo-<arch>-<run>`, and the
+  same for `git` and `target`) and deletes them after a successful build, so nothing from an
+  earlier build is reused (RB-2). Releases are always built with `--clean`.
+  - If the run is killed part-way, for example by the memory cap, rerun with the
+    `REPRO_RUN=<run>` that `build.sh` printed. It resumes on the same volumes.
+  - Without `--clean`, `build.sh` reuses the fixed volumes `silt-repro-{cargo,git,target}-<arch>`.
+    That's faster for development, but not a release build.
 
 - You need Docker. That's all: the toolchain is in the image.
 - Build on **linux/amd64**. On an Apple Silicon Mac, Docker Desktop runs it under emulation,
@@ -34,12 +44,20 @@ cat out/SHA256SUMS
   - `node_subtensor_runtime.compact.compressed.wasm`: the bytes stored under `:code`. Its
     sha256 is `--expected-code-sha256` and `params.runtime_code_sha256`.
   - `node_subtensor_runtime.compact.wasm`: the same before zstd compression.
+- It also records what was built, on lines starting with `#` (`sha256sum -c` skips them):
+  - the full commit;
+  - the sha256 of `Cargo.lock`;
+  - the wasm profile;
+  - the architecture.
 - `silt/repro/build.sh linux/amd64 out/ node` also builds `node-subtensor` in the same container.
   - The node embeds the runtime and writes it into a new chain's genesis `:code`.
   - `genesis.py build --node` therefore needs a node built this way. A node built elsewhere
     embeds a wasm built with other paths, and `genesis.py` refuses its `:code` against the
     pinned `runtime_code_sha256`.
   - The build checks that the node's runtime is byte-identical to the runtime-only build.
+  - The node's `--version` shows the commit: `build.sh` passes it in as
+    `SUBSTRATE_CLI_GIT_COMMIT_HASH` (11 characters), so it doesn't depend on whether the
+    source is a clone, a worktree or an unpacked archive (RB-6).
 
 ## 2. Why ordinary builds differ
 
@@ -97,8 +115,21 @@ Two of our own builds of the same commit gave different wasm:
 | Environment | `SOURCE_DATE_EPOCH=0`, `TZ=UTC`, `LC_ALL=C.UTF-8` |
 | Features | the runtime's defaults: `std`, `metadata-hash` (CheckMetadataHash, chain `SILT`, 9 decimals) |
 
-Each platform gets its own fresh volumes (`silt-repro-cargo-<arch>`, `silt-repro-git-<arch>`,
-`silt-repro-target-<arch>`), so nothing is shared between two builds.
+Volumes:
+- Each platform has its own volumes, so an amd64 and an arm64 build never share files.
+- Without `--clean`, the volumes of one platform (`silt-repro-cargo-<arch>`,
+  `silt-repro-git-<arch>`, `silt-repro-target-<arch>`) are reused from build to build.
+- With `--clean` (releases), every run gets new volumes, named for the run, and deletes them
+  afterwards.
+
+What a verifier matches (RB-4):
+- The `silt-repro` image that `docker build` produces is **not** bit-reproducible: its layers
+  carry the time they were built, so its digest differs on every machine.
+- Verifiers therefore match the **inputs** in the table above: the base image digest, the
+  Debian snapshot date, the toolchain version, `Cargo.lock` and the commit. They don't match
+  the built image's digest.
+- The release archive (section 5) keeps the exact image that built the release, in case one
+  of the inputs stops being downloadable.
 
 ## 4. Proof (Dec 11, 2026)
 
@@ -134,12 +165,31 @@ since rc9 (spec 502). "Clean" means the cargo and target volumes were deleted fi
 
 ## 5. For releases
 
-- Build the runtime, and for a new chain also the node, with `silt/repro/build.sh … node`.
-  Publish the image digest, the commit and `SHA256SUMS`.
+- Build the runtime with `silt/repro/build.sh --clean --vendor linux/amd64 out/`. For a new
+  chain, also build the node by adding `node` at the end. Publish the commit and `SHA256SUMS`.
+- `--vendor` writes two archives, so the release can be rebuilt even after a source it
+  depends on goes offline (RB-5):
+  - `silt-vendor.tar.gz`: every crate the build uses, from `cargo vendor --locked`.
+    - This includes the git forks: RaoFoundation/polkadot-sdk, and gztensor/zstd-sys and
+      zstd-safe.
+    - Also inside: the `Cargo.lock` and a `vendor-config.toml` that points cargo at the
+      unpacked `/vendor` directory.
+    - The tar is deterministic: sorted names, fixed times and owners, and gzip without a
+      timestamp.
+  - `silt-repro-image.tar.gz`: the exact build image, from `docker save`. It holds the
+    toolchain from rustup and g++ from the Debian snapshot.
+  - Both sha256s go into `SHA256SUMS`.
+  - For now the archives stay local. Publishing them waits for Lee.
+- To rebuild offline:
+  - `docker load` the image.
+  - Unpack the vendor archive to `/vendor`.
+  - Copy `vendor-config.toml` to `/cargo/config.toml`, and set `CARGO_NET_OFFLINE=true`.
+  - The wasm builder's inner cargo reads the same `CARGO_HOME` config.
 - Have a second machine build the same commit on linux/amd64 (any host) and compare the hash
-  before the release is signed.
+  before the release is signed. Whether a native x86_64 Linux machine may do this (RB-3) waits
+  for Lee, because the fork's source must not leave this Mac.
 - Testnet `set_code`: the call hex is `0x0c000002 ++ SCALE-compact(len) ++ wasm`, for
   `Sudo::sudo(System::set_code)`. Build it from the reproducible wasm, not from a node's
   build directory.
 - Changing the toolchain, the base image or the snapshot date is a recipe change. Update
-  section 3, bump the image tag, and redo the two-architecture proof.
+  section 3, bump the image tag, and redo the two-run amd64 proof.
