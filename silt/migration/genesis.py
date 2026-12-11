@@ -135,14 +135,8 @@ GENESIS_STORAGE_ALLOW = {
                 "MaxNominatorsCount", "MaxValidatorsCount", "MinNominatorBond", "MinValidatorBond",
                 "MinimumActiveStake", "MinimumValidatorCount", "Payee", "SlashRewardFraction", "ValidatorCount",
                 "Validators", "ChillThreshold", "MinCommission"],
-    "SubtensorModule": ["Active", "AlphaV2", "BlockAtRegistration", "Consensus", "Dividends", "Emission",
-                        "Incentive", "IsNetworkMember", "Keys", "LargestLocked", "LastUpdate", "MaxAllowedUids",
-                        "MaxAllowedValidators", "MinAllowedWeights", "NetworkRegistrationAllowed",
-                        "NetworksAdded", "Owner", "SiltHeightOffset", "StakingHotkeys", "SubnetAlphaOut",
-                        "SubnetMechanism", "SubnetOwner", "SubnetRegistrationStartBlock", "SubnetState",
-                        "SubnetworkN", "Tempo", "TokenSymbol", "TotalAlphaStaked", "TotalHotkeyAlpha",
-                        "TotalHotkeySharesV2", "TotalIssuance", "TotalNetworks", "Uids", "ValidatorPermit",
-                        "ValidatorTrust", "SiltMinted",
+    # I-4 (Lee, Dec 11): no subnet at genesis, so none of the subnet-1 items may appear.
+    "SubtensorModule": ["SiltHeightOffset", "SubnetRegistrationStartBlock", "TotalIssuance", "SiltMinted",
                         # G-C1: every migration stamped done, so none runs on v2 state.
                         "HasMigrationRun"],
     "Sudo": ["Key"],
