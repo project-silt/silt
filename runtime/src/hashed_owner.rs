@@ -42,6 +42,10 @@ mod tests {
 
     #[test]
     fn ownership_swaps_and_proxies_share_the_scheme_compatibility_matrix() {
+        // A-L1: the floor matrix is about classical keys. With classical signers refused, an
+        // account with no record can only sign with a fixed PQ key and counts as PQ
+        // (`fixed_key_account_is_a_pq_authority_for_a_rotating_account`).
+        crate::hashed_extrinsic::allow_classical_signers_in_this_test();
         use frame_support::traits::Contains;
         use subtensor_hashed::Scheme;
         sp_io::TestExternalities::default().execute_with(|| {
@@ -95,6 +99,10 @@ mod tests {
 
     #[test]
     fn protected_hotkeys_and_coldkeys_cannot_fall_back_to_classical_control() {
+        // A-L1: the floor matrix is about classical keys. With classical signers refused, an
+        // account with no record can only sign with a fixed PQ key and counts as PQ
+        // (`fixed_key_account_is_a_pq_authority_for_a_rotating_account`).
+        crate::hashed_extrinsic::allow_classical_signers_in_this_test();
         sp_io::TestExternalities::default().execute_with(|| {
             let classical = AccountId::new([3; 32]);
             let protected = AccountId::new([4; 32]);

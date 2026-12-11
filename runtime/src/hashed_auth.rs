@@ -418,6 +418,27 @@ impl TransactionExtension<RuntimeCall> for AccountTxExtension {
 
 pub struct OnHashedRegistered;
 
+/// A-L1 (audit, Dec 11): whether `authority` is strong enough to own, proxy or delegate for an
+/// account with the given floor.
+///
+/// Silt refuses every classical signer (`CLASSICAL_SIGNERS_ALLOWED = false`), so an account with
+/// no Hashed record can only produce a signed origin through a fixed-profile ML-DSA or Falcon
+/// signature, or as a multisig, proxy or derivative of such signers. It is therefore a PQ
+/// authority. Counting it as `Ordinary` blocked every fixed-key user from owning or proxying a
+/// rotating account, and let any fixed-key account permanently block a rotating account's
+/// registration by associating it as a hotkey first (A-M1). Hashed V1 records commit classical
+/// keys and keep their floor. Only the authority side changes: whether an *account* needs
+/// protection (`is_protected`, `requires_protection`) is unchanged.
+pub(crate) fn authority_meets(
+    authority: &AccountId,
+    floor: pallet_hashed_accounts::SecurityFloor,
+) -> bool {
+    (!crate::hashed_extrinsic::classical_signers_allowed()
+        && crate::HashedAccounts::authentication_kind(authority)
+            == pallet_hashed_accounts::AuthenticationKind::Ordinary)
+        || crate::HashedAccounts::authority_meets(authority, floor)
+}
+
 /// Reject, rather than silently erase, alternate control routes when installing
 /// a new PQ identity. Every existing delegate must already have a permanent floor.
 fn prepare_pq_authority(account: &AccountId) -> DispatchResult {
@@ -425,20 +446,14 @@ fn prepare_pq_authority(account: &AccountId) -> DispatchResult {
     ensure!(
         pallet_subtensor::Owner::<Runtime>::try_get(account)
             .ok()
-            .is_none_or(|owner| crate::HashedAccounts::authority_meets(
-                &owner,
-                SecurityFloor::PqRequired
-            )),
+            .is_none_or(|owner| authority_meets(&owner, SecurityFloor::PqRequired)),
         DispatchError::Other("MlDsaHotkeyRequiresPqOwner")
     );
     let (proxies, _) = crate::pallet_proxy::Proxies::<Runtime>::get(account);
     ensure!(
         proxies
             .iter()
-            .all(|proxy| crate::HashedAccounts::authority_meets(
-                &proxy.delegate,
-                SecurityFloor::PqRequired
-            )),
+            .all(|proxy| authority_meets(&proxy.delegate, SecurityFloor::PqRequired)),
         DispatchError::Other("MlDsaRequiresPqDelegates")
     );
     ensure!(
@@ -1045,14 +1060,11 @@ pub(crate) fn compatible_authority(account: &AccountId, authority: &AccountId) -
         AuthenticationKind::HashedV1 => SecurityFloor::Committed,
         AuthenticationKind::MlDsa | AuthenticationKind::DerivedPq => SecurityFloor::PqRequired,
     };
-    crate::HashedAccounts::authority_meets(authority, floor)
+    authority_meets(authority, floor)
 }
 
 fn authority_satisfies_scheme(_: subtensor_hashed::Scheme, authority: &AccountId) -> bool {
-    crate::HashedAccounts::authority_meets(
-        authority,
-        pallet_hashed_accounts::SecurityFloor::Committed,
-    )
+    authority_meets(authority, pallet_hashed_accounts::SecurityFloor::Committed)
 }
 
 /// Prevent weaker delegates from bypassing a protected account's policy.
