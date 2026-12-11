@@ -228,7 +228,16 @@ fn dev_seat_key_hashes_are_every_dev_name_sorted() {
         dev_keys::dev_seat_names().iter().map(|n| Signer::from_seed(dev_seed(n)).key_hash().0).collect();
     computed.sort();
     computed.dedup();
+    // W7 nit: a stale list fails the test; it is rewritten only on request, so a test run
+    // never edits the source it checks.
     if computed.as_slice() != dev_keys::DEV_SEAT_KEY_HASHES {
+        assert!(
+            std::env::var("SILT_REGENERATE_DEV_KEY_HASHES").as_deref() == Ok("1"),
+            "dev_key_hashes.rs is stale ({} hashes computed, {} listed). Regenerate it with \
+             SILT_REGENERATE_DEV_KEY_HASHES=1 cargo test -p sp-silt-consensus dev_seat_key_hashes",
+            computed.len(),
+            dev_keys::DEV_SEAT_KEY_HASHES.len()
+        );
         let body: String = computed
             .iter()
             .map(|k| format!("    {:?},\n", k).replace(", ", ",").replace(",\n", ",\n"))
@@ -238,7 +247,7 @@ fn dev_seat_key_hashes_are_every_dev_name_sorted() {
             format!("/// Sorted key hashes of the keys of [`dev_seat_names`] (generated; see the test).\npub const DEV_SEAT_KEY_HASHES: &[[u8; 32]] = &[\n{body}];\n"),
         )
         .unwrap();
-        panic!("dev_key_hashes.rs was stale and has been rewritten; run the test again");
+        panic!("dev_key_hashes.rs has been regenerated; review the diff and run the test again");
     }
     assert!(dev_keys::is_dev_seat_key(&Signer::from_seed(dev_seed("//One")).key_hash()));
     assert!(!dev_keys::is_dev_seat_key(&Signer::from_seed([7u8; 32]).key_hash()));
