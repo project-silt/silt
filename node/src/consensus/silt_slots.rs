@@ -264,13 +264,19 @@ where
         }
 
         // Equivocation: two blocks by one seat for one slot.
-        if let Ok(Some(proof)) = sc_consensus_slots::check_equivocation(
+        if let Some(proof) = sc_consensus_slots::check_equivocation(
             &*self.client,
             Slot::from(u64::from(slot_now).saturating_add(1)),
             Slot::from(pre.slot),
             &block.header,
             &(seat, kg),
-        ) {
+        )
+        .ok()
+        .flatten()
+        // The same block with another encoding of its seal is not a second block: compare
+        // the headers without their seals, as the runtime's proof check does (C-L3).
+        .filter(|p| sealed_pre_hash(&p.first_header) != sealed_pre_hash(&p.second_header))
+        {
             warn!(target: LOG_TARGET, "⚠️ Seat {seat} sealed two blocks for slot {}; reporting", pre.slot);
             let report = BlockEquivocationProof {
                 slot: pre.slot,
@@ -287,9 +293,9 @@ where
             match api.submit_block_equivocation_report(best, report) {
                 Ok(true) => info!(target: LOG_TARGET, "block equivocation report submitted"),
                 // `false`: the pool refused the unsigned report. Normally a duplicate: every
-                // node that imports both blocks reports, the report's tag is the seat, so once
-                // one report for the seat is pending (or the proof is already on chain) the
-                // others are refused. The chain records one offence per validator per session.
+                // node that imports both blocks reports, the report's tag is the offence's
+                // canonical key (seat, slot; C-M1), so once one report is pending (or the
+                // offence is already on chain) the others are refused.
                 Ok(false) => info!(
                     target: LOG_TARGET,
                     "block equivocation by seat {seat} already reported (pending or on chain); this node's copy was not needed"

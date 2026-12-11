@@ -1448,8 +1448,19 @@ impl<T: Config> Pallet<T> {
     pub fn committee_with_keys(members: &[(SeatId, KeyGen)]) -> Vec<(SeatId, KeyGen, ConsensusKey)> {
         members
             .iter()
-            .filter_map(|(s, g)| SeatKeys::<T>::get(s, g).map(|k| (*s, *g, k)))
+            .filter_map(|(s, g)| Self::usable_key(*s, *g).map(|k| (*s, *g, k)))
             .collect()
+    }
+
+    /// A seat's key of generation `key_gen`. A banned key (its seat equivocated, C-L2) comes
+    /// back with no public key bytes: it stays in its set, so the set's size and threshold do
+    /// not change, but every signature checked against it fails.
+    pub fn usable_key(seat: SeatId, key_gen: KeyGen) -> Option<ConsensusKey> {
+        let key = SeatKeys::<T>::get(seat, key_gen)?;
+        if BannedKeys::<T>::contains_key(key.key_hash()) {
+            return Some(ConsensusKey { scheme: key.scheme, public: Default::default() });
+        }
+        Some(key)
     }
 
     /// The author seat's owner of the current block.

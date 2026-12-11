@@ -51,6 +51,10 @@ impl<T: Config> Pallet<T> {
         let seat_id = Eligible::<T>::get(idx as u32)?;
         let seat = Seats::<T>::get(seat_id)?;
         let key = SeatKeys::<T>::get(seat_id, seat.key_gen)?;
+        // A banned key (C-L2) leads no slot: the slot stays empty until the seat leaves.
+        if BannedKeys::<T>::contains_key(key.key_hash()) {
+            return None;
+        }
         Some((seat_id, seat.key_gen, key))
     }
 
