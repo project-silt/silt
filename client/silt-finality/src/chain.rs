@@ -50,6 +50,11 @@ pub trait ChainAccess: Send + Sync + 'static {
     fn finalize(&self, hash: H256, number: Number, cert: &FinalityCertificate) -> Result<SetId, String>;
     /// Report a vote equivocation on chain.
     fn report_vote_equivocation(&self, proof: VoteEquivocationProof);
+    /// Has this node imported the block? A commit for a block it has not imported is dropped
+    /// (R8-M1) rather than failing the voter.
+    fn has_block(&self, _hash: H256) -> bool {
+        true
+    }
     /// Does a commit for this block need gossiping at once (a committee change block)?
     fn wants_commit(&self, _number: Number) -> bool {
         false
@@ -61,14 +66,14 @@ pub struct ClientChain<B: BlockT, BE, C> {
     pub client: Arc<C>,
     pub pool: Option<OffchainTransactionPoolFactory<B>>,
     fork_request: std::sync::OnceLock<ForkRequest>,
+    /// Serializes `apply_finality` (R8-L1): block import and the voter may finalize at once,
+    /// and a stepped finalization must not interleave with another.
+    finalize_lock: parking_lot::Mutex<()>,
     _p: PhantomData<BE>,
 }
 
 /// Asks sync for a block on a fork this node does not have.
 pub type ForkRequest = Box<dyn Fn(H256, Number) + Send + Sync>;
-    /// Serializes `apply_finality` (R8-L1): block import and the voter may finalize at once,
-    /// and a stepped finalization must not interleave with another.
-    finalize_lock: parking_lot::Mutex<()>,
 
 impl<B, BE, C> ClientChain<B, BE, C>
 where
@@ -141,12 +146,12 @@ where
 
     /// Finalize with an optional stored justification.
     pub fn apply_finality(&self, hash: H256, number: Number, cert: &FinalityCertificate) -> Result<(), String> {
+        let _serial = self.finalize_lock.lock();
         if number <= self.client.info().finalized_number {
             return Ok(());
         }
         let header = self
             .client
-        let _serial = self.finalize_lock.lock();
             .header(hash)
             .map_err(|e| e.to_string())?
             .ok_or_else(|| format!("unknown block {hash:?}"))?;
@@ -173,14 +178,14 @@ where
             }
             let enacted = route.enacted();
             for n in finality_steps(prev.finalized_number, number) {
+                if n <= self.client.info().finalized_number {
+                    continue;
+                }
                 let Some(step) = enacted.iter().find(|b| b.number == n) else { continue };
                 self.client.finalize_block(step.hash, None, true).map_err(|e| e.to_string())?;
             }
         }
         self.client
-                if n <= self.client.info().finalized_number {
-                    continue;
-                }
             .finalize_block(hash, justification, true)
             .map_err(|e| e.to_string())?;
         self.store_latest(cert);
@@ -272,6 +277,10 @@ where
         }
     }
 
+    fn has_block(&self, hash: H256) -> bool {
+        self.client.header(hash).ok().flatten().is_some()
+    }
+
     fn wants_commit(&self, number: Number) -> bool {
         self.client.hash(number).ok().flatten().is_some_and(|h| self.is_change_block(h))
     }
@@ -326,6 +335,10 @@ pub fn finality_steps(from: Number, to: Number) -> Vec<Number> {
 /// Whether finalizing `new` (from the previous finalized block `prev`) keeps its justification:
 /// a committee change, the first finalized block of a new epoch, or the first past a multiple
 /// of [`JUSTIFICATION_PERIOD`]. Every input comes from the chain, so restarts change nothing.
+///
+/// A previous block with no known epoch (`prev.1` is `None`: genesis, or a header whose epoch
+/// could not be read) keeps the justification whenever the new block has one. That can only
+/// store an extra justification, never drop one.
 pub fn keeps_justification(change: bool, prev: (Number, Option<u64>), new: (Number, Option<u64>)) -> bool {
     let new_epoch = matches!((prev.1, new.1), (Some(p), Some(n)) if n > p) || (prev.1.is_none() && new.1.is_some());
     let new_period = new.0 / JUSTIFICATION_PERIOD > prev.0 / JUSTIFICATION_PERIOD;
@@ -335,10 +348,6 @@ pub fn keeps_justification(change: bool, prev: (Number, Option<u64>), new: (Numb
 #[cfg(test)]
 mod justification_tests {
     use super::*;
-///
-/// A previous block with no known epoch (`prev.1` is `None`: genesis, or a header whose epoch
-/// could not be read) keeps the justification whenever the new block has one. That can only
-/// store an extra justification, never drop one.
 
     #[test]
     fn justifications_follow_the_chain_not_the_process() {

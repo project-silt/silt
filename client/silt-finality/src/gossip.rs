@@ -146,6 +146,12 @@ const NULL_TOPIC: H256 = H256::zero();
 pub const REBROADCAST_AFTER: Duration = Duration::from_secs(60);
 
 impl GossipValidator {
+    /// The highest block number targeted by a commit this node verified (R8-M1): the node's
+    /// own signal that it is behind, which a peer cannot fake by claiming a high best block.
+    pub fn verified_target(&self) -> u32 {
+        self.best_commit.lock().1
+    }
+
     pub fn new(shared: Arc<Shared>, inbound: mpsc::UnboundedSender<Inbound>) -> Self {
         Self {
             view: RwLock::new(View::default()),
