@@ -60,7 +60,7 @@
 </tr>
 <tr>
 <td>Subnet registration</td>
-<td>Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT.</td>
+<td>Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT over about 7 days. At most one per day.</td>
 </tr>
 </tbody>
 </table>
@@ -79,15 +79,18 @@
 <h2 id="burns">Burns</h2>
 <p>A burn removes SILT permanently. The main burn is subnet registration.</p>
 <ul>
-<li>The price starts at 1 SILT.</li>
-<li>Each registration doubles the price for the next one. Starting at the floor, three registrations in a row cost 1, 2 and 4 SILT.</li>
-<li>Between registrations the price falls steadily, by the amount last paid every 9,600 blocks (about 8 hours), until it is back at 1 SILT. After a 4 SILT registration, the quote starts at 8 SILT and is down to 4 SILT 8 hours later.</li>
+<li>The price starts at 1 SILT and never goes below it.</li>
+<li>Each registration doubles the price for the next one: right after someone pays P, the next quote is 2 × P.</li>
+<li>From there the quote falls steadily, by P every 201,600 blocks (about 7 days), until it is back at 1 SILT. In full: max(2 × last paid − last paid × blocks since ÷ 201,600, 1 SILT). After a 1 SILT registration, the quote starts at 2 SILT and is back at 1 SILT 7 days later. After a 4 SILT registration, it starts at 8 SILT, is at 4 SILT after 7 days and reaches 1 SILT after 10.5 days.</li>
+<li>At most one new subnet can be registered every 28,800 blocks (about 24 hours), across the whole network. An attempt too early fails, and the chain shows when the next registration is allowed.</li>
+<li>The decay period and the daily limit are fixed at genesis. Sudo can't lower them.</li>
+<li><em>Being built</em> (runtime rc11): the daily limit and this exact price curve.</li>
 <li>The SILT is burned, not locked. It is never refunded, even to the subnet's owner.</li>
 </ul>
 <p>Registering a miner or validator on a subnet (a neuron) also burns SILT. <a href="https://github.com/project-silt/silt/blob/main/substrate/runtime/src/subnets.rs" target="_blank" rel="noopener" aria-description="Opens in a new tab">Registration pricing code</a></p>
 <p>In Silt v2, SILT slashed from a chain validator that double-signs is also burned, not paid to anyone. <a href="silt-consensus.html#slashing">Slashing</a></p>
 <p><strong>Why burn instead of lock?</strong> A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. Burned SILT is gone for good, so it also shrinks the total supply.</p>
-<p><strong>Why does the price double and then decay?</strong> It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.</p>
+<p><strong>Why does the price double and then decay?</strong> The daily limit stops anyone from grabbing many subnets in a burst, and the doubling price makes a busy stretch expensive. Someone who is willing to wait can register at or near the floor price. There is no cap on the total number of subnets, only the pace and the price.</p>
 <h2 id="subnet-tokens-alpha">Subnet tokens (alpha)</h2>
 <p>Each subnet has its own token, called <strong>alpha</strong>, with its own ticker. Every alpha has the same rules as SILT, counted from the block its subnet was registered: a 21,000,000 cap, 9 decimals, 0.25 per block to start and a halving every 42,000,000 blocks.</p>
 <p>By default, a subnet's alpha is split 41% to miners, 41% to validators and 18% to the owner. Owners can choose their own split, including a zero owner share.</p>
