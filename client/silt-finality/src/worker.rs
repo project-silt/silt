@@ -95,6 +95,15 @@ impl CatchUpGate {
     }
 }
 
+/// The local seats that are members of `set` with the same key generation: the seats that
+/// can vote (and so need catch-ups) in it.
+pub fn seats_in_set<T>(mine: &[(SeatId, KeyGen, T, SeatState)], set: &SetInfo) -> HashSet<SeatId> {
+    mine.iter()
+        .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
+        .map(|(s, _, _, _)| *s)
+        .collect()
+}
+
 /// Convert a certificate to a GRANDPA compact commit.
 pub fn cert_to_compact(cert: &FinalityCertificate) -> CompactCommit<H256, Number, sp_silt_consensus::Signature, SeatId> {
     CompactCommit {
@@ -262,7 +271,9 @@ where
         });
 
         let mine = local_seats(&*client, info.best_hash, &keystore);
-        net.validator.set_own_seats(mine.iter().map(|m| m.0).collect());
+        // Only seats of this set: a node with keys but no seat here only observes, and an
+        // observer asks for no catch-ups (val8 asked every peer, every few seconds).
+        net.validator.set_own_seats(seats_in_set(&mine, &set));
         // R-M1: prove each local seat of this set to every peer, so validators that are not
         // each other's reserved peers still exchange votes. A hello is not a vote: it signs
         // only (genesis, set, seat, our network identity), so it cannot equivocate.
@@ -971,6 +982,7 @@ mod behind_tests {
         assert!(!ask_due(held, Some(std::time::Instant::now())));
         assert!(ask_due(held, Some(std::time::Instant::now() - ASK_EVERY)));
     }
+
     #[test]
     fn duplicate_catch_ups_are_forwarded_once() {
         // rc9c (val8): peers answered the same catch-up over and over, and every copy reached
@@ -984,5 +996,17 @@ mod behind_tests {
         assert!(gate.admit(248, Some(247)));
         // New voters start a new gate.
         assert!(CatchUpGate::default().admit(246, None));
+    }
+
+    #[test]
+    fn a_pure_observer_holds_no_seat_of_the_set() {
+        // rc9c: val8 held a seat key but no seat of the current set, yet asked every peer for
+        // catch-ups. Only seats of the set, with its key generation, count.
+        let signer = Signer::from_seed(sp_silt_consensus::dev_seed("//o"));
+        let set = SetInfo::new(2, vec![(0, 0, signer.public())]).unwrap();
+        let st = SeatState::Active;
+        assert!(seats_in_set(&[(7, 0, (), st)], &set).is_empty(), "a seat outside the set");
+        assert!(seats_in_set(&[(0, 1, (), st)], &set).is_empty(), "an old key generation");
+        assert_eq!(seats_in_set(&[(0, 0, (), st)], &set), [0].into());
     }
 }
