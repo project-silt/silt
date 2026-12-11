@@ -127,9 +127,7 @@ def list_subnets(ctx: typer.Context):
         legend=[
             (
                 "netuid",
-                "clickable — opens the subnet's page on taomarketcap.com."
-                if app_ctx.output.hyperlinks
-                else "Cmd+double-click the URL to open the subnet's page.",
+                "the subnet's id (no Bittensor explorer is linked).",
             ),
             ("price (τ)", "spot price of one alpha token in TAO (root has no alpha pool)."),
             ("emission (τ/day)", "TAO injected into the subnet per day at the current rate."),

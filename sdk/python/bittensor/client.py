@@ -54,6 +54,7 @@ from .result import BittensorError, ChainError, ExtrinsicResult
 from .settings import (
     DEFAULT_ERA_PERIOD,
     DEFAULT_NETWORK,
+    BITTENSOR_GENESIS_HASHES,
     GENESIS_HASHES,
     MEV_SHIELD_ERA_PERIOD,
     default_archive_endpoints,
@@ -711,12 +712,19 @@ class Client:
         return self
 
     async def _check_genesis(self) -> None:
-        """Refuse a named Silt network whose node has another chain's genesis (W7 I-9)."""
+        """Refuse a node with the wrong chain before any read or signature (W7 I-9).
+
+        A named Silt network must have its pinned genesis hash, and no network (named or a
+        raw endpoint) may be a Bittensor chain."""
         expected = GENESIS_HASHES.get(self.network)
-        if expected is None:
-            return
         actual = str(await self._substrate.block_hash(0)).lower()
-        if actual != expected:
+        if actual in BITTENSOR_GENESIS_HASHES:
+            await self._substrate.close()
+            raise BittensorError(
+                f"{self.endpoint} is {BITTENSOR_GENESIS_HASHES[actual]} (genesis {actual}), "
+                "not a Silt network. Check the endpoint."
+            )
+        if expected is not None and actual != expected:
             await self._substrate.close()
             raise BittensorError(
                 f"{self.endpoint} is not {self.network}: its genesis hash is {actual}, "

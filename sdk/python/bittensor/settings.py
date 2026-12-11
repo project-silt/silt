@@ -35,8 +35,9 @@ GLOBAL_MAX_SUBNET_COUNT = 4096
 # presets and their opentensor/latent pools are gone, so no default can reach a Bittensor node.
 # Ported from siltcli v2 (branch silt/siltcli-v2, commits 3ff3e6b2b and 57172bce7).
 def _env(name: str) -> Optional[str]:
-    """Read ``SILT_<name>``, falling back to upstream's ``BT_<name>``."""
-    return os.getenv("SILT_" + name) or os.getenv("BT_" + name)
+    """Read ``SILT_<name>``. Upstream's ``BT_<name>`` is NOT read (W7, Dec 10): a Bittensor
+    user's ``BT_CHAIN_ENDPOINT`` would otherwise point ``local`` and ``dev`` at finney."""
+    return os.getenv("SILT_" + name)
 
 
 NETWORKS: dict[str, Optional[str]] = {
@@ -61,6 +62,14 @@ DEFAULT_NETWORK = "silt-testnet"
 # the v1 chain; its hash is added when its v2 endpoint is published.
 GENESIS_HASHES: dict[str, str] = {
     "silt-testnet": "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
+}
+
+# Bittensor chains, refused on every network (W7, Dec 10): finney, its testnet and devnet.
+# A node with one of these genesis hashes is never a Silt node, whatever the endpoint says.
+BITTENSOR_GENESIS_HASHES: dict[str, str] = {
+    "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03": "Bittensor finney",
+    "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105": "Bittensor testnet",
+    "0x077899043eb684c5277b6814a39161f4ce072b45e782e12c81a521c63fb4f3e5": "Bittensor devnet",
 }
 
 # Polkadot Vault address QRs carry a genesis hash. Silt v2 mainnet's is not published yet,
@@ -101,6 +110,13 @@ def resolve_endpoint(network: str) -> tuple[str, str]:
         raise ValueError(
             f"Unknown network {network!r}. Known networks: {sorted(NETWORKS)}, "
             "or pass a ws:// / wss:// endpoint directly."
+        )
+    if network == "silt-mainnet" and network not in GENESIS_HASHES:
+        # W7 (Dec 10): nothing could check that an endpoint given for silt-mainnet is Silt v2
+        # mainnet, so it is refused until its genesis hash is published and pinned above.
+        raise ValueError(
+            "silt-mainnet is not available in this SDK yet: its genesis hash is pinned when "
+            "Silt v2 mainnet's spec is published. Use silt-testnet, or pass a ws(s):// endpoint."
         )
     endpoint = NETWORKS[network]
     if endpoint is None:
@@ -155,10 +171,8 @@ def guide_docs_url(slug: str) -> str:
 # to 4 digits), the format both taostats and taomarketcap use. taomarketcap is
 # preferred because taostats renders 404s for recent extrinsics. Networks that
 # no public explorer indexes (test, local) get no link.
-EXPLORER_EXTRINSIC_URLS = {
-    "finney": "https://taomarketcap.com/extrinsics/{id}",
-    "archive": "https://taomarketcap.com/extrinsics/{id}",
-}
+# Silt: no Bittensor explorer is linked (W7); Silt's explorer is added when it has stable URLs.
+EXPLORER_EXTRINSIC_URLS: dict[str, str] = {}
 
 
 def explorer_extrinsic_url(network: str, extrinsic_id: str) -> Optional[str]:
@@ -176,13 +190,7 @@ def explorer_extrinsic_url(network: str, extrinsic_id: str) -> Optional[str]:
 # Hotkeys land on the validator page (stake, APY, take); coldkeys on the
 # account page (balance, transfers). Same indexing caveat as extrinsics:
 # test/local get no link.
-EXPLORER_ACCOUNT_URLS = {
-    "finney": {
-        "hotkey": "https://taomarketcap.com/validators/{ss58}",
-        "coldkey": "https://taomarketcap.com/coldkey/{ss58}",
-    },
-}
-EXPLORER_ACCOUNT_URLS["archive"] = EXPLORER_ACCOUNT_URLS["finney"]
+EXPLORER_ACCOUNT_URLS: dict[str, dict[str, str]] = {}
 
 
 def explorer_account_url(network: str, kind: str, ss58: str) -> Optional[str]:
@@ -197,10 +205,7 @@ def explorer_account_url(network: str, kind: str, ss58: str) -> Optional[str]:
 
 # Public explorer pages for a block, keyed by network label. Same indexing
 # caveat as extrinsics: test/local get no link.
-EXPLORER_BLOCK_URLS = {
-    "finney": "https://www.tao.app/block/{number}",
-}
-EXPLORER_BLOCK_URLS["archive"] = EXPLORER_BLOCK_URLS["finney"]
+EXPLORER_BLOCK_URLS: dict[str, str] = {}
 
 
 def explorer_block_url(network: str, number: int) -> Optional[str]:
@@ -212,10 +217,7 @@ def explorer_block_url(network: str, number: int) -> Optional[str]:
 
 # Public explorer pages for a subnet, keyed by network label. Same indexing
 # caveat as extrinsics: test/local get no link.
-EXPLORER_SUBNET_URLS = {
-    "finney": "https://taomarketcap.com/subnets/{netuid}",
-}
-EXPLORER_SUBNET_URLS["archive"] = EXPLORER_SUBNET_URLS["finney"]
+EXPLORER_SUBNET_URLS: dict[str, str] = {}
 
 
 def explorer_subnet_url(network: str, netuid: int) -> Optional[str]:
