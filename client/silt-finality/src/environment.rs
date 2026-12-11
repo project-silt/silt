@@ -478,6 +478,13 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
     }
 
     fn finalize_block(&self, hash: H256, number: Number, round: u64, commit: Commit) -> Result<(), Error> {
+        // R8-M1 backstop: a block this node has not imported cannot be finalized yet; skip it
+        // rather than stop the voter (which restarted every second while syncing). Sync
+        // imports it, and a later commit or its justification finalizes it.
+        if !self.chain.has_block(hash) {
+            log::debug!(target: crate::LOG_TARGET, "commit for #{number} ({hash:?}) not imported yet; skipped");
+            return Ok(());
+        }
         let cert = commit_to_cert(self.set.set_id, round, &commit);
         let next_set = self.chain.finalize(hash, number, &cert).map_err(Error::Chain)?;
         let wants_commit = self.chain.wants_commit(number);

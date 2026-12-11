@@ -117,7 +117,7 @@ where
         + 'static,
     C::Api: SiltConsensusApi<B>,
 {
-    let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled, sync: params_sync } = params;
+    let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled, sync: _ } = params;
     let engine = net.engine.clone();
     let reporter = net.validator.clone();
     let mut engine_fut = future::poll_fn(move |cx| {
@@ -145,34 +145,9 @@ where
         }};
     }
 
-    let mut syncing = false;
-    let mut missing_state_logged = false;
+    let mut behind = false;
+    let mut missing_state_warned: Option<std::time::Instant> = None;
     loop {
-        // Still syncing (far behind what peers announce): neither vote nor observe. A syncing
-        // node finalizes through the justifications that block sync imports; gossiped commits
-        // are for blocks it has not imported yet, and running a voter on them only failed
-        // with "unknown block" and restarted every second (rc8, W6 sync-from-genesis crash).
-        // Votes heard now are for older sets and rounds, so the listen-only window below
-        // starts again once the node has caught up. Without this, a node restarted with an
-        // empty database finished its window while syncing, then voted in the current round
-        // before hearing its own earlier votes there, and equivocated. (A first version
-        // compared the best block's slot with the clock; on a slow chain with many empty
-        // slots that read as "behind" for ever, and finality never came back.)
-        if params_sync.is_major_syncing() {
-            if !syncing {
-                log::info!(target: LOG_TARGET, "⏳ Catching up with the chain; finality follows imported justifications until then");
-            }
-            syncing = true;
-            wait!(Duration::from_secs(1));
-            continue;
-        }
-        if syncing {
-            syncing = false;
-            if voter_enabled {
-                shared.doppelganger.restart();
-            }
-        }
-
         let client = chain.client.clone();
         let info = client.info();
         // rc8 (W6): a missing finality state must never end finality. It happened on a node
@@ -180,15 +155,38 @@ where
         // between `info()` and this read, the database pruned the state of the old finalized
         // block, and the essential task exited, taking the node down. Read again from a
         // fresh `info()` until it answers.
+        // R8-L2: warn again about once a minute while it lasts, and show it as a metric.
+        shared.metrics.lag(info.best_number.saturating_sub(info.finalized_number));
         let Some(set_id) = chain.derived_set(info.finalized_hash, info.finalized_number) else {
-            if !missing_state_logged {
+            if missing_state_warned.is_none_or(|t| t.elapsed() >= Duration::from_secs(60)) {
                 log::warn!(target: LOG_TARGET, "no finality state at #{} yet; retrying", info.finalized_number);
-                missing_state_logged = true;
+                missing_state_warned = Some(std::time::Instant::now());
             }
+            shared.metrics.stalled(true);
             wait!(Duration::from_secs(1));
             continue;
         };
-        missing_state_logged = false;
+        missing_state_warned = None;
+        shared.metrics.stalled(false);
+
+        // Behind the chain (R8-M1): a commit this node verified targets a block well past its
+        // best. Then local seats do not vote; the node observes (finalizing what it has
+        // imported) until it catches up. Peers' claimed best numbers are not used: sync's
+        // "major syncing" takes the median of what peers claim, so with one or two peers one
+        // liar decided it, and switching voting or observing off on it let a liar stall
+        // finality. Votes heard while behind are for older rounds, so the listen-only window
+        // starts again once the node has caught up: a node restarted on an empty database
+        // must not vote in the current round before hearing its own earlier votes there
+        // (the key's signing watermark also refuses that).
+        let now_behind = voters_wait(info.best_number, net.validator.verified_target());
+        if now_behind != behind {
+            if now_behind {
+                log::info!(target: LOG_TARGET, "⏳ Catching up with the chain (verified commits reach #{}); observing only until then", net.validator.verified_target());
+            } else if voter_enabled {
+                shared.doppelganger.restart();
+            }
+            behind = now_behind;
+        }
         // A fresh `ApiRef` for each block: sp_api refuses calls at a second block on the
         // same handle (that once hid the pending change and restarted voters every second).
         let members = client
@@ -233,7 +231,7 @@ where
                 .collect();
             net.validator.set_hellos(hellos);
         }
-        let voting: Vec<(SeatId, Arc<Signer>)> = if voter_enabled {
+        let voting: Vec<(SeatId, Arc<Signer>)> = if voter_enabled && !behind {
             mine.iter()
                 .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
                 .map(|(s, _, signer, _)| (*s, signer.clone()))
@@ -395,6 +393,12 @@ where
                     }
                 }
                 cert = commits.select_next_some() => {
+                    // R8-M1: a commit for a block not imported yet is dropped, not handed to
+                    // the voter, which could only fail on it and restart. Sync imports the
+                    // block; a later commit or its justification finalizes it.
+                    if !crate::chain::ChainAccess::has_block(&*chain, cert.target_hash) {
+                        continue;
+                    }
                     for tx in &senders {
                         let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(&cert), Callback::Blank)));
                     }
@@ -431,6 +435,11 @@ where
                         log::info!(target: LOG_TARGET, "next set now {nxt:?} (was {next_set:?}); restarting voters");
                         break true;
                     }
+                    // Falling behind, or catching up, changes who votes.
+                    if voter_enabled && voters_wait(info.best_number, net.validator.verified_target()) != behind {
+                        break true;
+                    }
+                    shared.metrics.lag(info.best_number.saturating_sub(info.finalized_number));
                     if ticks % COMMIT_GOSSIP_EVERY_ROUNDS == 0 {
                         net.send_neighbor();
                     }
@@ -512,5 +521,35 @@ where
             }
         }
         sent.retain(|(_, w)| w.saturating_add(4) >= window);
+    }
+}
+
+/// How far a verified commit may target past our best block before local seats stop voting
+/// and only observe (R8-M1).
+pub const BEHIND_BLOCKS: Number = 32;
+
+/// Do local seats wait (observe only)? Only from what this node verified: its best block and
+/// the highest target of a commit it checked. A peer's claimed best number is not an input.
+pub fn voters_wait(best: Number, verified_target: Number) -> bool {
+    verified_target > best.saturating_add(BEHIND_BLOCKS)
+}
+
+#[cfg(test)]
+mod behind_tests {
+    use super::*;
+
+    #[test]
+    fn a_peer_claiming_best_plus_10000_changes_nothing() {
+        // R8-M1: a peer claims #10,100 while we and the verified commits are at #100. The
+        // claim is not an input, so voters keep voting and the observer keeps finalizing.
+        let (best, verified, _claimed) = (100, 100, 10_100);
+        assert!(!voters_wait(best, verified));
+        // Only a verified commit far ahead makes voters wait.
+        assert!(!voters_wait(100, 100 + BEHIND_BLOCKS));
+        assert!(voters_wait(100, 101 + BEHIND_BLOCKS));
+        // The worker never reads sync's peer-claim based "major syncing".
+        let src = include_str!("worker.rs");
+        let call = ["is_major", "_syncing("].concat();
+        assert!(!src.contains(&call), "worker.rs must not gate finality on peers' claimed best numbers");
     }
 }
