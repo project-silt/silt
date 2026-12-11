@@ -202,6 +202,24 @@ def check_export(export: dict) -> None:
         account_hex(a)
 
 
+# W7 sweep (low): boot nodes are the first peers a new node trusts, so a Bittensor host (left
+# over from the fork) or an address without a peer id must never reach a Silt spec.
+FORBIDDEN_BOOT_HOSTS = ("opentensor", "bittensor", "finney", "latent.to", "taostats")
+
+
+def check_boot_nodes(boot_nodes) -> None:
+    if not isinstance(boot_nodes, list):
+        raise GenesisError("params.boot_nodes must be a list of multiaddrs")
+    for addr in boot_nodes:
+        if not isinstance(addr, str) or not addr.startswith("/"):
+            raise GenesisError(f"boot node {addr!r} is not a multiaddr")
+        low = addr.lower()
+        if any(host in low for host in FORBIDDEN_BOOT_HOSTS):
+            raise GenesisError(f"boot node {addr} is a Bittensor host")
+        if "/p2p/12D3Koo" not in addr:
+            raise GenesisError(f"boot node {addr} has no /p2p/ peer id")
+
+
 def check_params(params: dict, export: dict, export_sha256: str) -> None:
     unknown = set(params) - PARAM_FIELDS
     if unknown:
@@ -224,6 +242,7 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     left = list(placeholders(params))
     if left:
         raise GenesisError("params still has placeholders: " + ", ".join(left))
+    check_boot_nodes(params["boot_nodes"])
     network = params["network"]
     if network in NETWORK_IDS:
         if params["id"] != NETWORK_IDS[network]:

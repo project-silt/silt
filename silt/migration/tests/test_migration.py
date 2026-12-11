@@ -338,6 +338,18 @@ class Genesis(unittest.TestCase):
             with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
                 gen.check_params(params_for(self.e, **over), self.e, self.sha)
 
+    def test_boot_nodes_need_a_peer_id_and_no_bittensor_host(self):
+        good = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"
+        gen.check_params(params_for(self.e, boot_nodes=[good]), self.e, self.sha)
+        for nodes, why in (
+            (["/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/ws/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"], "Bittensor host"),
+            (["/dns/boot.example.org/tcp/30333"], "peer id"),
+            (["boot.example.org:30333"], "multiaddr"),
+            ("/dns/x", "list"),
+        ):
+            with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.check_params(params_for(self.e, boot_nodes=nodes), self.e, self.sha)
+
     def test_testnet_transfers(self):
         # The target is a post-quantum-looking account (no classical key can sign for it), as
         # genesis requires for testnet roles (NPOS.md 6.6).
@@ -551,6 +563,17 @@ class VerifyStateDiff(unittest.TestCase):
         self.assertEqual(verify_v2.state_diff(list(chain), chain.get, rebuilt), [h(b"extra")])
         del chain[b"a"]
         self.assertEqual(sorted(verify_v2.state_diff(list(chain), chain.get, rebuilt)), sorted([h(b"a"), h(b"extra")]))
+
+
+    def test_spec_fields_outside_the_genesis_hash_are_checked(self):
+        import verify_v2
+        boot = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"
+        params = {"protocol_id": "silt-testnet"}
+        good = {"telemetryEndpoints": None, "protocolId": "silt-testnet", "bootNodes": [boot]}
+        self.assertEqual(verify_v2.spec_fields_problems(good, params), [])
+        self.assertEqual(len(verify_v2.spec_fields_problems(good | {"telemetryEndpoints": [["wss://t", 0]]}, params)), 1)
+        self.assertEqual(len(verify_v2.spec_fields_problems(good | {"protocolId": "bittensor"}, params)), 1)
+        self.assertEqual(len(verify_v2.spec_fields_problems(good | {"bootNodes": ["/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/p2p/12D3KooWX"]}, params)), 1)
 
 
 if __name__ == "__main__":
