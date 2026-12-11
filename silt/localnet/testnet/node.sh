@@ -9,9 +9,10 @@
 #   The validator key lives only in the volume silt-testnet-keys-v1 (seat-key generate);
 #   other nodes start keyless unless their keys volume was given a key.
 # Env: MEM=1g, VALIDATOR=1 (default 1 for v1, 0 otherwise)
-# Syncing the long-running silt-testnet from genesis needs about 3 GB, or --state-pruning
-# archive: its old blocks have justifications only at #8, #2758 and #4741, and a node holds
-# every unfinalized block's state in memory until one finalizes it (silt/RC8-UPGRADE.md).
+# Syncing the long-running silt-testnet from genesis needs 4 GB with default settings, or 3 GB
+# with --db-cache 256 --trie-cache-size 268435456 (or --state-pruning archive): its old blocks
+# have justifications only at #8, #2758 and #4741, and a node holds every unfinalized block's
+# state in memory until one finalizes it (silt/RC8-UPGRADE.md).
 set -euo pipefail
 cd "$(dirname "$0")"
 NAME="$1"; shift
