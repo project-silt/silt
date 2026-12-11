@@ -193,7 +193,7 @@ fn banned_key_fails() {
         start();
         let s = mk_signer("a");
         let seat = bond(50, &s);
-        SiltSeats::slash(seat, EquivocationKind::Block);
+        SiltSeats::slash(seat, EquivocationKind::Block, H256::zero(), (0, 0));
         // The key is banned even though KeyOwner still knows it.
         assert!(BannedKeys::<Test>::contains_key(s.key_hash()));
         assert_err!(
@@ -987,7 +987,8 @@ fn equivocation_report_tags() {
     new_test_ext().execute_with(|| {
         start();
         let v = SiltSeats::validate_unsigned(TransactionSource::External, &Call::report_block_equivocation { proof: Box::new(block_proof(1, 0)) }).unwrap();
-        assert_eq!(v.provides, vec![("silt/equivocation", 1u32).encode()]);
+        // C-M1: the tag is the offence's canonical key, not the reporter or the proof bytes.
+        assert_eq!(v.provides, vec![("silt/equivocation", SiltSeats::block_offence_key(1, 77)).encode()]);
         assert_eq!(v.longevity, 64);
     });
 }
@@ -1309,7 +1310,7 @@ fn slashed_skipped() {
         start();
         produce_range(S0 + 1, S0 + 19);
         route(4_000);
-        SiltSeats::slash(1, EquivocationKind::Block);
+        SiltSeats::slash(1, EquivocationKind::Block, H256::zero(), (0, 0));
         let b2 = Balances::balance(&2);
         run_to_epoch(1);
         assert_eq!(Balances::balance(&2), b2);
@@ -1357,7 +1358,7 @@ fn conservation_invariant() {
                         _ => {
                             let seat = (amount % 4) as u32;
                             if EligibleCount::<Test>::get() > 1 {
-                                SiltSeats::slash(seat, EquivocationKind::Vote);
+                                SiltSeats::slash(seat, EquivocationKind::Vote, H256::zero(), (0, 0));
                             }
                         }
                     }

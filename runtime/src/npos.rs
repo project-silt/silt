@@ -349,14 +349,17 @@ impl Offence<IdentificationTuple<Runtime>> for SiltEquivocationOffence {
     }
 }
 
-/// Seats reports equivocations here. The offence is dated to the current session (one
-/// offence per validator per session; `pallet-offences` drops duplicates).
+/// Seats reports equivocations here, dated to the session they happened in (from the
+/// evidence's slot or finality set, C-H2), with that session's validator count, so staking
+/// slashes the exposure of the era it happened in, even if the validator has since left the
+/// set. One offence per validator per session (`pallet-offences` drops duplicates). No
+/// reporter is named: the whole slash is burned (NPOS.md 5.3, decision 3).
 pub struct ReportEquivocation;
 impl pallet_silt_seats::SeatOffence<AccountId> for ReportEquivocation {
-    fn report(offender: AccountId, _kind: pallet_silt_seats::EquivocationKind) {
+    fn report(offender: AccountId, _kind: pallet_silt_seats::EquivocationKind, session: u32, validator_count: u32) {
         let offence = SiltEquivocationOffence {
-            session_index: Session::current_index(),
-            validator_set_count: (Session::validators().len() as u32).max(1),
+            session_index: session,
+            validator_set_count: validator_count.max(1),
             offender: (offender, ()),
         };
         if let Err(e) = Offences::report_offence(Vec::new(), offence) {

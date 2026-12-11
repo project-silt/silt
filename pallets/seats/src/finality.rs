@@ -89,6 +89,9 @@ impl<T: Config> Pallet<T> {
         }
         Self::settle_votes(old);
         CurrentSetId::<T>::put(set_id);
+        if T::SessionDriven::get() {
+            SetSession::<T>::insert(set_id, Self::current_session());
+        }
         Self::deposit_event(Event::CommitteeEnacted { set_id });
     }
 

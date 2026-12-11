@@ -39,7 +39,7 @@ mod tests;
 mod scale;
 
 pub use rewards::RewardSink;
-pub use session::{OnSeatAuthor, OnValidatorKey, SeatOffence, SiltSessionKeys, SILT_KEY_TYPE};
+pub use session::{OffenceTime, OnSeatAuthor, OnValidatorKey, SeatOffence, SiltSessionKeys, SILT_KEY_TYPE};
 pub use types::*;
 
 use alloc::vec::Vec;
@@ -91,6 +91,11 @@ pub const FOUNDING_QUEUED: u32 = u32::MAX;
 pub const MAX_CERT_AGE: u32 = 9_600;
 /// Pending payout epochs kept in the queue.
 pub const MAX_PAYOUT_QUEUE: u32 = 64;
+
+/// Equivocations older than this many sessions are not slashed: 27 eras of 6 sessions, the
+/// staking slash deferral. Within it the offender's stake is still bonded (validators unbond
+/// over 28 eras), so staking slashes the exposure of the era it happened in (C-H2).
+pub const OFFENCE_MAX_AGE_SESSIONS: u32 = 27 * 6;
 /// Transaction priority of check-ins.
 pub const CHECK_IN_PRIORITY: TransactionPriority = 1 << 20;
 /// Transaction priority of equivocation reports.
@@ -337,10 +342,35 @@ pub mod pallet {
     #[pallet::storage]
     pub type LastSessionEpoch<T> = StorageValue<_, u64, ValueQuery>;
 
-    /// Session-driven: equivocation proofs already reported (by `blake2_256` of the proof),
-    /// so one proof is accepted once. A seat is not tombstoned in this mode.
+    /// Unused since Dec 10 (C-M1: a proof with its halves swapped encodes differently, so
+    /// deduplicating by the proof's hash let one equivocation be slashed twice). See
+    /// [`ReportedOffences`].
     #[pallet::storage]
     pub type ReportedProofs<T> = StorageMap<_, Identity, H256, ()>;
+
+    /// Session-driven: offences already reported, by the session they happened in and a
+    /// canonical key (`(seat, slot)` for blocks, `(seat, set, round, phase)` for votes), so one
+    /// equivocation is reported once however its proof is encoded. A session's entries are
+    /// dropped once it is older than [`OFFENCE_MAX_AGE_SESSIONS`] (its proofs are refused).
+    #[pallet::storage]
+    pub type ReportedOffences<T> = StorageDoubleMap<_, Twox64Concat, u32, Identity, H256, ()>;
+
+    /// Session-driven: `(session index, its first epoch, validator count)` of the last
+    /// [`OFFENCE_MAX_AGE_SESSIONS`] + 1 sessions, oldest first. Dates a block equivocation by
+    /// its slot (C-H2).
+    #[pallet::storage]
+    pub type SessionHistory<T> =
+        StorageValue<_, BoundedVec<(u32, u64, u32), ConstU32<{ OFFENCE_MAX_AGE_SESSIONS + 1 }>>, ValueQuery>;
+
+    /// Session-driven: seats that missed [`MAX_MISSED_LED_SLOTS`] led slots in a row this
+    /// session; they are not eligible to lead in the next one (C-M2).
+    #[pallet::storage]
+    pub type SitOutNextSession<T> = StorageMap<_, Twox64Concat, SeatId, ()>;
+
+    /// Session-driven: the session in which each finality set was enacted. Dates a vote
+    /// equivocation by its set (C-H2).
+    #[pallet::storage]
+    pub type SetSession<T> = StorageMap<_, Twox64Concat, SetId, u32>;
 
     /// Session-driven: SILT committed from the reward pot to each staking era's payout
     /// (written by the runtime's `EraPayout`).
@@ -502,6 +532,9 @@ pub mod pallet {
         SessionDriven,
         /// `set_validator_key` is only for the session-driven mode.
         NotSessionDriven,
+        /// Session-driven: the equivocation happened more than [`OFFENCE_MAX_AGE_SESSIONS`]
+        /// sessions ago (or before the kept session history): too old to slash.
+        ProofTooOld,
     }
 
     // ---------------------------------------------------------------- hooks
@@ -616,8 +649,9 @@ pub mod pallet {
         ) -> DispatchResult {
             ensure_none(origin)?;
             let seat = Self::check_block_equivocation(&proof)?;
-            Self::mark_reported(&proof.encode());
-            Self::slash(seat, EquivocationKind::Block);
+            let key = Self::block_offence_key(proof.seat, proof.slot);
+            let when = Self::ensure_new_offence(key, OffenceTime::Slot(proof.slot))?;
+            Self::slash(seat, EquivocationKind::Block, key, when);
             Ok(())
         }
 
@@ -630,8 +664,9 @@ pub mod pallet {
         ) -> DispatchResult {
             ensure_none(origin)?;
             let seat = Self::check_vote_equivocation(&proof)?;
-            Self::mark_reported(&proof.encode());
-            Self::slash(seat, EquivocationKind::Vote);
+            let key = Self::vote_offence_key(proof.seat, proof.set_id, proof.round, proof.first.0.phase());
+            let when = Self::ensure_new_offence(key, OffenceTime::Set(proof.set_id))?;
+            Self::slash(seat, EquivocationKind::Vote, key, when);
             Ok(())
         }
 
@@ -701,21 +736,26 @@ pub mod pallet {
                         .build()
                 }
                 Call::report_block_equivocation { proof } => {
-                    let seat = Self::check_block_equivocation(proof)
-                        .map_err(|_| InvalidTransaction::BadProof)?;
+                    Self::check_block_equivocation(proof).map_err(|_| InvalidTransaction::BadProof)?;
+                    // Duplicates (however encoded) and too-old proofs never enter the pool.
+                    let key = Self::block_offence_key(proof.seat, proof.slot);
+                    Self::ensure_new_offence(key, OffenceTime::Slot(proof.slot))
+                        .map_err(|_| InvalidTransaction::Stale)?;
                     ValidTransaction::with_tag_prefix("silt/equivocation")
                         .priority(REPORT_PRIORITY)
-                        .and_provides(seat)
+                        .and_provides(key)
                         .longevity(64)
                         .propagate(true)
                         .build()
                 }
                 Call::report_vote_equivocation { proof } => {
-                    let seat = Self::check_vote_equivocation(proof)
-                        .map_err(|_| InvalidTransaction::BadProof)?;
+                    Self::check_vote_equivocation(proof).map_err(|_| InvalidTransaction::BadProof)?;
+                    let key = Self::vote_offence_key(proof.seat, proof.set_id, proof.round, proof.first.0.phase());
+                    Self::ensure_new_offence(key, OffenceTime::Set(proof.set_id))
+                        .map_err(|_| InvalidTransaction::Stale)?;
                     ValidTransaction::with_tag_prefix("silt/equivocation")
                         .priority(REPORT_PRIORITY)
-                        .and_provides(seat)
+                        .and_provides(key)
                         .longevity(64)
                         .propagate(true)
                         .build()
@@ -1253,7 +1293,13 @@ impl<T: Config> Pallet<T> {
                     seat.missed_led_slots = seat.missed_led_slots.saturating_add(1);
                     let out = seat.missed_led_slots >= MAX_MISSED_LED_SLOTS;
                     Seats::<T>::insert(seat_id, seat);
-                    if out {
+                    if out && T::SessionDriven::get() {
+                        // C-M2: within a session the leader schedule depends only on the
+                        // session's start, so a private fork that leaves honest leaders' slots
+                        // empty cannot drop them and take every slot. A seat that keeps
+                        // missing sits out from the next session instead.
+                        SitOutNextSession::<T>::insert(seat_id, ());
+                    } else if out {
                         Self::deactivate(seat_id, InactiveReason::MissedSlots);
                     }
                 }
@@ -1404,22 +1450,66 @@ impl<T: Config> Pallet<T> {
         ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
         let key = SeatKeys::<T>::get(proof.seat, proof.key_gen).ok_or(Error::<T>::InvalidProof)?;
         ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
-        Self::ensure_not_reported(&proof.encode())?;
         Ok(proof.seat)
     }
 
-    fn ensure_not_reported(encoded: &[u8]) -> Result<(), Error<T>> {
-        if T::SessionDriven::get() {
-            let h = H256(sp_io::hashing::blake2_256(encoded));
-            ensure!(!ReportedProofs::<T>::contains_key(h), Error::<T>::AlreadySlashed);
-        }
-        Ok(())
+    /// The canonical identity of a block equivocation: one seat, one slot.
+    pub fn block_offence_key(seat: SeatId, slot: u64) -> H256 {
+        H256(sp_io::hashing::blake2_256(&(b"silt/offence/block", seat, slot).encode()))
     }
 
-    fn mark_reported(encoded: &[u8]) {
-        if T::SessionDriven::get() {
-            ReportedProofs::<T>::insert(H256(sp_io::hashing::blake2_256(encoded)), ());
+    /// The canonical identity of a vote equivocation: one seat, set, round and phase.
+    pub fn vote_offence_key(seat: SeatId, set_id: SetId, round: u64, phase: u8) -> H256 {
+        H256(sp_io::hashing::blake2_256(&(b"silt/offence/vote", seat, set_id, round, phase).encode()))
+    }
+
+    /// Session-driven: the session an equivocation happened in (from its slot, or its set),
+    /// with that session's validator count, if it is recent enough to slash (C-H2).
+    pub fn offence_session(evidence: OffenceTime) -> Result<(u32, u32), Error<T>> {
+        let history = SessionHistory::<T>::get();
+        let current = history.last().map(|h| h.0).unwrap_or(0);
+        let entry = match evidence {
+            OffenceTime::Slot(slot) => {
+                ensure!(slot <= CurrentSlot::<T>::get(), Error::<T>::InvalidProof);
+                let epoch = Self::epoch_of(slot);
+                history.iter().rev().find(|h| h.1 <= epoch).copied()
+            }
+            OffenceTime::Set(set_id) => {
+                let session = SetSession::<T>::get(set_id).ok_or(Error::<T>::ProofTooOld)?;
+                history.iter().find(|h| h.0 == session).copied()
+            }
+        };
+        let (session, _, count) = entry.ok_or(Error::<T>::ProofTooOld)?;
+        ensure!(current.saturating_sub(session) <= OFFENCE_MAX_AGE_SESSIONS, Error::<T>::ProofTooOld);
+        Ok((session, count))
+    }
+
+    /// Session-driven: refuse an offence already reported (C-M1) or too old (C-H2).
+    pub fn ensure_new_offence(key: H256, at: OffenceTime) -> Result<(u32, u32), Error<T>> {
+        if !T::SessionDriven::get() {
+            return Ok((0, 0));
         }
+        let (session, count) = Self::offence_session(at)?;
+        ensure!(!ReportedOffences::<T>::contains_key(session, key), Error::<T>::AlreadySlashed);
+        Ok((session, count))
+    }
+
+    /// Session-driven: record a new session (called by the session handler).
+    pub(crate) fn note_session(validator_count: u32) {
+        let epoch = CurrentEpoch::<T>::get();
+        SessionHistory::<T>::mutate(|h| {
+            let index = h.last().map(|l| l.0.saturating_add(1)).unwrap_or(0);
+            if h.is_full() {
+                let (old, _, _) = h.remove(0);
+                let _ = ReportedOffences::<T>::clear_prefix(old, u32::MAX, None);
+            }
+            let _ = h.try_push((index, epoch, validator_count));
+        });
+    }
+
+    /// The current session index (session-driven), as recorded by [`Self::note_session`].
+    pub fn current_session() -> u32 {
+        SessionHistory::<T>::get().last().map(|h| h.0).unwrap_or(0)
     }
 
     pub(crate) fn check_vote_equivocation(proof: &VoteEquivocationProof) -> Result<SeatId, Error<T>> {
@@ -1433,20 +1523,26 @@ impl<T: Config> Pallet<T> {
         ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
         let key = SeatKeys::<T>::get(proof.seat, key_gen).ok_or(Error::<T>::InvalidProof)?;
         ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
-        Self::ensure_not_reported(&proof.encode())?;
         Ok(proof.seat)
     }
 
     /// Burn the bond, tombstone the seat and ban its keys. No reporter reward.
-    pub(crate) fn slash(seat_id: SeatId, kind: EquivocationKind) {
+    pub(crate) fn slash(seat_id: SeatId, kind: EquivocationKind, key: H256, when: (u32, u32)) {
         let Some(mut seat) = Seats::<T>::get(seat_id) else { return };
         if seat.status.is_slashed() {
             return;
         }
         if T::SessionDriven::get() {
-            // Staking slashes the validator's own stake (and disables it); offences
-            // deduplicate repeated reports.
-            T::OnOffence::report(seat.owner.clone(), kind);
+            let (session, validator_count) = when;
+            ReportedOffences::<T>::insert(session, key, ());
+            // A key that signed two blocks or votes may have leaked: it never signs again
+            // (C-L2). The validator sets a new key with `set_validator_key`.
+            for (_, k) in SeatKeys::<T>::iter_prefix(seat_id) {
+                BannedKeys::<T>::insert(k.key_hash(), ());
+            }
+            // Staking slashes the validator's own stake as it was in the session the
+            // offence happened in (and disables it).
+            T::OnOffence::report(seat.owner.clone(), kind, session, validator_count);
             return;
         }
         let bond = T::SeatBond::get();
