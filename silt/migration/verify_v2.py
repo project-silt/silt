@@ -28,10 +28,20 @@ from genesis import (  # noqa: E402
     PREDECESSOR_KEY,
     SILT_MINTED_KEY,
     decode_predecessor,
+    genesis_hash_of,
     plan_genesis,
+    raw_top,
     unknown_storage,
 )
 from siltstate import Reader, Rpc, account_hex, blake2_128, h, ss58_decode, storage_prefix, twox64, unhex  # noqa: E402
+
+
+def state_diff(chain_keys: list[bytes], get, rebuilt: dict[bytes, bytes]) -> list[str]:
+    """Keys (hex) where the chain's genesis state and the rebuilt spec differ: missing on
+    either side, or with another value (R-M2)."""
+    out = sorted(h(k) for k in set(chain_keys) ^ set(rebuilt))
+    out += sorted(h(k) for k in chain_keys if k in rebuilt and get(k) != rebuilt[k])
+    return out
 
 
 def main(argv=None) -> int:
@@ -43,8 +53,15 @@ def main(argv=None) -> int:
     ap.add_argument("--report", required=True)
     # G-M1: the expected genesis hash and runtime come from the verifier, not from the report.
     ap.add_argument("--expected-genesis", required=True, help="the genesis hash you expect (0x...)")
-    ap.add_argument("--expected-code-sha256",
-                    help="sha256 of the runtime wasm you rebuilt yourself (default: params.runtime_code_sha256)")
+    # R-M2: both are required. The code hash comes from the verifier's own (srtool) build of
+    # the runtime, and the rebuilt spec from running genesis.py build with that build, the
+    # same export and the same params. Every key and value of the chain's genesis state is
+    # compared with it, so nothing a tampered spec changes (session keys, payees, ledgers,
+    # seats, :heappages, ...) can pass unseen.
+    ap.add_argument("--expected-code-sha256", required=True,
+                    help="sha256 of the runtime wasm you rebuilt yourself")
+    ap.add_argument("--rebuilt-spec", required=True,
+                    help="the raw chain spec you rebuilt yourself with genesis.py build")
     args = ap.parse_args(argv)
     rpc = Rpc(args.rpc, args.rpc_host)
     export_bytes = open(args.export, "rb").read()
@@ -129,12 +146,22 @@ def main(argv=None) -> int:
           "predecessor record names the old block, state root, and the sha256 of the export and params files given")
 
     # The runtime (G-M1): :code must be the wasm the verifier expects.
-    want_code = (args.expected_code_sha256 or params.get("runtime_code_sha256") or "").lower().removeprefix("0x")
+    want_code = args.expected_code_sha256.lower().removeprefix("0x")
     code = get(b":code") or b""
     check(bool(want_code) and hashlib.sha256(code).hexdigest() == want_code,
           f"sha256(:code) == {want_code or '(none given: pass --expected-code-sha256)'}")
+    # R-M2: the whole genesis state equals the spec the verifier rebuilt: same genesis hash,
+    # and every key with the same value, none missing and none extra.
+    rebuilt = raw_top(json.load(open(args.rebuilt_spec)))
+    check(hashlib.sha256(rebuilt.get(b":code", b"")).hexdigest() == want_code,
+          "the rebuilt spec's :code is the runtime you built")
+    check(genesis_hash_of(json.load(open(args.rebuilt_spec))) == g, f"the rebuilt spec's genesis hash == {g}")
+    all_keys = keys(b"")
+    diff = state_diff(all_keys, get, rebuilt)
+    check(not diff, f"every genesis key and value equals the rebuilt spec ({len(rebuilt)} keys)"
+          + ("" if not diff else f": differs at {diff[:5]}"))
     # Nothing outside the genesis allow list (a Root schedule, a proxy over the stash, ...).
-    extra_storage = unknown_storage(keys(b""))
+    extra_storage = unknown_storage(all_keys)
     check(not extra_storage, "no storage outside the genesis allow list"
           + ("" if not extra_storage else f": {extra_storage[:5]}"))
     inv = get(storage_prefix("Staking", "Invulnerables"))

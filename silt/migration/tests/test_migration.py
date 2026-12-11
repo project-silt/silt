@@ -531,5 +531,20 @@ class Genesis(unittest.TestCase):
         self.assertEqual(gen.genesis_hash_of(raw), h(want))
 
 
+class VerifyStateDiff(unittest.TestCase):
+    def test_every_key_and_value_is_compared(self):
+        # R-M2: a redirected payee or session key keeps its storage key; only the value moves.
+        import verify_v2
+        rebuilt = {b"a": b"1", b"payee": b"stash", b":heappages": b"\x08"}
+        chain = dict(rebuilt)
+        self.assertEqual(verify_v2.state_diff(list(chain), chain.get, rebuilt), [])
+        chain[b"payee"] = b"thief"
+        self.assertEqual(verify_v2.state_diff(list(chain), chain.get, rebuilt), [h(b"payee")])
+        chain = dict(rebuilt) | {b"extra": b"x"}
+        self.assertEqual(verify_v2.state_diff(list(chain), chain.get, rebuilt), [h(b"extra")])
+        del chain[b"a"]
+        self.assertEqual(sorted(verify_v2.state_diff(list(chain), chain.get, rebuilt)), sorted([h(b"a"), h(b"extra")]))
+
+
 if __name__ == "__main__":
     unittest.main()

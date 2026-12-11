@@ -598,9 +598,14 @@ python3 -I silt/migration/genesis.py build --export export.json \
     --params silt/migration/params/silt-testnet.params.json \
     --node <release node-subtensor> [--docker-image IMAGE] --out-dir out/
 python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
-    --params … --report out/genesis-report.json
+    --params … --report out/genesis-report.json --expected-genesis 0x… \
+    --expected-code-sha256 <your srtool build> --rebuilt-spec <your genesis.py build>/….raw.json
 ```
-`verify_v2.py` checks the balances (the stash's 1,000 SILT held by staking), issuance,
+The verifier rebuilds the raw spec with `genesis.py build`, using its own srtool build of the
+runtime, the same export and the same params. `verify_v2.py` then compares every key and value
+of the chain's genesis state with that rebuilt spec, so nothing in the spec can be changed
+unseen (W7 R-M2). The build is deterministic: two builds give byte-identical raw specs.
+`verify_v2.py` also checks the balances (the stash's 1,000 SILT held by staking), issuance,
 `SiltMinted`, the offset, the predecessor record, legacy records, sudo, the validator's bond,
 `Session::Validators`, the engine's one key and `ChillThreshold`.
 

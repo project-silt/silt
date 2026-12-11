@@ -325,7 +325,8 @@ node-subtensor v2-migration verify-declarations declarations.json
 # 3. Check a running v2 node: balances, seats, issuance, offset, SiltMinted, record,
 #    legacy records and nonces, sudo, founding key windows
 python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
-    --params params.json --report out/genesis-report.json
+    --params params.json --report out/genesis-report.json --expected-genesis 0x… \
+    --expected-code-sha256 <your srtool build> --rebuilt-spec <your rebuilt raw spec>
 ```
 
 ## 11. Tests
