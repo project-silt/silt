@@ -137,3 +137,5 @@ workspace = true
 
 [dev-dependencies]
 bs58 = "0.5.1"
+# Shared silt_ vectors pin the curve check to the runtime's crate (receiving.rs tests).
+curve25519-dalek = { version = "=4.1.3", default-features = false }
