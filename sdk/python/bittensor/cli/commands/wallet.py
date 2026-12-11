@@ -1987,54 +1987,6 @@ def neuron_overview(
     )
 
 
-# The indexer behind `wallet history`. The SubQuery indexer btcli used is dead
-# (404 since ~2024; btcli disabled its history command over it), so this uses
-# the API that powers taomarketcap.com's coldkey transfer pages instead. It is
-# unauthenticated and only indexes mainnet.
-_TRANSFERS_API = "https://api.taomarketcap.com/internal/v1/transactions/transfers/"
-
-
-def _fetch_transfers(owner: str, limit: int) -> list[dict[str, Any]]:
-    """Page through the indexer, newest first, until ``limit`` transfers."""
-    results: list[dict[str, Any]] = []
-    query = urllib.parse.urlencode({"coldkey": owner, "limit": min(limit, 200)})
-    url: Optional[str] = f"{_TRANSFERS_API}?{query}"
-    while url and len(results) < limit:
-        request = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = json.loads(response.read())
-        results.extend(body.get("results", []))
-        url = body.get("next")
-        # The API writes its pagination links with an http:// scheme.
-        if url and url.startswith("http://"):
-            url = "https://" + url[len("http://") :]
-    return results[:limit]
-
-
-def _transfer_record(owner: str, raw: dict[str, Any]) -> dict[str, Any]:
-    """Normalize one indexer row into the record shape the renderer expects."""
-    sender, receiver = raw.get("from_coldkey"), raw.get("to_coldkey")
-    if sender == receiver:
-        direction = "self"
-    elif sender == owner:
-        direction = "out"
-    else:
-        direction = "in"
-    netuid = raw.get("to_netuid") if direction == "in" else raw.get("from_netuid")
-    return {
-        "block_number": raw.get("block_number"),
-        "extrinsic_idx": raw.get("extrinsic_idx"),
-        "timestamp": raw.get("timestamp"),
-        "amount_rao": raw.get("amount"),
-        "netuid": netuid,
-        "from": sender,
-        "to": receiver,
-        "direction": direction,
-        "success": bool(raw.get("success")),
-        "tao_price_usd": raw.get("tao_price_usd"),
-    }
-
-
 @app.command("history", rich_help_panel=PANEL_INFO)
 @with_globals
 def wallet_history(
@@ -2044,45 +1996,18 @@ def wallet_history(
     ),
     limit: int = typer.Option(50, "--limit", help="Max transfers to show (newest first)."),
 ):
-    """Show recent transfers for a coldkey (TaoMarketCap indexer, mainnet only).
+    """Show recent transfers for a coldkey (not available on Silt yet).
 
-    Privacy note: the queried coldkey address is sent to the third-party
-    TaoMarketCap indexer (api.taomarketcap.com) to look up its transfers.
+    Upstream sent the address to a third-party Bittensor indexer (api.taomarketcap.com).
+    Silt removed that (W7, Dec 10): no address leaves this machine for it. The command
+    returns once Silt's own history API is published.
     """
     app_ctx: AppContext = ctx_of(ctx)
-    try:
-        label, _ = resolve_endpoint(app_ctx.network)
-    except ValueError:
-        label = app_ctx.network
-    if label not in ("finney", "archive"):
-        app_ctx.output.error(
-            f"transfer history is not indexed for network {label!r}",
-            note="the indexer (taomarketcap.com) only tracks mainnet (finney)",
-        )
-        raise typer.Exit(1)
-    owner = parse_recipient(app_ctx.resolve_address("coldkey_ss58", coldkey_ss58)).account
-    try:
-        raw_rows = _fetch_transfers(owner, limit)
-    except (OSError, ValueError) as error:
-        app_ctx.output.error(
-            f"could not fetch transfer history: {error}",
-            note="history comes from the taomarketcap.com indexer, which may be unavailable",
-        )
-        raise typer.Exit(1)
-
-    # Teach the renderer every local name it might print: wallet coldkeys and
-    # address-book contacts (counterparties render as "name (ss58)").
-    for name, ss58 in list_coldkeys(app_ctx.wallet_path):
-        app_ctx.output.name_address(ss58, name)
-        app_ctx.output.classify_address(ss58, "coldkey")
-    for entry in cfg.load_addresses():
-        app_ctx.output.name_address(entry.get("address"), entry.get("name"))
-        app_ctx.output.classify_address(entry.get("address"), "coldkey")
-
-    records = [_transfer_record(owner, raw) for raw in raw_rows]
-    owner_label = app_ctx.output.address_names.get(owner)
-    title = f"transfer history — {f'{owner_label} ({owner})' if owner_label else owner}"
-    app_ctx.output.transfer_history(title, records)
+    app_ctx.output.error(
+        "transfer history is not available on Silt yet",
+        note="Silt has no history indexer yet; no address was sent anywhere",
+    )
+    raise typer.Exit(1)
 
 
 @app.command("transfer", rich_help_panel=PANEL_OPS)

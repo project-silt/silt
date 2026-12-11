@@ -60,3 +60,45 @@ def test_connect_accepts_the_silt_testnet():
 def test_unpinned_networks_are_not_checked():
     client = Client("local", substrate=_Chain("0x" + "00" * 32))
     assert asyncio.run(client.connect()) is client
+
+
+def test_bittensor_chains_are_refused_on_every_network():
+    # W7 (Dec 10): even `local` or a raw endpoint must not be a Bittensor node.
+    for genesis in settings.BITTENSOR_GENESIS_HASHES:
+        chain = _Chain(genesis)
+        with pytest.raises(BittensorError, match="not a Silt network"):
+            asyncio.run(Client("local", substrate=chain).connect())
+        assert chain.closed
+
+
+def test_bittensor_environment_variables_are_not_read(monkeypatch):
+    monkeypatch.delenv("SILT_CHAIN_ENDPOINT", raising=False)
+    monkeypatch.setenv("BT_CHAIN_ENDPOINT", "wss://entrypoint-finney.opentensor.ai:443")
+    assert settings._env("CHAIN_ENDPOINT") is None
+    monkeypatch.setenv("SILT_CHAIN_ENDPOINT", "ws://127.0.0.1:9955")
+    assert settings._env("CHAIN_ENDPOINT") == "ws://127.0.0.1:9955"
+
+
+def test_silt_mainnet_is_refused_until_its_genesis_is_pinned(monkeypatch):
+    monkeypatch.setitem(settings.NETWORKS, "silt-mainnet", "wss://example.org")
+    with pytest.raises(ValueError, match="silt-mainnet is not available"):
+        settings.resolve_endpoint("silt-mainnet")
+    with pytest.raises(ValueError, match="silt-mainnet is not available"):
+        settings.resolve_endpoint("mainnet")
+
+
+def test_wallet_history_sends_no_address_anywhere(monkeypatch):
+    # W7: upstream sent the coldkey to api.taomarketcap.com. Silt refuses without a request.
+    import urllib.request
+
+    from typer.testing import CliRunner
+
+    from bittensor.cli.main import app
+
+    def no_network(*_a, **_k):
+        raise AssertionError("wallet history made a network request")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    result = CliRunner().invoke(app, ["wallet", "history"])
+    assert result.exit_code == 1
+    assert "not available on Silt yet" in result.output
