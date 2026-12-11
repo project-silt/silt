@@ -83,17 +83,27 @@ switches at. The founder validator then stops at the chosen height instead of 40
 v2 mainnet keeps **rpc.siltnetwork.org** (wss and https). The v1 chain moves to
 **v1-rpc.siltnetwork.org**, which stays up read-only for history.
 
+- **Hosts (MAINNET-INFRA.md 6.5):** at launch, the DNS record for `rpc.siltnetwork.org` moves
+  from **silt-relay-admin** to **silt-observer's reserved IP**, which runs the v2 RPC. v1
+  stays on **silt-relay-admin**, served as `v1-rpc.siltnetwork.org`; its DNS record and
+  certificate are added now, before the launch.
+- **rpc.siltnetwork.org never points at a test or rehearsal chain.** The rehearsals (for
+  example `silt-v2-rehearsal-h5`) and the public testnet use their own names
+  (`testnet-rpc.siltnetwork.org` and rehearsal-specific names), never `rpc`.
+
 The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 
-1. **v1-rpc goes live as an exact mirror of rpc** (W6 prepares DNS and Caddy before Dec 18):
+1. **v1-rpc goes live as an exact mirror of rpc** on silt-relay-admin (W6 adds the DNS record
+   and certificate now):
    `v1-rpc.siltnetwork.org` serves the same v1 HTTPS methods and `/history/v1` as
    `rpc.siltnetwork.org`. Verify it before going on: the same genesis hash, best block and
    history answers from both hosts.
 2. **A siltapp release moves its v1 reads to v1-rpc:** `chain/config.mjs` `LEGACY.endpoint`
    and `LEGACY.history`, `live.mjs` `MAINNET.endpoint`, and `history-ui.mjs` `API`. After it
    ships, nothing that reads v1 depends on `rpc.siltnetwork.org`.
-3. **rpc points at v2** (after v2 block 1 is finalized): load the Caddy block that points
-   `rpc.siltnetwork.org` at the v2 node's RPC, with WebSocket on, and reload Caddy. siltapp
+3. **rpc points at v2** (after v2 block 1 is finalized): move the `rpc.siltnetwork.org` DNS
+   record from silt-relay-admin to silt-observer's reserved IP, where the v2 node's RPC is
+   served with WebSocket on (its certificate issued for `rpc.siltnetwork.org` there). siltapp
    sets `V2.endpoint` and `V2.genesis`. Check that `chain_getBlockHash(0)` on
    `rpc.siltnetwork.org` returns the v2 genesis hash Lee signed, and that
    `v1-rpc.siltnetwork.org` still returns the v1 genesis hash with block 400,000 as best.
@@ -101,5 +111,5 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 - **Clients:** siltcli's mainnet network entry uses `wss://rpc.siltnetwork.org` as its
   primary. siltapp, the wallet and the docs say `rpc.siltnetwork.org` is v2 from block 400,001
   and point v1 history to `v1-rpc.siltnetwork.org`.
-- **Rollback:** if v2 is no-go after the cut-over, point `rpc.siltnetwork.org` back at the v1
-  observer (the saved Caddy block) with Lee's OK.
+- **Rollback:** if v2 is no-go after the cut-over, move the `rpc.siltnetwork.org` DNS record
+  back to silt-relay-admin (v1), with Lee's OK.
