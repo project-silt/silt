@@ -1171,10 +1171,13 @@ pub mod pallet {
             min_stake: u64,
         ) -> DispatchResult {
             ensure_root(origin)?;
-            let prev_min_stake = pallet_subtensor::Pallet::<T>::get_nominator_min_required_stake();
-            log::trace!("Setting minimum stake to: {min_stake}");
+            // `min_stake` is a per-million factor of DefaultMinStake, so compare it with the
+            // previous factor, not with the absolute minimum (W7 re-check: comparing a factor
+            // with an absolute amount skipped the clearing when the minimum was raised).
+            let prev_factor = pallet_subtensor::NominatorMinRequiredStake::<T>::get();
+            log::trace!("Setting minimum stake factor to: {min_stake}");
             pallet_subtensor::Pallet::<T>::set_nominator_min_required_stake(min_stake);
-            if min_stake > prev_min_stake {
+            if min_stake > prev_factor {
                 log::trace!("Clearing small nominations if possible");
                 pallet_subtensor::Pallet::<T>::clear_small_nominations();
                 log::trace!("Small nominations cleared");
