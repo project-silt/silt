@@ -9,6 +9,11 @@
 #[global_allocator]
 static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
+// Wallets sign with CheckMetadataHash mode 1; a runtime built without the metadata hash refuses
+// every such transaction. Default feature; this stops a build that turned it off by accident.
+#[cfg(not(feature = "metadata-hash"))]
+compile_error!("node-subtensor must be built with the `metadata-hash` feature (it is on by default)");
+
 #[cfg(feature = "runtime-benchmarks")]
 mod benchmarking;
 mod chain_spec;

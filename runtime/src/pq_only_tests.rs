@@ -165,3 +165,16 @@ fn genesis_writes_hashed_accounts_enabled_explicitly() {
     let key = pallet_admin_utils::HashedAccountsEnabled::<Runtime>::storage_value_final_key();
     assert_eq!(storage.top.get(key.as_slice()), Some(&vec![1u8]));
 }
+
+/// Wallets sign with CheckMetadataHash mode 1 (RFC-78, symbol "SILT", 9 decimals). A runtime
+/// built without the metadata hash refuses those transactions, so a release build must embed it
+/// (`metadata-hash` is a default feature; the wasm builder sets `RUNTIME_METADATA_HASH`).
+#[test]
+fn the_runtime_embeds_its_metadata_hash() {
+    if std::env::var("SKIP_WASM_BUILD").is_ok() {
+        return; // no wasm built, so no hash: nothing to check
+    }
+    assert!(cfg!(feature = "metadata-hash"), "build the runtime with the metadata-hash feature");
+    let hash = option_env!("RUNTIME_METADATA_HASH").expect("metadata hash compiled in");
+    assert_eq!(hash.len(), 66, "0x + 32 bytes: {hash}");
+}
