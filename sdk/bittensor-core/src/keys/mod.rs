@@ -31,7 +31,7 @@ pub use mldsa::{verify_mldsa_authorization, MldsaKeypair, ROLE_TRANSACTION};
 mod receiving;
 pub use receiving::{
     decode_hashed_receiving_address, decode_mldsa_receiving_address,
-    encode_hashed_receiving_address, encode_mldsa_receiving_address,
+    encode_hashed_receiving_address, encode_mldsa_receiving_address, silt_address_to_ss58,
 };
 #[cfg(feature = "host")]
 mod encrypted_json;

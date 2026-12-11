@@ -489,6 +489,13 @@ fn decode_hashed_receiving_address<'py>(
     Ok(PyBytes::new(py, &descriptor))
 }
 
+/// Convert a `silt_` address to the `5…` (SS58, prefix 42) address of the same account.
+/// Payments go to that account. v1 accounts have no `silt_` form.
+#[pyfunction]
+fn silt_address_to_ss58(address: &str) -> PyResult<String> {
+    keys::silt_address_to_ss58(address).map_err(to_py_err)
+}
+
 #[pyfunction]
 fn verify_hashed_authorization(
     proof: &[u8],
@@ -627,6 +634,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(decode_hashed_receiving_address, m)?)?;
     m.add_function(wrap_pyfunction!(encode_mldsa_receiving_address, m)?)?;
     m.add_function(wrap_pyfunction!(decode_mldsa_receiving_address, m)?)?;
+    m.add_function(wrap_pyfunction!(silt_address_to_ss58, m)?)?;
     m.add_function(wrap_pyfunction!(verify_hashed_authorization, m)?)?;
     m.add_function(wrap_pyfunction!(verify_mldsa_authorization, m)?)?;
     m.add_function(wrap_pyfunction!(ecdsa_ss58_encode, m)?)?;

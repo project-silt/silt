@@ -1,0 +1,181 @@
+{
+  "about": "Silt address vectors (Lee, Dec 11: every v2 account has a silt_ address). seed -> 5… (SS58 prefix 42) -> silt_ for every post-quantum profile. silt_ = 'silt_' + base64url-no-pad(66-byte descriptor || blake2b-256('silt/ms/v2/receiving' || descriptor)[:8]), 104 characters, the same for rotating and fixed profiles. Payments go to the 5… account; both forms are accepted. Profile 11 (Silt v1) has no silt_ form. Shared by bittensor-core, Silt Wallet, siltapp and siltcli.",
+  "generated_by": "scratch generator using the bittensor_core Python binding for keys and descriptors; checked by bittensor-core's shared_silt_address_vectors test",
+  "accounts": [
+    {
+      "profile": 4,
+      "name": "ML-DSA-65 rotating",
+      "crypto_type": 7,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "0204614298152a543e76d0900afdac7ffefff2da6f1578d9731709b2abdfb4f41907f4366a0608937bb1902f768acd2bfe5b79f1c44c4da5a7e39fbbed15570e750c",
+      "ss58": "5CKzPgSYzyax2x4UGmV2Q3u8qqKJeTAiVFUkBcCXATKqNeN1",
+      "silt": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs"
+    },
+    {
+      "profile": 4,
+      "name": "ML-DSA-65 rotating",
+      "crypto_type": 7,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "02043ef5648f90e01e999836945f8bc5c78ffe4b1758d5fb4852fb606aeeb8de8f72f9113429af57d58bf9d7fe62716b809532a02b1eaee063bd9fa59906b76fc1f9",
+      "ss58": "5HiqRgV4z5vXHx9qzH33yEcGX6WmNCFnM6GYQMFDRohaS9QA",
+      "silt": "silt_AgQ-9WSPkOAemZg2lF-LxceP_ksXWNX7SFL7YGruuN6PcvkRNCmvV9WL-df-YnFrgJUyoCseruBjvZ-lmQa3b8H5A4pg7OLqSsQ"
+    },
+    {
+      "profile": 5,
+      "name": "ML-DSA-65 fixed",
+      "crypto_type": 8,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "020597c84a1ab5c6a0bf7666fc0aa5171c36c6697c589d7ba8407749ffaa21a4aea2f04a958c2fbc7bfaa70697603a52f6daf8cf3a0c59333e7076c5a88f7d606522",
+      "ss58": "5HUPCphR9v9TNkfXFNnBvv3joa66Y9hdqZ4qtYxGESfZk35i",
+      "silt": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA"
+    },
+    {
+      "profile": 5,
+      "name": "ML-DSA-65 fixed",
+      "crypto_type": 8,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "020559417846127e1fac53761dee629fb8594e497ab43ad4005b1a021d871f8462f7cd05054c7adb0b78a339c5f8ee7aac6670b478474480230a0e29fea2a20239bf",
+      "ss58": "5GTVFEvQVa9NrdG1itb73YqPJMZ4FHoS945k3YLrbiyUC26q",
+      "silt": "silt_AgVZQXhGEn4frFN2He5in7hZTkl6tDrUAFsaAh2HH4Ri980FBUx62wt4oznF-O56rGZwtHhHRIAjCg4p_qKiAjm_MIRYW0VOfD0"
+    },
+    {
+      "profile": 6,
+      "name": "Falcon-512 rotating",
+      "crypto_type": 10,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "0206980802e5d3bbc9cccb0df0eebbec0471eb6731a41db739a5f231d9d003301a306adca91ece553e31ca934679bf0cef7d916d5416b116df33239dd4b43437c074",
+      "ss58": "5C8mm2MSpz4tidy4qEK72oJPHEfuLrREooGNcWx4wJJhibQq",
+      "silt": "silt_AgaYCALl07vJzMsN8O677ARx62cxpB23OaXyMdnQAzAaMGrcqR7OVT4xypNGeb8M732RbVQWsRbfMyOd1LQ0N8B0VjxgAElUzcI"
+    },
+    {
+      "profile": 6,
+      "name": "Falcon-512 rotating",
+      "crypto_type": 10,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "0206f5fff865c65c86ee8b3f277a97d681bfac01bea7d956825f3f3ff159b4b53f9cf2295096d135d6e7790a137cc2b8df3940f2f54c2d81f25765f5928e45093ce4",
+      "ss58": "5F626y9FQpSrP5r4xsirAUVpbWgUrLx8i97mZSQQ7XgXJLY1",
+      "silt": "silt_Agb1__hlxlyG7os_J3qX1oG_rAG-p9lWgl8_P_FZtLU_nPIpUJbRNdbneQoTfMK43zlA8vVMLYHyV2X1ko5FCTzk1x5aXhR7wk4"
+    },
+    {
+      "profile": 7,
+      "name": "Falcon-512 fixed",
+      "crypto_type": 9,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "0207d181a0128483eb95079167e11e3f10c36ebb57e0b43d4552fe6c0bcaf6970766bb976ef75ae79ad9634d7a8cb1b5b8c792b0a28223eb75f08f8618d1552bd394",
+      "ss58": "5FQnM3Qo5FeEhF8qwpHTRn4V8GSvesxDY3431SeJnFWjjEKM",
+      "silt": "silt_AgfRgaAShIPrlQeRZ-EePxDDbrtX4LQ9RVL-bAvK9pcHZruXbvda55rZY016jLG1uMeSsKKCI-t18I-GGNFVK9OUTcxXKiCdjk8"
+    },
+    {
+      "profile": 7,
+      "name": "Falcon-512 fixed",
+      "crypto_type": 9,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "0207a68ea673c230db99b0bf67cdfe2bce6fe61feba5a135f094a652f3b98d187a96cf3c73c6f5107392dd07eb7ac9f5f1bf36eecdc6372e0dc993a13be269abb5bd",
+      "ss58": "5CvXuQtQeCsZsRmAxRS5XKXttRfLKtD6fJhy5G9KYJeft27N",
+      "silt": "silt_AgemjqZzwjDbmbC_Z83-K85v5h_rpaE18JSmUvO5jRh6ls88c8b1EHOS3Qfresn18b827s3GNy4NyZOhO-Jpq7W9L2J0BsEpaf8"
+    },
+    {
+      "profile": 8,
+      "name": "Falcon-1024 rotating",
+      "crypto_type": 12,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "0208d710972e98681fa25548c950e8958ccabdd03f7fc049c30ccfa61839be513371bcb4f53190ab27ef6e43a11cdd37b3d90dad45d6c2174dd9ffde2d3df7c419c8",
+      "ss58": "5DW6hPbjdDgjpaxf5gNjmuvhmidkEEM7bpSX2DXGyNiZArVD",
+      "silt": "silt_AgjXEJcumGgfolVIyVDolYzKvdA_f8BJwwzPphg5vlEzcby09TGQqyfvbkOhHN03s9kNrUXWwhdN2f_eLT33xBnIkLDvTNDmvdY"
+    },
+    {
+      "profile": 8,
+      "name": "Falcon-1024 rotating",
+      "crypto_type": 12,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "020815b511235aeb6800e0eb8aff0ecbd1ef7a8772c1efb22ea3b0e9346f414655d3705bcee69b996b4a5a63459a3630708fd629cf67be564da3f5db7bd5be714d1e",
+      "ss58": "5DuoKhVQLGHqGno2rHfZ1xHbYcZRWasBp6RWPDRmrSezX4St",
+      "silt": "silt_AggVtREjWutoAODriv8Oy9Hveodywe-yLqOw6TRvQUZV03BbzuabmWtKWmNFmjYwcI_WKc9nvlZNo_Xbe9W-cU0eyPgF2L3-NJw"
+    },
+    {
+      "profile": 9,
+      "name": "Falcon-1024 fixed",
+      "crypto_type": 11,
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "descriptor": "0209ff284c7514cb04319a2cf9554c9f03fcb6b8502082c63da642c0fef6353a9cccb2b21c6a8b150160a6aedaf380090ad922e58af428937c876842fdc5587bde5d",
+      "ss58": "5EsraSKayBiJMpmgAe7R1HmjdYHiS3WgoUpoFZNgf59WKYpM",
+      "silt": "silt_Agn_KEx1FMsEMZos-VVMnwP8trhQIILGPaZCwP72NTqczLKyHGqLFQFgpq7a84AJCtki5Yr0KJN8h2hC_cVYe95dQZyc97ezaks"
+    },
+    {
+      "profile": 9,
+      "name": "Falcon-1024 fixed",
+      "crypto_type": 11,
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "descriptor": "02096f99253045ce7010b0570d029212dfd3f4debdfc2ec2ef6bd60297cabc49b9442e5e27800a39e381ae6c2b77732cc37e201eaf52680a981bed6bfc99e23a6677",
+      "ss58": "5H74v2HFdCHxY9jKr4UouzaZKsw62dAHFadkg4ctTxqWV73U",
+      "silt": "silt_AglvmSUwRc5wELBXDQKSEt_T9N69_C7C72vWApfKvEm5RC5eJ4AKOeOBrmwrd3Msw34gHq9SaAqYG-1r_JniOmZ3uJ93abWCN18"
+    }
+  ],
+  "v1_accounts": [
+    {
+      "profile": 11,
+      "name": "Silt v1 (legacy ML-DSA-65)",
+      "note": "v1 accounts keep their 5… address; no silt_ form is ever made or accepted",
+      "descriptor": "020b97c84a1ab5c6a0bf7666fc0aa5171c36c6697c589d7ba8407749ffaa21a4aea2f04a958c2fbc7bfaa70697603a52f6daf8cf3a0c59333e7076c5a88f7d606522",
+      "checksummed_silt_that_must_be_rejected": "silt_AguXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUi77KmgobqHlA"
+    }
+  ],
+  "bad": [
+    {
+      "case": "typo in a fixed ML-DSA silt_ address",
+      "address": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEBASf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "expect": "reject"
+    },
+    {
+      "case": "typo in the checksum",
+      "address": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYAUA",
+      "expect": "reject"
+    },
+    {
+      "case": "fixed descriptor relabeled rotating (5->4), checksum NOT updated",
+      "address": "silt_AgSXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "expect": "reject"
+    },
+    {
+      "case": "fixed descriptor relabeled rotating (5->4) with a valid checksum: a different account",
+      "address": "silt_AgSXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiYk9NUTJe0fo",
+      "expect": "other_account",
+      "not_ss58": "5HUPCphR9v9TNkfXFNnBvv3joa66Y9hdqZ4qtYxGESfZk35i"
+    },
+    {
+      "case": "fixed descriptor with the classical checksum domain (silt/hashed/v1/receiving)",
+      "address": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUizh2r9Nc386w",
+      "expect": "reject"
+    },
+    {
+      "case": "tao_ spelling",
+      "address": "tao_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "expect": "reject"
+    },
+    {
+      "case": "upper-case prefix",
+      "address": "SILT_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "expect": "reject"
+    },
+    {
+      "case": "one character short",
+      "address": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdU",
+      "expect": "reject"
+    },
+    {
+      "case": "invalid stateless ML-DSA fixed descriptor (commitment [0; 64]) with a valid checksum",
+      "address": "silt_AgUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvBc14eHVEWw",
+      "expect": "reject"
+    },
+    {
+      "case": "invalid stateless Falcon-512 fixed descriptor (commitment [0; 64]) with a valid checksum",
+      "address": "silt_AgcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjtnsFxlbKY4",
+      "expect": "reject"
+    },
+    {
+      "case": "zero commitment",
+      "address": "silt_AgUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvBc14eHVEWw",
+      "expect": "reject"
+    }
+  ]
+}
