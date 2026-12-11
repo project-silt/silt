@@ -2,6 +2,8 @@
 
 > **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
 
+**Staking on Silt v2's first day?** Follow [Day 1: stake when Silt v2 goes live](stake-day-1.md).
+
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
 Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password encrypts the local vault and the recovery phrase restores the key. An old Bittensor recovery phrase belongs in its original wallet.

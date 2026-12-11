@@ -4,6 +4,8 @@ Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work cha
 
 **v47 is required before block 300,000 (around December 15, 2026).** Block 300,000 is where the chain installs the v47 rules on itself. Nodes on v46 or older can't follow it past that block. Don't install v46. If you already mine, keep your payout address and database and switch to v47. See [Upgrade an existing node](#upgrade-an-existing-node).
 
+**Staking from Silt v2 (December 19).** Mine to a Silt v1 account and keep its recovery phrase or backup file safe. On launch day you can stake that SILT in Silt Wallet 4. [Day 1: stake when Silt v2 goes live](stake-day-1.md)
+
 ## Use an AI agent
 
 You can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), walk through these steps with you. It can run the commands, read the output and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first. That file lists Silt's key facts and pages in plain text.
