@@ -69,29 +69,68 @@ impl<S: futures::Stream + Unpin> futures::Stream for Rewake<S> {
     }
 }
 
-/// Forwards a catch-up to the voters only if its round is above every round already
-/// forwarded to them and above the voters' best round (which moves on by itself too, W7).
-/// Peers answer the same request, and re-answer it, so most copies are stale; the voter
-/// refuses those (see [`Rewake`]). One gate per set of voters: new voters start a new gate.
-#[derive(Default)]
+/// Forwards a catch-up to the voters only if its round is above every round a voter has
+/// accepted, above the voters' best round (which moves on by itself too, W7), and not the
+/// round already on its way to them. Peers answer the same request, and re-answer it, so most
+/// copies are stale; the voter refuses those (see [`Rewake`]).
+///
+/// R9c-L1 (W7): a round counts as done only when a voter reports the catch-up `Good`
+/// (through its callback). Recording it at forwarding let a peer burn round R with real
+/// round-R votes and a bad base, which the voter refuses, so the honest round-R catch-up was
+/// then dropped. One gate per set of voters: new voters start a new gate.
+#[derive(Clone, Default)]
 pub struct CatchUpGate {
-    highest: Option<u64>,
+    inner: Arc<parking_lot::Mutex<GateState>>,
 }
+
+#[derive(Default)]
+struct GateState {
+    /// The highest round a voter accepted.
+    accepted: Option<u64>,
+    /// A round forwarded and not yet answered by every voter it went to: (round, answers left).
+    in_flight: Option<(u64, usize)>,
+}
+
+type CatchUpCallback = Callback<finality_grandpa::voter::CatchUpProcessingOutcome>;
 
 impl CatchUpGate {
     /// Would the voters use a catch-up of `round`? `voter_best` is the lowest best round of
     /// the local voters.
     pub fn fresh(&self, round: u64, voter_best: Option<u64>) -> bool {
-        !self.highest.is_some_and(|h| round <= h) && !voter_best.is_some_and(|b| round <= b)
+        let st = self.inner.lock();
+        !st.accepted.is_some_and(|h| round <= h)
+            && !voter_best.is_some_and(|b| round <= b)
+            && !st.in_flight.is_some_and(|(r, _)| r == round)
     }
 
-    /// `fresh`, and if so remembered as forwarded.
-    pub fn admit(&mut self, round: u64, voter_best: Option<u64>) -> bool {
-        let ok = self.fresh(round, voter_best);
-        if ok {
-            self.highest = Some(round);
+    /// If `fresh`, mark `round` on its way to `voters` voters and return one callback for each;
+    /// each reports that voter's decision back here.
+    pub fn admit(&self, round: u64, voter_best: Option<u64>, voters: usize) -> Option<Vec<CatchUpCallback>> {
+        if !self.fresh(round, voter_best) {
+            return None;
         }
-        ok
+        self.inner.lock().in_flight = Some((round, voters));
+        Some((0..voters).map(|_| self.callback(round)).collect())
+    }
+
+    fn callback(&self, round: u64) -> CatchUpCallback {
+        let gate = self.clone();
+        Callback::Work(Box::new(move |outcome| {
+            gate.answered(round, matches!(outcome, finality_grandpa::voter::CatchUpProcessingOutcome::Good(_)));
+        }))
+    }
+
+    /// One voter's decision on a forwarded catch-up of `round`.
+    fn answered(&self, round: u64, good: bool) {
+        let mut st = self.inner.lock();
+        if good {
+            st.accepted = Some(st.accepted.map_or(round, |a| a.max(round)));
+        }
+        if let Some((r, left)) = st.in_flight {
+            if r == round {
+                st.in_flight = (left > 1).then_some((r, left - 1));
+            }
+        }
     }
 }
 
@@ -420,7 +459,7 @@ where
         // rc9 fix (val8): verified commits and catch-ups whose blocks are not imported yet wait
         // here and reach the voter once they are, instead of being dropped (see `Pending`).
         let mut pending = Pending::default();
-        let mut gate = CatchUpGate::default();
+        let gate = CatchUpGate::default();
         let voter_best = |states: &Vec<Box<dyn finality_grandpa::voter::VoterState<SeatId> + Send + Sync>>| {
             states.iter().map(|s| s.get().best_round.0).min()
         };
@@ -473,10 +512,10 @@ where
                         if !gate.fresh(r, best) {
                             log::debug!(target: LOG_TARGET, "catch-up round {r}: not above the voter's round {best:?} or the last one forwarded; dropped");
                         } else if let Some(catch_up) = pending.offer_catch_up(catch_up, imported) {
-                            gate.admit(r, best);
+                            let callbacks = gate.admit(r, best, senders.len()).unwrap_or_default();
                             log::debug!(target: LOG_TARGET, "catch-up round {r}: to the voter");
-                            for tx in &senders {
-                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), Callback::Blank)));
+                            for (tx, cb) in senders.iter().zip(callbacks) {
+                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), cb)));
                             }
                         } else {
                             log::debug!(target: LOG_TARGET, "catch-up round {r}: blocks not imported yet; held");
@@ -522,19 +561,26 @@ where
                         if let Some(c) = &cert {
                             log::debug!(target: LOG_TARGET, "held commit for #{}: block imported; to the voter", c.target_number);
                         }
-                        let catch_up = catch_up.filter(|c| gate.admit(c.round_number, voter_best(&states)));
-                        if let Some(c) = &catch_up {
+                        let catch_up = catch_up.and_then(|c| {
+                            let cbs = gate.admit(c.round_number, voter_best(&states), senders.len())?;
+                            Some((c, cbs))
+                        });
+                        if let Some((c, _)) = &catch_up {
                             log::debug!(target: LOG_TARGET, "held catch-up round {}: blocks imported; to the voter", c.round_number);
                         }
                         if !missing.is_empty() {
                             log::debug!(target: LOG_TARGET, "asking peers for {} blocks of held commits or catch-ups", missing.len());
                         }
+                        let (catch_up, mut callbacks) = match catch_up {
+                            Some((c, cbs)) => (Some(c), cbs.into_iter()),
+                            None => (None, Vec::new().into_iter()),
+                        };
                         for tx in &senders {
                             if let Some(cert) = &cert {
                                 let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(cert), Callback::Blank)));
                             }
-                            if let Some(c) = &catch_up {
-                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(c.clone(), Callback::Blank)));
+                            if let (Some(c), Some(cb)) = (&catch_up, callbacks.next()) {
+                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(c.clone(), cb)));
                             }
                         }
                         for (h, n) in missing {
@@ -983,19 +1029,45 @@ mod behind_tests {
         assert!(ask_due(held, Some(std::time::Instant::now() - ASK_EVERY)));
     }
 
+    /// Each voter answers (finality-grandpa's outcome types cannot be built outside it, so
+    /// this stands in for running the callbacks; the callback only maps Good to `true`).
+    fn answer(gate: &CatchUpGate, round: u64, cbs: Option<Vec<CatchUpCallback>>, good: bool) {
+        for cb in cbs.expect("forwarded") {
+            assert!(matches!(cb, Callback::Work(_)), "a callback for every voter");
+            gate.answered(round, good);
+        }
+    }
+
     #[test]
     fn duplicate_catch_ups_are_forwarded_once() {
         // rc9c (val8): peers answered the same catch-up over and over, and every copy reached
         // the voter, which refuses all but the first (and then stopped reading, see Rewake).
-        let mut gate = CatchUpGate::default();
-        assert!(gate.admit(246, Some(244)));
-        assert!(!gate.admit(246, Some(244)), "the same round again");
-        assert!(!gate.admit(245, Some(244)), "an older round");
-        assert!(!gate.admit(247, Some(247)), "not above the voter's own best round");
+        let gate = CatchUpGate::default();
+        let first = gate.admit(246, Some(244), 2);
+        assert!(gate.admit(246, Some(244), 2).is_none(), "the same round while on its way");
+        answer(&gate, 246, first, true);
+        assert!(gate.admit(246, Some(244), 2).is_none(), "the same round once accepted");
+        assert!(gate.admit(245, Some(244), 2).is_none(), "an older round");
+        assert!(gate.admit(247, Some(247), 2).is_none(), "not above the voter's own best round");
         assert!(!gate.fresh(240, None));
-        assert!(gate.admit(248, Some(247)));
+        assert!(gate.admit(248, Some(247), 2).is_some());
         // New voters start a new gate.
-        assert!(CatchUpGate::default().admit(246, None));
+        assert!(CatchUpGate::default().admit(246, None, 1).is_some());
+    }
+
+    #[test]
+    fn a_refused_catch_up_does_not_burn_its_round() {
+        // R9c-L1 (W7): real round-R votes with a bad base are refused by the voter; the honest
+        // round-R catch-up after it must still be forwarded.
+        let gate = CatchUpGate::default();
+        let bad = gate.admit(9, Some(5), 2);
+        assert!(gate.admit(9, Some(5), 2).is_none(), "held back while the voters decide");
+        answer(&gate, 9, bad, false);
+        let honest = gate.admit(9, Some(5), 2);
+        assert!(honest.is_some(), "the honest one is forwarded");
+        answer(&gate, 9, honest, true);
+        assert!(gate.admit(9, Some(5), 2).is_none(), "and then the round is done");
+        assert!(gate.admit(10, Some(5), 2).is_some());
     }
 
     #[test]
