@@ -255,7 +255,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a> · <a href="https://x.com/siltnetwork">X</a> · <a href="https://github.com/project-silt">GitHub</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
