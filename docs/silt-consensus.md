@@ -10,7 +10,7 @@ From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** inste
 | --- | --- |
 | Model | Nominated proof of stake, modeled closely on Polkadot's current staking (after its 2026 reforms) |
 | Chain validators | Run a node, bond at least **1,000 SILT** of their own (being finalized) and set a commission from 0% to 100% |
-| Nominators | Back one or more chain validators with any amount of SILT. Not slashable. Unstake instantly. |
+| Nominators | Back one or more chain validators with at least 1 SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
 | Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
 | Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
