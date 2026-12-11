@@ -167,8 +167,17 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
             eprintln!("SubnetState {netuid:?} = {state:?}");
         }
         // Nothing upstream ever ran here: no migration was stamped at genesis (rc6), and no
-        // on_idle continuation had a cursor to work from.
-        assert!(pallet_subtensor::HasMigrationRun::<Runtime>::iter().next().is_none());
+        // on_idle continuation had a cursor to work from. From rc7 (spec 501) on, the only
+        // stamp is rc7's own R-M4 re-check, which does not run again.
+        let stamped: Vec<Vec<u8>> = pallet_subtensor::HasMigrationRun::<Runtime>::iter_keys().collect();
+        if before_version < 501 {
+            assert!(stamped.is_empty(), "an rc6 state has no migration stamps");
+        } else {
+            assert_eq!(stamped, vec![b"migrate_recheck_child_thresholds_r_m4".to_vec()], "only rc7's stamp");
+        }
+        // rc9 (spec 502): `SmallNominationSweep` is new and needs no migration: absent means no
+        // sweep, and only sudo raising the nominator minimum starts one.
+        assert!(pallet_subtensor::SmallNominationSweep::<Runtime>::get().is_none());
         {
             use frame_support::traits::GetStorageVersion;
             assert_eq!(pallet_subtensor::Pallet::<Runtime>::on_chain_storage_version(), 7);
@@ -198,6 +207,7 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
         let after = frame_system::LastRuntimeUpgrade::<Runtime>::get().unwrap();
         assert_eq!(after.spec_version.0, VERSION.spec_version, "the upgrade was recorded");
         assert!(pallet_subtensor::HasMigrationRun::<Runtime>::get(b"migrate_recheck_child_thresholds_r_m4".to_vec()));
+        assert!(pallet_subtensor::SmallNominationSweep::<Runtime>::get().is_none(), "the upgrade starts no sweep");
         eprintln!("upgraded and produced 5 blocks; R-M4 migration stamped");
     });
 }
