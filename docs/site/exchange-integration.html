@@ -297,7 +297,7 @@
 </table>
 <p><code>system_properties</code> returns <code>{ &quot;ss58Format&quot;: 42, &quot;tokenDecimals&quot;: 9, &quot;tokenSymbol&quot;: &quot;SILT&quot; }</code>.</p>
 <p>Silt v2 also has methods for subnets and the Alpha Market (<code>orderbook_*</code> and subtensor methods). An exchange that lists only SILT doesn't need them. Finality RPC methods for Silt v2 are being built.</p>
-<p><strong>Public endpoint.</strong> <code>https://rpc.siltnetwork.org/</code> and <code>wss://rpc.siltnetwork.org/ws</code> serve the proof-of-work chain today. <strong>To be confirmed:</strong> whether they switch to v2 or move. Use public endpoints only for cross-checks, never as your source of truth.</p>
+<p><strong>Public endpoints.</strong> Silt v2 uses <code>https://rpc.siltnetwork.org/</code> and <code>wss://rpc.siltnetwork.org</code> from launch. The v1 proof-of-work chain moves to <code>https://v1-rpc.siltnetwork.org/</code> and <code>wss://v1-rpc.siltnetwork.org/ws</code> from launch day, and stays there until it ends at block 400,000. Until launch day, the <code>rpc.siltnetwork.org</code> addresses still serve v1. (Being built.) Use public endpoints only for cross-checks, never as your source of truth.</p>
 <p><strong>Explorer.</strong> <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">siltapp.io</a> will follow v2 after the switch.</p>
 <h2 id="how-balances-carried-over-at-block-400000">How balances carried over at block 400,000</h2>
 <p>The v2 genesis is built from the complete state of the old chain at block 400,000. These rules decide every account's v2 balance.</p>

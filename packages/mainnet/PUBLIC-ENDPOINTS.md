@@ -1,5 +1,7 @@
 # Public Silt endpoints with a private home miner
 
+**From launch day, this v1 relay moves to `v1-rpc.siltnetwork.org`.** Wherever this page says `rpc.siltnetwork.org`, the v1 chain uses `v1-rpc.siltnetwork.org` from launch day until it ends at block 400,000, and `rpc.siltnetwork.org` serves Silt v2. The v1 certificate and CORS origin follow the new hostname.
+
 The following addresses are proposed for launch. The public relay forwards connections. The Mac holds the archival chain database and runs the miner. A relay needs no Silt binary, spending key, upgrade key or validator key.
 
 | Public address | Where it goes |
