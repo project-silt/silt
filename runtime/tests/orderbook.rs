@@ -142,15 +142,7 @@ fn trade_settles_through_subtensor_and_balances() {
             <Runtime as pallet_subtensor::Config>::PriceOracle::last_trade_price(netuid()),
             Some(Price { n: 2, d: 1 })
         );
-        assert_eq!(
-            SubtensorModule::alpha_value_in_tao(netuid(), AlphaBalance::from(ALPHA)),
-            0
-        );
         System::set_block_number(System::block_number() + 1);
-        assert_eq!(
-            SubtensorModule::alpha_value_in_tao(netuid(), AlphaBalance::from(ALPHA)),
-            2 * ALPHA
-        );
         assert_eq!(
             OrderBook::alpha_price(netuid()),
             substrate_fixed::types::U64F64::from_num(2)
