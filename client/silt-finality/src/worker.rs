@@ -44,6 +44,30 @@ pub struct FinalityParams<B: BlockT, BE, C> {
 type GlobalIn = mpsc::UnboundedReceiver<Result<CommunicationIn<H256, Number, sp_silt_consensus::Signature, SeatId>, Error>>;
 type GlobalInTx = mpsc::UnboundedSender<Result<CommunicationIn<H256, Number, sp_silt_consensus::Signature, SeatId>, Error>>;
 
+/// The voter's incoming stream, re-woken after every item it hands over.
+///
+/// finality-grandpa 0.16.3 `Voter::process_incoming` (voter/mod.rs 709-719) returns
+/// `Ok(())` when `validate_catch_up` refuses a catch-up (a stale round, for one), right after
+/// `poll_next` returned `Ready`. No waker is then registered on the stream, so the items
+/// behind it, and all later ones, are read only when something else wakes the voter. A
+/// voting node is woken all the time by its own timers and votes; an observer is not, and
+/// val8 sat on unread commits until it restarted (rc9b). Upstream sc-consensus-grandpa
+/// avoids this by filtering stale catch-ups before they reach the voter; and this wrapper makes the voter read on whatever it refuses.
+pub struct Rewake<S>(pub S);
+
+impl<S: futures::Stream + Unpin> futures::Stream for Rewake<S> {
+    type Item = S::Item;
+
+    fn poll_next(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<S::Item>> {
+        let r = std::pin::Pin::new(&mut self.0).poll_next(cx);
+        // Only for an item: a closed stream must not spin the voter.
+        if matches!(r, std::task::Poll::Ready(Some(_))) {
+            cx.waker().wake_by_ref();
+        }
+        r
+    }
+}
+
 /// Convert a certificate to a GRANDPA compact commit.
 pub fn cert_to_compact(cert: &FinalityCertificate) -> CompactCommit<H256, Number, sp_silt_consensus::Signature, SeatId> {
     CompactCommit {
@@ -344,7 +368,7 @@ where
             let voter = Voter::new(
                 env,
                 set.voters.clone(),
-                (rx, crate::NullSink),
+                (Rewake(rx), crate::NullSink),
                 last_round,
                 last_votes.clone(),
                 last_base,
