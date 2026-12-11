@@ -344,39 +344,23 @@ fn direct_call_decoding_keeps_memory_limit_for_every_wire_format() {
 }
 
 #[test]
-fn admin_switch_defaults_on_requires_root_and_preserves_authority() {
-    // Uses classical signers (funders or the classical hashed profile): unit-test opt-in.
+fn post_quantum_accounts_cannot_be_switched_off() {
+    // A-H1: `Enabled` is the constant `true`. The admin switch is inert (it writes a storage item
+    // nothing reads) and is always closed in the call filter, so signing keeps working even if
+    // the stored value is somehow false.
     crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
-        // Silt: on from genesis (pallet_admin_utils::DefaultHashedAccountsEnabled).
-        assert!(HashedEnabled::get());
-        frame_support::assert_noop!(
-            AdminUtils::sudo_set_hashed_accounts_enabled(RuntimeOrigin::signed(account()), true),
-            sp_runtime::DispatchError::BadOrigin
-        );
-        frame_support::assert_noop!(
-            AdminUtils::sudo_set_hashed_accounts_enabled(RuntimeOrigin::none(), true),
-            sp_runtime::DispatchError::BadOrigin
-        );
         setup();
-        let before = HashedAccounts::accounts(account()).unwrap();
-        frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-            RuntimeOrigin::root(),
-            false
-        ));
-        assert!(!HashedEnabled::get());
-        assert!(Executive::apply_extrinsic(signed(call(), 0, &pair(10))).is_err());
-        assert_eq!(HashedAccounts::accounts(account()).unwrap(), before);
-        frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-            RuntimeOrigin::root(),
-            true
-        ));
+        frame_support::assert_noop!(
+            AdminUtils::sudo_set_hashed_accounts_enabled(RuntimeOrigin::signed(account()), false),
+            sp_runtime::DispatchError::BadOrigin
+        );
+        pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(false);
         frame_support::assert_ok!(
             Executive::apply_extrinsic(signed(call(), 0, &pair(10))).unwrap()
         );
         assert_eq!(HashedAccounts::accounts(account()).unwrap().generation, 1);
     });
-    ext().execute_with(|| assert!(HashedEnabled::get()));
 }
 
 #[test]
@@ -1471,12 +1455,9 @@ fn disabled_or_unsupported_first_funding_leaves_no_recipient_or_deposit() {
     bad_version.version = 2;
     let mut zero_commitment = descriptor();
     zero_commitment.initial_commitment = [0; 32];
+    // The "disabled" case is gone: post-quantum accounts are always on
+    // (A-H1), so there is no switch left to test.
     for (enabled, receiving_descriptor, error) in [
-        (
-            false,
-            descriptor(),
-            pallet_hashed_accounts::Error::<Runtime>::Disabled,
-        ),
         (
             true,
             bad_version,
@@ -1756,17 +1737,7 @@ mod composable_accounts {
                 Signature::Ed25519(signature),
                 extra,
             );
-            let before = HashedAccounts::accounts(&account);
-            frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-                RuntimeOrigin::root(),
-                false
-            ));
-            assert!(Executive::apply_extrinsic(xt.clone()).is_err());
-            assert_eq!(HashedAccounts::accounts(&account), before);
-            frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-                RuntimeOrigin::root(),
-                true
-            ));
+            // No pause step: the accounts switch was removed (A-H1).
             frame_support::assert_ok!(Executive::apply_extrinsic(xt.clone()).unwrap());
             let record = HashedAccounts::accounts(&account).unwrap();
             assert_eq!(record.generation, 1);
@@ -1821,14 +1792,9 @@ mod composable_accounts {
                 Some(InvalidTransaction::ExhaustsResources.into())
             );
 
-            // 3. Disabled protocol fails with BadProof even on a validly signed V1 transaction.
+            // 3. A validly signed V1 transaction passes. (The old "disabled
+            // protocol" case is gone: the switch was removed, A-H1.)
             let valid = signed(call(), 0, &pair(10));
-            pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(false);
-            assert_eq!(
-                valid.clone().check(&ChainContext::default()).err(),
-                Some(InvalidTransaction::BadProof.into())
-            );
-            pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
             assert!(valid.clone().check(&ChainContext::default()).is_ok());
 
             // 4. Unregistered account fails `check_authorization` with BadProof before verifying.

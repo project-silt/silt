@@ -292,7 +292,7 @@ impl TransactionExtension<RuntimeCall> for AccountTxExtension {
                 // runtime pause switch here so curve decompression is not
                 // repeated a third time.
                 ensure!(
-                    <Runtime as pallet_hashed_accounts::Config>::Enabled::get(),
+                    <<Runtime as pallet_hashed_accounts::Config>::Enabled as frame_support::traits::Get<bool>>::get(),
                     InvalidTransaction::BadProof
                 );
                 ValidatedAuthorization::MlDsa(cached.clone())
