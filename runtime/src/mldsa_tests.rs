@@ -421,6 +421,10 @@ fn mixed_and_all_pq_multisig_execute_under_the_unchanged_account_and_call_hash()
 
 #[test]
 fn pq_delegates_preserve_identity_and_classical_delegates_are_rejected() {
+    // A-L1: the floor matrix is about classical keys. With classical signers refused, an
+    // account with no record can only sign with a fixed PQ key and counts as PQ
+    // (`fixed_key_account_is_a_pq_authority_for_a_rotating_account`).
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     with_profiles(|| {
         let account = register(48);
         let delegate = register(49);
@@ -769,6 +773,10 @@ fn shield_mldsa_outer_and_inner_consume_exactly_the_two_prepared_generations() {
 
 #[test]
 fn mech_weight_delegate_enforces_pq_floor_at_grant_and_use() {
+    // A-L1: the floor matrix is about classical keys. With classical signers refused, an
+    // account with no record can only sign with a fixed PQ key and counts as PQ
+    // (`fixed_key_account_is_a_pq_authority_for_a_rotating_account`).
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     with_profiles(|| {
         let netuid = NetUid::from(11);
         let mecid = subtensor_runtime_common::MechId::MAIN;

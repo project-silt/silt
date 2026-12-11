@@ -733,3 +733,73 @@ fn fixed_pq_enforces_mandatory_block_length_and_admits_zero_tao_proxy_and_hotkey
         assert!(hotkey.sign(serve).check(&ChainContext::default()).is_ok());
     });
 }
+
+// A-M1 (audit, Dec 11): with classical signers refused, a fixed-key account that associates a
+// rotating account as its hotkey first no longer blocks that account's registration, and funds
+// sent to it before registration stay spendable.
+#[test]
+fn fixed_key_hotkey_association_cannot_block_rotating_registration() {
+    ext().execute_with(|| {
+        setup();
+        let attacker = Wallet::new(91);
+        fund(&attacker.account);
+        let descriptor = super::descriptor(95);
+        let rotating = AccountId::new(mldsa::account_id(&descriptor));
+        assert_ok!(
+            Executive::apply_extrinsic(attacker.sign(RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::try_associate_hotkey {
+                    hotkey: rotating.clone(),
+                }
+            )))
+            .unwrap()
+        );
+        assert_eq!(
+            pallet_subtensor::Owner::<Runtime>::get(&rotating),
+            attacker.account
+        );
+        fund(&rotating);
+
+        let sponsor = Wallet::new(92);
+        fund(&sponsor.account);
+        assert_ok!(HashedAccounts::register(
+            RuntimeOrigin::signed(sponsor.account.clone()),
+            descriptor.into()
+        ));
+        assert!(MlDsaAccounts::<Runtime>::contains_key(&rotating));
+
+        let destination = AccountId::new([96; 32]);
+        assert_ok!(
+            Executive::apply_extrinsic(super::sign(95, transfer(&destination, 1_000_000_000)))
+                .unwrap()
+        );
+        assert_eq!(
+            Balances::free_balance(destination),
+            TaoBalance::new(1_000_000_000)
+        );
+    });
+}
+
+// A-L1 (audit, Dec 11): a fixed-key account counts as a PQ authority, so it may be a proxy of a
+// rotating account. Before, only rotating or derived-PQ accounts could.
+#[test]
+fn fixed_key_account_is_a_pq_authority_for_a_rotating_account() {
+    ext().execute_with(|| {
+        setup();
+        let delegate = Wallet::new(93);
+        assert_eq!(
+            HashedAccounts::authentication_kind(&delegate.account),
+            AuthenticationKind::Ordinary
+        );
+        assert!(hashed_auth::authority_meets(
+            &delegate.account,
+            pallet_hashed_accounts::SecurityFloor::PqRequired
+        ));
+        let rotating = super::register(97);
+        assert_ok!(Proxy::add_proxy(
+            RuntimeOrigin::signed(rotating.clone()),
+            delegate.account.clone().into(),
+            ProxyType::Any,
+            0
+        ));
+    });
+}

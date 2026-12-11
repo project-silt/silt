@@ -562,6 +562,10 @@ fn recipient_checks_preserve_restricted_proxy_permissions_and_atomicity() {
 
 #[test]
 fn hashed_accounts_only_accept_hashed_proxy_delegates() {
+    // A-L1: the floor matrix is about classical keys. With classical signers refused, an
+    // account with no record can only sign with a fixed PQ key and counts as PQ
+    // (`fixed_key_account_is_a_pq_authority_for_a_rotating_account`).
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     ext().execute_with(|| {
         setup();
         let delegate = AccountId::from(pair(30).public());
