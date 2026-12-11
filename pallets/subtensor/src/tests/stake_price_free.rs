@@ -128,3 +128,29 @@ fn the_r_m4_migration_flags_parents_short_on_their_child_subnet() {
         assert!(!ChildkeyThresholdSuspended::<Test>::contains_key(parent));
     });
 }
+
+#[test]
+fn the_r_m4_migration_past_its_cap_is_not_stamped() {
+    // W7 note 1: hitting the cap must not mark the migration done, so the next upgrade
+    // finishes it instead of silently leaving parents unchecked.
+    use crate::migrations::migrate_recheck_child_thresholds::{
+        MAX_RELATIONS, migrate_recheck_child_thresholds,
+    };
+    new_test_ext(1).execute_with(|| {
+        let one = NetUid::from(1);
+        add_network(one, 1, 0);
+        for i in 0..=MAX_RELATIONS as u64 {
+            ChildKeys::<Test>::insert(U256::from(10_000 + i), one, vec![(u64::MAX, U256::from(1))]);
+        }
+        let name = b"migrate_recheck_child_thresholds_r_m4".to_vec();
+        let weight = migrate_recheck_child_thresholds::<Test>();
+        assert!(!HasMigrationRun::<Test>::get(&name), "truncated: not stamped");
+        // Every re-checked parent's per-subnet reads are in the weight.
+        let reads = <Test as frame_system::Config>::DbWeight::get().reads(MAX_RELATIONS as u64 * 6);
+        assert!(weight.ref_time() >= reads.ref_time());
+
+        ChildKeys::<Test>::remove(U256::from(10_000u64), one);
+        migrate_recheck_child_thresholds::<Test>();
+        assert!(HasMigrationRun::<Test>::get(&name), "within the cap: stamped");
+    });
+}
