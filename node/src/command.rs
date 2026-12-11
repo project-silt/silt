@@ -49,9 +49,17 @@ impl SubstrateCli for Cli {
                     chain_spec::localnet::SeatsSetup::by_id(id).expect("checked above; qed"),
                 )?,
             ),
-            path => Box::new(chain_spec::ChainSpec::from_json_file(
-                std::path::PathBuf::from(path),
-            )?),
+            path => {
+                let spec = chain_spec::ChainSpec::from_json_file(std::path::PathBuf::from(path))?;
+                // W7 I-10: a Bittensor spec file (finney, testfinney, devnet: id "bittensor")
+                // is refused by its content, not only by the built-in names above.
+                if sc_service::ChainSpec::id(&spec) == "bittensor"
+                    || sc_service::ChainSpec::protocol_id(&spec).is_some_and(|p| p.starts_with("bittensor"))
+                {
+                    return Err(format!("{path} is a Bittensor chain spec; Silt nodes refuse it"));
+                }
+                Box::new(spec)
+            }
         })
     }
 }
@@ -176,11 +184,6 @@ pub fn run() -> sc_cli::Result<()> {
         Some(Subcommand::ChainInfo(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.sync_run(|config| cmd.run::<Block>(&config))
-        }
-        Some(Subcommand::CloneState(cmd)) => {
-            let runner = cli.create_runner(&cli.run)?;
-            let cmd = cmd.clone();
-            runner.sync_run(move |_| crate::clone_spec::run(&cmd))
         }
         Some(Subcommand::SeatKey(cmd)) => {
             // R-M3: dev keys are for dev chains only.

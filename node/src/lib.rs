@@ -1,7 +1,6 @@
 pub mod chain_spec;
 pub mod cli;
 pub mod client;
-pub mod clone_spec;
 pub mod consensus;
 pub mod dev_keystore;
 pub mod measure;

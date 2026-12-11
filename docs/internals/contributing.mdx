@@ -13,7 +13,7 @@ description: PR lifecycle, review requirements, labels, and how a merge rides th
    [Testing](/docs/internals/testing) for how to run every suite.
 2. CI validates the PR from several angles:
    - `check-rust.yml` — fmt, clippy, custom lints, zepter, `cargo test`
-   - [Clone Upgrade Check](/docs/internals/mainnet-clone) — sudo-upgrades a
+   - Clone Upgrade Check (the Bittensor mainnet-clone harness, removed in Silt) — sudo-upgrades a
      clone of live mainnet with your runtime, then runs the clone regression
      tests, the [Python SDK suites](/docs/internals/sdk-tests), and the
      docs/website build. A runtime change that breaks the SDK or docs fails

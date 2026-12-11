@@ -38,7 +38,6 @@ on:
       - ".cargo/**"
       - ".dockerignore"
       - "*.json"
-      - "chainspecs/**"
       - "scripts/docker_entrypoint.sh"
       - "Dockerfile"
       - "Dockerfile.prebuilt"

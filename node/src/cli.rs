@@ -71,10 +71,6 @@ pub enum Subcommand {
     // Db meta columns information.
     ChainInfo(sc_cli::ChainInfoCmd),
 
-    // Build a patched test chainspec from synced network state.
-    #[command(name = "build-patched-spec")]
-    CloneState(CloneStateCmd),
-
     /// Seat keys (ML-DSA-65) for Silt slots and Silt finality.
     #[command(subcommand, name = "seat-key")]
     SeatKey(crate::seat_cli::SeatKeyCmd),
@@ -92,73 +88,6 @@ pub enum Subcommand {
     MeasureConsensusBytes(crate::measure::MeasureCmd),
 }
 
-/// Build a patched clone chainspec by syncing state, exporting raw state, and applying test patch.
-#[derive(Debug, Clone, clap::Args)]
-pub struct CloneStateCmd {
-    /// Chain spec identifier or path (same semantics as `--chain`).
-    #[arg(long, value_name = "CHAIN")]
-    pub chain: String,
-
-    /// Base path used for syncing and state export.
-    #[arg(long, value_name = "PATH")]
-    pub base_path: PathBuf,
-
-    /// Output file path for the final patched chainspec JSON.
-    #[arg(long, value_name = "FILE")]
-    pub output: PathBuf,
-
-    /// Sync mode for the temporary sync node.
-    #[arg(long, value_enum, default_value_t = sc_cli::SyncMode::Full)]
-    pub sync: sc_cli::SyncMode,
-
-    /// Database backend for the temporary sync/export node.
-    #[arg(long, value_enum, default_value_t = sc_cli::Database::ParityDb)]
-    pub database: sc_cli::Database,
-
-    /// RPC port used by the temporary sync node.
-    #[arg(long, default_value_t = 9966)]
-    pub rpc_port: u16,
-
-    /// P2P port used by the temporary sync node.
-    #[arg(long, default_value_t = 30466)]
-    pub port: u16,
-
-    /// Maximum outbound peers for the temporary sync node. Clone jobs run
-    /// behind NAT and receive no inbound connections, so every peer is one
-    /// this node dials; warp proofs come only from peers on a compatible
-    /// release, and more outbound slots raise the chance of reaching one.
-    #[arg(long, default_value_t = 150)]
-    pub out_peers: u32,
-
-    /// Maximum time to wait for sync completion.
-    #[arg(long, default_value_t = 7200)]
-    pub sync_timeout_sec: u64,
-
-    /// Accept sync completion when current is within this many blocks of highest.
-    #[arg(long, default_value_t = 8)]
-    pub sync_lag_blocks: u64,
-
-    /// Optional bootnodes for the sync step. Repeatable.
-    #[arg(long, value_name = "BOOTNODE")]
-    pub bootnodes: Vec<String>,
-
-    /// Include Alice in patched validator authorities (default if no validator flags are passed;
-    /// Sudo is assigned to the first selected validator in Alice->Bob->Charlie order).
-    #[arg(long, default_value_t = false)]
-    pub alice: bool,
-
-    /// Include Bob in patched validator authorities (if any validator flag is set, only selected
-    /// validators are used; Sudo is assigned to the first selected validator in Alice->Bob->Charlie
-    /// order).
-    #[arg(long, default_value_t = false)]
-    pub bob: bool,
-
-    /// Include Charlie in patched validator authorities (if any validator flag is set, only
-    /// selected validators are used; Sudo is assigned to the first selected validator in
-    /// Alice->Bob->Charlie order).
-    #[arg(long, default_value_t = false)]
-    pub charlie: bool,
-}
 
 /// Available Sealing methods.
 #[derive(Copy, Clone, Debug, Default)]

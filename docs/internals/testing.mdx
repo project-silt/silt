@@ -11,7 +11,7 @@ how to reproduce each locally saves round-trips:
 | Rust unit tests | Pallet and runtime logic | `cargo test --workspace` (below) | `check-rust.yml` |
 | TypeScript / Moonwall | End-to-end chain behavior, EVM, zombienet multi-node | `ts-tests/` (below) | `typescript-e2e.yml` |
 | Migration checks | [`on_runtime_upgrade`](/code/pallets/subtensor/src/macros/hooks.rs#L41-L189) against live state | try-runtime CLI (below) | `try-runtime.yml` |
-| [Mainnet clone](/docs/internals/mainnet-clone) | Runtime upgrade + regression tests on cloned mainnet state | `clones/` scripts | `runtime-checks.yml` |
+| Upgrade rehearsal | Runtime upgrade on a copy of real chain state (`runtime/tests/upgrade_from_spec.rs`) | `SILT_UPGRADE_SPEC=<raw spec> cargo test -p node-subtensor-runtime --features try-runtime --test upgrade_from_spec` | — |
 | [Python SDK](/docs/internals/sdk-tests) | SDK unit tests and codegen drift gates | `cd sdk/python && just check` | `runtime-checks.yml` |
 | Rust SDK e2e | Chain-facing SDK behavior against localnet | `cargo test -p bittensor-core --test e2e` | `check-bittensor-e2e-tests.yml` |
 | [eco-tests](/docs/internals/eco-tests) | Storage/RPC shapes the TAO.com indexer depends on | `cd eco-tests && cargo test` | `eco-tests.yml` |
@@ -171,9 +171,8 @@ The job summary's "Node binary" section says which path ran.
 
 ## Other suites
 
-- **Mainnet clone** (`clones/`): clones live mainnet state, sudo-upgrades it to
-  your runtime, and runs JS regression tests against it. Full walkthrough:
-  [Mainnet clone testing](/docs/internals/mainnet-clone).
+- **Upgrade rehearsal** (`runtime/tests/upgrade_from_spec.rs`): loads a raw spec of a real
+  Silt chain, runs the upgrade with try-runtime checks and diffs every storage key.
 - **Python SDK** (`sdk/python/`): `just sync && just check` runs the same
   offline gates as CI; runtime metadata changes require regenerating the
   codegen bindings. Full walkthrough:
