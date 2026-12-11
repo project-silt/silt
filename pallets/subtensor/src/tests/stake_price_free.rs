@@ -1,5 +1,5 @@
 //! Silt (Dec 10, binding): no staking rule reads the alpha price. These tests pin the two
-//! staking rules that used to read it (the child-key `StakeThreshold` total and the
+//! staking rules that used to read it (the child-key `StakeThreshold`, now per subnet, and the
 //! small-nomination minimum): moving the price, even to 0 or to an extreme, changes nothing.
 //! A price that a tiny self-trade on a thin order book can move must not decide who keeps a
 //! nomination or who may have children (audit O-H1).
@@ -14,27 +14,37 @@ use subtensor_runtime_common::{AlphaBalance, NetUid};
 const PRICES: [f64; 4] = [0.0, 0.000_000_001, 1.0, 1_000_000_000.0];
 
 #[test]
-fn hotkey_total_for_the_child_threshold_is_raw_alpha_whatever_the_price() {
+fn the_child_threshold_counts_stake_on_the_same_subnet_whatever_the_price() {
+    // R-M4: only stake on the subnet itself counts, so alpha of a subnet anyone can register
+    // cannot qualify a parent elsewhere. And no price is read.
     new_test_ext(1).execute_with(|| {
         let (one, two) = (NetUid::from(1), NetUid::from(2));
         add_network(one, 1, 0);
         add_network(two, 1, 0);
+        StakeThreshold::<Test>::put(1_000_000);
         let (hotkey, coldkey) = (U256::from(1), U256::from(2));
         SubtensorModule::create_account_if_non_existent(&coldkey, &hotkey).unwrap();
-        for netuid in [one, two] {
-            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey,
-                &coldkey,
-                netuid,
-                AlphaBalance::from(1_000_000),
-            );
-        }
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+            &hotkey,
+            &coldkey,
+            one,
+            AlphaBalance::from(999_999),
+        );
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+            &hotkey,
+            &coldkey,
+            two,
+            AlphaBalance::from(1_000_000),
+        );
         for price in PRICES {
             set_mock_alpha_price(one, U64F64::from_num(price));
             set_mock_alpha_price(two, U64F64::from_num(price));
-            assert_eq!(
-                SubtensorModule::get_total_alpha_stake_for_hotkey(&hotkey),
-                AlphaBalance::from(2_000_000),
+            assert!(
+                !SubtensorModule::hotkey_meets_childkey_threshold(&hotkey, one),
+                "subnet two's alpha must not count on subnet one (price {price})"
+            );
+            assert!(
+                SubtensorModule::hotkey_meets_childkey_threshold(&hotkey, two),
                 "price {price}"
             );
         }

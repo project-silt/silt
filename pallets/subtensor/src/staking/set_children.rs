@@ -691,14 +691,10 @@ impl<T: Config> Pallet<T> {
                         || Self::hotkey_meets_childkey_threshold(&hotkey, netuid)
                     {
                         Self::persist_pending_chidren_ok(netuid, &hotkey, &children);
-                        // A parent whose stake meets the threshold is not suspended. The
-                        // owner exemption is local to the owned subnet and must not lift the
-                        // global flag, so only the stake test clears it here.
-                        if !children.is_empty()
-                            && Self::get_total_alpha_stake_for_hotkey(&hotkey)
-                                >= StakeThreshold::<T>::get().into()
-                        {
-                            ChildkeyThresholdSuspended::<T>::remove(&hotkey);
+                        // Re-derive the suspension flag from the parent's per-subnet stake
+                        // now that its relations changed (R-M4).
+                        if !children.is_empty() {
+                            Self::recheck_childkey_threshold(&hotkey);
                         }
                     } else {
                         log::debug!(
@@ -716,14 +712,16 @@ impl<T: Config> Pallet<T> {
     }
 
     /// True when `hotkey` may hold child relations on `netuid`: it holds at least
-    /// `StakeThreshold` alpha rao of stake summed across subnets, or it is the subnet's owner
-    /// hotkey. Silt (Dec 10): no alpha price is read; the threshold used to value each
-    /// subnet's alpha at the order book's TWAP, which a tiny self-trade could move (audit O-H1).
+    /// `StakeThreshold` alpha rao of stake on `netuid` itself, or it is the subnet's owner
+    /// hotkey. No alpha price is read (Dec 10, audit O-H1).
+    ///
+    /// R-M4: only stake on the same subnet counts. Alpha is not comparable across subnets
+    /// without a price, and anyone can register a subnet and stake its worthless alpha, so a
+    /// sum across subnets let that alpha qualify a parent anywhere.
     pub fn hotkey_meets_childkey_threshold(hotkey: &T::AccountId, netuid: NetUid) -> bool {
         let threshold = StakeThreshold::<T>::get();
-        // A zero threshold admits everyone; skip the all-subnet valuation.
         threshold == 0
-            || Self::get_total_alpha_stake_for_hotkey(hotkey) >= threshold.into()
+            || Self::get_stake_for_hotkey_on_subnet(hotkey, netuid) >= threshold.into()
             || SubnetOwnerHotkey::<T>::try_get(netuid).is_ok_and(|owner| owner.eq(hotkey))
     }
 
@@ -740,7 +738,8 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Weight of one queued re-check: the all-subnet valuation plus the two flag writes.
+    /// Weight of one queued re-check: per subnet the hotkey may have children on, the
+    /// relation key, its stake there and the subnet owner, plus the two flag writes.
     fn childkey_threshold_check_weight() -> Weight {
         // O(1) subnet count; never enumerate the network map just to size the budget.
         let subnets = u64::from(TotalNetworks::<T>::get());
@@ -779,26 +778,29 @@ impl<T: Config> Pallet<T> {
         used
     }
 
-    /// Compare `hotkey`'s total alpha stake (raw rao, no price) to `StakeThreshold` and set
-    /// or clear its suspension flag. While
-    /// suspended, every child relation the hotkey holds (except on subnets it owns) is
-    /// inert: `get_children` and `get_parents` hide those edges, so stake inheritance and
-    /// dividend routing ignore them until the parent qualifies again. The relation rows
-    /// themselves are untouched, so nothing here is proportional to how many hotkeys share a
-    /// child.
+    /// Set `hotkey`'s suspension flag if it is below `StakeThreshold` on any subnet where it
+    /// has child relations (stake on that subnet only, R-M4; the subnet's owner hotkey is
+    /// exempt there), else clear it. The flag is only an index: `childkeys_suspended` makes
+    /// the per-subnet decision, so a parent that qualifies on one subnet keeps its children
+    /// there while its children on a subnet where it is short are inert. Inert edges are
+    /// hidden from `get_children` and `get_parents`; the relation rows are untouched.
     pub fn recheck_childkey_threshold(hotkey: &T::AccountId) {
         let threshold = StakeThreshold::<T>::get();
-        if threshold == 0 || Self::get_total_alpha_stake_for_hotkey(hotkey) >= threshold.into() {
-            ChildkeyThresholdSuspended::<T>::remove(hotkey);
-        } else {
+        let short_somewhere = threshold != 0
+            && ChildKeys::<T>::iter_key_prefix(hotkey)
+                .any(|netuid| !Self::hotkey_meets_childkey_threshold(hotkey, netuid));
+        if short_somewhere {
             ChildkeyThresholdSuspended::<T>::insert(hotkey, ());
+        } else {
+            ChildkeyThresholdSuspended::<T>::remove(hotkey);
         }
     }
 
-    /// True when `parent`'s child relations on `netuid` are currently inert.
+    /// True when `parent`'s child relations on `netuid` are currently inert: it is flagged
+    /// and short of the threshold on this subnet (one extra read, only for flagged parents).
     fn childkeys_suspended(parent: &T::AccountId, netuid: NetUid) -> bool {
         ChildkeyThresholdSuspended::<T>::contains_key(parent)
-            && !SubnetOwnerHotkey::<T>::try_get(netuid).is_ok_and(|owner| owner.eq(parent))
+            && !Self::hotkey_meets_childkey_threshold(parent, netuid)
     }
 
     // If child-parent consistency is broken, fail setting new children silently

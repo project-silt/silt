@@ -24,7 +24,8 @@ impl<T: Config> Pallet<T> {
 
     /// The hotkey's total alpha stake, summed across subnets in raw alpha rao. No price is
     /// read (Silt, Dec 10: nothing in the protocol reads the alpha price), so one subnet's
-    /// alpha counts the same as another's. The child-key `StakeThreshold` is compared to this.
+    /// alpha counts the same as another's. For display and tests only: the child-key
+    /// `StakeThreshold` counts stake on the subnet itself (R-M4).
     pub fn get_total_alpha_stake_for_hotkey(hotkey: &T::AccountId) -> AlphaBalance {
         Self::get_all_subnet_netuids()
             .into_iter()
