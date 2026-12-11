@@ -1,0 +1,145 @@
+# Reproducible runtime builds
+
+Status: recipe in `silt/repro/`, proven on Dec 11, 2026 (section 4). The canonical build
+platform is **linux/amd64**, native or emulated on Apple silicon, as with srtool. The recipe is
+binding from now on. Every runtime release (testnet rc and mainnet) is built with this recipe. The next testnet
+`set_code` puts a reproducible `:code` on the testnet as the rehearsal.
+
+The v2 migration asks every verifier to build the runtime from source and compare the hash of
+`:code` (`verify_v2.py --expected-code-sha256`, V2-MIGRATION.md section 10). That only works
+if the runtime wasm builds bit-for-bit the same on any machine. This file says how, and why
+an ordinary `cargo build` does not.
+
+## 1. Build it
+
+```
+git checkout <the tagged commit>
+silt/repro/build.sh linux/amd64 out/          # the canonical platform (also the default)
+cat out/SHA256SUMS
+```
+
+- You need Docker. That's all: the toolchain is in the image.
+- Build on **linux/amd64**. On an Apple Silicon Mac, Docker Desktop runs it under emulation,
+  with the x86_64 rustc and binaryen. It's slower (about 35 min from scratch) but gives the same
+  bytes as a native x86_64 machine.
+- linux/arm64 is **not** reproducible against amd64 (section 4, known limitation). An arm64
+  build gives a hash that can't be compared with the published one.
+- Memory: **3 GB is the minimum** for the build container, and **4 GB is recommended**.
+  - The wasm compile of `staging-xcm-executor` peaked at about 2.9 GB of 3.
+  - At 3 GB, most from-scratch runs were killed there once. Re-running `build.sh` resumes from
+    its volumes and finishes; the resume does not change the output.
+- `JOBS` (default 2) sets cargo's parallelism. It does not change the output.
+- Set `REPRO_MEM` to cap the container's memory.
+- `out/SHA256SUMS` lists two files:
+  - `node_subtensor_runtime.compact.compressed.wasm`: the bytes stored under `:code`. Its
+    sha256 is `--expected-code-sha256` and `params.runtime_code_sha256`.
+  - `node_subtensor_runtime.compact.wasm`: the same before zstd compression.
+- `silt/repro/build.sh linux/amd64 out/ node` also builds `node-subtensor` in the same container.
+  - The node embeds the runtime and writes it into a new chain's genesis `:code`.
+  - `genesis.py build --node` therefore needs a node built this way. A node built elsewhere
+    embeds a wasm built with other paths, and `genesis.py` refuses its `:code` against the
+    pinned `runtime_code_sha256`.
+  - The build checks that the node's runtime is byte-identical to the runtime-only build.
+
+## 2. Why ordinary builds differ
+
+The runtime is built for `wasm32v1-none`. For that target, `core` and `alloc` are compiled
+from the toolchain's `rust-src`, so their absolute source paths end up in the wasm as panic
+locations. Our own crates and every dependency are compiled from absolute paths too:
+- the checkout;
+- `$CARGO_HOME/registry/src/…`;
+- `$CARGO_HOME/git/checkouts/…`.
+
+The wasm builder builds outside the workspace, so these paths are absolute, not relative.
+
+Two of our own builds of the same commit gave different wasm:
+
+| Build | Toolchain directory in the wasm | compressed wasm sha256 |
+|---|---|---|
+| rc9c amd64 (cross build, `RUSTUP_TOOLCHAIN=1.89.0`) | `/usr/local/rustup/toolchains/1.89.0-aarch64-unknown-linux-gnu` | `c056f4f1…` |
+| rc9d arm64 (native, `rust-toolchain.toml` channel `1.89`) | `/usr/local/rustup/toolchains/1.89-aarch64-unknown-linux-gnu` | `6d443a6e…` |
+
+- **Same in both:**
+  - the rustc (1.89.0 29483883e);
+  - the custom sections (`runtime_version`, `producers`, `target_features`);
+  - every other embedded path.
+- **Different:** only that directory name, in 22 strings. The changed lengths shift the data
+  layout, so the code (about 30 KB) and every hash differ.
+- **Also ruled out:**
+  - the target directory: the wasm project path is not embedded;
+  - features: both builds have `metadata-hash` on, and that hash is computed from the blob;
+  - wasm-opt: its version is pinned by `Cargo.lock`;
+  - C code: none is compiled into the wasm.
+- **The same mechanism breaks any two machines** with:
+  - a different host triple: the sysroot is `…-x86_64-…` vs `…-aarch64-…`;
+  - a different checkout path;
+  - a different `CARGO_HOME`;
+  - a different toolchain name.
+
+## 3. What the recipe pins
+
+`silt/repro/Dockerfile` and `silt/repro/build-runtime.sh`:
+
+| Input | Pinned to |
+|---|---|
+| Base image | `docker.io/library/rust:1.89.0-slim-bookworm@sha256:d7fc7de78bb8c1469933aeecbf801314d30d7d6e9f0578bba4cfa285bfa37fe6` (multi-arch index) |
+| … linux/amd64 manifest | `sha256:294917190b5a3fed18d3303213943f40ec9b644b3cd6e5cdc8cd029334a770b3` |
+| … linux/arm64/v8 manifest | `sha256:86e85c823cebcb7b63777a67441d4cf4e7b082738bf36962e21d13596177ee3b` |
+| Rust toolchain | exactly `1.89.0` (rustc 1.89.0 29483883e 2025-08-04), `rust-src`, target `wasm32v1-none`; `RUSTUP_TOOLCHAIN=1.89.0` overrides the `1.89` channel in `rust-toolchain.toml` |
+| C++ compiler for binaryen (wasm-opt) | g++ 12.2.0-14+deb12u1 from `snapshot.debian.org/archive/debian/20250908T000000Z` (the base image's date) |
+| wasm-opt / binaryen | `wasm-opt` 0.116.1, `wasm-opt-sys` and `wasm-opt-cxx-sys` 0.116.0 (Cargo.lock) |
+| zstd (compression of `:code`) | `zstd-sys` 2.0.16+zstd.1.5.7 (git `gztensor/zstd-sys` 01e299b6), `zstd-safe` 7.2.4 (git `gztensor/zstd-safe` 42cc34ef) and the crates.io `zstd` 0.12.4 / 0.11.2 lines (Cargo.lock) |
+| Wasm builder | `substrate-wasm-builder` 27.0.0 from `RaoFoundation/polkadot-sdk` rev `cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a` (Cargo.lock) |
+| Every Rust dependency | `Cargo.lock`, built with `--locked`. At the proof commit its sha256 is `5edfd2faed83f53d4fa44069bd1a40b4dcc373f5dda84fcd18c4e29301dcf2d5` |
+| Paths | source at `/build` (read-only), `CARGO_HOME=/cargo`, target `/target` |
+| Path remapping | `WASM_BUILD_RUSTFLAGS="--remap-path-prefix=/build=/silt --remap-path-prefix=/cargo=/cargo --remap-path-prefix=<sysroot>=/rustc/1.89.0"`. The sysroot is `rustc --print sysroot`, which names the host triple, so both architectures write `/rustc/1.89.0`. The wasm builder appends `WASM_BUILD_RUSTFLAGS` to its own RUSTFLAGS (checked in its source at `cacb431`). |
+| Wasm profile | `production` (`lto = true`, `codegen-units = 1`, from the workspace `Cargo.toml`), via `WASM_BUILD_TYPE=production`, as srtool does |
+| Environment | `SOURCE_DATE_EPOCH=0`, `TZ=UTC`, `LC_ALL=C.UTF-8` |
+| Features | the runtime's defaults: `std`, `metadata-hash` (CheckMetadataHash, chain `SILT`, 9 decimals) |
+
+Each platform gets its own fresh volumes (`silt-repro-cargo-<arch>`, `silt-repro-git-<arch>`,
+`silt-repro-target-<arch>`), so nothing is shared between two builds.
+
+## 4. Proof (Dec 11, 2026)
+
+The runtime source was the same in every run: commit `0ff55ca6b`, with the runtime unchanged
+since rc9 (spec 502). "Clean" means the cargo and target volumes were deleted first.
+
+| Run | Platform | Wasm profile | compressed wasm sha256 (`:code`) | compact wasm sha256 |
+|---|---|---|---|---|
+| P1 | linux/amd64 (emulated) | production | `b45d927eeed43ab689c1731650f27ec58ef219e779b20fa16a95b7b49e75fb4f` | `a659b9ec1efb8430e0fc3f421e0783d4327b738790c6390d2ab1492e0eb31b60` |
+| P2, clean | linux/amd64 (emulated) | production | `b45d927eeed43ab689c1731650f27ec58ef219e779b20fa16a95b7b49e75fb4f` | `a659b9ec1efb8430e0fc3f421e0783d4327b738790c6390d2ab1492e0eb31b60` |
+| P3 | linux/arm64 (native) | production | `e9d5114e939a6f0cc30e091103ae44ea4537e919d9528d085b1f4e97530505af` | `c58e0b2196915550a011e539a2e0c77c7b85816e29b18e5d11604c25d950c8a3` |
+| R1 | linux/arm64 (native) | release | `7915c4b0a40a4dee1fd8fc4790661df251754eb0c06c5ffd5228b4e97cca06f1` | `f2df11c5eaf9df4b0c9842bb2a326dc91a9f686ba9a786d842f70a7291e66061` |
+| R2, clean | linux/arm64 (native) | release | `7915c4b0a40a4dee1fd8fc4790661df251754eb0c06c5ffd5228b4e97cca06f1` | `f2df11c5eaf9df4b0c9842bb2a326dc91a9f686ba9a786d842f70a7291e66061` |
+| R3 | linux/amd64 (emulated) | release | `b0f0e63cbd0cb191af98a16311001f1a121b7cd01f838ac69ceb7f3b83306bb3` | `647b3fc301a0c62bbdbfb17140810d4d7d4d34063af779b56e53490015251846` |
+
+- **Proven:** two linux/amd64 production builds, one from clean volumes, give the same
+  `:code` (`b45d927e…`). This is the recipe.
+- **Stable but not portable:** builds on one architecture repeat exactly (R1 = R2), but arm64
+  and amd64 differ, with both the release and the production profile.
+  - All of these are identical: the paths (only `/silt/…` and `/rustc/1.89.0/…`, with no host
+    triple), the custom sections (`runtime_version`, `runtime_apis`, `producers`,
+    `target_features`), the imports and the exports.
+  - The code, data, function and name sections differ. The same storage-doc strings are
+    placed in a different order.
+  - So the compiler's output depends on the host architecture, through the host-built
+    proc-macros or LLVM.
+- **Known limitation:** arm64 hosts can't reproduce the published hash natively. They must
+  build `linux/amd64` under emulation. Finding the arm64 cause is not required for the
+  launch: srtool also fixes one platform.
+- The testnet's current `:code` (`c056f4f1…`, built by the rc9 cross path without remapping)
+  can't be reproduced with this recipe. The next testnet runtime, rc10, is the first
+  reproducible `:code`: the rehearsal.
+
+## 5. For releases
+
+- Build the runtime, and for a new chain also the node, with `silt/repro/build.sh … node`.
+  Publish the image digest, the commit and `SHA256SUMS`.
+- Have a second machine build the same commit on linux/amd64 (any host) and compare the hash
+  before the release is signed.
+- Testnet `set_code`: the call hex is `0x0c000002 ++ SCALE-compact(len) ++ wasm`, for
+  `Sudo::sudo(System::set_code)`. Build it from the reproducible wasm, not from a node's
+  build directory.
+- Changing the toolchain, the base image or the snapshot date is a recipe change. Update
+  section 3, bump the image tag, and redo the two-architecture proof.
