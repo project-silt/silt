@@ -17,10 +17,8 @@ use pallet_contracts::chain_extension::{
 use pallet_subtensor::weights::WeightInfo as SubtensorWeightInfo;
 use pallet_subtensor_proxy as pallet_proxy;
 use pallet_subtensor_proxy::WeightInfo;
-use silt_market_interface::AlphaPriceOracle;
 use sp_runtime::{DispatchError, Weight, traits::StaticLookup};
 use sp_std::marker::PhantomData;
-use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, ProxyType};
 
 #[derive(DebugNoBound)]
@@ -407,18 +405,14 @@ where
                 Self::dispatch_remove_proxy_v1(env, origin)
             }
             FunctionId::GetAlphaPriceV1 => {
-                let netuid: NetUid = env
+                let _netuid: NetUid = env
                     .read_as()
                     .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
 
-                // Silt: the order book's price oracle (0 when the subnet has no market).
-                let current_alpha_price =
-                    <<T as pallet_subtensor::Config>::PriceOracle as AlphaPriceOracle>::alpha_price(
-                        netuid,
-                    );
-
-                let price = current_alpha_price.saturating_mul(U64F64::from_num(1_000_000_000));
-                let price: u64 = price.saturating_to_num();
+                // Silt (Dec 10): always 0. The order book's TWAP and the price oracle are
+                // removed, and nothing on chain exposes an alpha price to contract logic. The
+                // function id stays so existing contracts decode a result.
+                let price: u64 = 0;
 
                 let encoded_result = price.encode();
 

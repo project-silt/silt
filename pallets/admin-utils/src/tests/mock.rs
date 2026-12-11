@@ -221,7 +221,6 @@ impl pallet_subtensor::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type PriceOracle = UnitPriceOracle;
     type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
@@ -232,8 +231,8 @@ impl pallet_subtensor::Config for Test {
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
-    type IdentityEligible = frame_support::traits::Nothing;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
+    type IdentityEligible = frame_support::traits::Nothing;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;
 }
@@ -296,17 +295,6 @@ impl pallet_balances::Config for Test {
 }
 
 impl pallet_alpha_assets::Config for Test {}
-
-/// Silt: every subnet trades at 1 SILT per alpha (the old test pools' default price).
-pub struct UnitPriceOracle;
-impl silt_market_interface::AlphaPriceOracle for UnitPriceOracle {
-    fn alpha_price(_netuid: NetUid) -> U64F64 {
-        U64F64::from_num(1)
-    }
-    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
-        None
-    }
-}
 
 pub struct OriginPrivilegeCmp;
 

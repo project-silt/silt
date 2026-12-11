@@ -426,7 +426,6 @@ impl crate::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type PriceOracle = MockPriceOracle;
     type SiltEmissionSink = MockSiltSink;
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
@@ -1107,21 +1106,17 @@ thread_local! {
         RefCell::new(Default::default());
 }
 
-/// Silt: a price oracle that tests drive with [`set_mock_alpha_price`]. Unset subnets trade
-/// at 1 SILT per alpha (what the old test pools defaulted to); set 0 for "no market".
-pub struct MockPriceOracle;
-impl silt_market_interface::AlphaPriceOracle for MockPriceOracle {
-    fn alpha_price(netuid: NetUid) -> U64F64 {
-        MOCK_ALPHA_PRICES.with(|p| {
-            p.borrow()
-                .get(&netuid)
-                .copied()
-                .unwrap_or(U64F64::from_num(1))
-        })
-    }
-    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
-        None
-    }
+/// Silt: a test-only price table that tests drive with [`set_mock_alpha_price`]. Unset
+/// subnets read 1 SILT per alpha (what the old test pools defaulted to). Since Dec 10 the
+/// pallet has no price oracle and reads no alpha price; tests use this only to convert
+/// amounts in their own arithmetic (the mock order book fills at 1 SILT per alpha).
+fn mock_alpha_price(netuid: NetUid) -> U64F64 {
+    MOCK_ALPHA_PRICES.with(|p| {
+        p.borrow()
+            .get(&netuid)
+            .copied()
+            .unwrap_or(U64F64::from_num(1))
+    })
 }
 
 thread_local! {
@@ -1305,7 +1300,7 @@ pub fn unstake_from_subnet_for_test(
 /// The mock order book's price for `netuid` (1 when unset).
 #[allow(dead_code)]
 pub fn current_alpha_price(netuid: NetUid) -> U64F64 {
-    <MockPriceOracle as silt_market_interface::AlphaPriceOracle>::alpha_price(netuid)
+    mock_alpha_price(netuid)
 }
 
 /// The result of a mock order-book fill, shaped like the old swap result.

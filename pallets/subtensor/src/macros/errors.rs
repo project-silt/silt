@@ -304,8 +304,8 @@ mod errors {
         /// at its cap. Staking to a hotkey the coldkey already stakes through is still
         /// accepted.
         TooManyStakingHotkeys,
-        /// The coldkey stakes through more hotkeys, holds more stake positions, or with the destination
-        /// holds more gamma deposits, than a coldkey swap can move in one call. Consolidate first.
+        /// The coldkey stakes through more hotkeys or holds more stake positions than a coldkey
+        /// swap can move in one call. Consolidate first.
         ColdkeySwapTooHeavy,
         /// Ciphertext exceeds the selected consensus mode's payload limit.
         CommitPayloadTooLarge,
@@ -317,13 +317,12 @@ mod errors {
         /// each uid names the slot the matching value sets.
         EmissionWeightsLengthMismatch,
         /// `set_subnet_emission_weights`: valid slots are 0 burn, 1 recycle, 2 owner,
-        /// 3 validator, 4 miner. Gamma shares are set with `set_subnet_emission_weights_v2`.
+        /// 3 validator, 4 miner.
         EmissionWeightIndexOutOfRange,
         /// `set_subnet_emission_weights`: each slot may appear at most once per call.
         EmissionWeightIndexDuplicated,
-        /// The five slots and the gamma shares must sum to exactly one (`u64::MAX` parts): the
-        /// merged vector and the subnet's shares for `set_subnet_emission_weights`, the split
-        /// given for `_v2`. `btcli subnets emission set-value` renormalizes before submitting.
+        /// The five slots must sum to exactly one (`u64::MAX` parts): the merged vector for
+        /// `set_subnet_emission_weights`, the split given for `_v2`. `btcli subnets emission set-value` renormalizes before submitting.
         EmissionWeightsDoNotSumToOne,
         /// Deprecated: burn may be non-zero; the combined burn+recycle cap is
         /// [`Error::BurnRecycleEmissionAboveMaximum`]. Kept so SCALE error indices stay stable.
@@ -352,39 +351,50 @@ mod errors {
         ColdkeySwapDestinationReservationNotFound,
         /// An ownership change would weaken a protected account's authorization.
         HotkeyOwnerPolicyViolation,
-        /// Minting gamma needs a TAO/USD feed at most 300 blocks old.
-        TaoUsdPriceUnavailable,
-        /// Gamma minting is disabled network-wide or on this subnet.
-        GammaDisabled,
-        /// The coldkey would exceed 64 gamma deposits on this subnet, or 32 in all if another opens one.
-        TooManyGammaDeposits,
-        /// The hotkey holds no gamma deposit on this subnet.
-        GammaDepositDoesNotExist,
-        /// A gamma deposit with a balance cannot be closed.
-        GammaDepositNotEmpty,
-        /// Deprecated: deposits have no spender. Kept so SCALE error indices stay stable.
-        GammaDepositSpenderMismatch,
-        /// A mint or deposit named a daily spend cap other than its gamma deposit's, or a move
-        /// would put gamma under a looser cap than its deposit's.
-        GammaDepositDailySpendCapMismatch,
-        /// Deprecated: deposits have no spender. Kept so SCALE error indices stay stable.
-        NotGammaDepositSpender,
-        /// The gamma deposit's balance, or the coldkey's gamma balance, is below the amount.
-        InsufficientGammaBalance,
-        /// The amount is above what the gamma deposit's daily spend cap allows now.
-        GammaDepositDailySpendCapExceeded,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredPriceFeedUnavailable,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditsDisabled,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredTooManyCreditDeposits,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditDepositDoesNotExist,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditDepositNotEmpty,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditDepositSpenderMismatch,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditDailySpendCapMismatch,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredNotCreditDepositSpender,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredInsufficientCreditBalance,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditDailySpendCapExceeded,
         /// `set_subnet_emission_weights`: burn (slot 0) and recycle (slot 1) together may be
         /// at most 33% of emission.
         BurnRecycleEmissionAboveMaximum,
         /// `set_subnet_emission_weights_v2`: the split's slots are not in strictly ascending order.
         EmissionSlotsNotAscending,
-        /// `set_subnet_emission_weights_v2`: a gamma share may be at most 10% of emission.
-        GammaEmissionAboveMaximum,
-        /// `set_subnet_emission_weights_v2`: a gamma share names a subnet that is not whitelisted
-        /// for gamma emission.
-        GammaEmissionTargetNotWhitelisted,
-        /// `set_subnet_emission_weights_v2`: a split may have at most 16 gamma shares.
-        TooManyGammaShares,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditEmissionAboveMaximum,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredCreditEmissionTargetNotWhitelisted,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha
+        /// price). Never returned; kept so SCALE error indices stay stable.
+        RetiredTooManyCreditShares,
         /// The hotkey has no service on this subnet.
         ServiceDoesNotExist,
         /// The signer is not the validator's delegate for this exact mechanism.

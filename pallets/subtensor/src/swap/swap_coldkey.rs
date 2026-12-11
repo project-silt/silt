@@ -32,7 +32,7 @@ type ColdkeySwapPolicySnapshotV492<T: Config> = StorageMap<
 
 /// Stake work a coldkey swap moves: `StakingHotkeys` entries visited
 /// (combined across source and destination), positions moved from the source,
-/// destination lock rows scanned/purged, and gamma deposits moved from the source.
+/// and destination lock rows scanned/purged. (Silt: gamma deposits are gone, Dec 10.)
 /// (Silt: the deferred network-registration queue is removed, so there is no queue work.)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ColdkeySwapWork {
@@ -41,11 +41,7 @@ pub struct ColdkeySwapWork {
     /// Destination `Lock` rows scanned at admission (and purged when exhausted
     /// during execute). Independent of source stake positions.
     pub dest_locks: u32,
-    /// Gamma deposits moved from the source.
-    pub gamma_deposits: u32,
-    /// Gamma deposits the destination holds to merge with: none in a swap to the same coldkey.
-    pub destination_gamma_deposits: u32,
-    /// Destination holds TAO or a gamma balance: funds, not account state.
+    /// Destination holds SILT: funds, not account state.
     pub destination_has_funds: bool,
     /// Destination has non-balance state that makes the swap a merge.
     pub destination_has_non_balance_policy_protection: bool,
@@ -104,19 +100,8 @@ impl<T: Config> Pallet<T> {
                 u64::from(work.dest_locks).saturating_mul(16),
                 u64::from(work.dest_locks).saturating_mul(6),
             ))
-            // Per gamma deposit moved: its rewrite plus its share of both coldkeys' indexes.
-            .saturating_add(
-                T::DbWeight::get()
-                    .reads_writes(2, 3)
-                    .saturating_mul(u64::from(work.gamma_deposits)),
-            )
-            // Per subnet: the admission's gamma scan, then the balance merge and the source's
-            // deposit index.
-            .saturating_add(
-                T::DbWeight::get()
-                    .reads_writes(8, 2)
-                    .saturating_mul(u64::from(TotalNetworks::<T>::get())),
-            )
+        // Silt: the per-gamma-deposit and per-subnet gamma terms are removed with gamma
+        // credits (Dec 10).
     }
 
     /// The largest swap one call admits, used as the pre-dispatch envelope.
@@ -125,8 +110,6 @@ impl<T: Config> Pallet<T> {
             hotkeys: crate::MAX_COLDKEY_SWAP_HOTKEYS,
             positions: crate::MAX_COLDKEY_SWAP_POSITIONS,
             dest_locks: crate::MAX_COLDKEY_SWAP_DEST_LOCKS,
-            gamma_deposits: crate::MAX_COLDKEY_SWAP_GAMMA_DEPOSITS,
-            destination_gamma_deposits: crate::MAX_COLDKEY_SWAP_GAMMA_DEPOSITS,
             destination_has_funds: true,
             destination_has_non_balance_policy_protection: true,
             destination_rejects_unsolicited_policy_import: true,
@@ -170,9 +153,6 @@ impl<T: Config> Pallet<T> {
         let networks = u64::from(TotalNetworks::<T>::get());
         let lock_mode_check =
             T::DbWeight::get().reads(networks.saturating_mul(6).saturating_add(7));
-        // Per subnet: the subnet list and both coldkeys' index lengths for the gamma deposit
-        // counts, then the subnet list and the destination's gamma balance.
-        let gamma_reads = networks.saturating_mul(5);
         T::DbWeight::get()
             .reads(4)
             .saturating_add(Self::hotkey_owner_policy_weight())
@@ -181,8 +161,7 @@ impl<T: Config> Pallet<T> {
                     hotkey_reads
                         .saturating_add(position_reads)
                         .saturating_add(lock_reads)
-                        .saturating_add(opt_out_reads)
-                        .saturating_add(gamma_reads),
+                        .saturating_add(opt_out_reads),
                 ),
             )
             .saturating_add(reservation)
@@ -470,13 +449,12 @@ impl<T: Config> Pallet<T> {
     /// Protect existing non-balance state from unsolicited policy imports.
     /// A destination in the current tip's lineage can be a rename target if it has
     /// no other state or preferences of its own.
-    fn coldkey_has_non_balance_policy_protection_with_gamma(
+    fn coldkey_has_non_balance_policy_protection_against(
         coldkey: &T::AccountId,
-        has_gamma_deposits: bool,
         source: Option<&T::AccountId>,
     ) -> bool {
         Self::coldkey_has_configured_account_flags(coldkey)
-            || Self::coldkey_has_non_lineage_presence(coldkey, has_gamma_deposits)
+            || Self::coldkey_has_non_lineage_presence(coldkey)
             || (Self::coldkey_has_established_lineage(coldkey)
                 && source.is_none_or(|source| {
                     ColdkeySuccessor::<T>::contains_key(source)
@@ -488,20 +466,15 @@ impl<T: Config> Pallet<T> {
                 }))
     }
 
-    fn coldkey_has_non_lineage_presence(coldkey: &T::AccountId, has_gamma_deposits: bool) -> bool {
+    fn coldkey_has_non_lineage_presence(coldkey: &T::AccountId) -> bool {
         Self::coldkey_already_in_use(coldkey)
             || IdentitiesV2::<T>::contains_key(coldkey)
-            || has_gamma_deposits
             || T::ProxyInterface::has_delegator_proxies(coldkey)
     }
 
     #[cfg(test)]
     fn coldkey_has_non_balance_policy_protection(coldkey: &T::AccountId) -> bool {
-        Self::coldkey_has_non_balance_policy_protection_with_gamma(
-            coldkey,
-            Self::coldkey_gamma_deposit_count(coldkey) != 0,
-            None,
-        )
+        Self::coldkey_has_non_balance_policy_protection_against(coldkey, None)
     }
 
     /// Destination already has funds, proxy grants, flags, lineage, or staking
@@ -513,22 +486,20 @@ impl<T: Config> Pallet<T> {
     /// Balance uses total account funds (`Inspect::balance`), including
     /// reserved/held deposits — not reducible/transferable only. A pending
     /// multisig (or similar) deposit with zero free balance is still prior
-    /// presence. A gamma balance on any subnet counts as funds too.
+    /// presence.
     #[cfg(test)]
     pub(crate) fn coldkey_rejects_unsolicited_policy_import(coldkey: &T::AccountId) -> bool {
         Self::coldkey_has_non_balance_policy_protection(coldkey)
             || !Self::coldkey_total_balance(coldkey).is_zero()
-            || Self::coldkey_has_gamma_balance(coldkey)
     }
 
     fn coldkey_can_retain_active_lock_terms(
         destination: &T::AccountId,
         flags: u128,
-        has_gamma_deposits: bool,
     ) -> bool {
         flags & !crate::ACCOUNT_FLAGS_ACCEPT_LOCKED_ALPHA == 0
             && !Self::coldkey_has_established_lineage(destination)
-            && !Self::coldkey_has_non_lineage_presence(destination, has_gamma_deposits)
+            && !Self::coldkey_has_non_lineage_presence(destination)
     }
 
     /// Capture the destination's policy and eligibility for keeping active lock terms.
@@ -542,7 +513,6 @@ impl<T: Config> Pallet<T> {
             retain_lock_terms: Self::coldkey_can_retain_active_lock_terms(
                 destination,
                 AccountFlags::<T>::get(destination),
-                work.destination_gamma_deposits != 0,
             ),
         }
     }
@@ -705,43 +675,21 @@ impl<T: Config> Pallet<T> {
         // source association and would not early-return).
         let mut work = Self::coldkey_swap_work(old_coldkey, new_coldkey);
         work.dest_locks = dest_locks;
-        let (gamma_deposits, destination_gamma_deposits, gamma_deposits_fit) =
-            Self::coldkey_swap_gamma_deposits(old_coldkey, new_coldkey);
-        // Per subnet: the subnet list and both coldkeys' index lengths, then the subnet list
-        // and the destination's gamma balance.
-        let gamma_reads = |per_subnet: u64| {
-            T::DbWeight::get()
-                .reads(u64::from(TotalNetworks::<T>::get()).saturating_mul(per_subnet))
-        };
-        work.gamma_deposits = gamma_deposits;
-        work.destination_gamma_deposits = destination_gamma_deposits;
         if work.dest_locks > crate::MAX_COLDKEY_SWAP_DEST_LOCKS
             || work.hotkeys > crate::MAX_COLDKEY_SWAP_HOTKEYS
             || work.positions > crate::MAX_COLDKEY_SWAP_POSITIONS
-            // Counting the destination's deposits too keeps every coldkey within one swap.
-            || work
-                .gamma_deposits
-                .saturating_add(work.destination_gamma_deposits)
-                > crate::MAX_COLDKEY_SWAP_GAMMA_DEPOSITS
         {
             // Retain this scan — do not re-walk storage for the failure weight.
             return Err((
-                Self::coldkey_swap_failed_weight(Some(work), false).saturating_add(gamma_reads(3)),
+                Self::coldkey_swap_failed_weight(Some(work), false),
                 Error::<T>::ColdkeySwapTooHeavy,
             ));
         }
-        if !gamma_deposits_fit {
-            return Err((
-                Self::coldkey_swap_failed_weight(Some(work), false).saturating_add(gamma_reads(3)),
-                Error::<T>::TooManyGammaDeposits,
-            ));
-        }
-        work.destination_has_funds = !Self::coldkey_total_balance(new_coldkey).is_zero()
-            || Self::coldkey_has_gamma_balance(new_coldkey);
+        // Silt: the gamma deposit and gamma balance checks are removed (Dec 10).
+        work.destination_has_funds = !Self::coldkey_total_balance(new_coldkey).is_zero();
         work.destination_has_non_balance_policy_protection =
-            Self::coldkey_has_non_balance_policy_protection_with_gamma(
+            Self::coldkey_has_non_balance_policy_protection_against(
                 new_coldkey,
-                work.destination_gamma_deposits != 0,
                 Some(old_coldkey),
             );
         work.destination_rejects_unsolicited_policy_import =
@@ -898,7 +846,7 @@ impl<T: Config> Pallet<T> {
                         !work.destination_rejects_unsolicited_policy_import
                     }
                 };
-                // Funds alone, TAO or gamma, do not establish Subtensor account state. A
+                // Funds alone do not establish Subtensor account state. A
                 // transfer during the delay must not prevent lock migration or clear source flags.
                 let preserve_destination_flags =
                     policy_import_mode.preserve_destination_flags(&work);
@@ -913,11 +861,7 @@ impl<T: Config> Pallet<T> {
                         ..
                     } => true,
                     _ => !work.destination_has_funds,
-                } && Self::coldkey_can_retain_active_lock_terms(
-                    new_coldkey,
-                    saved_dest_flags,
-                    work.destination_gamma_deposits != 0,
-                );
+                } && Self::coldkey_can_retain_active_lock_terms(new_coldkey, saved_dest_flags);
                 // A reverse rename inside an already-established lineage may repoint its tip.
                 // Existing state must otherwise prevent an unsolicited source from asserting
                 // shared identity with the destination.
@@ -932,8 +876,7 @@ impl<T: Config> Pallet<T> {
                 }
 
                 // Move stake by the coldkey's actual positions (not every subnet × every
-                // hotkey), then the per-subnet ownership, auto-stake and gamma
-                // state.
+                // hotkey), then the per-subnet ownership and auto-stake state.
                 Self::transfer_coldkey_positions(old_coldkey, new_coldkey)?;
                 for netuid in Self::get_all_subnet_netuids() {
                     Self::transfer_subnet_ownership(netuid, old_coldkey, new_coldkey);
@@ -943,7 +886,6 @@ impl<T: Config> Pallet<T> {
                         new_coldkey,
                         import_source_preferences,
                     );
-                    Self::transfer_coldkey_gamma_deposits(netuid, old_coldkey, new_coldkey)?;
                     Self::transfer_last_hotkey_swap_on_netuid(netuid, old_coldkey, new_coldkey);
                     // Silt: free alpha follows the coldkey.
                     Self::transfer_free_alpha(netuid, old_coldkey, new_coldkey);

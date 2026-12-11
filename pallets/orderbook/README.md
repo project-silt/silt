@@ -21,8 +21,6 @@ Only the design is borrowed; no Stellar code is used. See `silt/NOTICE.md`.
 | `MaxOffersPerAccount` | 64 open offers |
 | `MinOfferAmount` | 1,000,000 rao (0.001 SILT for a buy, 0.001 alpha for a sell) |
 | `OfferDeposit` | 10,000,000 rao (0.01 SILT) per open offer, refunded when it closes |
-| `TwapCheckpointInterval` | 300 blocks between TWAP checkpoints |
-| `TwapCheckpointCount` | 24 checkpoints (a TWAP window of up to 24 intervals) |
 | Proxy type | `Trading` (23): place, update and cancel offers |
 
 ## Calls
@@ -133,29 +131,17 @@ dust from the start is rejected with `AmountTooLow`.
   buyer's auto-stake hotkey for the subnet; else it is credited as free alpha. The `Trade`
   event's `staked_to` says which.
 
-## Price oracle
+## Last trade price (display only)
 
-The pallet implements `AlphaPriceOracle` for pallet-subtensor (`PriceOracle = OrderBook` in the
-runtime):
+The pallet keeps each market's last trade price in `LastTradePrice` (the maker's price of the
+last fill). It is for display only: wallets and siltcli show it through `last_price(netuid)`
+and the `orderbook_lastPrice` RPC. No consensus, emission, reward, fee or staking rule reads
+it, or any other alpha price.
 
-`alpha_price(netuid)` is a **time-weighted average price (TWAP)** of the last trade price, in
-the style of Uniswap v2:
-
-- `PriceCumulative` holds `{ cum, last_block, last_price }`. `cum` grows by `last_price ×
-  blocks elapsed` (the price as a Q64.64 number, wrapping `u128`), with the last trade price
-  held constant between trades. A trade only counts from the next block on, so a trade in the
-  last block of a window moves the TWAP by one block's worth at most.
-- `TwapCheckpoints` keeps a ring of the running sum: one at the market's first trade, then
-  one at every `TwapCheckpointInterval` boundary the market passes, at most
-  `TwapCheckpointCount`.
-- `twap = (cum_now − cum_at_oldest_checkpoint_in_window) / blocks between them`, over the
-  longest window available up to `TwapCheckpointInterval × TwapCheckpointCount` blocks. If no
-  trade happened in the whole window, it is the last trade price.
-- With no trade ever (or in the block of the first trade) it is 0. Book quotes are never
-  used: they cost nothing to place.
-
-`last_trade_price` (and the `orderbook_lastPrice` RPC) is for display only; no consensus
-code reads it.
+There is no price oracle and no TWAP (removed Dec 10). Why: a TWAP of trade prices can be set
+by one tiny self-trade between two accounts the same person controls, so any rule that read it
+could be steered cheaply (audit O-C1, O-H1). Silt v2 therefore keeps the alpha price out of
+the protocol entirely (silt/DESIGN.md).
 
 ## Events
 
@@ -173,8 +159,7 @@ Transaction fees are paid in SILT only; the book never sells alpha for fees (DES
 | `Book` | `(netuid, side)` → 24-byte key → offer id. Key = 16-byte big-endian sort price `floor(n*2^64/d)` (inverted for bids) + 8-byte big-endian `seq`. `Identity` hasher, so iteration is price-time order. |
 | `AccountOffers` | owner → open offer ids (bounded by `MaxOffersPerAccount`) |
 | `NextOfferId` | the next offer id and priority sequence |
-| `PriceCumulative` | netuid → `PriceAccumulator { cum, last_block, last_price }` (TWAP accumulator; `last_price` is the last trade price) |
-| `TwapCheckpoints` | netuid → ring of `TwapCheckpoint { block, cum }`, oldest first (at most `TwapCheckpointCount`) |
+| `LastTradePrice` | netuid → `Price` of the last fill (display only; absent before the first trade) |
 
 ## RPC (node) and runtime API
 

@@ -18,8 +18,7 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
         // --- 4. Run emission through network. A Null epoch reports its own weight,
         // which depends on the subnet's mechanism and UID counts.
         let null_epoch_weight = Self::run_coinbase_weighing_null_epochs(block_emission);
-        // --- 5. Step the gamma prices toward the alpha price (the order book's TWAP).
-        Self::update_gamma_prices();
+        // --- 5. Silt: the gamma price step is removed (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
         // Silt: root proportion (RootProp) removed with root.
         // --- 6. Set pending children on the epoch; but only after the coinbase has been run.
         Self::try_set_pending_children(block_number);
@@ -36,16 +35,6 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
             if LastEpochBlock::<T>::get(netuid) == block_number {
                 Self::do_set_pending_children(netuid);
             }
-        }
-    }
-    /// Silt: the price EMAs are gone (phase 2C); only the gamma marks still step, toward
-    /// the order book's TWAP.
-    pub fn update_gamma_prices() {
-        for netuid in Self::get_all_subnet_netuids()
-            .into_iter()
-            .filter(|netuid| !netuid.is_root())
-        {
-            Self::update_gamma_price(netuid);
         }
     }
 

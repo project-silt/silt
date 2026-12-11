@@ -7,7 +7,6 @@ pub use pallet_subtensor::rpc_info::metagraph::normalize_metagraph_indices;
 use pallet_subtensor::rpc_info::{
     delegate_info::DelegateInfo,
     dynamic_info::DynamicInfo,
-    gamma_info::GammaDepositInfo,
     metagraph::{Metagraph, SelectiveMetagraph},
     neuron_info::{NeuronInfo, NeuronInfoLite},
     show_subnet::SubnetState,
@@ -18,10 +17,10 @@ use pallet_subtensor::rpc_info::{
     },
 };
 use pallet_subtensor::staking::lock::LockState;
-use sp_runtime::{AccountId32, DispatchError};
+use sp_runtime::AccountId32;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{
-    AlphaBalance, GammaBalance, MechId, NetUid, ProxyFilterInfo, ProxyTypeInfo, TaoBalance,
+    AlphaBalance, MechId, NetUid, ProxyFilterInfo, ProxyTypeInfo, TaoBalance,
 };
 
 // Here we declare the runtime API. It is implemented it the `impl` block in
@@ -72,9 +71,9 @@ sp_api::decl_runtime_apis! {
         #[api_version(3)]
         #[deprecated(note = "Use `get_subnet_emission_weights_v2` instead.")]
         fn get_subnet_emission_weights(netuid: NetUid) -> Option<SubnetEmissionWeightsInfo>;
-        /// `get_subnet_emission_weights` with the subnet's gamma shares: by target subnet, the
-        /// part of its emission that buys that subnet's gamma. For the root subnet, which has
-        /// no split, both give the default vector, and this no shares.
+        /// `get_subnet_emission_weights` plus a `gamma_shares` list that is always empty: gamma
+        /// credits were removed Dec 10 (no gamma credits, nothing reads the alpha price). The
+        /// field is kept so existing clients still decode the answer.
         #[api_version(4)]
         fn get_subnet_emission_weights_v2(netuid: NetUid) -> Option<SubnetEmissionWeightsInfoV2>;
     }
@@ -110,18 +109,6 @@ sp_api::decl_runtime_apis! {
 
     // Silt: BetaBasketRuntimeApi removed (baskets/beta removed).
 
-    #[api_version(2)]
-    pub trait GammaRuntimeApi {
-        /// The deposit at a hotkey on a subnet, and what its hotkey can spend from it now.
-        fn get_gamma_deposit(netuid: NetUid, hotkey: AccountId32) -> Option<GammaDepositInfo<AccountId32>>;
-        /// Every deposit of a coldkey, on every subnet.
-        fn get_gamma_deposits_for_coldkey(coldkey: AccountId32) -> Vec<GammaDepositInfo<AccountId32>>;
-        /// The alpha burned, TAO value and gamma `mint_gamma` would mint now, or the error that stops it.
-        fn sim_mint_gamma(netuid: NetUid, amount: TaoBalance) -> Result<(AlphaBalance, TaoBalance, GammaBalance), DispatchError>;
-        /// `alpha_amount` and the TAO value and gamma of burning it now, or the error that stops it; it reads no stake.
-        fn sim_mint_gamma_with_stake(netuid: NetUid, alpha_amount: AlphaBalance) -> Result<(AlphaBalance, TaoBalance, GammaBalance), DispatchError>;
-        /// The gamma a coldkey holds on no hotkey, on every subnet where it holds some.
-        #[api_version(3)]
-        fn get_gamma_balances(coldkey: AccountId32) -> Vec<(NetUid, GammaBalance)>;
-    }
+    // Silt: `GammaRuntimeApi` removed with gamma credits (Dec 10: no gamma credits, nothing
+    // reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 }

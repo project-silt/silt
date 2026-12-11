@@ -1,5 +1,4 @@
 use super::*;
-use silt_market_interface::AlphaPriceOracle;
 extern crate alloc;
 use crate::epoch::math::*;
 use codec::Compact;
@@ -712,8 +711,10 @@ impl<T: Config> Pallet<T> {
                 .into(), // pending alpha to be distributed
             pending_root_emission: TaoBalance::ZERO.into(), // panding tao for root divs to be distributed
             subnet_volume: subnet_volume.into(),
-            // Silt: phase-2C the order book's TWAP (the price EMA is gone).
-            moving_price: I96F32::saturating_from_num(T::PriceOracle::alpha_price(netuid)),
+            // Silt (Dec 10): always 0. The TWAP is removed and no protocol rule reads the
+            // alpha price; the field stays for SDK decoding. Clients show the order book's
+            // last trade price (`OrderBookRuntimeApi::last_price`) instead.
+            moving_price: I96F32::saturating_from_num(0),
 
             // Hparams for epoch
             rho: Self::get_rho(netuid).into(), // subnet rho param
@@ -1030,9 +1031,8 @@ impl<T: Config> Pallet<T> {
             },
             Some(SelectiveMetagraphIndex::MovingPrice) => SelectiveMetagraph {
                 netuid: netuid.into(),
-                moving_price: Some(I96F32::saturating_from_num(T::PriceOracle::alpha_price(
-                    netuid,
-                ))),
+                // Silt (Dec 10): always 0; see `moving_price` above.
+                moving_price: Some(I96F32::saturating_from_num(0)),
                 ..Default::default()
             },
 

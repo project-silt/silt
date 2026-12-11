@@ -13,10 +13,9 @@ use frame_support::{
 use node_subtensor_runtime::{
     Balances, BuildStorage, OrderBook, OrderBookMaxCrossingsPerCall, OrderBookOfferDeposit,
     Runtime, RuntimeCall, RuntimeGenesisConfig, RuntimeHoldReason, RuntimeOrigin, SubtensorModule,
-    System,
 };
 use pallet_silt_orderbook::{HoldReason, OnLimit, WeightInfo};
-use silt_market_interface::{AlphaPriceOracle, Price, Side};
+use silt_market_interface::{Price, Side};
 use sp_runtime::traits::Dispatchable;
 use subtensor_runtime_common::{AccountId, AlphaBalance, NetUid, TaoBalance, Token};
 
@@ -136,17 +135,9 @@ fn trade_settles_through_subtensor_and_balances() {
             alpha_out
         );
 
-        // pallet-subtensor prices alpha through the order book's TWAP: a trade counts
-        // from the next block on.
-        assert_eq!(
-            <Runtime as pallet_subtensor::Config>::PriceOracle::last_trade_price(netuid()),
-            Some(Price { n: 2, d: 1 })
-        );
-        System::set_block_number(System::block_number() + 1);
-        assert_eq!(
-            OrderBook::alpha_price(netuid()),
-            substrate_fixed::types::U64F64::from_num(2)
-        );
+        // The last trade price is kept for display only (Silt, Dec 10: no TWAP and no
+        // price oracle; pallet-subtensor reads no alpha price).
+        assert_eq!(OrderBook::last_price(netuid()), Some(Price { n: 2, d: 1 }));
     });
 }
 

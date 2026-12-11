@@ -685,102 +685,8 @@ mod events {
             /// `u64::MAX` parts.
             weights: Vec<u64>,
         },
-        /// The oracle fed the TAO/USD price.
-        TaoUsdPriceFed {
-            /// Gamma units (10^9 per US dollar) per TAO.
-            price: u64,
-        },
-        /// Gamma was minted for burned alpha.
-        GammaMinted {
-            /// Subnet of the alpha and the gamma.
-            netuid: NetUid,
-            /// Coldkey that burned the alpha and owns the deposit.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit credited.
-            hotkey: T::AccountId,
-            /// The deposit's daily spend cap.
-            daily_spend_cap: Option<GammaBalance>,
-            /// TAO taken from the coldkey's balance; zero when minting with stake.
-            tao: TaoBalance,
-            /// Alpha burned.
-            alpha: AlphaBalance,
-            /// TAO value of the alpha burned.
-            value: TaoBalance,
-            /// Gamma credited.
-            gamma: GammaBalance,
-        },
-        /// Gamma moved between two of a coldkey's deposits.
-        GammaMoved {
-            /// Subnet of the deposits.
-            netuid: NetUid,
-            /// Coldkey owning both deposits.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit debited.
-            origin_hotkey: T::AccountId,
-            /// Hotkey of the deposit credited.
-            destination_hotkey: T::AccountId,
-            /// Gamma moved.
-            amount: GammaBalance,
-        },
-        /// A gamma deposit was closed, releasing its hotkey.
-        GammaDepositClosed {
-            /// Subnet of the deposit.
-            netuid: NetUid,
-            /// Coldkey that owned the deposit.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit.
-            hotkey: T::AccountId,
-        },
-        /// A gamma deposit's spender was set (deprecated: deposits have no spender).
-        #[deprecated(note = "Deposits have no spender; their hotkey spends them")]
-        GammaDepositSpenderSet {
-            /// Subnet of the deposit.
-            netuid: NetUid,
-            /// Coldkey owning the deposit.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit.
-            hotkey: T::AccountId,
-            /// The new spender.
-            spender: T::AccountId,
-        },
-        /// A gamma deposit's daily spend cap was set.
-        GammaDepositDailySpendCapSet {
-            /// Subnet of the deposit.
-            netuid: NetUid,
-            /// Coldkey owning the deposit.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit.
-            hotkey: T::AccountId,
-            /// The new cap; `None` is no cap.
-            daily_spend_cap: Option<GammaBalance>,
-        },
-        /// A hotkey spent gamma from its deposit at a service; the gamma is burned.
-        GammaSpent {
-            /// Subnet of the deposit and the service.
-            netuid: NetUid,
-            /// Hotkey of the deposit, which signed the spend.
-            hotkey: T::AccountId,
-            /// Hotkey of the service.
-            service: T::AccountId,
-            /// Gamma spent.
-            amount: GammaBalance,
-        },
-        /// A spend entry was skipped, and spent nothing (deprecated: spends are not batched).
-        #[deprecated(note = "Spends are not batched; an invalid spend fails")]
-        GammaSpendSkipped {
-            /// Subnet of the spend.
-            netuid: NetUid,
-            /// Hotkey of the entry.
-            hotkey: T::AccountId,
-            /// The spender that signed the spend.
-            spender: T::AccountId,
-            /// The entry's amount.
-            amount: GammaBalance,
-            /// The spend entry's reference.
-            reference: [u8; 32],
-            /// Why the entry was skipped.
-            reason: sp_runtime::DispatchError,
-        },
+        // Silt: the TAO/USD feed and gamma events are removed (gamma credits removed Dec 10:
+        // no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
         /// A hotkey's service was set on a subnet.
         ServiceSet {
             /// Subnet of the service.
@@ -797,34 +703,6 @@ mod events {
             /// Hotkey of the service.
             hotkey: T::AccountId,
         },
-        /// A subnet's gamma shares were set.
-        SubnetGammaEmissionSet {
-            /// Subnet whose split changed.
-            netuid: NetUid,
-            /// `(target, share)` in `u64::MAX` parts, in ascending target order.
-            shares: Vec<(NetUid, u64)>,
-        },
-        /// A subnet's gamma share minted gamma on its target.
-        GammaEmissionMinted {
-            /// Subnet whose emission paid for the gamma.
-            netuid: NetUid,
-            /// Subnet of the gamma.
-            target: NetUid,
-            /// Coldkey that owns the deposit.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit credited.
-            hotkey: T::AccountId,
-            /// Alpha of `netuid` the sale took.
-            alpha_sold: AlphaBalance,
-            /// TAO the sale returned and the purchase spent.
-            tao: TaoBalance,
-            /// Alpha burned.
-            alpha: AlphaBalance,
-            /// TAO value of the alpha burned.
-            value: TaoBalance,
-            /// Gamma credited.
-            gamma: GammaBalance,
-        },
         /// Maximum Yuma timelocked commits per hotkey and queue epoch was set.
         MaxTimelockedCommitsPerHotkeySet(NetUid, u8),
         /// A validator changed its weight delegate on one mechanism.
@@ -837,45 +715,6 @@ mod events {
             hotkey: T::AccountId,
             /// Authorized account, or `None` after revocation.
             delegate: Option<T::AccountId>,
-        },
-        /// Gamma moved from a coldkey's balance to its deposit at a hotkey.
-        GammaDeposited {
-            /// Subnet of the balance and the deposit.
-            netuid: NetUid,
-            /// Coldkey owning both.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit credited.
-            hotkey: T::AccountId,
-            /// The deposit's daily spend cap.
-            daily_spend_cap: Option<GammaBalance>,
-            /// Gamma moved.
-            amount: GammaBalance,
-        },
-        /// Gamma moved from a coldkey's deposit at a hotkey to its balance.
-        GammaWithdrawn {
-            /// Subnet of the deposit and the balance.
-            netuid: NetUid,
-            /// Coldkey owning both.
-            coldkey: T::AccountId,
-            /// Hotkey of the deposit debited.
-            hotkey: T::AccountId,
-            /// Gamma moved.
-            amount: GammaBalance,
-        },
-        /// Gamma sent from one coldkey to another.
-        GammaTransferred {
-            /// Subnet of the gamma.
-            netuid: NetUid,
-            /// Coldkey that sent it.
-            origin_coldkey: T::AccountId,
-            /// Coldkey that received it.
-            destination_coldkey: T::AccountId,
-            /// Hotkey of the sender's deposit debited, or `None` for its balance.
-            origin_hotkey: Option<T::AccountId>,
-            /// Hotkey of the receiver's deposit credited, or `None` for its balance.
-            destination_hotkey: Option<T::AccountId>,
-            /// Gamma sent.
-            amount: GammaBalance,
         },
         /// A coldkey released a hotkey it owned.
         HotkeyDisassociated {

@@ -17,9 +17,9 @@ Wherever Subtensor behaves differently from these rules, Silt follows the rules.
 ## Subnet economics
 - The default split is 41% miners, 41% validators, 18% owner. Owners can set their own splits (eTAO-style), plus the burn code without recycling.
 - Owner rules: fixed, editable or frozen; Yuma or Null scoring; task-based payouts.
-- Subnet services are paid directly in alpha. There are no gamma credits.
+- Subnet services are paid directly in alpha. There are no gamma credits (removed from the code Dec 10: no gamma calls, storage, emission shares, `gamma_enabled` hyperparameter or TAO/USD feed). Why: gamma valued alpha at a market price, and a thin market's price can be pushed by one tiny self-trade.
 - **Transaction fees are paid in SILT only** (Lee, Dec 8). There is no fee payment by selling alpha: it relied on an alpha price that thin markets can manipulate (security review H1). Accounts need a little SILT to transact. Wallets and siltcli must warn clearly when SILT is too low for fees.
-- The alpha price may be displayed, but no consensus, emission, reward or fee rule may depend on it.
+- The alpha price may be displayed, but no consensus, emission, reward, fee or staking rule may depend on it. **Dec 10, built:** there is no on-chain TWAP and no price oracle. The order book keeps only each market's last trade price (`LastTradePrice`), for display in wallets and siltcli. The child-key `StakeThreshold` compares a hotkey's alpha stake summed across subnets (raw alpha, no price), and the nominator minimum is read directly in alpha. A test in pallet-subtensor fails if `alpha_price`, `PriceOracle`, `twap` or `Gamma` reappears in protocol code.
 - UIDs beyond 256 are allowed.
 
 ## Order book (Alpha Market)

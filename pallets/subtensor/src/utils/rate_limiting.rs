@@ -225,7 +225,8 @@ pub enum Hyperparameter {
     Difficulty = 38,
     /// `set_subnet_emission_weights`; configured blocks per subnet rather than by tempo.
     EmissionWeights = 39,
-    SubnetGammaEnabled = 40,
+    // Silt: 40 (the subnet gamma-enabled flag) is retired with gamma credits (Dec 10: no gamma
+    // credits, nothing reads the alpha price); never reuse it.
     /// Per-channel commitment burn configuration.
     CommitBurn = 41,
 }

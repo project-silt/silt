@@ -9,7 +9,6 @@ use crate::*;
 use frame_support::{assert_err, assert_ok};
 use frame_system::Config;
 use sp_core::U256;
-use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::TaoBalance;
 
 const ONE_SILT: u64 = 1_000_000_000;
@@ -35,7 +34,6 @@ fn registration_rejects_short_payment_without_partial_network_state() {
                 1,
                 None,
                 cost,
-                SubtensorModule::get_median_subnet_alpha_price(),
             )
             .is_err()
         );
@@ -57,7 +55,6 @@ fn registration_zero_payment_does_not_leave_a_phantom_network() {
                 1,
                 None,
                 SubtensorModule::get_network_burn_cost(),
-                SubtensorModule::get_median_subnet_alpha_price(),
             )
             .is_err()
         );
@@ -115,76 +112,6 @@ fn test_tempo_greater_than_weight_set_rate_limit() {
         let weights_set_rate_limit = SubtensorModule::get_weights_set_rate_limit(netuid);
         assert!(u64::from(crate::MIN_TEMPO) >= weights_set_rate_limit);
     })
-}
-
-#[test]
-fn median_subnet_alpha_price_returns_one_when_no_eligible_subnet_prices() {
-    new_test_ext(0).execute_with(|| {
-        let one = U64F64::from_num(1u64);
-
-        // Empty state.
-        assert_eq!(SubtensorModule::get_median_subnet_alpha_price(), one);
-
-        // ROOT must be ignored.
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-        set_mock_alpha_price(NetUid::ROOT, U64F64::from_num(9u64));
-        assert_eq!(SubtensorModule::get_median_subnet_alpha_price(), one);
-
-        // A subnet with no market (oracle price 0) must be ignored.
-        let zero_netuid = register_subnet(102, 101);
-        set_mock_alpha_price(zero_netuid, U64F64::from_num(0u64));
-        assert_eq!(SubtensorModule::get_median_subnet_alpha_price(), one);
-
-        // added=false subnet must be ignored as well.
-        let hidden_netuid = register_subnet(104, 103);
-        set_mock_alpha_price(hidden_netuid, U64F64::from_num(3u64));
-        NetworksAdded::<Test>::insert(hidden_netuid, false);
-        assert_eq!(SubtensorModule::get_median_subnet_alpha_price(), one);
-    });
-}
-
-#[test]
-fn median_subnet_alpha_price_returns_middle_value_for_odd_unsorted_prices() {
-    new_test_ext(0).execute_with(|| {
-        let n1 = register_subnet(201, 200);
-        let n2 = register_subnet(203, 202);
-        let n3 = register_subnet(205, 204);
-
-        // Unsorted prices: 7, 2, 5 -> median should be 5.
-        set_mock_alpha_price(n1, U64F64::from_num(7u64));
-        set_mock_alpha_price(n2, U64F64::from_num(2u64));
-        set_mock_alpha_price(n3, U64F64::from_num(5u64));
-
-        assert_eq!(
-            SubtensorModule::get_median_subnet_alpha_price(),
-            U64F64::from_num(5u64)
-        );
-    });
-}
-
-#[test]
-fn median_subnet_alpha_price_averages_even_prices_and_ignores_root_zero_and_unadded() {
-    new_test_ext(0).execute_with(|| {
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-        set_mock_alpha_price(NetUid::ROOT, U64F64::from_num(1u64));
-
-        let n1 = register_subnet(301, 300); // eligible, price 2
-        let n2 = register_subnet(303, 302); // hidden,   price 4
-        let n3 = register_subnet(305, 304); // eligible, price 8
-        let n4 = register_subnet(307, 306); // no market, price 0
-        set_mock_alpha_price(n4, U64F64::from_num(0u64));
-
-        set_mock_alpha_price(n1, U64F64::from_num(2u64));
-        set_mock_alpha_price(n2, U64F64::from_num(4u64));
-        set_mock_alpha_price(n3, U64F64::from_num(8u64));
-        NetworksAdded::<Test>::insert(n2, false);
-
-        // Eligible prices are only {2, 8}, so the median is (2 + 8) / 2 = 5.
-        assert_eq!(
-            SubtensorModule::get_median_subnet_alpha_price(),
-            U64F64::from_num(5u64)
-        );
-    });
 }
 
 #[test]
@@ -335,7 +262,6 @@ fn set_new_network_state_registers_subnet_with_expected_state() {
         let burn = SubtensorModule::get_network_burn_cost();
         add_balance_to_coldkey_account(&cold, burn.saturating_mul(2.into()));
 
-        let median_price = SubtensorModule::get_median_subnet_alpha_price();
         let netuid = SubtensorModule::get_next_netuid();
 
         assert_ok!(SubtensorModule::set_new_network_state(
@@ -344,7 +270,6 @@ fn set_new_network_state_registers_subnet_with_expected_state() {
             1,
             None,
             burn,
-            median_price,
         ));
 
         assert!(SubtensorModule::if_subnet_exist(netuid));
@@ -390,7 +315,6 @@ fn set_new_network_state_stores_identity_and_emits_events() {
             1,
             Some(identity.clone()),
             burn,
-            SubtensorModule::get_median_subnet_alpha_price(),
         ));
 
         assert_eq!(SubnetIdentitiesV3::<Test>::get(netuid), Some(identity));

@@ -28,7 +28,7 @@ use crate::RuntimeCall;
 type AdminAll = (SubnetManagementCalls, RootConfigCalls);
 
 /// `Transfer`: liquid value movement.
-type TransferAllowed = (BalanceTransferCalls, StakeTransferCalls, GammaTransferCalls);
+type TransferAllowed = (BalanceTransferCalls, StakeTransferCalls);
 
 /// `Staking`: stake position management, and withdrawing order-book offers.
 type StakingAllowed = (StakeManagementCalls, OrderBookCancelCalls);
@@ -67,11 +67,10 @@ type ValidateAllowed = (WeightCalls, NeuronServingCalls, CommitmentCalls);
 /// wrappers (they re-dispatch on a fresh origin that drops this filter),
 /// `MevShield::store_encrypted` (decrypt-and-dispatch drops the filter),
 /// owner-key rotation, protected-account creation,
-/// crediting gamma to a coldkey's balance or deposit, lifting a gamma
-/// deposit's daily spend cap, or listing a service, and gamma spending (only `Any`).
+/// or listing a service.
 /// Sudo is excluded because a sudo-key principal would otherwise hand the
 /// delegate root, including forced transfers.
-/// `SudoCalls` and `TaoUsdPriceFeedCalls` are inventory-only: no restricted
+/// `SudoCalls` is inventory-only: no restricted
 /// proxy grants them.
 type NonTransferAllowed = (
     InfraCommonCalls,
@@ -111,7 +110,7 @@ type NonFungibleAllowed = (
 /// `NonCritical`: day-to-day operations including value movement, but no sudo,
 /// burned registration, coldkey swaps,
 /// Multisig wrappers, `store_encrypted`, owner-key rotation,
-/// protected-account creation, or gamma spending (only `Any`).
+/// or protected-account creation.
 type NonCriticalAllowed = (
     InfraCommonCalls,
     ContractsCalls,
@@ -130,9 +129,6 @@ type NonCriticalAllowed = (
     SubtensorValueCalls,
     WeightCalls,
     NeuronServingCalls,
-    GammaCreditCalls,
-    GammaTransferCalls,
-    GammaDepositAuthorityCalls,
     ServiceCalls,
     SubtensorCommonCalls,
     OrderBookTradeCalls,
@@ -397,13 +393,7 @@ mod tests {
         let denied = &denied | &group_calls::<ContractsCalls>();
         let denied = &denied | &group_calls::<(SudoCalls, MultisigCalls)>();
         let denied = &denied
-            | &group_calls::<(
-                GammaSpendCalls,
-                GammaCreditCalls,
-                GammaTransferCalls,
-                GammaDepositAuthorityCalls,
-                ServiceCalls,
-            )>();
+            | &group_calls::<ServiceCalls>();
         let denied = &denied | &group_calls::<ProxyAnnouncementCalls>();
         let denied = &denied
             | &group_calls::<(
@@ -415,7 +405,6 @@ mod tests {
                 SeatBondCalls,
                 NposCalls,
             )>();
-        let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         // Silt: trading on the order book can move value; cancelling an offer stays.
         let denied = &denied | &group_calls::<OrderBookTradeCalls>();
         assert_eq!(
@@ -435,13 +424,7 @@ mod tests {
         let denied = &denied | &group_calls::<(LockCalls, SubtensorValueCalls, SudoCalls)>();
         let denied = &denied | &group_calls::<MultisigCalls>();
         let denied = &denied
-            | &group_calls::<(
-                GammaSpendCalls,
-                GammaCreditCalls,
-                GammaTransferCalls,
-                GammaDepositAuthorityCalls,
-                ServiceCalls,
-            )>();
+            | &group_calls::<ServiceCalls>();
         let denied = &denied | &group_calls::<ProxyAnnouncementCalls>();
         let denied = &denied
             | &group_calls::<(
@@ -453,7 +436,6 @@ mod tests {
                 SeatBondCalls,
                 NposCalls,
             )>();
-        let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         let denied = &denied | &group_calls::<(OrderBookTradeCalls, OrderBookCancelCalls)>();
         assert_eq!(
             allowed_calls(ProxyType::NonFungible),
@@ -597,38 +579,6 @@ mod tests {
         }
     }
 
-    /// A `NonTransfer` delegate must not be able to lift the daily spend cap
-    /// that limits what a gamma deposit's hotkey may spend.
-    // PROTECTED_REGRESSION: non transfer cannot grant itself gamma spending authority; changes require explicit human approval.
-    #[test]
-    fn non_transfer_cannot_grant_itself_gamma_spending_authority() {
-        use subtensor_runtime_common::{AccountId, NetUid};
-
-        let hotkey = AccountId::new([7; 32]);
-        let authority_changes = [RuntimeCall::SubtensorModule(
-            pallet_subtensor::Call::set_gamma_deposit_daily_spend_cap {
-                hotkey,
-                netuid: NetUid::from(1),
-                daily_spend_cap: None,
-            },
-        )];
-
-        for call in &authority_changes {
-            let metadata = call.get_call_metadata();
-            let name = format!("{}::{}", metadata.pallet_name, metadata.function_name);
-            assert!(GammaDepositAuthorityCalls::contains(call));
-            assert!(
-                !ProxyType::NonTransfer.filter(call),
-                "NonTransfer must not dispatch {name}"
-            );
-            assert!(!allowed_calls(ProxyType::NonTransfer).contains(&name));
-            assert!(
-                ProxyType::NonCritical.filter(call),
-                "NonCritical keeps {name}"
-            );
-        }
-    }
-
     /// Multisig wrappers re-dispatch the inner call on a fresh `Signed(multisig)`
     /// origin that does not carry the proxy filter. Restricted proxies must not
     /// reach them; `Any` still can.
@@ -723,7 +673,6 @@ mod tests {
         let denied = &(&group_calls::<SudoCalls>() | &group_calls::<BurnedRegistrationCalls>())
             | &group_calls::<ColdkeySwapCalls>();
         let denied = &denied | &group_calls::<MultisigCalls>();
-        let denied = &denied | &group_calls::<GammaSpendCalls>();
         let denied = &denied | &group_calls::<ProxyAnnouncementCalls>();
         let denied = &denied
             | &group_calls::<(
@@ -735,7 +684,6 @@ mod tests {
                 SeatBondCalls,
                 NposCalls,
             )>();
-        let denied = &denied | &group_calls::<TaoUsdPriceFeedCalls>();
         assert_eq!(
             allowed_calls(ProxyType::NonCritical),
             &all_runtime_calls() - &denied
@@ -938,7 +886,6 @@ mod tests {
                 "Balances::transfer_all",
                 "SubtensorModule::transfer_stake",
                 "SubtensorModule::transfer_stake_and_hotkey",
-                "SubtensorModule::transfer_gamma",
                 "SubtensorModule::transfer_alpha",
             ])
         );
@@ -1071,10 +1018,6 @@ mod tests {
             HotkeySwapCalls,
             ColdkeySwapCalls,
             ChildKeyCalls,
-            GammaSpendCalls,
-            GammaCreditCalls,
-            GammaTransferCalls,
-            GammaDepositAuthorityCalls,
             ServiceCalls,
             LockCalls,
             SubtensorValueCalls,

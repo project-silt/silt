@@ -3,7 +3,6 @@ use frame_support::PalletId;
 use pallet_alpha_assets::AlphaAssetsInterface;
 use sp_core::Get;
 use sp_runtime::traits::AccountIdConversion;
-use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{NetUid, TaoBalance};
 
 impl<T: Config> Pallet<T> {
@@ -182,7 +181,6 @@ impl<T: Config> Pallet<T> {
             mechid,
             identity,
             burn_amount,
-            Self::get_median_subnet_alpha_price(),
         )
         .map(|_| ())
         .map_err(|e| e.error)
@@ -195,7 +193,6 @@ impl<T: Config> Pallet<T> {
         mechid: u16,
         identity: Option<SubnetIdentityOfV3>,
         burn_amount: TaoBalance,
-        median_subnet_alpha_price: U64F64,
     ) -> DispatchResultWithPostInfo {
         let db_weight = T::DbWeight::get();
         let mut weight = Weight::from_parts(0, 0);
@@ -269,7 +266,7 @@ impl<T: Config> Pallet<T> {
         weight.saturating_accrue(db_weight.writes(1));
 
         // Silt: no pool and no lock. Subnet alpha starts at zero.
-        SubnetGammaPrice::<T>::insert(netuid_to_register, median_subnet_alpha_price);
+        // Silt (Dec 10): no gamma price is seeded; registration reads no alpha price.
         SubnetOwner::<T>::insert(netuid_to_register, coldkey.clone());
         Self::set_subnet_owner_hotkey(netuid_to_register, hotkey)?;
         SubnetAlphaOut::<T>::insert(netuid_to_register, AlphaBalance::ZERO);

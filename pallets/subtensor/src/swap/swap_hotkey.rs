@@ -31,7 +31,8 @@ impl<T: Config> Pallet<T> {
         } else {
             // +1 read / +4 writes vs the pre-lineage keep_stake path: root lookup,
             // LastHotkeySwap, successor clear+insert, root insert; +1 read / +2 writes for the
-            // service move; +8 reads / +4 writes for the gamma deposit move.
+            // service move. (The gamma deposit move's +8 reads / +4 writes are kept as margin
+            // until this is re-benchmarked; gamma credits were removed Dec 10.)
             Weight::from_parts(275_300_000, 0)
                 .saturating_add(T::DbWeight::get().reads(62_u64))
                 .saturating_add(T::DbWeight::get().writes(45_u64))
@@ -931,16 +932,7 @@ impl<T: Config> Pallet<T> {
             weight.saturating_accrue(T::DbWeight::get().reads_writes(1, 2));
         }
 
-        // 3.11. Move the coldkey's gamma deposit, so the old hotkey no longer spends it.
-        weight.saturating_accrue(T::DbWeight::get().reads(1));
-        if Self::swap_hotkey_gamma_deposit(
-            netuid,
-            old_hotkey,
-            new_hotkey,
-            &Owner::<T>::get(new_hotkey),
-        )? {
-            weight.saturating_accrue(T::DbWeight::get().reads_writes(7, 4));
-        }
+        // Silt: 3.11 (the gamma deposit move) is removed with gamma credits (Dec 10).
 
         // 4. Swap ChildKeys.
         // 5. Swap ParentKeys.

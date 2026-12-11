@@ -13,7 +13,6 @@ mod config {
     use frame_support::traits::OnUnbalanced;
     use pallet_alpha_assets::AlphaAssetsInterface;
     use pallet_commitments::GetCommitments;
-    use silt_market_interface::AlphaPriceOracle;
     use subtensor_runtime_common::AuthorshipInfo;
 
     /// Configure the pallet by specifying the parameters and types on which it depends.
@@ -52,9 +51,8 @@ mod config {
         /// the preimage to store the call data.
         type Preimages: QueryPreimage<H = Self::Hashing> + StorePreimage;
 
-        /// Silt: the alpha price of each subnet, from the native order book. `()` prices
-        /// every subnet at 0 (no market).
-        type PriceOracle: AlphaPriceOracle;
+        // Silt: the alpha price oracle (the order book's TWAP) is removed (Dec 10): no
+        // consensus, emission, reward, fee or staking rule reads an alpha price.
 
         /// Silt: receives each block's SILT emission credit. There are no pools to inject it
         /// into. `()` drops the credit, so that SILT is never minted.

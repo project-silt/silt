@@ -7,7 +7,7 @@ use frame_support::{
 };
 use sp_core::U256;
 use sp_runtime::PerU16;
-use subtensor_runtime_common::{AlphaBalance, GammaBalance, Token};
+use subtensor_runtime_common::{AlphaBalance, Token};
 
 use super::mock::*;
 use crate::*;
@@ -649,13 +649,6 @@ fn test_disassociate_hotkey() {
 
 #[test]
 fn test_disassociate_hotkey_refuses_while_in_use() {
-    fn deposit(coldkey: U256) -> GammaDeposit<U256> {
-        GammaDeposit {
-            coldkey,
-            balance: GammaBalance::from(1),
-            daily_spend_cap: None,
-        }
-    }
     let uses: &[fn(U256, U256, NetUid)] = &[
         |hot, cold, netuid| {
             SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
@@ -676,7 +669,6 @@ fn test_disassociate_hotkey_refuses_while_in_use() {
         |hot, cold, netuid| HotkeySuccessor::<Test>::insert(netuid, hot, cold),
         |hot, _, netuid| VotingPower::<Test>::insert(netuid, hot, 1),
         |hot, _, netuid| SubnetOwnerHotkey::<Test>::insert(netuid, hot),
-        |hot, cold, netuid| GammaDeposits::<Test>::insert(netuid, hot, deposit(cold)),
         |hot, _, netuid| {
             Services::<Test>::insert(
                 netuid,

@@ -126,28 +126,9 @@ pub trait AlphaLedger<AccountId> {
     fn subnet_tradable(netuid: NetUid) -> bool;
 }
 
-/// The alpha price of a subnet, implemented by the order book.
-pub trait AlphaPriceOracle {
-    /// SILT per alpha: the time-weighted average of the last trade price (TWAP) over the
-    /// oracle's window. 0 when there has never been a trade. Never the spot price or a book
-    /// quote: this is what consensus code reads.
-    fn alpha_price(netuid: NetUid) -> U64F64;
-
-    /// The last trade price on `netuid`, if any trade happened. For display (RPC) only: no
-    /// consensus path may read it.
-    fn last_trade_price(netuid: NetUid) -> Option<Price>;
-}
-
-/// No market: every price is 0 and there has been no trade.
-impl AlphaPriceOracle for () {
-    fn alpha_price(_netuid: NetUid) -> U64F64 {
-        U64F64::from_num(0)
-    }
-
-    fn last_trade_price(_netuid: NetUid) -> Option<Price> {
-        None
-    }
-}
+// Silt (Dec 10): the `AlphaPriceOracle` trait is removed. No consensus, emission, reward,
+// fee or staking rule reads an alpha price (silt/DESIGN.md); the order book's last trade price
+// is display-only and is served by its own runtime API (`OrderBookRuntimeApi::last_price`).
 
 #[cfg(test)]
 mod tests {
@@ -170,17 +151,5 @@ mod tests {
     fn side_opposite() {
         assert_eq!(Side::Buy.opposite(), Side::Sell);
         assert_eq!(Side::Sell.opposite(), Side::Buy);
-    }
-
-    #[test]
-    fn unit_oracle() {
-        assert_eq!(
-            <() as AlphaPriceOracle>::alpha_price(NetUid::from(1)),
-            U64F64::from_num(0)
-        );
-        assert_eq!(
-            <() as AlphaPriceOracle>::last_trade_price(NetUid::from(1)),
-            None
-        );
     }
 }

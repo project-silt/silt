@@ -44,7 +44,6 @@ impl<T: Config> Pallet<T> {
             !NetworksAdded::<T>::iter_keys().any(|netuid| {
                 SubnetOwnerHotkey::<T>::get(netuid) == *hotkey
                     || PendingChildKeys::<T>::contains_key(netuid, hotkey)
-                    || GammaDeposits::<T>::contains_key(netuid, hotkey)
                     || Services::<T>::contains_key(netuid, hotkey)
                     || HotkeyLock::<T>::contains_key(netuid, hotkey)
                     || DecayingHotkeyLock::<T>::contains_key(netuid, hotkey)

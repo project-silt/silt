@@ -7,10 +7,9 @@ use frame_support::storage::StorageNMap as _;
 use frame_support::weights::Weight;
 use safe_math::*;
 use share_pool::{SafeFloat, SharePool, SharePoolDataOperations};
-use silt_market_interface::AlphaPriceOracle;
 use sp_core::Get;
 use sp_std::{collections::btree_map::BTreeMap, ops::Neg};
-use substrate_fixed::types::{I64F64, U64F64, U96F32};
+use substrate_fixed::types::{I64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 impl<T: Config> Pallet<T> {
@@ -29,102 +28,8 @@ impl<T: Config> Pallet<T> {
     }
 
     // Silt: phase-2C `get_moving_alpha_price`, `update_moving_price` and
-    // `update_fast_moving_price` removed with the price EMAs. Price readers use
-    // `T::PriceOracle::alpha_price`, the order book's TWAP.
-
-    /// ln 2 / H: the per-block weight that halves the distance to spot every H blocks.
-    fn fast_moving_price_weight() -> U64F64 {
-        U64F64::saturating_from_num(core::f64::consts::LN_2).safe_div(U64F64::saturating_from_num(
-            crate::BASKET_FAST_EMA_HALF_LIFE_BLOCKS.max(1),
-        ))
-    }
-
-    /// Steps [`SubnetGammaPrice`]: down to the alpha price (the order book's TWAP) at once,
-    /// up toward it by a [`crate::BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life weight of the
-    /// gap, at most of itself. An unset price starts at the alpha price.
-    pub fn update_gamma_price(netuid: NetUid) {
-        let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
-        let alpha = Self::fast_moving_price_weight();
-        SubnetGammaPrice::<T>::mutate(netuid, |price| {
-            let rise = spot.saturating_sub(*price).min(*price);
-            *price = if *price == U64F64::from_num(0) {
-                spot
-            } else {
-                price.saturating_add(rise.saturating_mul(alpha)).min(spot)
-            };
-        });
-    }
-
-    /// Gets the Median Subnet Alpha Price
-    pub fn get_median_subnet_alpha_price() -> U64F64 {
-        let default_price = U64F64::saturating_from_num(1_u64);
-        let zero_price = U64F64::saturating_from_num(0_u64);
-        let two = U64F64::saturating_from_num(2_u64);
-
-        let mut price_counts: BTreeMap<U64F64, usize> = BTreeMap::new();
-        let mut total_prices: usize = 0;
-
-        for (netuid, added) in NetworksAdded::<T>::iter() {
-            if !added || netuid == NetUid::ROOT {
-                continue;
-            }
-
-            let price = T::PriceOracle::alpha_price(netuid);
-            if price <= zero_price {
-                continue;
-            }
-
-            total_prices = total_prices.saturating_add(1);
-
-            if let Some(count) = price_counts.get_mut(&price) {
-                *count = count.saturating_add(1);
-            } else {
-                price_counts.insert(price, 1usize);
-            }
-        }
-
-        if total_prices == 0 {
-            return default_price;
-        }
-
-        let Some(last_index) = total_prices.checked_sub(1) else {
-            return default_price;
-        };
-        let Some(lower_target) = last_index.checked_div(2) else {
-            return default_price;
-        };
-        let Some(upper_target) = total_prices.checked_div(2) else {
-            return default_price;
-        };
-
-        let mut cumulative: usize = 0;
-        let mut lower_price: Option<U64F64> = None;
-        let mut upper_price: Option<U64F64> = None;
-
-        for (price, count) in price_counts.into_iter() {
-            let next_cumulative = cumulative.saturating_add(count);
-
-            if lower_price.is_none() && lower_target < next_cumulative {
-                lower_price = Some(price);
-            }
-
-            if upper_price.is_none() && upper_target < next_cumulative {
-                upper_price = Some(price);
-            }
-
-            if lower_price.is_some() && upper_price.is_some() {
-                break;
-            }
-
-            cumulative = next_cumulative;
-        }
-
-        match (lower_price, upper_price) {
-            (Some(_), Some(upper)) if lower_target == upper_target => upper,
-            (Some(lower), Some(upper)) => lower.saturating_add(upper).safe_div(two),
-            _ => default_price,
-        }
-    }
+    // `update_fast_moving_price` removed with the price EMAs. Dec 10: `update_gamma_price`
+    // and `get_median_subnet_alpha_price` removed too (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
     pub fn get_ck_burn() -> U96F32 {
         let stored_weight = CKBurn::<T>::get();
@@ -707,13 +612,9 @@ impl<T: Config> Pallet<T> {
             alpha_removed,
         );
 
-        // Calculate TAO equivalent based on current price (it is accurate because
-        // there's no slippage in this move)
-        let current_price = T::PriceOracle::alpha_price(netuid);
-        let tao_equivalent: TaoBalance = current_price
-            .saturating_mul(U64F64::saturating_from_num(alpha))
-            .saturating_to_num::<u64>()
-            .into();
+        // Silt (Dec 10): the events' SILT equivalent is 0. It was valued at the order book's
+        // TWAP, and nothing in the protocol reads the alpha price.
+        let tao_equivalent = TaoBalance::ZERO;
 
         // Silt: with no pool there is no reliable SILT value for alpha, so the transfer
         // minimum is enforced in alpha rao.

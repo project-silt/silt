@@ -12,10 +12,9 @@
 //! | 3    | validator | `≤ 50%`                                   |
 //! | 4    | miner     | `≥ 33%`                                   |
 //!
-//! A subnet may also give shares of at most 10% each to the gamma of
-//! whitelisted subnets with gamma enabled ([`EmissionSlot::Gamma`], stored in
-//! [`SubnetGammaEmission`]); the five slots and the gamma shares together sum
-//! to exactly one.
+//! Silt (Dec 10): there are no gamma emission shares. Gamma credits were removed
+//! (no gamma credits; nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md),
+//! so the five slots alone sum to exactly one. No slot reads a price.
 //!
 //! Silt: there is no root network. The whole validator slot goes to the
 //! subnet's validators, and consensus stake weighting, dividends and
@@ -24,7 +23,7 @@ use super::*;
 use frame_support::{BoundedVec, traits::ConstU32};
 use safe_math::*;
 use substrate_fixed::types::U96F32;
-use subtensor_runtime_common::{AlphaBalance, NetUid};
+use subtensor_runtime_common::NetUid;
 
 /// Number of slots in the emission weight vector.
 pub const EMISSION_WEIGHT_SLOTS: u32 = 5;
@@ -57,15 +56,8 @@ pub const MAX_BURN_RECYCLE_EMISSION: u64 = emission_fraction(33, 100);
 pub const MAX_VALIDATOR_EMISSION: u64 = emission_fraction(50, 100);
 /// Miner slot must be at least 33% of emission.
 pub const MIN_MINER_EMISSION: u64 = emission_fraction(33, 100);
-/// Each gamma share may be at most 10% of emission.
-pub const MAX_GAMMA_EMISSION: u64 = emission_fraction(10, 100);
-/// Most gamma shares a split has, as many as a subnet's mechanisms.
-pub const MAX_GAMMA_SHARES: u32 = 16;
-/// Most slots a split has: the five fixed slots and the gamma shares.
-pub const MAX_EMISSION_SLOTS: u32 = EMISSION_WEIGHT_SLOTS + MAX_GAMMA_SHARES;
-
-/// A subnet's gamma shares, `(target, share)` in ascending target order.
-pub type GammaEmission = BoundedVec<(NetUid, u64), ConstU32<MAX_GAMMA_SHARES>>;
+/// Most slots a split has: the five fixed slots. (Silt, Dec 10: the gamma shares are gone.)
+pub const MAX_EMISSION_SLOTS: u32 = EMISSION_WEIGHT_SLOTS;
 
 /// A whole emission split, its slots in strictly ascending order.
 pub type EmissionSplit = BoundedVec<(EmissionSlot, u64), ConstU32<MAX_EMISSION_SLOTS>>;
@@ -147,7 +139,7 @@ impl EmissionIndex {
     }
 }
 
-/// A slot of a subnet's emission split: a fixed slot or a share of a subnet's gamma.
+/// A slot of a subnet's emission split.
 #[derive(
     Copy,
     Clone,
@@ -173,9 +165,9 @@ pub enum EmissionSlot {
     Validator,
     /// [`EmissionIndex::Miner`].
     Miner,
-    /// A share of the alpha emission, converted at each epoch into the gamma of subnet `netuid`
-    /// for the subnet owner hotkey.
-    Gamma { netuid: NetUid },
+    // Silt: the last variant (a share converted into another subnet's gamma) is removed
+    // (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price).
+    // The five variants above keep their SCALE indices 0-4.
 }
 
 impl<T: Config> Pallet<T> {
@@ -366,7 +358,6 @@ impl<T: Config> Pallet<T> {
     pub fn validate_subnet_emission_weights(
         _netuid: NetUid,
         weights: &EmissionWeights,
-        shares: &[(NetUid, u64)],
     ) -> DispatchResult {
         let slot = |index: EmissionIndex| weights.get(index.position()).copied().unwrap_or(0);
 
@@ -394,11 +385,7 @@ impl<T: Config> Pallet<T> {
             Error::<T>::MinerEmissionBelowMinimum
         );
 
-        let total: u128 = weights
-            .iter()
-            .chain(shares.iter().map(|(_, share)| share))
-            .map(|w| *w as u128)
-            .sum();
+        let total: u128 = weights.iter().map(|w| *w as u128).sum();
         ensure!(
             total == EMISSION_WEIGHT_ONE as u128,
             Error::<T>::EmissionWeightsDoNotSumToOne
@@ -421,11 +408,7 @@ impl<T: Config> Pallet<T> {
 
         let current = Self::get_subnet_emission_weights(netuid);
         let merged = Self::merge_emission_weight_updates(current, &uids, &values)?;
-        Self::validate_subnet_emission_weights(
-            netuid,
-            &merged,
-            &SubnetGammaEmission::<T>::get(netuid),
-        )?;
+        Self::validate_subnet_emission_weights(netuid, &merged)?;
 
         SubnetEmissionWeights::<T>::insert(netuid, Self::emission_weights_to_vec(merged));
 
@@ -437,8 +420,7 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Replace the subnet's whole emission split with `split`, after checking every rule.
-    /// A slot left out is zero,
-    /// and a gamma slot of zero is no share.
+    /// A slot left out is zero.
     pub fn do_set_subnet_emission_weights_v2(
         netuid: NetUid,
         split: EmissionSplit,
@@ -454,7 +436,6 @@ impl<T: Config> Pallet<T> {
         );
 
         let mut weights = [0u64; EMISSION_WEIGHT_SLOTS as usize];
-        let mut shares = GammaEmission::default();
         for (slot, share) in split {
             let index = match slot {
                 EmissionSlot::Burn => EmissionIndex::Burn,
@@ -462,123 +443,26 @@ impl<T: Config> Pallet<T> {
                 EmissionSlot::Owner => EmissionIndex::Owner,
                 EmissionSlot::Validator => EmissionIndex::Validator,
                 EmissionSlot::Miner => EmissionIndex::Miner,
-                EmissionSlot::Gamma { netuid: target } => {
-                    ensure!(target != netuid, Error::<T>::InvalidValue);
-                    ensure!(
-                        SubnetGammaEmissionWhitelisted::<T>::get(target),
-                        Error::<T>::GammaEmissionTargetNotWhitelisted
-                    );
-                    ensure!(
-                        SubnetGammaEnabled::<T>::get(target),
-                        Error::<T>::GammaDisabled
-                    );
-                    ensure!(
-                        share <= MAX_GAMMA_EMISSION,
-                        Error::<T>::GammaEmissionAboveMaximum
-                    );
-                    if share > 0 {
-                        shares
-                            .try_push((target, share))
-                            .map_err(|_| Error::<T>::TooManyGammaShares)?;
-                    }
-                    continue;
-                }
             };
             if let Some(weight) = weights.get_mut(index.position()) {
                 *weight = share;
             }
         }
-        Self::validate_subnet_emission_weights(netuid, &weights, &shares)?;
+        Self::validate_subnet_emission_weights(netuid, &weights)?;
 
-        Self::set_subnet_emission_split(netuid, weights, shares);
+        Self::store_subnet_emission_split(netuid, weights);
         Ok(())
     }
 
-    /// Store a subnet's split and emit it, after allotting the gamma emission accrued under the
-    /// old split. A gamma share that leaves the split moves its unconverted alpha to the
-    /// subnet's pending miner emission.
-    fn set_subnet_emission_split(netuid: NetUid, weights: EmissionWeights, shares: GammaEmission) {
-        let old = SubnetGammaEmission::<T>::get(netuid);
-        Self::allot_gamma_emission(netuid, &old);
-        let returned = old
-            .iter()
-            .filter(|(target, _)| !shares.iter().any(|(kept, _)| kept == target))
-            .fold(AlphaBalance::ZERO, |total, (target, _)| {
-                total.saturating_add(UnconvertedGammaEmission::<T>::take(netuid, target))
-            });
-        PendingServerEmission::<T>::mutate(netuid, |total| {
-            *total = total.saturating_add(returned);
-        });
-        Self::store_subnet_emission_split(netuid, weights, shares);
-    }
-
     /// Store a subnet's split and emit it.
-    fn store_subnet_emission_split(
-        netuid: NetUid,
-        weights: EmissionWeights,
-        shares: GammaEmission,
-    ) {
+    fn store_subnet_emission_split(netuid: NetUid, weights: EmissionWeights) {
         SubnetEmissionWeights::<T>::insert(netuid, Self::emission_weights_to_vec(weights));
-        if shares.is_empty() {
-            SubnetGammaEmission::<T>::remove(netuid);
-        } else {
-            SubnetGammaEmission::<T>::insert(netuid, &shares);
-        }
         Self::deposit_event(Event::SubnetEmissionWeightsSet {
             netuid,
             weights: weights.to_vec(),
         });
-        Self::deposit_event(Event::SubnetGammaEmissionSet {
-            netuid,
-            shares: shares.into_inner(),
-        });
     }
 
-    /// Take `target` off the gamma emission whitelist and out of every subnet's split: each
-    /// share joins that subnet's miner slot, and its unconverted alpha and its part of the pending
-    /// gamma emission the pending miner emission.
-    pub fn remove_gamma_emission_target(target: NetUid) {
-        SubnetGammaEmissionWhitelisted::<T>::remove(target);
-        let splits: Vec<(NetUid, GammaEmission)> = SubnetGammaEmission::<T>::iter()
-            .filter(|(_, shares)| shares.iter().any(|(listed, _)| *listed == target))
-            .collect();
-        for (netuid, shares) in splits {
-            let total = shares
-                .iter()
-                .fold(0u64, |total, (_, share)| total.saturating_add(*share));
-            let (removed, kept): (Vec<_>, Vec<_>) = shares
-                .into_iter()
-                .partition(|(listed, _)| *listed == target);
-            let mut weights = Self::get_subnet_emission_weights(netuid);
-            if let Some(miner) = weights.get_mut(EmissionIndex::Miner.position()) {
-                *miner = removed
-                    .iter()
-                    .fold(*miner, |miner, (_, share)| miner.saturating_add(*share));
-            }
-            let pending = PendingGammaEmission::<T>::get(netuid).to_u64();
-            let accrued = removed.iter().fold(0u64, |accrued, (_, share)| {
-                accrued.saturating_add(Self::mul_div_u64(pending, *share, total))
-            });
-            PendingGammaEmission::<T>::insert(
-                netuid,
-                AlphaBalance::from(pending.saturating_sub(accrued)),
-            );
-            let returned = UnconvertedGammaEmission::<T>::take(netuid, target)
-                .saturating_add(AlphaBalance::from(accrued));
-            PendingServerEmission::<T>::mutate(netuid, |total| {
-                *total = total.saturating_add(returned);
-            });
-            Self::store_subnet_emission_split(netuid, weights, GammaEmission::truncate_from(kept));
-        }
-    }
-
-    /// Worst-case weight of [`Self::remove_gamma_emission_target`]: every subnet's split read
-    /// and rewritten. Only live subnets have splits.
-    pub fn remove_gamma_emission_target_weight() -> Weight {
-        let subnets = u64::from(TotalNetworks::<T>::get());
-        T::DbWeight::get().reads_writes(
-            subnets.saturating_mul(5),
-            subnets.saturating_mul(5).saturating_add(1),
-        )
-    }
+    // Silt: `remove_gamma_emission_target` removed with the gamma emission whitelist
+    // (gamma credits removed Dec 10).
 }

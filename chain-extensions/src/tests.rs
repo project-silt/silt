@@ -723,7 +723,7 @@ fn get_stake_info_returns_encoded_runtime_value() {
 }
 
 #[test]
-fn get_alpha_price_returns_encoded_price() {
+fn get_alpha_price_returns_zero() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(8001);
         let owner_coldkey = U256::from(8002);
@@ -731,11 +731,10 @@ fn get_alpha_price_returns_encoded_price() {
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        // Silt: the price comes from the order book (the mock oracle).
-        let expected_price = U64F64::from_num(1.5);
-        mock::set_mock_alpha_price(netuid, expected_price);
-        let expected_price_scaled = expected_price.saturating_mul(U64F64::from_num(1_000_000_000));
-        let expected_price_u64: u64 = expected_price_scaled.saturating_to_num();
+        // Silt (Dec 10): no alpha price is exposed on chain; the function returns 0 even
+        // when a test price is set.
+        mock::set_mock_alpha_price(netuid, U64F64::from_num(1.5));
+        let expected_price_u64: u64 = 0;
 
         let mut env = MockEnv::new(FunctionId::GetAlphaPriceV1, caller, netuid.encode());
 
