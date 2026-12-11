@@ -32,9 +32,9 @@ A chain validator secures the whole chain. A subnet validator grades work for on
 
 ## Subnets are permanent
 
-Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, no limit on the number of subnets and no waiting period between registrations. Registering burns SILT: 1 SILT at first, doubling with each registration and decaying back toward 1 SILT over time. [Registration pricing](tokenomics.md#burns)
+Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and decaying back toward 1 SILT over about 7 days. The pace and the decay are fixed at genesis (being built). [Registration pricing](tokenomics.md#burns)
 
-**Why?** Real work takes time. A research group might spend six months on an experiment before it has anything to show. In Bittensor, subnets compete for a limited number of slots, and a quiet subnet can be pruned and lose everything its contributors built. On Silt, a subnet keeps its number, its token and its history for good. People can commit to a subnet knowing it won't vanish under them. The registration burn, not a slot limit, keeps registrations from being spammed.
+**Why?** Real work takes time. A research group might spend six months on an experiment before it has anything to show. In Bittensor, subnets compete for a limited number of slots, and a quiet subnet can be pruned and lose everything its contributors built. On Silt, a subnet keeps its number, its token and its history for good. People can commit to a subnet knowing it won't vanish under them. The daily pace and the registration burn, not a slot limit, keep registrations from being spammed.
 
 ## Each subnet sets its own rules
 
