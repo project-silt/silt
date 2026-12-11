@@ -131,14 +131,64 @@ where
     .fuse();
     let mut check_ins = Box::pin(run_check_ins(chain.clone(), keystore.clone(), shared.clone())).fuse();
 
+    // Wait `$d` while still serving gossip and check-ins; stop if the gossip engine stops.
+    macro_rules! wait {
+        ($d:expr) => {{
+            let mut delay = Box::pin(futures_timer::Delay::new($d)).fuse();
+            loop {
+                futures::select! {
+                    _ = delay => break,
+                    _ = engine_fut => return,
+                    _ = check_ins => {}
+                }
+            }
+        }};
+    }
+
     let mut syncing = false;
+    let mut missing_state_logged = false;
     loop {
+        // Still syncing (far behind what peers announce): neither vote nor observe. A syncing
+        // node finalizes through the justifications that block sync imports; gossiped commits
+        // are for blocks it has not imported yet, and running a voter on them only failed
+        // with "unknown block" and restarted every second (rc8, W6 sync-from-genesis crash).
+        // Votes heard now are for older sets and rounds, so the listen-only window below
+        // starts again once the node has caught up. Without this, a node restarted with an
+        // empty database finished its window while syncing, then voted in the current round
+        // before hearing its own earlier votes there, and equivocated. (A first version
+        // compared the best block's slot with the clock; on a slow chain with many empty
+        // slots that read as "behind" for ever, and finality never came back.)
+        if params_sync.is_major_syncing() {
+            if !syncing {
+                log::info!(target: LOG_TARGET, "⏳ Catching up with the chain; finality follows imported justifications until then");
+            }
+            syncing = true;
+            wait!(Duration::from_secs(1));
+            continue;
+        }
+        if syncing {
+            syncing = false;
+            if voter_enabled {
+                shared.doppelganger.restart();
+            }
+        }
+
         let client = chain.client.clone();
         let info = client.info();
+        // rc8 (W6): a missing finality state must never end finality. It happened on a node
+        // syncing from genesis: an imported justification finalized ~2,700 blocks at once
+        // between `info()` and this read, the database pruned the state of the old finalized
+        // block, and the essential task exited, taking the node down. Read again from a
+        // fresh `info()` until it answers.
         let Some(set_id) = chain.derived_set(info.finalized_hash, info.finalized_number) else {
-            log::error!(target: LOG_TARGET, "no finality state at #{}; finality stops", info.finalized_number);
-            return;
+            if !missing_state_logged {
+                log::warn!(target: LOG_TARGET, "no finality state at #{} yet; retrying", info.finalized_number);
+                missing_state_logged = true;
+            }
+            wait!(Duration::from_secs(1));
+            continue;
         };
+        missing_state_logged = false;
         // A fresh `ApiRef` for each block: sp_api refuses calls at a second block on the
         // same handle (that once hid the pending change and restarted voters every second).
         let members = client
@@ -258,36 +308,6 @@ where
         }
         net.send_neighbor();
         net.send_hellos();
-
-        // Still syncing (far behind what peers announce): do not vote yet. Votes heard now
-        // are for older sets and rounds, so the listen-only window below starts again once
-        // the node has caught up. Without this, a node restarted with an empty database
-        // finished its window while syncing, then voted in the current round before hearing
-        // its own earlier votes there, and equivocated. (A first version compared the best
-        // block's slot with the clock; on a slow chain with many empty slots that read as
-        // "behind" for ever, and finality never came back.)
-        if voter_enabled && !voting.is_empty() {
-            let behind = params_sync.is_major_syncing();
-            if behind {
-                if !syncing {
-                    log::info!(target: LOG_TARGET, "⏳ Catching up with the chain before voting");
-                }
-                syncing = true;
-                let mut delay = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
-                loop {
-                    futures::select! {
-                        _ = delay => break,
-                        _ = engine_fut => return,
-                        _ = check_ins => {}
-                    }
-                }
-                continue;
-            }
-            if syncing {
-                syncing = false;
-                shared.doppelganger.restart();
-            }
-        }
 
         // Doppelganger check: listen (gossip only) before any local voter may sign. A voter
         // that skipped its votes would otherwise sit in an incomplete round.
