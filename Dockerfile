@@ -49,8 +49,10 @@ FROM ${BASE_IMAGE} AS subtensor
 RUN addgroup --system --gid 10001 subtensor && \
   adduser  --system --uid 10001 --gid 10001 --home /home/subtensor --disabled-password subtensor
 
-# Install gosu for privilege dropping
-RUN apt-get update && apt-get install -y gosu && \
+# Install gosu for privilege dropping, and root CA certificates: the node loads the system's
+# native roots at start for its HTTPS clients (drand beacon fetch) and exits without them
+# ("no native root CA certificates found").
+RUN apt-get update && apt-get install -y --no-install-recommends gosu ca-certificates && \
   rm -rf /var/lib/apt/lists/*
 
 # Writable data directory to be used as --base-path
@@ -95,8 +97,10 @@ FROM ${BASE_IMAGE} AS subtensor-local
 RUN addgroup --system --gid 10001 subtensor && \
   adduser  --system --uid 10001 --gid 10001 --home /home/subtensor --disabled-password subtensor
 
-# Install gosu for privilege dropping
-RUN apt-get update && apt-get install -y gosu && \
+# Install gosu for privilege dropping, and root CA certificates: the node loads the system's
+# native roots at start for its HTTPS clients (drand beacon fetch) and exits without them
+# ("no native root CA certificates found").
+RUN apt-get update && apt-get install -y --no-install-recommends gosu ca-certificates && \
   rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /data && chown -R subtensor:subtensor /data

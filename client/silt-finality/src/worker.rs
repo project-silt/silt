@@ -119,7 +119,16 @@ where
 {
     let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled, sync: params_sync } = params;
     let engine = net.engine.clone();
-    let mut engine_fut = future::poll_fn(move |cx| engine.lock().poll_unpin(cx)).fuse();
+    let reporter = net.validator.clone();
+    let mut engine_fut = future::poll_fn(move |cx| {
+        let mut engine = engine.lock();
+        // Reputation changes decided by the gossip validator (bad votes, floods, ...).
+        for (who, change) in reporter.take_reports() {
+            engine.report(who, change);
+        }
+        engine.poll_unpin(cx)
+    })
+    .fuse();
     let mut check_ins = Box::pin(run_check_ins(chain.clone(), keystore.clone(), shared.clone())).fuse();
 
     let mut syncing = false;

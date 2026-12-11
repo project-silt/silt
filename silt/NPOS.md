@@ -719,6 +719,35 @@ The node loads seat keys only at start.
 
 **Why there is no live key pickup:** every key must pass the doppelganger listen, the watermark and the first-use floor (6.3) before it signs. Those run at start. Picking a key up mid-run would need a second path through them, and a mistake there could double-sign. A restart is short and safe: the node keeps its database.
 
+**Full nodes follow finality without being reserved peers (fixed Dec 10).** W6 found that a
+node started with only `--bootnodes` never finalized: the Silt finality protocol admitted
+reserved peers only. Now:
+- any connected peer joins the finality protocol in bounded slots (25 in, 15 out, plus all
+  reserved peers) and receives commits, so RPC nodes, explorers, siltapp and exchange nodes
+  finalize like everyone else;
+- votes go only to reserved peers and peers that run as validators. Observers need only
+  commits, and this keeps vote traffic off them;
+- non-reserved peers are rate-limited (200 messages and 2 MiB per second) before anything is
+  decoded, their votes are dropped unverified unless they are validators, and their catch-up
+  requests are answered at most every 5 s. Reserved peers have no limits, so strangers can't
+  crowd out the validators' own vote exchange;
+- undecodable messages, bad signatures, bad commits and bad catch-ups cost reputation, so the
+  network layer drops and bans repeat offenders.
+
+**Operator rule:** validators list each other in `--reserved-nodes` (they need each other's
+votes). Nobody needs to reserve full nodes. Test: `silt/localnet/finality/observers.sh`
+(one validator, three bootnode-only observers; prints finality and gossip bandwidth).
+
+**RPC on a validator.** A validator refuses `--rpc-external`. That is upstream Substrate's
+rule and intended: an external RPC on a block producer is a risk. If you must reach a
+validator's RPC from outside its container, use `--unsafe-rpc-external --rpc-methods safe`
+and publish the port on 127.0.0.1 only (W6's setup), or better, query a separate full node.
+
+**Root CA certificates.** The node loads the system's root certificates at start for its
+HTTPS clients (the drand beacon fetch) and exits with "no native root CA certificates found"
+without them. On a plain Debian or Ubuntu host or image, install `ca-certificates`. The repo
+Dockerfile's runtime images do.
+
 ### 6.6 Post-quantum accounts only (Lee, Dec 10)
 
 **The rule:** the runtime refuses every signed transaction whose signer is not a post-quantum

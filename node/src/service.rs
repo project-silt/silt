@@ -25,6 +25,11 @@ use sp_runtime::traits::Block as BlockT;
 use sp_silt_consensus::{FinalityCertificate, SiltConsensusApi};
 use stc_shield::{self, MemoryShieldKeystore};
 use std::path::PathBuf;
+
+/// Silt finality gossip slots for non-reserved peers (reserved peers come on top). Enough for
+/// RPC nodes, explorers and exchanges to follow finality without unbounded fan-out.
+const FINALITY_IN_PEERS: u32 = 25;
+const FINALITY_OUT_PEERS: u32 = 15;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::{sync::Arc, time::Duration};
 use stp_shield::ShieldKeystorePtr;
@@ -267,17 +272,24 @@ where
     let metrics = NB::register_notification_metrics(maybe_registry);
 
     let genesis_hash = client.block_hash(0u32)?.expect("Genesis block exists; qed");
+    let finality_trusted: Vec<_> =
+        config.network.default_peers_set.reserved_nodes.iter().map(|r| r.peer_id).collect();
     let finality_protocol = sc_silt_finality::protocol_name(&genesis_hash);
     let (finality_protocol_config, finality_notification_service) = NB::notification_config(
         finality_protocol.clone().into(),
         Vec::new(),
         sc_silt_finality::MAX_NOTIFICATION_SIZE,
         None,
+        // Silt (Dec 10, W6): any connected peer may join, in bounded slots, so every full node
+        // (RPC, explorer, exchange) receives commits and follows finality. It used to be
+        // reserved-only (in/out 0, Deny): a full node reached by --bootnodes never finalized.
+        // Reserved peers keep their own slots and are trusted by the gossip validator; others
+        // are rate-limited there and get commits but not votes (client/silt-finality gossip.rs).
         sc_network::config::SetConfig {
-            in_peers: 0,
-            out_peers: 0,
-            reserved_nodes: Vec::new(),
-            non_reserved_mode: sc_network::config::NonReservedPeerMode::Deny,
+            in_peers: FINALITY_IN_PEERS,
+            out_peers: FINALITY_OUT_PEERS,
+            reserved_nodes: config.network.default_peers_set.reserved_nodes.clone(),
+            non_reserved_mode: config.network.default_peers_set.non_reserved_mode.clone(),
         },
         metrics.clone(),
         peer_store_handle,
@@ -495,6 +507,7 @@ where
     // Silt finality: voters for local committee seats, or an observer.
     let (inbound_tx, inbound_rx) = mpsc::unbounded();
     let validator = Arc::new(GossipValidator::new(shared.clone(), inbound_tx));
+    validator.set_trusted(finality_trusted);
     let engine = sc_network_gossip::GossipEngine::new(
         network.clone(),
         sync_service.clone(),
