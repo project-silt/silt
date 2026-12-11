@@ -82,7 +82,7 @@ Operators can track the number of resting orders, the disk space their node uses
 
 ## Use staking income for recurring buys (founding software only)
 
-Automatic buy plans aren't in Silt v2 at launch. Automatic alpha buys are decided for Silt v2 and being built, and may work differently. On the founding practice software, a chain staker can sign a plan once to spend a share of future SILT staking income on alpha. For the 1,000-grain GAMMA lot above, this plan reserves 10%, caps the price at 0.10 SILT per GAMMA and caps each purchase at 0.25 SILT. Set up the RPC, genesis and wallet first. [CLI guide](siltcli.md)
+Automatic buy plans aren't in Silt v2. Staking rewards are paid in SILT, and anyone who wants to buy alpha regularly can automate it with their own bot. On the founding practice software, a chain staker can sign a plan once to spend a share of future SILT staking income on alpha. For the 1,000-grain GAMMA lot above, this plan reserves 10%, caps the price at 0.10 SILT per GAMMA and caps each purchase at 0.25 SILT. Set up the RPC, genesis and wallet first. [CLI guide](siltcli.md)
 
 ```sh
 ./siltcli subnet set-buy-plan GAMMA 10 --max-price 100 --max-spend 0.25

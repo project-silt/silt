@@ -56,10 +56,6 @@
 <td>All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission.</td>
 </tr>
 <tr>
-<td>Auto-buy alpha</td>
-<td>Optional: put a share of staking rewards toward a subnet's alpha (being built)</td>
-</tr>
-<tr>
 <td>Fees</td>
 <td>Paid in SILT only</td>
 </tr>
@@ -93,18 +89,10 @@
 <p>Silt v2 starts at block 400,001 with <strong>one chain validator, run by the founder</strong>, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.</p>
 <p><strong>What this means for trust.</strong> Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. <a href="governance.html">Governance</a></p>
 <h2 id="rewards">Rewards</h2>
-<p>All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid <strong>per era</strong>, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. <a href="tokenomics.html">SILT supply</a></p>
+<p>All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid <strong>per era</strong>, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. <a href="tokenomics.html">SILT supply</a></p>
+<p><strong>No auto-buy.</strong> Silt v2 has no protocol rule that spends staking rewards on alpha. Anyone who wants to buy a subnet's alpha regularly can automate it with their own bot.</p>
 <p><strong>Why is early issuance high?</strong> By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.</p>
 <p>Fees are paid in SILT only. How fees are shared is being built.</p>
-<h2 id="auto-buy-subnet-alpha-being-built">Auto-buy subnet alpha (being built)</h2>
-<p>Stakers can opt in to put a share of their staking rewards toward a subnet's alpha. It works like this:</p>
-<ul>
-<li>Opted-in rewards for the same subnet are <strong>pooled</strong>, so they buy together.</li>
-<li>Purchases are <strong>price-capped</strong> against the order book's average price, so a thin or moved book can't make the pool overpay.</li>
-<li>Buying is <strong>spread over time</strong> instead of happening all at once.</li>
-<li>Bought alpha is <strong>staked by default</strong>.</li>
-</ul>
-<p>It's off unless you turn it on, and you choose the share and the subnet.</p>
 <h2 id="unstaking">Unstaking</h2>
 <p><strong>Nominators</strong> can unstake instantly. Rewards are paid per era (24 hours), so if you unstake partway through an era, you forfeit that era's reward.</p>
 <p><strong>Chain validators</strong> have an <strong>unbonding delay</strong> on their own stake (the length is being built). Their stake stays at risk of slashing for a while after they stop.</p>
@@ -122,4 +110,4 @@
 <p>Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works for Stellar's known institutions, but it is hard to combine with open entry. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. NPoS is well understood and lets anyone take part. Silt still credits Stellar for the design of its order book. <a href="alpha-markets.html">How the order book works</a></p>
 <h2 id="credits">Credits</h2>
 <p>Silt v2 is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a> by the Opentensor Foundation (Apache-2.0). Its staking, elections and rewards are modeled on Polkadot's NPoS in Parity's <a href="https://github.com/paritytech/polkadot-sdk" target="_blank" rel="noopener" aria-description="Opens in a new tab">polkadot-sdk</a>, adapted for post-quantum keys.</p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#chain-validators-and-nominators">Chain validators and nominators</a><a href="#elections">Elections</a><a href="#launch-one-chain-validator-first">Launch: one chain validator first</a><a href="#rewards">Rewards</a><a href="#auto-buy-subnet-alpha-being-built">Auto-buy subnet alpha (being built)</a><a href="#unstaking">Unstaking</a><a href="#slashing">Slashing</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#before-silt-v2-dont-bond">Before Silt v2: don&#x27;t bond</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#chain-validators-and-nominators">Chain validators and nominators</a><a href="#elections">Elections</a><a href="#launch-one-chain-validator-first">Launch: one chain validator first</a><a href="#rewards">Rewards</a><a href="#unstaking">Unstaking</a><a href="#slashing">Slashing</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#before-silt-v2-dont-bond">Before Silt v2: don&#x27;t bond</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>

@@ -14,7 +14,6 @@ From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** inste
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
 | Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
 | Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
-| Auto-buy alpha | Optional: put a share of staking rewards toward a subnet's alpha (being built) |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but you forfeit the current era's reward. Chain validators: an unbonding delay (being built). |
 | Double-signing | A chain validator's own stake is slashed, and the slashed SILT is burned. Nominators are never slashed. |
@@ -45,22 +44,13 @@ Silt v2 starts at block 400,001 with **one chain validator, run by the founder**
 
 ## Rewards
 
-All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. [SILT supply](tokenomics.md)
+All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
+
+**No auto-buy.** Silt v2 has no protocol rule that spends staking rewards on alpha. Anyone who wants to buy a subnet's alpha regularly can automate it with their own bot.
 
 **Why is early issuance high?** By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.
 
 Fees are paid in SILT only. How fees are shared is being built.
-
-## Auto-buy subnet alpha (being built)
-
-Stakers can opt in to put a share of their staking rewards toward a subnet's alpha. It works like this:
-
-- Opted-in rewards for the same subnet are **pooled**, so they buy together.
-- Purchases are **price-capped** against the order book's average price, so a thin or moved book can't make the pool overpay.
-- Buying is **spread over time** instead of happening all at once.
-- Bought alpha is **staked by default**.
-
-It's off unless you turn it on, and you choose the share and the subnet.
 
 ## Unstaking
 

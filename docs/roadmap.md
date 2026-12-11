@@ -48,7 +48,6 @@ The v2 code is in development and is not public yet. It will be published, with 
 | Permanent subnets with a SILT burn to register | Done, tested locally |
 | Nominated proof of stake (chain validators, nominators, Phragmén elections, per-era rewards, instant unstaking for nominators, unbonding delay and slashing for chain validators) with post-quantum keys | Decided, being built |
 | More chain validators, after multi-validator testing | Target early January |
-| Auto-buy subnet alpha with a share of staking rewards (opt-in) | Decided, being built |
 | Migration that keeps all mainnet history | To do |
 | Updated wallets, CLI and docs | To do |
 
