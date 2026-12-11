@@ -15,9 +15,10 @@
 //! - voter ids are seat ids (`u32`) and signatures are ML-DSA-65 (3,309 bytes);
 //! - rounds are paced at `RoundPeriodMs` (genesis parameter, 30 s on mainnet);
 //! - a node can hold several seats and runs one voter per committee seat it holds;
-//! - with a large committee, commits are gossiped only every [`COMMIT_GOSSIP_EVERY_ROUNDS`]
-//!   rounds (and for committee changes); with a small one ([`COMMIT_EVERY_ROUND_UP_TO`]
-//!   members or fewer) every round, so observers finalize as fast as voters;
+//! - commits are gossiped every [`commit_every`] rounds (and for committee changes): every
+//!   round up to [`COMMIT_EVERY_ROUND_UP_TO`] members, then one round more per that many
+//!   members, so a commit's bytes per round stay about the same and observers lag at most a
+//!   few rounds;
 //! - committee changes are read from runtime state (`finality_state`) at the finalized block
 //!   rather than tracked in a client-side fork tree;
 //! - warp sync is not supported in this phase.
@@ -44,13 +45,21 @@ pub use worker::{FinalityParams, run_finality};
 use sp_core::H256;
 use sp_silt_consensus::{SeatId, Signature};
 
-/// With a large committee, commits are gossiped only every this many rounds.
+/// Neighbor packets are resent every this many worker ticks.
 pub const COMMIT_GOSSIP_EVERY_ROUNDS: u64 = 10;
 /// Committees up to this size gossip a commit every round. Full nodes (RPC, explorers,
-/// exchanges) finalize only from commits: they no longer catch up on rounds (W7 N-M2), so
-/// every-10-rounds left them up to 10 rounds (5 minutes on mainnet) behind. A commit carries
-/// about two thirds of the members' signatures (3,309 bytes each): ~75 KB at 32 members.
+/// exchanges) finalize only from commits: they no longer catch up on rounds (W7 N-M2). A
+/// commit carries about two thirds of the members' signatures (3,309 bytes each): ~75 KB at
+/// 32 members.
 pub const COMMIT_EVERY_ROUND_UP_TO: usize = 32;
+
+/// Rounds between gossiped commits for a committee of `members` (W7 re-check: scale with the
+/// committee, no cliff at 32): 1 up to 32 members, 2 up to 64, ..., 5 for the configured 150.
+/// A commit's size grows with the committee, so the bytes per round stay near the 32-member
+/// level, and observers lag at most this many rounds (2.5 minutes at 150 on mainnet).
+pub fn commit_every(members: usize) -> u64 {
+    members.div_ceil(COMMIT_EVERY_ROUND_UP_TO).max(1) as u64
+}
 /// Most bytes in one finality notification (a catch-up of 150 × 2 votes fits).
 pub const MAX_NOTIFICATION_SIZE: u64 = 2 * 1024 * 1024;
 /// Log target.
@@ -143,6 +152,12 @@ pub fn from_vote(v: &sp_silt_consensus::VoteMessage) -> finality_grandpa::Messag
 mod tests {
     use super::*;
     use codec::Encode;
+
+    #[test]
+    fn commits_thin_out_with_the_committee_without_a_cliff() {
+        assert_eq!([1, 32, 33, 64, 65, 150, 1_000].map(commit_every), [1, 1, 2, 2, 3, 5, 32]);
+        assert_eq!(commit_every(0), 1);
+    }
 
     #[test]
     fn vote_message_is_scale_identical_to_grandpa() {
