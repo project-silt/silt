@@ -16,7 +16,7 @@ use pallet_subtensor::{
 };
 use sp_core::{Get, U256};
 use sp_runtime::PerU16;
-use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
+use subtensor_runtime_common::{AlphaBalance, MechId, NetUid, TaoBalance, Token};
 mod commit_burn;
 pub mod mock;
 mod pow_difficulty;
@@ -1260,6 +1260,38 @@ mod sudo_set_nominator_min_required_stake {
             assert_eq!(
                 SubtensorModule::get_nominator_min_required_stake(),
                 5 * default_min_stake.to_u64() / 1_000_000
+            );
+        });
+    }
+
+    #[test]
+    fn raising_the_factor_clears_nominations_below_the_new_minimum() {
+        new_test_ext().execute_with(|| {
+            // DefaultMinStake is 2,000,000 here: factor 10,000,000 -> minimum 20,000,000.
+            assert_ok!(AdminUtils::sudo_set_nominator_min_required_stake(
+                <<Test as Config>::RuntimeOrigin>::root(),
+                10_000_000
+            ));
+            assert_eq!(SubtensorModule::get_nominator_min_required_stake(), 20_000_000);
+            let (owner, hotkey, nominator, netuid) =
+                (U256::from(1), U256::from(2), U256::from(3), NetUid::from(1));
+            assert_ok!(SubtensorModule::create_account_if_non_existent(&owner, &hotkey));
+            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+                &hotkey,
+                &nominator,
+                netuid,
+                AlphaBalance::from(30_000_000),
+            );
+            // Factor 20,000,000 -> minimum 40,000,000: the 30,000,000 nomination is small. The
+            // old check compared the new factor with the old absolute minimum (both 20,000,000)
+            // and cleared nothing.
+            assert_ok!(AdminUtils::sudo_set_nominator_min_required_stake(
+                <<Test as Config>::RuntimeOrigin>::root(),
+                20_000_000
+            ));
+            assert_eq!(
+                SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &nominator, netuid),
+                AlphaBalance::ZERO
             );
         });
     }
