@@ -1719,3 +1719,20 @@ fn no_seat_rotates_to_a_public_dev_key_on_a_real_chain() {
         assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), dev.public(), pop(&dev, 1)));
     });
 }
+
+#[test]
+fn a_banned_key_signs_nothing_more() {
+    // C-L2 (W7 re-check): the banned key stays in SeatKeys, but no seal or vote verifies
+    // against it, and its seat leads no slot.
+    new_test_ext().execute_with(|| {
+        start();
+        let key_gen = Seats::<Test>::get(1).unwrap().key_gen;
+        assert!(SiltSeats::usable_key(1, key_gen).unwrap().is_well_formed());
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(1, 0))));
+        let key = SiltSeats::usable_key(1, key_gen).unwrap();
+        assert!(!key.is_well_formed(), "a banned key verifies nothing");
+        for slot in 0..500u64 {
+            assert_ne!(SiltSeats::slot_leader(slot).map(|l| l.0), Some(1));
+        }
+    });
+}

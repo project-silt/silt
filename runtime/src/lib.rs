@@ -1562,7 +1562,8 @@ impl_runtime_apis! {
             seat: sp_silt_consensus::SeatId,
             key_gen: sp_silt_consensus::KeyGen,
         ) -> Option<sp_silt_consensus::ConsensusKey> {
-            pallet_silt_seats::SeatKeys::<Runtime>::get(seat, key_gen)
+            // C-L2: a banned key verifies nothing (no seals, no votes).
+            Seats::usable_key(seat, key_gen)
         }
 
         fn seats_for_keys(
