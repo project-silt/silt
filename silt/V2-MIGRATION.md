@@ -326,13 +326,15 @@ node-subtensor v2-migration verify-declarations declarations.json
 #    legacy records and nonces, sudo, founding key windows
 python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
     --params params.json --report out/genesis-report.json --expected-genesis 0x… \
-    --expected-code-sha256 <your srtool build> --rebuilt-spec <your rebuilt raw spec> \
+    --expected-code-sha256 <SHA256SUMS of silt/repro/build.sh> --rebuilt-spec <your rebuilt raw spec> \
     --expected-params-sha256 <the params hash Lee signed>
 ```
 
 What a verifier must supply (R-L4, W7). Each of these checks is only as independent as its inputs.
 
-- **Build the node from source** (the tagged commit) and use that node for `genesis.py build --node`.
+- **Build the runtime and the node from source with the reproducible recipe**: `silt/repro/build.sh linux/amd64 out/ node` at the tagged commit (silt/REPRODUCIBLE.md). Use that node for `genesis.py build --node`.
+  - `out/SHA256SUMS` gives `--expected-code-sha256`: the sha256 of `node_subtensor_runtime.compact.compressed.wasm`, the bytes under `:code`.
+  - An ordinary `cargo build` embeds machine-specific paths (the toolchain directory, `CARGO_HOME`, the checkout). Its wasm does not match, even from the same commit. The recipe pins the image, toolchain, paths and wasm profile, and gives the same bytes on any linux/amd64 host, native or emulated on Apple silicon.
   - Apart from `:code`, the rebuilt genesis state comes from the node's GenesisBuilder.
   - A rebuild with the released binary would only repeat that binary's output.
 - **Get `--expected-params-sha256` from Lee's signed announcement**, not from the spec or report under test.
