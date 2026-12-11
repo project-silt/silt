@@ -6,11 +6,11 @@ Silt v2 starts at block 400,001, planned for December 19, 2026. From then on, al
 
 Mine or hold your SILT in a Silt v1 account made with today's tools: [siltcli 1.0.0rc5](join.md#install-siltcli-optional) or [Silt Wallet 3.x](browser-wallet.md). Keep its recovery phrase or backup file safe. You'll need it on launch day.
 
-Don't use Silt Wallet 4 before launch.
+Silt Wallet 4 is out now on the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib) (Firefox coming soon). You can install it early and import your account to check the address. It can't send or stake until Silt v2 starts on December 19, so keep using Silt Wallet 3 or siltcli to send SILT until then.
 
 ## Launch day: open your account in Silt Wallet 4
 
-1. Install Silt Wallet 4. The Chrome Web Store link will be added here once the listing is live. Until then, get it from the [Silt Wallet releases on GitHub](https://github.com/project-silt/wallet/releases).
+1. Install Silt Wallet 4 from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox is coming soon. If you already imported your account early, skip to [Stake](#stake).
 2. Choose **Import an account**, then **Silt v1 phrase**. If you have a Silt Wallet 3.x backup file instead, choose **3.x backup file**.
 3. Enter the same 24 words, or choose the same backup file and type its password.
 
