@@ -194,3 +194,27 @@ fn the_small_nomination_sweep_runs_in_on_idle_in_batches() {
         }
     });
 }
+
+#[test]
+fn every_stake_decrease_queues_the_parents_threshold_recheck() {
+    // R-L5 (W7): recycle and burn lowered a parent's stake without queuing the child-key
+    // threshold re-check. The queue now sits in the one function every decrease goes through.
+    new_test_ext(1).execute_with(|| {
+        let netuid = NetUid::from(1);
+        add_network(netuid, 1, 0);
+        let (parent, coldkey, child) = (U256::from(1), U256::from(2), U256::from(3));
+        SubtensorModule::create_account_if_non_existent(&coldkey, &parent).unwrap();
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(&parent, &coldkey, netuid, AlphaBalance::from(1_000));
+        ChildKeys::<Test>::insert(parent, netuid, vec![(u64::MAX, child)]);
+        ChildkeyThresholdChecks::<Test>::remove(parent);
+
+        SubtensorModule::decrease_stake_for_hotkey_and_coldkey_on_subnet(&parent, &coldkey, netuid, AlphaBalance::from(10));
+        assert!(ChildkeyThresholdChecks::<Test>::contains_key(parent));
+
+        // A hotkey with no child relations is not queued.
+        ChildkeyThresholdChecks::<Test>::remove(parent);
+        ChildKeys::<Test>::remove(parent, netuid);
+        SubtensorModule::decrease_stake_for_hotkey_and_coldkey_on_subnet(&parent, &coldkey, netuid, AlphaBalance::from(10));
+        assert!(!ChildkeyThresholdChecks::<Test>::contains_key(parent));
+    });
+}
