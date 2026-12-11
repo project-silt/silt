@@ -2577,14 +2577,15 @@ fn test_revoke_child_no_min_stake_check() {
         add_network(netuid, 13, 0);
         register_ok_neuron(netuid, parent, coldkey, 0);
 
-        // Set minimum stake for setting children
+        // Set minimum stake for setting children. The parent stakes on the
+        // child's own subnet: the threshold counts only that stake (R-M4).
         StakeThreshold::<Test>::put(1_000_000_000_000);
 
-        let (_, fee) = mock::swap_tao_to_alpha(NetUid::ROOT, StakeThreshold::<Test>::get().into());
+        let (_, fee) = mock::swap_tao_to_alpha(netuid, StakeThreshold::<Test>::get().into());
         SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
             &parent,
             &coldkey,
-            NetUid::ROOT,
+            netuid,
             (StakeThreshold::<Test>::get() + fee).into(),
         );
 
@@ -2604,7 +2605,7 @@ fn test_revoke_child_no_min_stake_check() {
         SubtensorModule::decrease_stake_for_hotkey_and_coldkey_on_subnet(
             &parent,
             &coldkey,
-            NetUid::ROOT,
+            netuid,
             (StakeThreshold::<Test>::get() + fee).into(),
         );
 
@@ -4615,7 +4616,9 @@ fn test_live_children_suspended_when_parent_falls_below_threshold() {
         ));
         wait_and_set_pending_children(f.netuid);
         SubtensorModule::recheck_childkey_threshold(&owner_hotkey);
-        assert!(ChildkeyThresholdSuspended::<Test>::contains_key(
+        // R-M4: the flag marks a parent short on a subnet where it has children; the owner is
+        // exempt on its own subnet and has no relations elsewhere, so it is not flagged.
+        assert!(!ChildkeyThresholdSuspended::<Test>::contains_key(
             owner_hotkey
         ));
         assert_eq!(
