@@ -267,6 +267,15 @@ impl GossipValidator {
         *self.own_seats.write() = seats;
     }
 
+    /// Does this node hold a seat of the current set? Only then does it vote, and so ask for
+    /// (and accept) catch-ups; a node with keys for no seat of this set only observes
+    /// (rc9c, val8).
+    fn holds_current_seat(&self) -> bool {
+        let view = self.view.read();
+        let Some(set) = view.set.as_ref() else { return false };
+        self.own_seats.read().iter().any(|s| set.members.iter().any(|(ms, _, _)| ms == s))
+    }
+
     pub fn peers(&self) -> Vec<PeerId> {
         self.peers.read().keys().copied().collect()
     }
@@ -526,7 +535,7 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 // its catch-up requests were most of a validator's upload to observers.
                 if *set_id == set.set_id
                     && *round > view.round.saturating_add(1)
-                    && !self.own_seats.read().is_empty()
+                    && self.holds_current_seat()
                     && self.maybe_ask_catch_up(sender, trusted || self.authorities.read().contains(sender))
                 {
                     let req = GossipMessage::CatchUpRequest { set_id: set.set_id, round: view.round }.encode();
@@ -591,7 +600,7 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 // Only an answer to a request this node sent, within the timeout (N-M2). An
                 // observer never asks (it has no seats), so it never verifies a catch-up.
                 let asked = self.catch_up_asked.lock().remove(sender).is_some_and(|t| t.elapsed() <= CATCH_UP_TIMEOUT);
-                if !asked || self.own_seats.read().is_empty() {
+                if !asked || !self.holds_current_seat() {
                     self.report(sender, COST_UNSOLICITED_CATCH_UP);
                     return ValidationResult::Discard;
                 }
@@ -1015,6 +1024,23 @@ mod tests {
             assert!(matches!(Validator::<TestBlock>::validate(&v, &mut ctx, &peer, &msg), ValidationResult::Discard));
         }
         assert_eq!(reasons(&v), vec![COST_UNSOLICITED_CATCH_UP.reason; 2]);
+    }
+
+    #[test]
+    fn a_pure_observer_does_not_request_catch_ups() {
+        // rc9c (val8): keys for a seat outside the current set make no voter, so no requests.
+        let (v, _signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let ahead = GossipMessage::Neighbor { set_id: 1, round: 9, last_finalized: 0 }.encode();
+        for seats in [HashSet::new(), [7].into()] {
+            v.set_own_seats(seats);
+            Validator::<TestBlock>::validate(&v, &mut ctx, &PeerId::random(), &ahead);
+        }
+        assert!(ctx.sent.is_empty());
+        // A seat of the set does ask.
+        v.set_own_seats([0].into());
+        Validator::<TestBlock>::validate(&v, &mut ctx, &PeerId::random(), &ahead);
+        assert_eq!(ctx.sent.len(), 1);
     }
 
     #[test]
