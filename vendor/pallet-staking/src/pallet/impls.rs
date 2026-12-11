@@ -421,16 +421,6 @@ impl<T: Config> Pallet<T> {
 		}
 		let dest = Self::payee(StakingAccount::Stash(stash.clone()))?;
 
-		// Silt: auto-buy may take a share of the payout; it is minted to its account here and
-		// counted in the returned imbalance like the rest of the reward.
-		let mut diverted = PositiveImbalanceOf::<T>::zero();
-		let mut amount = amount;
-		if let Some((to, share)) = <T::RewardDivert as crate::RewardDivert<_, _>>::divert(stash, amount) {
-			let share = share.min(amount);
-			diverted = asset::mint_creating::<T>(&to, share);
-			amount = amount.saturating_sub(diverted.peek());
-		}
-
 		let maybe_imbalance = match dest {
 			RewardDestination::Stash => asset::mint_into_existing::<T>(stash, amount),
 			RewardDestination::Staked => Self::ledger(Stash(stash.clone()))
@@ -458,15 +448,7 @@ impl<T: Config> Pallet<T> {
 						asset::mint_creating::<T>(&controller, amount)
 		}),
 		};
-		// Silt: fold the diverted share into the imbalance.
-		match maybe_imbalance {
-			Some(mut imbalance) => {
-				imbalance.subsume(diverted);
-				Some((imbalance, dest))
-			},
-			None if !diverted.peek().is_zero() => Some((diverted, dest)),
-			None => None,
-		}
+		maybe_imbalance.map(|imbalance| (imbalance, dest))
 	}
 
 	/// Plan a new session potentially trigger a new era.

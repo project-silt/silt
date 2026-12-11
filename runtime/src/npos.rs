@@ -120,7 +120,6 @@ impl pallet_staking::Config for Runtime {
     type BenchmarkingConfig = StakingBenchmarkingConfig;
     type Filter = frame_support::traits::Nothing;
     type MaxValidatorSet = MaxValidatorSet;
-    type RewardDivert = AutoBuy;
 }
 
 // ---------------------------------------------------------------- the election (review P-1)
@@ -522,67 +521,3 @@ impl Contains<RuntimeCall> for NposCallFilter {
     }
 }
 
-// ---------------------------------------------------------------- staker auto-buy
-
-/// Auto-buy trades through the order book as a taker that never rests (silt/NPOS.md 8).
-pub struct AutoBuyOnOrderBook;
-impl pallet_silt_autobuy::AutoBuyMarket<AccountId> for AutoBuyOnOrderBook {
-    fn twap(netuid: NetUid) -> U64F64 {
-        OrderBook::twap(netuid)
-    }
-
-    fn tradable(netuid: NetUid) -> bool {
-        <SubtensorModule as silt_market_interface::AlphaLedger<AccountId>>::subnet_tradable(netuid)
-    }
-
-    fn min_amount() -> u64 {
-        OrderBookMinOfferAmount::get()
-    }
-
-    fn buy(who: &AccountId, netuid: NetUid, silt: u64, limit: silt_market_interface::Price) -> sp_runtime::DispatchResult {
-        OrderBook::do_place_offer(
-            who,
-            netuid,
-            silt_market_interface::Side::Buy,
-            silt,
-            limit,
-            None,
-            None,
-            pallet_silt_orderbook::OnLimit::Cancel,
-        )?;
-        // A remainder that no longer crosses would rest on the book (OnLimit::Cancel only
-        // refunds at the crossing limit). Auto-buy is a taker that never rests: cancel it,
-        // which refunds its escrow and deposit. The pot places offers only here.
-        for offer in OrderBook::offers_of(who) {
-            OrderBook::cancel_offer(RuntimeOrigin::signed(who.clone()), offer.id)?;
-        }
-        Ok(())
-    }
-}
-
-parameter_types! {
-    /// One round per staking era (24 h of 3 s blocks).
-    pub const AutoBuyRoundPeriod: u32 = 28_800;
-    /// Each round spends over 6 hours.
-    pub const AutoBuyWindow: u32 = 7_200;
-    /// Never more than 5% over the 24-hour TWAP.
-    pub const AutoBuyMaxPremium: Perbill = Perbill::from_percent(5);
-    /// One slice: a taker buy at the most crossings, then cancelling any remainder.
-    pub AutoBuySliceWeight: Weight = <pallet_silt_orderbook::weights::SubstrateWeight<Runtime>
-        as pallet_silt_orderbook::WeightInfo>::place_offer(OrderBookMaxCrossingsPerCall::get())
-        .saturating_add(<pallet_silt_orderbook::weights::SubstrateWeight<Runtime>
-            as pallet_silt_orderbook::WeightInfo>::cancel_offer());
-}
-
-impl pallet_silt_autobuy::Config for Runtime {
-    type Currency = Balances;
-    type AlphaLedger = SubtensorModule;
-    type Market = AutoBuyOnOrderBook;
-    type RoundPeriod = AutoBuyRoundPeriod;
-    type BuyWindow = AutoBuyWindow;
-    type MaxPremium = AutoBuyMaxPremium;
-    type MaxSubnetsPerBlock = ConstU32<4>;
-    type MaxSettlementsPerBlock = ConstU32<64>;
-    type SliceWeight = AutoBuySliceWeight;
-    type WeightInfo = pallet_silt_autobuy::weights::SubstrateWeight<Runtime>;
-}

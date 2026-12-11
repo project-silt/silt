@@ -323,12 +323,6 @@ pub mod pallet {
 		/// another way (such as pools).
 		type Filter: Contains<Self::AccountId>;
 
-		// Silt: a hook that may send part of a staker's payout to another account (auto-buy).
-		/// Called once per payout to a stash. Returns the account and amount (at most the
-		/// payout) to mint there instead of to the payee. `()` diverts nothing.
-		#[pallet::no_default_bounds]
-		type RewardDivert: crate::RewardDivert<Self::AccountId, BalanceOf<Self>>;
-
 		/// Some parameters of the benchmarking.
 		#[cfg(feature = "std")]
 		type BenchmarkingConfig: BenchmarkingConfig;
@@ -387,7 +381,6 @@ pub mod pallet {
 			type MaxControllersInDeprecationBatch = ConstU32<100>;
 			type EventListeners = ();
 			type Filter = Nothing;
-			type RewardDivert = (); // Silt
 			#[cfg(feature = "std")]
 			type BenchmarkingConfig = crate::TestBenchmarkingConfig;
 			type WeightInfo = ();

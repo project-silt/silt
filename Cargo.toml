@@ -80,7 +80,6 @@ sc-silt-finality = { path = "client/silt-finality" }
 finality-grandpa = { version = "0.16.3", default-features = false }
 silt-market-interface = { default-features = false, path = "primitives/market-interface" }
 pallet-silt-orderbook = { default-features = false, path = "pallets/orderbook" }
-pallet-silt-autobuy = { default-features = false, path = "pallets/autobuy" }
 silt-orderbook-runtime-api = { default-features = false, path = "pallets/orderbook/runtime-api" }
 silt-orderbook-rpc = { default-features = false, path = "pallets/orderbook/rpc" }
 subtensor-transaction-fee = { default-features = false, path = "pallets/transaction-fee" }

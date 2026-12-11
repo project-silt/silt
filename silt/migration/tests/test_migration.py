@@ -307,13 +307,12 @@ class Genesis(unittest.TestCase):
         self.assertEqual(b[h(acct(1))], 15 * GRAIN)
         self.assertEqual(b[h(acct(2))], 10 * GRAIN)
         # acct(5) held 300 grains, below ED: it goes to the reward pot, and the sponsor tops
-        # the reward pot and the auto-buy pot up to ED.
+        # the reward pot up to ED.
         self.assertNotIn(h(acct(5)), b)
         self.assertEqual(plan["dust"], [{"account": h(acct(5)), "grains": 300}])
         self.assertEqual(b[h(gen.POT_ACCOUNT)], 500)
-        self.assertEqual(b[h(gen.AUTOBUY_POT_ACCOUNT)], 500)
         sponsored = {x["to"]: x["grains"] for x in plan["sponsored"]}
-        self.assertEqual(sponsored, {h(gen.POT_ACCOUNT): 200, h(gen.AUTOBUY_POT_ACCOUNT): 500})
+        self.assertEqual(sponsored, {h(gen.POT_ACCOUNT): 200})
         v = plan["validator"]
         self.assertEqual((v["stash"], v["self_stake"]), (h(acct(4)), 1_000 * GRAIN))
         self.assertTrue(v["legacy_account"])
@@ -340,13 +339,17 @@ class Genesis(unittest.TestCase):
                 gen.check_params(params_for(self.e, **over), self.e, self.sha)
 
     def test_testnet_transfers(self):
-        to = ss58_encode(acct(20))
+        # The target is a post-quantum-looking account (no classical key can sign for it), as
+        # genesis requires for testnet roles (NPOS.md 6.6).
+        target = next(a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))
+                      if rejects_legacy_public_keys(a))
+        to = ss58_encode(target)
         p = params_for(self.e, network="testnet", id="silt-testnet",
                        validator={"stash": to, "session_key": h(mldsa_key(1))},
                        testnet_transfers=[{"from": h(acct(4)), "to": to, "grains": 2_000 * GRAIN}])
         gen.check_params(p, self.e, self.sha)
         plan = gen.plan_genesis(self.e, p)
-        self.assertEqual(plan["balances"][h(acct(20))], 2_000 * GRAIN)
+        self.assertEqual(plan["balances"][h(target)], 2_000 * GRAIN)
         self.assertEqual(sum(plan["balances"].values()), 100_000 * GRAIN)
         self.assertFalse(plan["validator"]["legacy_account"])
         with self.assertRaisesRegex(gen.GenesisError, "silt-testnet"):
@@ -418,7 +421,7 @@ class Genesis(unittest.TestCase):
         self.assertEqual((patch["staking"]["validatorCount"], patch["staking"]["minValidatorBond"]),
                          (1, 1_000 * GRAIN))
         self.assertEqual(patch["session"]["keys"], [[stash, stash, {"silt": gen.key_hash(mldsa_key(1))}]])
-        self.assertEqual(patch["autoBuy"], {"endowPot": False})
+        self.assertNotIn("autoBuy", patch)  # auto-buy was removed (silt/AUTOBUY-REMOVAL.md)
         rec = gen.predecessor_record(self.e, self.sha, "ab" * 32)
         self.assertEqual(len(rec), 1 + 32 + 4 + 32 * 4)
         d = gen.decode_predecessor(rec)

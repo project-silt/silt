@@ -296,7 +296,6 @@ pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
 
     serde_json::json!({
         "balances": { "balances": balances },
-        "autoBuy": { "endowPot": true },
         "hashedAccounts": { "legacyAccounts": [legacy_v1] },
         "session": { "keys": session_keys },
         "staking": {

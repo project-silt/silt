@@ -20,7 +20,6 @@ use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
 use pallet_silt_seats::Call as SeatsCall;
 use pallet_session::Call as SessionCall;
-use pallet_silt_autobuy::Call as AutoBuyCall;
 use pallet_staking::Call as StakingCall;
 use pallet_silt_orderbook::Call as OrderBookCall;
 use pallet_subtensor::Call as SubtensorCall;
@@ -77,13 +76,12 @@ call_filter_group!(
     ]
 );
 
-// Silt v2 (NPoS): staking, session keys, validator keys and auto-buy plans move or lock
+// Silt v2 (NPoS): staking, session keys and validator keys move or lock
 // value or decide who signs. Inventory-only for now: only `Any` grants them (a Polkadot-style
 // `Staking` proxy type can come later).
 call_filter_group!(
     NposCalls,
     [
-        RuntimeCall::AutoBuy(AutoBuyCall::set_plan),
         RuntimeCall::Seats(SeatsCall::end_guaranteed_seat),
         RuntimeCall::Seats(SeatsCall::set_validator_key),
         RuntimeCall::Session(SessionCall::purge_keys),
