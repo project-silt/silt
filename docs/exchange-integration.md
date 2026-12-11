@@ -193,7 +193,7 @@ v2 nodes serve standard Substrate JSON-RPC over HTTP and WebSocket on one port (
 
 Silt v2 also has methods for subnets and the Alpha Market (`orderbook_*` and subtensor methods). An exchange that lists only SILT doesn't need them. Finality RPC methods for Silt v2 are being built.
 
-**Public endpoint.** `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` serve the proof-of-work chain today. **To be confirmed:** whether they switch to v2 or move. Use public endpoints only for cross-checks, never as your source of truth.
+**Public endpoints.** Silt v2 uses `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org` from launch. The v1 proof-of-work chain moves to `https://v1-rpc.siltnetwork.org/` and `wss://v1-rpc.siltnetwork.org/ws` from launch day, and stays there until it ends at block 400,000. Until launch day, the `rpc.siltnetwork.org` addresses still serve v1. (Being built.) Use public endpoints only for cross-checks, never as your source of truth.
 
 **Explorer.** [siltapp.io](https://siltapp.io/#explorer) will follow v2 after the switch.
 
