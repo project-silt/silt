@@ -619,7 +619,7 @@ python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export expo
     --expected-code-sha256 <SHA256SUMS of silt/repro/build.sh> --rebuilt-spec <your genesis.py build>/….raw.json
 ```
 The verifier rebuilds the raw spec with `genesis.py build`, using its own reproducible build of the
-runtime and node (`silt/repro/build.sh linux/amd64 out/ node`, silt/REPRODUCIBLE.md), the same export and the same params. `verify_v2.py` then compares every key and value
+runtime and node (`silt/repro/build.sh linux/amd64 ~/silt-out/ node`, silt/REPRODUCIBLE.md), the same export and the same params. `verify_v2.py` then compares every key and value
 of the chain's genesis state with that rebuilt spec, so nothing in the spec can be changed
 unseen (W7 R-M2). The build is deterministic: two builds give byte-identical raw specs.
 `verify_v2.py` also checks the balances (the stash's 1,000 SILT held by staking), issuance,
