@@ -54,10 +54,21 @@ impl OpaqueKeys for SiltSessionKeys {
 
 /// Equivocation reports go to staking (offences) in session-driven mode.
 pub trait SeatOffence<AccountId> {
-    fn report(offender: AccountId, kind: EquivocationKind);
+    /// `session` is the session the offence happened in, and `validator_count` that
+    /// session's validator count (C-H2), not the session the report lands in.
+    fn report(offender: AccountId, kind: EquivocationKind, session: u32, validator_count: u32);
 }
 impl<A> SeatOffence<A> for () {
-    fn report(_: A, _: EquivocationKind) {}
+    fn report(_: A, _: EquivocationKind, _: u32, _: u32) {}
+}
+
+/// When an equivocation happened, as its evidence says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OffenceTime {
+    /// A block equivocation's slot.
+    Slot(u64),
+    /// A vote equivocation's finality set.
+    Set(sp_silt_consensus::SetId),
 }
 
 /// Each block's author (era points).
@@ -129,7 +140,12 @@ impl<T: Config> Pallet<T> {
                     .then_some(seat_id)
             })
             .collect();
-        let seats: Vec<SeatId> = aligned.iter().flatten().copied().collect();
+        let all: Vec<SeatId> = aligned.iter().flatten().copied().collect();
+        // Seats that kept missing their slots last session sit this one out (C-M2), unless
+        // that would leave no leader at all.
+        let present: Vec<SeatId> = all.iter().copied().filter(|s| !SitOutNextSession::<T>::contains_key(s)).collect();
+        let _ = SitOutNextSession::<T>::clear(u32::MAX, None);
+        let seats = if present.is_empty() { all } else { present };
         SessionSeats::<T>::put(BoundedVec::truncate_from(aligned));
         if seats.is_empty() {
             log::error!(target: LOG_TARGET, "no session validator has a seat key; keeping the old set");
@@ -186,6 +202,8 @@ impl<T: Config> SessionHandler<T::AccountId> for Pallet<T> {
     fn on_genesis_session<Ks: OpaqueKeys>(validators: &[(T::AccountId, Ks)]) {
         let accounts: Vec<T::AccountId> = validators.iter().map(|(a, _)| a.clone()).collect();
         Self::set_session_validators(&accounts);
+        Self::note_session(accounts.len() as u32);
+        SetSession::<T>::insert(0, 0);
         // Set 0 is the genesis committee: redraw it from the session's validators.
         let members = Self::draw_committee(EligibleCount::<T>::get(), &Self::committee_seed(0, 0));
         if !members.is_empty() {
@@ -201,6 +219,7 @@ impl<T: Config> SessionHandler<T::AccountId> for Pallet<T> {
         LastSessionEpoch::<T>::put(CurrentEpoch::<T>::get());
         let accounts: Vec<T::AccountId> = validators.iter().map(|(a, _)| a.clone()).collect();
         Self::set_session_validators(&accounts);
+        Self::note_session(accounts.len() as u32);
         Self::redraw_committee();
     }
 

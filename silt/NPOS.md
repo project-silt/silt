@@ -166,7 +166,8 @@ Fee payment in alpha is removed (section 9). Auto-buy is removed (section 8).
   - slashed validators are chilled
     (`sdk/substrate/frame/staking/src/slashing.rs:30-48`);
   - every slash is deferred **27 eras** so it can be cancelled before it lands;
-  - part of the slash goes to the reporter (`SlashRewardFraction` 10%).
+  - no reporter is paid: equivocation reports are unsigned and name no reporter, so the
+    whole slash is burned (decision 3). `SlashRewardFraction` is set but never used.
 - **Disabling:** `UpToLimitWithReEnablingDisablingStrategy`. No offline slashing; Polkadot
   removed ImOnline.
 - **Finality weight:** equal per validator, as in GRANDPA. The threshold is
@@ -451,17 +452,25 @@ What session requires (`sdk/substrate/frame/session/src/lib.rs`):
 
 - Phase 3's block and vote equivocation proofs stay, checked in `validate_unsigned` and reported
   by nodes automatically.
-- On dispatch the engine finds the offender's stash and session from its set history and builds
-  `SiltBlockEquivocationOffence` or `SiltVoteEquivocationOffence`. These are copies of BABE's
-  and GRANDPA's offences: IDs `*b"silt:blk-equivoc"` / `*b"silt:vot-equivoc"`, and
-  `slash_fraction = (3k/n)²`.
-- It then calls `pallet_offences::report_offence`. The reporter is the block author's stash.
+- On dispatch the engine dates the offence by its evidence (C-H2, Dec 10): a block
+  equivocation by its slot's session, and a vote equivocation by the session its finality
+  set was enacted in, from `Seats::SessionHistory` and `Seats::SetSession`. It passes that
+  session and that session's validator count. Staking then slashes the exposure of the era it
+  happened in, even if the validator has since left the set. Proofs older than 162 sessions
+  (27 eras, the slash deferral) are refused.
+- Each offence is reported once, keyed by `(seat, slot)` or `(seat, set, round, phase)`, not by
+  the proof's bytes (C-M1: swapped halves were a second slash). The keys expire with their
+  session.
+- The offence has `slash_fraction = (3k/n)²`.
+- It then calls `pallet_offences::report_offence` with no reporter. The whole slash is burned.
 - `pallet_offences`:
   - `IdentificationTuple = historical::IdentificationTuple<Runtime>`;
   - `OnOffenceHandler = Staking` (`sdk/substrate/frame/staking/src/pallet/impls.rs:1745`).
 - From there everything is Polkadot: spans, nominator slashes, the 27-era deferral, chilling and
   disabling.
-- `T::Slash` burns and lowers `TotalIssuance`. The offender's keys are banned in the registry.
+- `T::Slash` burns and lowers `TotalIssuance`. The offender's ML-DSA key is banned in the
+  registry when the offence is reported (C-L2), so a leaked key never signs again. The
+  validator sets a new key with `Seats::set_validator_key`.
 
 ### 5.4 EraPayout and fees
 

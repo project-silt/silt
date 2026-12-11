@@ -163,9 +163,13 @@ fn validator_slash_is_deferred_and_the_stewards_can_cancel_until_day_90() {
         })).is_ok());
         run_to_era(2);
         // An equivocation by the only validator: (3·1/1)² capped at 100% of its own stake.
+        let now_session = Session::current_index();
+        let validators = Session::validators().len() as u32;
         <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
             alice(),
             pallet_silt_seats::EquivocationKind::Block,
+            now_session,
+            validators,
         );
         let era = ActiveEra::<Runtime>::get().unwrap().index;
         // Staking applies a slash at the start of era slash_era + SlashDeferDuration + 1.
@@ -178,6 +182,8 @@ fn validator_slash_is_deferred_and_the_stewards_can_cancel_until_day_90() {
         <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
             alice(),
             pallet_silt_seats::EquivocationKind::Vote,
+            now_session,
+            validators,
         );
         assert_eq!(UnappliedSlashes::<Runtime>::get(apply_at).len(), 1);
 
@@ -335,6 +341,73 @@ fn closed_calls_stay_closed_inside_every_wrapper() {
 }
 
 #[test]
+fn equivocations_are_dated_by_their_evidence_and_reported_once() {
+    use pallet_silt_seats::{Error, OffenceTime, ReportedOffences, SessionHistory};
+    ext().execute_with(|| {
+        run_to_era(2);
+        // The seats session counter follows pallet-session.
+        assert_eq!(Seats::current_session(), Session::current_index());
+        // C-H2: a block from the genesis epoch, and a vote in set 0, are dated to session 0,
+        // not to today's session.
+        let genesis_slot = pallet_silt_seats::GenesisSlot::<Runtime>::get().unwrap();
+        assert_eq!(Seats::offence_session(OffenceTime::Slot(genesis_slot)).ok(), Some((0, 1)));
+        assert_eq!(Seats::offence_session(OffenceTime::Set(0)).ok(), Some((0, 1)));
+        // A slot in the future is not evidence of anything.
+        assert!(Seats::offence_session(OffenceTime::Slot(u64::MAX)).is_err());
+        // Staking slashes the era the offence happened in (era 0), not the active era.
+        <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
+            alice(),
+            pallet_silt_seats::EquivocationKind::Block,
+            0,
+            1,
+        );
+        let defer = <Runtime as pallet_staking::Config>::SlashDeferDuration::get();
+        assert_eq!(UnappliedSlashes::<Runtime>::get(defer + 1).len(), 1, "slashed for era 0");
+        // C-M1: one canonical key per offence; a second report of it (however its proof is
+        // encoded, halves swapped or not) is refused.
+        let key = Seats::block_offence_key(0, genesis_slot);
+        ReportedOffences::<Runtime>::insert(0, key, ());
+        assert!(matches!(
+            Seats::ensure_new_offence(key, OffenceTime::Slot(genesis_slot)),
+            Err(Error::<Runtime>::AlreadySlashed)
+        ));
+        assert_eq!(
+            Seats::vote_offence_key(0, 3, 7, 1),
+            Seats::vote_offence_key(0, 3, 7, 1),
+        );
+        assert_ne!(Seats::vote_offence_key(0, 3, 7, 0), Seats::vote_offence_key(0, 3, 7, 1));
+        // C-H2: proofs older than the slash deferral are refused, and their dedup entries go.
+        SessionHistory::<Runtime>::mutate(|h| {
+            if let Some(last) = h.last_mut() {
+                last.0 = pallet_silt_seats::OFFENCE_MAX_AGE_SESSIONS + 1;
+            }
+        });
+        assert!(matches!(
+            Seats::offence_session(OffenceTime::Slot(genesis_slot)),
+            Err(Error::<Runtime>::ProofTooOld)
+        ));
+    });
+}
+
+#[test]
+fn a_seat_that_keeps_missing_sits_out_from_the_next_session_but_never_the_last_one() {
+    // C-M2: missed slots never change the leader schedule mid-session; a flagged seat sits out
+    // the next session, unless it is the only one (then it stays, so slots have a leader).
+    ext().execute_with(|| {
+        run_to(1);
+        let seat = pallet_silt_seats::SeatOf::<Runtime>::get(alice()).unwrap();
+        pallet_silt_seats::SitOutNextSession::<Runtime>::insert(seat, ());
+        let session = Session::current_index();
+        while Session::current_index() == session {
+            produce(System::block_number() + 1);
+        }
+        assert!(pallet_silt_seats::SitOutNextSession::<Runtime>::iter().next().is_none());
+        assert_eq!(pallet_silt_seats::EligibleCount::<Runtime>::get(), 1);
+        assert_eq!(pallet_silt_seats::Eligible::<Runtime>::get(0), Some(seat));
+    });
+}
+
+#[test]
 fn rewards_conserve_silt_to_the_rao() {
     ext().execute_with(|| {
         let issuance0 = u64::from(Balances::total_issuance());
@@ -469,9 +542,13 @@ fn the_guaranteed_validator_is_slashable_and_an_unready_seat_keeps_the_previous_
         let other = candidate("//Other", 5_000, true);
         run_to_era(2);
         // Full (100%) slash of Alice's own stake for an equivocation, applied after the delay.
+        let now_session = Session::current_index();
+        let validators = Session::validators().len() as u32;
         <npos::ReportEquivocation as pallet_silt_seats::SeatOffence<AccountId>>::report(
             alice(),
             pallet_silt_seats::EquivocationKind::Block,
+            now_session,
+            validators,
         );
         let era = ActiveEra::<Runtime>::get().unwrap().index;
         let apply_at = era + <Runtime as pallet_staking::Config>::SlashDeferDuration::get() + 1;
