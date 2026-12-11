@@ -19,10 +19,13 @@ ENV RUSTUP_TOOLCHAIN=1.89.0 \
 
 # g++ builds binaryen (wasm-opt-sys), which compacts the wasm. Pinned to a Debian snapshot
 # of the base image's date, so the compiler is the same on every machine.
+# RB-8: the node build (`build.sh ... node`) also needs protoc (litep2p), clang and libclang
+# (bindgen for librocksdb-sys) and make (jemalloc). The runtime wasm uses none of them, and the
+# node step checks that its embedded wasm is byte-identical to the runtime-only build.
 RUN echo "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20250908T000000Z bookworm main" > /etc/apt/sources.list \
     && rm -f /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
-    && apt-get install -y --no-install-recommends g++ \
+    && apt-get install -y --no-install-recommends g++ protobuf-compiler clang libclang-dev make \
     && rm -rf /var/lib/apt/lists/*
 
 RUN rustup toolchain install 1.89.0 --profile minimal --component rust-src --target wasm32v1-none \
