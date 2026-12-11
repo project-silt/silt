@@ -1,4 +1,5 @@
-//! A self-contained, network-independent receiving address for hashed accounts.
+//! A self-contained, network-independent `silt_` address for hashed and post-quantum
+//! accounts (every v2 account; Silt v1 accounts keep only their `5…` address).
 //!
 //! The descriptor reveals only the initial commitment, never a signing key.
 //! The checksum detects transcription errors; it does not authenticate a sender.
@@ -6,7 +7,6 @@
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use codec::Decode;
-use sp_core::crypto::{AccountId32, Ss58AddressFormat, Ss58Codec};
 use sp_core::hashing::blake2_256;
 use subtensor_hashed::Descriptor;
 
@@ -96,14 +96,35 @@ pub fn decode_hashed_receiving_address(address: &str) -> Result<Vec<u8>, CoreErr
 }
 
 impl Keypair {
-    /// Return the ordinary SS58 address for fixed ML-DSA, or the receiving
-    /// descriptor for a registered account, without exposing a signing key.
+    /// The account's `silt_` address (Lee, Dec 11: every v2 account has one), without
+    /// exposing a signing key. Fixed profiles use the same encoding as rotating ones.
+    ///
+    /// A fixed key restored from its `5…` address alone (watch-only, no descriptor) cannot
+    /// rebuild its descriptor, so it keeps the `5…` address; both forms are the same
+    /// account and both are accepted everywhere.
     pub fn hashed_receiving_address(&self) -> Result<String, CoreError> {
         if is_fixed_pq_crypto(self.crypto_type()) {
-            return Ok(self.ss58_address());
+            return match self.authorization_descriptor() {
+                Ok(descriptor) => encode_mldsa_receiving_address(&descriptor),
+                Err(_) => Ok(self.ss58_address()),
+            };
         }
         encode_hashed_receiving_address(&self.authorization_descriptor()?)
     }
+}
+
+/// Convert a `silt_` address to the `5…` (SS58, prefix 42) address of the same account.
+///
+/// Payments always go to this account; the `silt_` form only carries the public
+/// descriptor and a checksum. Accepts every `silt_` form (classical hashed, rotating and
+/// fixed ML-DSA-65 and Falcon). v1 accounts have no `silt_` form.
+pub fn silt_address_to_ss58(address: &str) -> Result<String, CoreError> {
+    if !address.starts_with(PREFIX) {
+        return Err(crypto_err("a Silt address in this form starts with silt_"));
+    }
+    let descriptor = decode_hashed_receiving_address(address)?;
+    let public = Keypair::from_hashed_descriptor(&descriptor, super::DEFAULT_SS58_FORMAT)?;
+    Ok(public.ss58_address())
 }
 
 fn mldsa_checksum(descriptor: &[u8]) -> [u8; CHECKSUM_LEN] {
@@ -114,17 +135,37 @@ fn mldsa_checksum(descriptor: &[u8]) -> [u8; CHECKSUM_LEN] {
     checksum
 }
 
-/// Registered profiles retain their descriptor-bearing receiving address.
-/// Registration-free profiles use ordinary SS58; their descriptor cannot be
-/// recovered from the address and is unnecessary for receiving funds.
+/// The descriptor-level form of the stateless validity check (`Header::is_valid_stateless`
+/// needs the public key, which a `silt_` address does not carry): a supported fixed
+/// profile whose derived account cannot be authorized by an Ed25519 or Sr25519 key.
+fn is_valid_stateless_descriptor(descriptor: &subtensor_hashed::mldsa::Descriptor) -> bool {
+    descriptor.is_supported()
+        && descriptor.is_stateless()
+        && subtensor_hashed::mldsa::rejects_legacy_public_keys(&subtensor_hashed::mldsa::account_id(
+            descriptor,
+        ))
+}
+
+fn is_legacy_profile(descriptor: &[u8]) -> bool {
+    descriptor.len() == subtensor_hashed::mldsa::Descriptor::ENCODED_LEN
+        && descriptor[0] == subtensor_hashed::mldsa::VERSION
+        && descriptor[1] == subtensor_hashed::mldsa::LEGACY_ALGORITHM
+}
+
+/// Every post-quantum account profile has a `silt_` address: the 66-byte descriptor plus
+/// its checksum in the `silt/ms/v2/receiving` domain (rotating and fixed ML-DSA-65 and
+/// Falcon alike), 104 characters. The Silt v1 profile (11) has none: a v1 account's ID
+/// is not derivable from a descriptor, so it keeps its `5…` address.
 pub fn encode_mldsa_receiving_address(descriptor: &[u8]) -> Result<String, CoreError> {
+    if is_legacy_profile(descriptor) {
+        return Err(crypto_err(
+            "v1 accounts have no silt_ address; use their address that starts with 5",
+        ));
+    }
     let parsed = subtensor_hashed::mldsa::Descriptor::from_bytes(descriptor)
         .map_err(|_| crypto_err("invalid post-quantum receiving descriptor"))?;
-    if parsed.is_stateless() {
-        return Ok(
-            AccountId32::new(subtensor_hashed::mldsa::account_id(&parsed))
-                .to_ss58check_with_version(Ss58AddressFormat::custom(super::DEFAULT_SS58_FORMAT)),
-        );
+    if parsed.is_stateless() && !is_valid_stateless_descriptor(&parsed) {
+        return Err(crypto_err("invalid post-quantum receiving descriptor"));
     }
     let mut body = descriptor.to_vec();
     body.extend_from_slice(&mldsa_checksum(descriptor));
@@ -150,10 +191,13 @@ pub fn decode_mldsa_receiving_address(address: &str) -> Result<Vec<u8>, CoreErro
     if body[66..] != mldsa_checksum(descriptor) {
         return Err(crypto_err("post-quantum receiving checksum mismatch"));
     }
+    if is_legacy_profile(descriptor) {
+        return Err(crypto_err("v1 accounts have no silt_ address"));
+    }
     let parsed = subtensor_hashed::mldsa::Descriptor::from_bytes(descriptor)
         .map_err(|_| crypto_err("invalid post-quantum receiving descriptor"))?;
-    if parsed.is_stateless() {
-        return Err(crypto_err("unsupported post-quantum receiving descriptor"));
+    if parsed.is_stateless() && !is_valid_stateless_descriptor(&parsed) {
+        return Err(crypto_err("invalid post-quantum receiving descriptor"));
     }
     Ok(descriptor.to_vec())
 }
@@ -204,25 +248,132 @@ mod tests {
     }
 
     #[test]
-    fn fixed_mldsa_has_only_an_ordinary_receiving_address() {
+    fn fixed_mldsa_has_a_silt_address_with_the_rotating_encoding() {
+        // Lee, Dec 11 (option A): every v2 account has a silt_ address.
         let key = Keypair::from_seed(&[7; 32], CRYPTO_MLDSA65_FIXED).unwrap();
         let descriptor = key.mldsa_descriptor().unwrap();
-        assert_eq!(
-            encode_mldsa_receiving_address(&descriptor).unwrap(),
-            key.ss58_address()
-        );
+        let address = encode_mldsa_receiving_address(&descriptor).unwrap();
         let mut body = descriptor.clone();
         body.extend_from_slice(&mldsa_checksum(&descriptor));
-        for prefix in [PREFIX, "tao_", "bth2_"] {
+        assert_eq!(address, format!("{PREFIX}{}", URL_SAFE_NO_PAD.encode(&body)));
+        assert_eq!(address.len(), 104);
+        assert_eq!(key.hashed_receiving_address().unwrap(), address);
+        assert_eq!(decode_mldsa_receiving_address(&address).unwrap(), descriptor);
+        assert_eq!(decode_hashed_receiving_address(&address).unwrap(), descriptor);
+        // Payments go to the 5… account.
+        assert_eq!(silt_address_to_ss58(&address).unwrap(), key.ss58_address());
+        for prefix in ["tao_", "bth2_"] {
             let raw = format!("{prefix}{}", URL_SAFE_NO_PAD.encode(&body));
             assert!(decode_mldsa_receiving_address(&raw).is_err());
         }
         let public = Keypair::from_mldsa_descriptor(&descriptor, 0).unwrap();
-        assert_eq!(
-            public.hashed_receiving_address().unwrap(),
-            public.ss58_address()
-        );
-        assert_ne!(public.ss58_address(), key.ss58_address());
+        assert_eq!(public.hashed_receiving_address().unwrap(), address);
+        // A watch-only key from the 5… address alone has no descriptor: it keeps 5….
+        let watch =
+            Keypair::new(Some(&key.ss58_address()), None, CRYPTO_MLDSA65_FIXED, 42).unwrap();
+        assert_eq!(watch.hashed_receiving_address().unwrap(), key.ss58_address());
+    }
+
+    #[test]
+    fn legacy_v1_profile_has_no_silt_address() {
+        let key = Keypair::from_seed(&[7; 32], CRYPTO_MLDSA65_FIXED).unwrap();
+        let mut descriptor = key.mldsa_descriptor().unwrap();
+        descriptor[1] = subtensor_hashed::mldsa::LEGACY_ALGORITHM;
+        assert!(encode_mldsa_receiving_address(&descriptor).is_err());
+        assert!(encode_hashed_receiving_address(&descriptor).is_err());
+        let mut body = descriptor.clone();
+        body.extend_from_slice(&mldsa_checksum(&descriptor));
+        let address = format!("{PREFIX}{}", URL_SAFE_NO_PAD.encode(&body));
+        assert!(decode_mldsa_receiving_address(&address).is_err());
+        assert!(decode_hashed_receiving_address(&address).is_err());
+        assert!(silt_address_to_ss58(&address).is_err());
+    }
+
+    #[test]
+    fn invalid_stateless_descriptor_is_rejected_with_a_valid_checksum() {
+        // A fixed descriptor whose derived account decodes as an Ed25519/Ristretto point
+        // could be authorized by a classical key: never encode or accept it.
+        let mut found = false;
+        for value in 0u8..=255 {
+            let descriptor = subtensor_hashed::mldsa::Descriptor {
+                version: subtensor_hashed::mldsa::VERSION,
+                algorithm: subtensor_hashed::mldsa::FIXED_ALGORITHM,
+                initial_commitment: [value; 64],
+            };
+            if subtensor_hashed::mldsa::rejects_legacy_public_keys(
+                &subtensor_hashed::mldsa::account_id(&descriptor),
+            ) {
+                continue;
+            }
+            found = true;
+            let bytes = descriptor.encode();
+            assert!(encode_mldsa_receiving_address(&bytes).is_err());
+            let mut body = bytes.clone();
+            body.extend_from_slice(&mldsa_checksum(&bytes));
+            let address = format!("{PREFIX}{}", URL_SAFE_NO_PAD.encode(&body));
+            assert!(decode_mldsa_receiving_address(&address).is_err());
+        }
+        assert!(found);
+    }
+
+    #[test]
+    fn silt_address_to_ss58_matches_every_profile_and_refuses_other_input() {
+        for crypto_type in [
+            CRYPTO_HASHED,
+            crate::keys::CRYPTO_HASHED_ED25519,
+            crate::keys::CRYPTO_MLDSA65,
+            CRYPTO_MLDSA65_FIXED,
+            crate::keys::CRYPTO_FALCON512,
+            crate::keys::CRYPTO_FALCON512_HASHED,
+            crate::keys::CRYPTO_FALCON1024,
+            crate::keys::CRYPTO_FALCON1024_HASHED,
+        ] {
+            let key = Keypair::from_seed(&[23; 32], crypto_type).unwrap();
+            let address = key.hashed_receiving_address().unwrap();
+            assert!(address.starts_with(PREFIX), "{crypto_type}");
+            assert_eq!(silt_address_to_ss58(&address).unwrap(), key.ss58_address());
+        }
+        let key = Keypair::from_seed(&[23; 32], CRYPTO_MLDSA65_FIXED).unwrap();
+        assert!(silt_address_to_ss58(&key.ss58_address()).is_err());
+        let address = key.hashed_receiving_address().unwrap();
+        assert!(silt_address_to_ss58(&address.replacen("silt_", "tao_", 1)).is_err());
+    }
+
+    /// The shared vectors (tests/vectors/silt_addresses.json) that Silt Wallet and
+    /// siltapp copy: every profile, plus v1 (no silt_) and the bad cases.
+    #[test]
+    fn shared_silt_address_vectors() {
+        let raw = include_str!("../../tests/vectors/silt_addresses.json");
+        let vectors: serde_json::Value = serde_json::from_str(raw).unwrap();
+        for case in vectors["accounts"].as_array().unwrap() {
+            let crypto_type = case["crypto_type"].as_u64().unwrap() as u8;
+            let seed = hex::decode(case["seed"].as_str().unwrap()).unwrap();
+            let key = Keypair::from_seed(&seed, crypto_type).unwrap();
+            assert_eq!(key.ss58_address(), case["ss58"].as_str().unwrap(), "{case}");
+            let silt = case["silt"].as_str().unwrap();
+            assert_eq!(key.hashed_receiving_address().unwrap(), silt, "{case}");
+            assert_eq!(silt_address_to_ss58(silt).unwrap(), case["ss58"].as_str().unwrap());
+            let descriptor = hex::decode(case["descriptor"].as_str().unwrap()).unwrap();
+            assert_eq!(key.authorization_descriptor().unwrap(), descriptor, "{case}");
+        }
+        for case in vectors["v1_accounts"].as_array().unwrap() {
+            let descriptor = hex::decode(case["descriptor"].as_str().unwrap()).unwrap();
+            assert!(encode_mldsa_receiving_address(&descriptor).is_err(), "{case}");
+            let address = case["checksummed_silt_that_must_be_rejected"].as_str().unwrap();
+            assert!(decode_hashed_receiving_address(address).is_err(), "{case}");
+        }
+        for case in vectors["bad"].as_array().unwrap() {
+            let address = case["address"].as_str().unwrap();
+            match case["expect"].as_str().unwrap() {
+                "reject" => assert!(decode_hashed_receiving_address(address).is_err(), "{case}"),
+                "other_account" => assert_ne!(
+                    silt_address_to_ss58(address).unwrap(),
+                    case["not_ss58"].as_str().unwrap(),
+                    "{case}"
+                ),
+                other => panic!("unknown expectation {other}"),
+            }
+        }
     }
 
     #[test]

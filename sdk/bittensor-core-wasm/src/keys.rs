@@ -344,6 +344,13 @@ pub fn decode_receiving_address(address: &str) -> Result<Vec<u8>, JsValue> {
     keys::decode_hashed_receiving_address(address).map_err(to_js_err)
 }
 
+/// Convert a `silt_` address to the `5…` (SS58, prefix 42) address of the same account.
+/// Payments go to that account. v1 accounts have no `silt_` form.
+#[wasm_bindgen(js_name = siltAddressToSs58)]
+pub fn silt_address_to_ss58(address: &str) -> Result<String, JsValue> {
+    keys::silt_address_to_ss58(address).map_err(to_js_err)
+}
+
 /// Verify an off-chain post-quantum proof: did `ss58` sign `message` in `domain`?
 #[wasm_bindgen(js_name = verifyOffchain)]
 pub fn verify_offchain(domain: &[u8], ss58: &str, message: &[u8], proof: &[u8]) -> bool {

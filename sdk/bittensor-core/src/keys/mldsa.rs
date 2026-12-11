@@ -709,9 +709,12 @@ mod tests {
             let key = Keypair::from_seed(&seed, CRYPTO_MLDSA65_FIXED).unwrap();
             assert_eq!(key.mldsa_profile().unwrap(), mldsa::FIXED_ALGORITHM);
             assert!(mldsa::rejects_legacy_public_keys(&key.public_key_bytes()));
-            assert_eq!(key.hashed_receiving_address().unwrap(), key.ss58_address());
+            // Every v2 account has a silt_ address (Lee, Dec 11); it pays the 5… account.
+            let silt = encode_hashed_receiving_address(&key.mldsa_descriptor().unwrap()).unwrap();
+            assert!(silt.starts_with("silt_") && silt.len() == 104);
+            assert_eq!(key.hashed_receiving_address().unwrap(), silt);
             assert_eq!(
-                encode_hashed_receiving_address(&key.mldsa_descriptor().unwrap()).unwrap(),
+                crate::keys::silt_address_to_ss58(&silt).unwrap(),
                 key.ss58_address()
             );
             let restored = Keypair::from_seed(&seed, CRYPTO_MLDSA65_FIXED).unwrap();
@@ -774,10 +777,7 @@ mod tests {
             assert!(watch.mldsa_profile().is_err()); // Hash bytes cannot identify a profile.
             assert!(watch.sign_mldsa(b"call").is_err());
             let descriptor_watch = key.public_only().unwrap();
-            assert_eq!(
-                descriptor_watch.hashed_receiving_address().unwrap(),
-                key.ss58_address()
-            );
+            assert_eq!(descriptor_watch.hashed_receiving_address().unwrap(), silt);
             assert_eq!(
                 descriptor_watch.mldsa_profile().unwrap(),
                 mldsa::FIXED_ALGORITHM

@@ -109,7 +109,17 @@ mod tests {
                 active.authorization_current_commitment().unwrap()
             );
             if fixed {
-                assert_eq!(key.hashed_receiving_address().unwrap(), key.ss58_address());
+                // Every v2 account has a silt_ address (Lee, Dec 11); it pays the 5… account.
+                let address = key.hashed_receiving_address().unwrap();
+                assert!(address.starts_with("silt_") && address.len() == 104);
+                assert_eq!(
+                    decode_hashed_receiving_address(&address).unwrap(),
+                    key.authorization_descriptor().unwrap()
+                );
+                assert_eq!(
+                    crate::keys::silt_address_to_ss58(&address).unwrap(),
+                    key.ss58_address()
+                );
                 assert!(mldsa::rejects_legacy_public_keys(&key.public_key_bytes()));
                 assert!(key.at_generation(1).is_err());
                 assert_eq!(
