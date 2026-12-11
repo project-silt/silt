@@ -126,6 +126,8 @@ GENESIS_STORAGE_ALLOW = {
               "SessionSeats", "GenesisHash", "GenesisSlot",
               # C-H2: session 0's (start slot, validator count) and set 0's session.
               "SessionHistory", "SetSession"],
+    # W7 sweep: announcements are valid from block 0 on a v2 chain.
+    "Proxy": ["AnnouncementValidFrom"],
     "Session": ["KeyOwner", "NextKeys", "QueuedKeys", "Validators"],
     "Staking": ["ActiveEra", "Bonded", "BondedEras", "CanceledSlashPayout", "CounterForValidators", "CurrentEra",
                 "CurrentPlannedSession", "ErasStakersOverview", "ErasStakersPaged", "ErasStartSessionIndex",
@@ -205,6 +207,13 @@ def check_export(export: dict) -> None:
 # W7 sweep (low): boot nodes are the first peers a new node trusts, so a Bittensor host (left
 # over from the fork) or an address without a peer id must never reach a Silt spec.
 FORBIDDEN_BOOT_HOSTS = ("opentensor", "bittensor", "finney", "latent.to", "taostats")
+# Peer ids of Bittensor's published boot nodes (finney and testnet specs, upstream
+# docker-compose). Matching the id catches the same node behind an IP literal, which the
+# host-name check cannot (W7 note 4, Dec 10).
+FORBIDDEN_BOOT_PEER_IDS = (
+    "12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC",
+    "12D3KooWPM4mLcKJGtyVtkggqdG84zWrd7Rij6PGQDoijh1X86Vr",
+)
 
 
 def check_boot_nodes(boot_nodes) -> None:
@@ -216,6 +225,8 @@ def check_boot_nodes(boot_nodes) -> None:
         low = addr.lower()
         if any(host in low for host in FORBIDDEN_BOOT_HOSTS):
             raise GenesisError(f"boot node {addr} is a Bittensor host")
+        if any(peer in addr for peer in FORBIDDEN_BOOT_PEER_IDS):
+            raise GenesisError(f"boot node {addr} is a Bittensor boot node")
         if "/p2p/12D3Koo" not in addr:
             raise GenesisError(f"boot node {addr} has no /p2p/ peer id")
 

@@ -339,10 +339,11 @@ class Genesis(unittest.TestCase):
                 gen.check_params(params_for(self.e, **over), self.e, self.sha)
 
     def test_boot_nodes_need_a_peer_id_and_no_bittensor_host(self):
-        good = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"
+        good = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
         gen.check_params(params_for(self.e, boot_nodes=[good]), self.e, self.sha)
         for nodes, why in (
             (["/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/ws/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"], "Bittensor host"),
+            (["/ip4/203.0.113.7/tcp/30333/p2p/12D3KooWPM4mLcKJGtyVtkggqdG84zWrd7Rij6PGQDoijh1X86Vr"], "Bittensor boot node"),
             (["/dns/boot.example.org/tcp/30333"], "peer id"),
             (["boot.example.org:30333"], "multiaddr"),
             ("/dns/x", "list"),
@@ -567,7 +568,7 @@ class VerifyStateDiff(unittest.TestCase):
 
     def test_spec_fields_outside_the_genesis_hash_are_checked(self):
         import verify_v2
-        boot = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"
+        boot = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
         params = {"protocol_id": "silt-testnet"}
         good = {"telemetryEndpoints": None, "protocolId": "silt-testnet", "bootNodes": [boot]}
         self.assertEqual(verify_v2.spec_fields_problems(good, params), [])
