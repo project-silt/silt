@@ -411,8 +411,12 @@ pub struct BlockEquivocationProof<Header> {
 impl<Header: HeaderT<Hash = H256>> BlockEquivocationProof<Header> {
     /// Both headers carry this slot/seat/key_gen, differ, and both seals verify with `key`.
     pub fn check(&self, genesis: &H256, key: &ConsensusKey) -> bool {
-        if self.first.hash() == self.second.hash() {
-            return false;
+        // Compare the headers without their seals (C-L3): two encodings of one signature over
+        // one block are one block, not an equivocation.
+        let pre = |h: &Header| take_seal(h.clone()).map(|(p, _)| p.hash());
+        match (pre(&self.first), pre(&self.second)) {
+            (Some(a), Some(b)) if a != b => {}
+            _ => return false,
         }
         let want = SiltPreDigest {
             slot: self.slot,
