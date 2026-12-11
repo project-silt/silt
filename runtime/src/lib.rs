@@ -1458,18 +1458,34 @@ impl_runtime_apis! {
         }
 
         fn get_preset(id: &Option<sp_genesis_builder::PresetId>) -> Option<Vec<u8>> {
-            get_preset::<RuntimeGenesisConfig>(id, |preset_id| {
-                let benchmark_id: sp_genesis_builder::PresetId = "benchmark".into();
-                if *preset_id == benchmark_id {
-                    Some(generate_genesis_json())
-                } else {
-                    None
-                }
-            })
+            // W7 sweep: the "benchmark" preset has Alice as sudo and public dev seat seeds,
+            // so it exists only in runtime-benchmarks builds, never in a production wasm.
+            #[cfg(feature = "runtime-benchmarks")]
+            {
+                get_preset::<RuntimeGenesisConfig>(id, |preset_id| {
+                    let benchmark_id: sp_genesis_builder::PresetId = "benchmark".into();
+                    if *preset_id == benchmark_id {
+                        Some(generate_genesis_json())
+                    } else {
+                        None
+                    }
+                })
+            }
+            #[cfg(not(feature = "runtime-benchmarks"))]
+            {
+                get_preset::<RuntimeGenesisConfig>(id, |_| None)
+            }
         }
 
         fn preset_names() -> Vec<sp_genesis_builder::PresetId> {
-            vec!["benchmark".into()]
+            #[cfg(feature = "runtime-benchmarks")]
+            {
+                vec!["benchmark".into()]
+            }
+            #[cfg(not(feature = "runtime-benchmarks"))]
+            {
+                Vec::new()
+            }
         }
     }
 
