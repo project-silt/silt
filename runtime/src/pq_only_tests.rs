@@ -154,3 +154,14 @@ fn unsigned_extrinsics_still_check() {
         assert!(check(xt).is_ok());
     });
 }
+
+/// Genesis writes `AdminUtils::HashedAccountsEnabled = true` as a real key: clients that read
+/// raw storage treat an absent key as off (Dec 10, found by the wallet in W3's rc4 rehearsal).
+#[test]
+fn genesis_writes_hashed_accounts_enabled_explicitly() {
+    use frame_support::storage::generator::StorageValue as _;
+    use sp_runtime::BuildStorage;
+    let storage = RuntimeGenesisConfig::default().build_storage().expect("genesis builds");
+    let key = pallet_admin_utils::HashedAccountsEnabled::<Runtime>::storage_value_final_key();
+    assert_eq!(storage.top.get(key.as_slice()), Some(&vec![1u8]));
+}

@@ -58,6 +58,24 @@ pub mod pallet {
     pub type HashedAccountsEnabled<T: Config> =
         StorageValue<_, bool, ValueQuery, DefaultHashedAccountsEnabled>;
 
+    /// Silt: genesis writes `HashedAccountsEnabled = true` explicitly. The storage default is
+    /// already true, but clients that read the raw key (wallets, explorers) see an absent key
+    /// as "off". Writing it makes the raw state say what the chain does.
+    #[pallet::genesis_config]
+    #[derive(frame_support::DefaultNoBound)]
+    pub struct GenesisConfig<T: Config> {
+        /// No settings: the build always writes `true`.
+        #[serde(skip)]
+        pub _config: core::marker::PhantomData<T>,
+    }
+
+    #[pallet::genesis_build]
+    impl<T: Config> BuildGenesisConfig for GenesisConfig<T> {
+        fn build(&self) {
+            HashedAccountsEnabled::<T>::put(true);
+        }
+    }
+
     /// Configure the pallet by specifying the parameters and types on which it depends.
     #[pallet::config]
     pub trait Config: frame_system::Config + pallet_subtensor::pallet::Config {
