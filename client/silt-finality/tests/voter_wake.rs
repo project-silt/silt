@@ -170,3 +170,90 @@ async fn a_seated_voter_with_spent_timers_reads_a_commit_behind_a_refused_catch_
     assert_eq!(run(true, true).await, 10, "with Rewake the commit finalizes");
     assert_eq!(run(true, false).await, 0, "the bare channel strands it (the upstream bug this guards)");
 }
+
+/// R9c-L1 with the real voter: a refused round-R catch-up (real votes, a base above their
+/// targets) must not stop the honest round-R one. Both go through the real `CatchUpGate` and
+/// its callbacks, so the voter's own outcomes (Bad, then Good) drive the gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_catch_up_does_not_burn_its_round_with_the_real_voter() {
+    use finality_grandpa::{Prevote, SignedPrecommit, SignedPrevote};
+    use sc_silt_finality::worker::CatchUpGate;
+
+    let s0 = signer(0);
+    let set = Arc::new(SetInfo::new(SET, vec![(0, 0, s0.public())]).unwrap());
+    let shared = Arc::new(Shared::new(
+        genesis(),
+        Duration::from_secs(3600),
+        Metrics::default(),
+        Arc::new(VoteJournal::new(None)),
+        Arc::new(Doppelganger::new(Duration::ZERO, true)),
+    ));
+    let env = Arc::new(Environment {
+        chain: Arc::new(Line { finalized: Mutex::new(0) }),
+        net: Arc::new(Silent),
+        set: set.clone(),
+        local: None,
+        shared,
+    });
+    let (tx, rx) = mpsc::unbounded::<Item>();
+    let voter = Voter::new(
+        env,
+        set.voters.clone(),
+        (Rewake(rx), sc_silt_finality::NullSink),
+        5,
+        Vec::new(),
+        (genesis(), 0),
+        (genesis(), 0),
+    );
+    let state = voter.voter_state();
+    let best = move || state.get().best_round.0;
+    let task = tokio::spawn(async move {
+        let _ = voter.await;
+    });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(best(), 6);
+
+    let round = 10u64;
+    let t = 10u32;
+    let sign = |msg: VoteMessage| s0.sign(context::FINALITY_VOTE, &vote_payload(&genesis(), SET, round, &msg));
+    let catch_up = |base: u32| CatchUp {
+        round_number: round,
+        prevotes: vec![SignedPrevote { prevote: Prevote::new(hash(t), t), signature: sign(VoteMessage::Prevote(hash(t), t)), id: 0 }],
+        precommits: vec![SignedPrecommit {
+            precommit: Precommit::new(hash(t), t),
+            signature: sign(VoteMessage::Precommit(hash(t), t)),
+            id: 0,
+        }],
+        base_hash: hash(base),
+        base_number: base,
+    };
+    let gate = CatchUpGate::default();
+    // Real round-10 votes with a base above their target: the voter refuses it.
+    let cbs = gate.admit(round, Some(best()), 1).expect("first copy forwarded");
+    for cb in cbs {
+        tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up(15), cb))).unwrap();
+    }
+    for _ in 0..100 {
+        if gate.fresh(round, Some(best())) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(best(), 6, "the bad catch-up was refused");
+
+    // The honest round-10 catch-up is still forwarded, and the voter applies it.
+    let cbs = gate.admit(round, Some(best()), 1).expect("the honest copy is forwarded");
+    for cb in cbs {
+        tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up(0), cb))).unwrap();
+    }
+    for _ in 0..100 {
+        if best() == round + 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(best(), round + 1, "the voter moved to the round after the catch-up");
+    // Accepted: the round is done, even against a stale view of the voter's round.
+    assert!(!gate.fresh(round, Some(0)));
+    task.abort();
+}
