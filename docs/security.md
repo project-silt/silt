@@ -80,13 +80,13 @@ Every transaction fee is set and paid in SILT. There is no paying a fee by selli
 
 **Why?** If subnets can be removed, someone can try to get a rival removed, or a subnet's users can lose their alpha and stake overnight. Permanent subnets remove that whole class of attack. Anyone building on a subnet knows it will still exist next year.
 
-**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which then falls by the last price paid every 7 days (201,600 blocks) until it is back at 1 SILT. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are fixed at genesis, and sudo can't lower them. The SILT is burned, not locked, and is never refunded. *Being built.*
+**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are fixed at genesis, and sudo can't lower them. The SILT is burned, not locked, and is never refunded. *Being built.*
 
 **Why?** Subnets are unlimited and permanent, so something has to stop someone registering thousands of them. The daily limit caps how fast anyone can register, and a doubling price makes a burst very expensive while keeping a single registration cheap. Burning instead of locking means there is no deposit to reclaim, so creating a subnet is a real, one-way cost.
 
-**Planned: a maximum price.** Because the price can double between signing and inclusion, registration will take an optional maximum. If the burn is higher when the transaction runs, it fails and nothing is burned.
+**Check the price right before you register.** The registration call takes no maximum price, and someone else's registration just ahead of yours can double your cost. Check the price (`subnetInfo_getLockCost`) and the next allowed block (`subnetInfo_getNextRegistrationBlock`) right before you send, and use a short-lived (mortal) transaction.
 
-**Why?** Without a limit, someone could register just ahead of you and double your cost without warning.
+**Why?** The price changes with every registration and every block, so a stale quote can be wrong by the time your transaction runs.
 
 ## Post-quantum accounts
 

@@ -13,7 +13,7 @@ SILT is Silt's native token. It pays the people who secure the chain, it pays tr
 | Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
 | Mined before Silt v2 | About 100,000 SILT (blocks 1 to 400,000) |
 | Who earns new SILT | Miners until block 400,000. Then the chain validators and nominators who secure Silt v2, by stake. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is. |
-| Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT over about 7 days. At most one per day. |
+| Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration. The quote then falls back to the last price paid after 7 days and to the 1 SILT floor after at most 14 days. At most one per day. |
 
 ## Issuance and halvings
 
@@ -45,7 +45,7 @@ A burn removes SILT permanently. The main burn is subnet registration.
 
 - The price starts at 1 SILT and never goes below it.
 - Each registration doubles the price for the next one: right after someone pays P, the next quote is 2 × P.
-- From there the quote falls steadily, by P every 201,600 blocks (about 7 days), until it is back at 1 SILT. In full: max(2 × last paid − last paid × blocks since ÷ 201,600, 1 SILT). After a 1 SILT registration, the quote starts at 2 SILT and is back at 1 SILT 7 days later. After a 4 SILT registration, it starts at 8 SILT, is at 4 SILT after 7 days and reaches 1 SILT after 10.5 days.
+- From there the quote falls steadily, by P every 201,600 blocks (7 days). It is back at the last price paid (P) after 7 days and reaches the 1 SILT floor after 7 × (2P − 1) ÷ P days, which is at most 14 days. In full: max(2 × last paid − last paid × blocks since ÷ 201,600, 1 SILT). After a 1 SILT registration, the quote starts at 2 SILT and is back at 1 SILT 7 days later. After a 4 SILT registration, it starts at 8 SILT, is at 4 SILT after 7 days and reaches 1 SILT after 12.25 days.
 - At most one new subnet can be registered every 28,800 blocks (about 24 hours), across the whole network. An attempt too early fails, and the chain shows when the next registration is allowed.
 - The decay period and the daily limit are fixed at genesis. Sudo can't lower them.
 - *Being built* (runtime rc11): the daily limit and this exact price curve.
