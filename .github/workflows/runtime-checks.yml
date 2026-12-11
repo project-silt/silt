@@ -26,7 +26,9 @@ concurrency:
 
 env:
   WS_ENDPOINT: ws://127.0.0.1:9944
-  MAINNET_RPC: https://entrypoint-finney.opentensor.ai
+  # Silt: the spec-version gate compares against the live Silt v2 testnet until v2 mainnet
+  # has a published endpoint. No Bittensor endpoint is used anywhere in this workflow.
+  MAINNET_RPC: https://157-245-5-251.sslip.io/
   TRY_RUNTIME_VERSION: "0.10.1"
 
 jobs:
@@ -305,41 +307,20 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      # Cross-run artifact download (the nightly try-runtime state snapshot).
-      actions: read
     strategy:
       fail-fast: false
       matrix:
         network:
-          # NOTE: the hostnames are misleading — archive.dev.opentensor.ai
-          # serves the TESTNET archive on :8443 and the MAINNET archive on
-          # :443 (verified by genesis hash; try-runtime wants archive nodes,
-          # which is why we don't use the entrypoint hostnames). The
-          # "Verify endpoint" step below enforces each URI's identity.
-          - name: devnet
-            uri: wss://dev.chain.opentensor.ai:443
-            genesis: "0x077899043eb684c5277b6814a39161f4ce072b45e782e12c81a521c63fb4f3e5"
-          - name: testnet
-            uri: wss://archive.dev.opentensor.ai:8443
-            genesis: "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
-          - name: mainnet
-            uri: wss://archive.dev.opentensor.ai:443
-            genesis: "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
+          # Silt (W7, Dec 10): only Silt's own chains. The public v2 testnet; its DNS name
+          # wss://testnet-rpc.siltnetwork.org replaces this address once it resolves. The
+          # genesis hash is pinned and checked before any state is read.
+          - name: silt-testnet
+            uri: wss://157-245-5-251.sslip.io/
+            genesis: "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve cached or fresh state mode
-        id: state-mode
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-          MANUAL_FRESH: ${{ inputs.fresh_state || false }}
-        run: |
-          .github/scripts/snapshot-artifact.sh mode \
-            "$EVENT_NAME" "$LABELS_JSON" "$MANUAL_FRESH" "$GITHUB_OUTPUT"
-
       - name: Verify endpoint serves the expected network
-        if: steps.state-mode.outputs.fresh-state == 'true'
         run: |
           http_uri="${{ matrix.network.uri }}"
           http_uri="${http_uri/wss:/https:}"
@@ -367,84 +348,17 @@ jobs:
           chmod +x "$TRY_RUNTIME_BIN"
           echo "TRY_RUNTIME_BIN=$TRY_RUNTIME_BIN" >> "$GITHUB_ENV"
 
-      # State scraping dominates this job's wall clock (30-40 min for mainnet).
-      # The nightly refresh-mainnet-snapshot workflow publishes a .snap per
-      # network; replaying against it is minutes instead. Same trust rule as
-      # the clone snapshot: only artifacts produced on the default branch.
-      # The .snap format is coupled to the try-runtime-cli release, so the
-      # producer and this job must pin the same version.
-      - name: Select try-runtime state snapshot
-        id: snapshot
-        if: steps.state-mode.outputs.fresh-state != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          .github/scripts/snapshot-artifact.sh select \
-            "try-runtime-snap-v${TRY_RUNTIME_VERSION}-${{ matrix.network.name }}" \
-            "${{ github.event.repository.default_branch }}" \
-            "${{ github.repository_id }}" \
-            .github/workflows/refresh-mainnet-snapshot.yml \
-            72 "$GITHUB_OUTPUT" required
-
-      - name: Mark snapshot restore start
-        if: steps.state-mode.outputs.fresh-state != 'true'
-        run: echo "SNAPSHOT_RESTORE_STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
-
-      - name: Download selected try-runtime state snapshot
-        id: download-snapshot
-        if: steps.state-mode.outputs.fresh-state != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
-        run: |
-          .github/scripts/download-artifact.sh \
-            "${{ steps.snapshot.outputs.artifact-id }}" \
-            "try-runtime-snap-v${TRY_RUNTIME_VERSION}-${{ matrix.network.name }}" \
-            "${{ steps.snapshot.outputs.artifact-digest }}" \
-            "${{ steps.snapshot.outputs.artifact-size-bytes }}" \
-            snap "$GITHUB_OUTPUT"
-
-      - name: Validate try-runtime state snapshot
-        if: steps.state-mode.outputs.fresh-state != 'true'
-        run: |
-          set -euo pipefail
-          snapshot="snap/${{ matrix.network.name }}.snap"
-          manifest="snap/${{ matrix.network.name }}.manifest.json"
-          .github/scripts/snapshot-artifact.sh validate \
-            "$manifest" "$snapshot" \
-            "${{ matrix.network.name }}" "${{ matrix.network.genesis }}" \
-            "$TRY_RUNTIME_VERSION" "${{ steps.snapshot.outputs.producer-sha }}"
-          echo "TRY_RUNTIME_SNAP=$snapshot" >> "$GITHUB_ENV"
-          restore_seconds=$(($(date -u +%s) - SNAPSHOT_RESTORE_STARTED))
-          block=$(jq -er '.finalized_block_number' "$manifest")
-          spec=$(jq -er '.source_spec_name + "/" + (.source_spec_version | tostring)' "$manifest")
-          {
-            echo "### ${{ matrix.network.name }} cached state"
-            echo "- Artifact: ${{ steps.snapshot.outputs.artifact-id }} (run ${{ steps.snapshot.outputs.run-id }})"
-            echo "- Download source: ${{ steps.download-snapshot.outputs.source }}"
-            echo "- Age: ${{ steps.snapshot.outputs.age-hours }}h"
-            echo "- Finalized block: $block"
-            echo "- Runtime: $spec"
-            echo "- Restore and validation: ${restore_seconds}s"
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Check migrations
         env:
           NODE_URI: ${{ matrix.network.uri }}
-          FRESH_STATE: ${{ steps.state-mode.outputs.fresh-state }}
           MBM_ARGS: ${{ needs.build-try-runtime.outputs.mbm_args }}
         run: |
           set -euo pipefail
           export RUST_LOG=remote-ext=debug,runtime=debug
-          if [ "$FRESH_STATE" = true ]; then
-            state=(live --uri "$NODE_URI")
-            state_mode=live
-          else
-            : "${TRY_RUNTIME_SNAP:?cached execution requires a validated snapshot}"
-            state=(snap --path "$TRY_RUNTIME_SNAP")
-            state_mode=cached
-          fi
+          # Silt keeps no state snapshots (the Bittensor snapshot workflow is deleted):
+          # always replay against the live testnet.
+          state=(live --uri "$NODE_URI")
+          state_mode=live
           mbm=()
           [ -z "$MBM_ARGS" ] || mbm+=("$MBM_ARGS")
           started=$(date -u +%s)
@@ -452,7 +366,7 @@ jobs:
             --runtime runtime-blob/node_subtensor_runtime.compact.compressed.wasm \
             on-runtime-upgrade \
             --checks=all \
-            --blocktime 12000 \
+            --blocktime 3000 \
             --disable-spec-version-check --no-weight-warnings \
             "${mbm[@]}" \
             "${state[@]}"
