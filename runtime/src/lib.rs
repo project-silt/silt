@@ -905,6 +905,15 @@ parameter_types! {
     pub const SubtensorMaxEpochsPerBlock: u8 = prod_or_fast!(2, 32);
 }
 
+/// NPoS validators (Lee, Dec 11): may set a chain identity without a registered hotkey. Being
+/// in `pallet_staking::Validators` needs the validator self-bond; nominators are not in it.
+pub struct NposValidators;
+impl frame_support::traits::Contains<AccountId> for NposValidators {
+    fn contains(who: &AccountId) -> bool {
+        pallet_staking::Validators::<Runtime>::contains_key(who)
+    }
+}
+
 impl pallet_subtensor::Config for Runtime {
     type HotkeyOwnerPolicy = hashed_owner::HashedHotkeyOwnerPolicy;
     type RuntimeCall = RuntimeCall;
@@ -986,6 +995,7 @@ impl pallet_subtensor::Config for Runtime {
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
     type InitialMaxEpochsPerBlock = SubtensorMaxEpochsPerBlock;
+    type IdentityEligible = NposValidators;
     type WeightInfo = pallet_subtensor::weights::SubstrateWeight<Runtime>;
     type LegacyAlphaCompatibility = ConstBool<false>;
 }

@@ -280,5 +280,10 @@ mod config {
         /// `PendingEpochAt`.
         #[pallet::constant]
         type InitialMaxEpochsPerBlock: Get<u8>;
+        /// Silt (Lee, Dec 11): coldkeys that may set a chain identity without a hotkey
+        /// registered on a subnet. The runtime admits NPoS validators (`pallet_staking::Validators`,
+        /// which needs the validator self-bond), so a validator can carry a display name without
+        /// burning a subnet registration. Nominators are not admitted.
+        type IdentityEligible: frame_support::traits::Contains<Self::AccountId>;
     }
 }

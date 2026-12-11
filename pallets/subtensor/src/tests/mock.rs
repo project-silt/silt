@@ -439,6 +439,7 @@ impl crate::Config for Test {
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
+    type IdentityEligible = TestIdentityEligible;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
 }
@@ -1480,5 +1481,18 @@ pub(crate) fn run_small_nomination_sweep() {
     use frame_support::weights::Weight;
     while crate::SmallNominationSweep::<Test>::exists() {
         SubtensorModule::continue_small_nomination_sweep(Weight::from_parts(u64::MAX / 4, u64::MAX / 4));
+    }
+}
+
+thread_local! {
+    /// Coldkeys the test runtime treats as NPoS validators for `set_identity`.
+    pub static IDENTITY_ELIGIBLE: core::cell::RefCell<Vec<U256>> = const { core::cell::RefCell::new(Vec::new()) };
+}
+
+/// Test stand-in for the runtime's `pallet_staking::Validators` check.
+pub struct TestIdentityEligible;
+impl frame_support::traits::Contains<U256> for TestIdentityEligible {
+    fn contains(who: &U256) -> bool {
+        IDENTITY_ELIGIBLE.with(|v| v.borrow().contains(who))
     }
 }
