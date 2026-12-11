@@ -168,6 +168,9 @@ pub struct SharedState {
     pub last_counted_round: Option<(SetId, u64)>,
     /// Per-round counts for the round-state RPC: (prevotes, precommits).
     pub round_votes: BTreeMap<(SetId, u64), (HashSet<SeatId>, HashSet<SeatId>)>,
+    /// A block the voter finalized before this node imported it; the worker finalizes it once
+    /// it is imported (rc9 fix).
+    pub pending_finality: Option<FinalityCertificate>,
 }
 
 /// State shared by every voter of this node, across sets.
@@ -481,11 +484,18 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
         // R8-M1 backstop: a block this node has not imported cannot be finalized yet; skip it
         // rather than stop the voter (which restarted every second while syncing). Sync
         // imports it, and a later commit or its justification finalizes it.
+        let cert = commit_to_cert(self.set.set_id, round, &commit);
         if !self.chain.has_block(hash) {
-            log::debug!(target: crate::LOG_TARGET, "commit for #{number} ({hash:?}) not imported yet; skipped");
+            // The voter already counts this block as finalized (finality-grandpa sets its
+            // last-finalized number before calling us), so it would never offer it again:
+            // hold it, and the worker finalizes it once it is imported (rc9 fix, val8).
+            log::debug!(target: crate::LOG_TARGET, "finalized #{number} ({hash:?}) before importing it; held");
+            let mut st = self.shared.state.lock();
+            if st.pending_finality.as_ref().is_none_or(|c| c.target_number < number) {
+                st.pending_finality = Some(cert);
+            }
             return Ok(());
         }
-        let cert = commit_to_cert(self.set.set_id, round, &commit);
         let next_set = self.chain.finalize(hash, number, &cert).map_err(Error::Chain)?;
         let wants_commit = self.chain.wants_commit(number);
         {

@@ -146,6 +146,7 @@ where
     }
 
     let mut behind = false;
+    let mut progress = Progress::default();
     let mut missing_state_warned: Option<std::time::Instant> = None;
     loop {
         let client = chain.client.clone();
@@ -352,6 +353,9 @@ where
             voters.push(voter.boxed());
         }
 
+        // rc9 fix (val8): verified commits and catch-ups whose blocks are not imported yet wait
+        // here and reach the voter once they are, instead of being dropped (see `Pending`).
+        let mut pending = Pending::default();
         let mut commits = net.commits(set_id).fuse();
         let mut tick = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
         let mut ticks = 0u64;
@@ -375,20 +379,35 @@ where
                     }
                 }
                 cert = commits.select_next_some() => {
-                    // R8-M1: a commit for a block not imported yet is dropped, not handed to
-                    // the voter, which could only fail on it and restart. Sync imports the
-                    // block; a later commit or its justification finalizes it.
-                    if !crate::chain::ChainAccess::has_block(&*chain, cert.target_hash) {
-                        continue;
-                    }
-                    for tx in &senders {
-                        let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(&cert), Callback::Blank)));
+                    // A commit for a block not imported yet waits in `pending` (the voter can
+                    // only fail on it). Gossip delivers each commit once, so dropping it lost
+                    // it for good: on a node where the commit outruns the block, every commit
+                    // (rc8c/rc9, val8).
+                    let imported = |h: H256| crate::chain::ChainAccess::has_block(&*chain, h);
+                    let (n, r) = (cert.target_number, cert.round);
+                    if let Some(cert) = pending.offer_commit(cert, imported) {
+                        log::debug!(target: LOG_TARGET, "commit round {r} for #{n}: to the voter");
+                        for tx in &senders {
+                            let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(&cert), Callback::Blank)));
+                        }
+                    } else {
+                        log::debug!(target: LOG_TARGET, "commit round {r} for #{n}: block not imported yet; held");
                     }
                 }
                 msg = inbound.select_next_some() => match msg {
                     Inbound::CatchUp { set_id: s, catch_up } if s == set_id => {
-                        for tx in &senders {
-                            let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), Callback::Blank)));
+                        // The voter rejects a catch-up whose vote targets it has not imported
+                        // (no ancestry for them), and a node that is many rounds behind gets no
+                        // other way back into the current round: hold it like a commit.
+                        let imported = |h: H256| crate::chain::ChainAccess::has_block(&*chain, h);
+                        let r = catch_up.round_number;
+                        if let Some(catch_up) = pending.offer_catch_up(catch_up, imported) {
+                            log::debug!(target: LOG_TARGET, "catch-up round {r}: to the voter");
+                            for tx in &senders {
+                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), Callback::Blank)));
+                            }
+                        } else {
+                            log::debug!(target: LOG_TARGET, "catch-up round {r}: blocks not imported yet; held");
                         }
                     }
                     Inbound::CatchUp { .. } => {}
@@ -422,6 +441,46 @@ where
                         break true;
                     }
                     shared.metrics.lag(info.best_number.saturating_sub(info.finalized_number));
+                    shared.metrics.stalled(progress.stalled(info.best_number, info.finalized_number, std::time::Instant::now()));
+                    // Held commits and catch-ups whose blocks have arrived go to the voter;
+                    // still missing ones are asked of peers, as for votes.
+                    {
+                        let imported = |h: H256| crate::chain::ChainAccess::has_block(&*chain, h);
+                        let (cert, catch_up, missing) = pending.ready(info.finalized_number, imported);
+                        if let Some(c) = &cert {
+                            log::debug!(target: LOG_TARGET, "held commit for #{}: block imported; to the voter", c.target_number);
+                        }
+                        if let Some(c) = &catch_up {
+                            log::debug!(target: LOG_TARGET, "held catch-up round {}: blocks imported; to the voter", c.round_number);
+                        }
+                        if !missing.is_empty() {
+                            log::debug!(target: LOG_TARGET, "asking peers for {} blocks of held commits or catch-ups", missing.len());
+                        }
+                        for tx in &senders {
+                            if let Some(cert) = &cert {
+                                let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(cert), Callback::Blank)));
+                            }
+                            if let Some(c) = &catch_up {
+                                let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(c.clone(), Callback::Blank)));
+                            }
+                        }
+                        for (h, n) in missing {
+                            crate::chain::ChainAccess::request_fork(&*chain, h, n);
+                        }
+                    }
+                    // A block the voter finalized before it was imported (the environment's
+                    // backstop) is finalized here once it is.
+                    let held = shared.state.lock().pending_finality.take();
+                    if let Some(cert) = held {
+                        if cert.target_number <= info.finalized_number {
+                        } else if crate::chain::ChainAccess::has_block(&*chain, cert.target_hash) {
+                            if let Err(e) = chain.apply_finality(cert.target_hash, cert.target_number, &cert) {
+                                log::warn!(target: LOG_TARGET, "cannot finalize held #{}: {e}", cert.target_number);
+                            }
+                        } else {
+                            shared.state.lock().pending_finality.get_or_insert(cert);
+                        }
+                    }
                     if ticks % COMMIT_GOSSIP_EVERY_ROUNDS == 0 {
                         net.send_neighbor();
                     }
@@ -545,6 +604,121 @@ pub fn plan_voting<K>(
     (seats, wait, round)
 }
 
+type CatchUpMsg = finality_grandpa::CatchUp<H256, Number, sp_silt_consensus::Signature, SeatId>;
+
+/// How long a held commit or catch-up waits for its blocks before it is given up.
+const PENDING_FOR: Duration = Duration::from_secs(60);
+/// How long before a held item's missing blocks are asked of peers.
+const ASK_AFTER: Duration = Duration::from_secs(1);
+
+/// Verified commits and catch-ups whose blocks this node has not imported yet (rc9 fix,
+/// W6's val8). A commit is gossiped in one hop, its block needs an announcement, a request
+/// and an import, so a node often hears the commit first. Each is delivered by gossip only
+/// once; dropping it (rc8c) left such a node unable to finalize at all. Only the highest
+/// commit and the latest catch-up are kept: finalizing a later block finalizes the earlier.
+#[derive(Default)]
+pub struct Pending {
+    commit: Option<(FinalityCertificate, std::time::Instant, bool)>,
+    catch_up: Option<(CatchUpMsg, std::time::Instant, bool)>,
+}
+
+fn catch_up_blocks(c: &CatchUpMsg) -> Vec<(H256, Number)> {
+    let mut v = vec![(c.base_hash, c.base_number)];
+    v.extend(c.prevotes.iter().map(|p| (p.prevote.target_hash, p.prevote.target_number)));
+    v.extend(c.precommits.iter().map(|p| (p.precommit.target_hash, p.precommit.target_number)));
+    v
+}
+
+impl Pending {
+    /// A verified commit: `Some` to hand to the voter now, or `None` if it is held.
+    pub fn offer_commit(&mut self, cert: FinalityCertificate, imported: impl Fn(H256) -> bool) -> Option<FinalityCertificate> {
+        if imported(cert.target_hash) {
+            return Some(cert);
+        }
+        if self.commit.as_ref().is_none_or(|(c, _, _)| c.target_number < cert.target_number) {
+            self.commit = Some((cert, std::time::Instant::now(), false));
+        }
+        None
+    }
+
+    /// A verified catch-up: `Some` to hand to the voter now, or `None` if it is held.
+    pub fn offer_catch_up(&mut self, c: CatchUpMsg, imported: impl Fn(H256) -> bool) -> Option<CatchUpMsg> {
+        if catch_up_blocks(&c).iter().all(|(h, _)| imported(*h)) {
+            return Some(c);
+        }
+        if self.catch_up.as_ref().is_none_or(|(old, _, _)| old.round_number < c.round_number) {
+            self.catch_up = Some((c, std::time::Instant::now(), false));
+        }
+        None
+    }
+
+    /// On each tick: the held items whose blocks are now all imported, and the blocks to ask
+    /// peers for (once per item, after [`ASK_AFTER`]). Items at or below the finalized block,
+    /// or older than [`PENDING_FOR`], are dropped.
+    pub fn ready(
+        &mut self,
+        finalized: Number,
+        imported: impl Fn(H256) -> bool,
+    ) -> (Option<FinalityCertificate>, Option<CatchUpMsg>, Vec<(H256, Number)>) {
+        let mut missing = Vec::new();
+        let mut commit = None;
+        if let Some((c, since, asked)) = self.commit.take() {
+            if c.target_number <= finalized || since.elapsed() > PENDING_FOR {
+                log::debug!(target: LOG_TARGET, "held commit for #{} dropped ({})", c.target_number,
+                    if c.target_number <= finalized { "already final" } else { "block never arrived" });
+            } else if imported(c.target_hash) {
+                commit = Some(c);
+            } else {
+                let ask = !asked && since.elapsed() >= ASK_AFTER;
+                if ask {
+                    missing.push((c.target_hash, c.target_number));
+                }
+                self.commit = Some((c, since, asked || ask));
+            }
+        }
+        let mut catch_up = None;
+        if let Some((c, since, asked)) = self.catch_up.take() {
+            let blocks = catch_up_blocks(&c);
+            if since.elapsed() > PENDING_FOR {
+                log::debug!(target: LOG_TARGET, "held catch-up round {} dropped (blocks never arrived)", c.round_number);
+            } else if blocks.iter().all(|(h, _)| imported(*h)) {
+                catch_up = Some(c);
+            } else {
+                let ask = !asked && since.elapsed() >= ASK_AFTER;
+                if ask {
+                    let mut seen = HashSet::new();
+                    missing.extend(blocks.into_iter().filter(|(h, _)| !imported(*h) && seen.insert(*h)));
+                }
+                self.catch_up = Some((c, since, asked || ask));
+            }
+        }
+        (commit, catch_up, missing)
+    }
+}
+
+/// How long finality may stand still while the best block advances before
+/// `silt_finality_stalled` reports it.
+pub const STALL_AFTER: Duration = Duration::from_secs(60);
+
+/// Tracks finality progress for the stall gauge (R8-L2, extended after W6's val8).
+#[derive(Default)]
+pub struct Progress {
+    last: Option<(Number, Number, std::time::Instant)>,
+}
+
+impl Progress {
+    /// Stalled: the finalized block has not moved for [`STALL_AFTER`] while the best block did.
+    pub fn stalled(&mut self, best: Number, finalized: Number, now: std::time::Instant) -> bool {
+        match self.last {
+            Some((b, f, since)) if f == finalized => best > b && now.duration_since(since) >= STALL_AFTER,
+            _ => {
+                self.last = Some((best, finalized, now));
+                false
+            }
+        }
+    }
+}
+
 /// How far a verified commit may target past our best block before local seats stop voting
 /// and only observe (R8-M1).
 pub const BEHIND_BLOCKS: Number = 32;
@@ -618,5 +792,46 @@ mod behind_tests {
         assert_eq!((seats.len(), round), (1, 12));
         let (seats, _, round) = plan_voting(vec![(1, ())], 8, 0, floor(8));
         assert_eq!((seats.len(), round), (1, 0));
+    }
+
+    fn cert(n: Number) -> FinalityCertificate {
+        FinalityCertificate { set_id: 2, round: n as u64, target_hash: H256::repeat_byte(n as u8), target_number: n, precommits: vec![] }
+    }
+
+    #[test]
+    fn a_commit_that_outruns_its_block_is_held_not_dropped() {
+        // rc9 (W6's val8): the commit arrives before its block, every time.
+        let mut p = Pending::default();
+        let none = |_: H256| false;
+        assert!(p.offer_commit(cert(10), none).is_none());
+        // A lower commit does not replace the held one; a higher one does.
+        assert!(p.offer_commit(cert(9), none).is_none());
+        assert!(p.offer_commit(cert(12), none).is_none());
+        let (c, _, _) = p.ready(5, none);
+        assert!(c.is_none(), "still waiting for the block");
+        // The block arrives: the held commit goes to the voter.
+        let twelve = H256::repeat_byte(12);
+        let (c, _, _) = p.ready(5, |h| h == twelve);
+        assert_eq!(c.map(|c| c.target_number), Some(12));
+        let (c, _, _) = p.ready(5, |_| true);
+        assert!(c.is_none(), "delivered once");
+        // An imported target goes straight through; a held one at or below finality is dropped.
+        assert!(p.offer_commit(cert(20), |_| true).is_some());
+        assert!(p.offer_commit(cert(21), none).is_none());
+        assert!(p.ready(21, |_| true).0.is_none());
+    }
+
+    #[test]
+    fn finality_standing_still_while_blocks_arrive_is_a_stall() {
+        let t0 = std::time::Instant::now();
+        let mut p = Progress::default();
+        assert!(!p.stalled(100, 90, t0));
+        assert!(!p.stalled(110, 90, t0 + Duration::from_secs(30)));
+        assert!(p.stalled(130, 90, t0 + STALL_AFTER), "best moved, finalized did not, for a minute");
+        assert!(!p.stalled(131, 91, t0 + STALL_AFTER + Duration::from_secs(1)), "finality moved");
+        // No new blocks at all is not a finality stall.
+        let mut q = Progress::default();
+        assert!(!q.stalled(100, 100, t0));
+        assert!(!q.stalled(100, 100, t0 + STALL_AFTER * 2));
     }
 }
