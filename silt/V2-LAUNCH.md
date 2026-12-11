@@ -1,0 +1,99 @@
+# Silt v2 at block 400,001: launch plan
+
+Status: plan (Dec 9, 2026). Goal (Lee, Dec 9): Silt v2 takes over from the old chain right
+after block 400,000 (around **Dec 19, 15:00 UTC**). **Go/no-go: Dec 15.** If v2 has not passed
+the full dress rehearsal by then, the v47 fallback runs (founder-only finality, no new SILT),
+and v2 switches in later. This file is local only, like the rest of the fork.
+
+(Dec 11: copied here from the untracked silt-subtensor worktree so it is committed with the v2
+code. Sections before "Public endpoints" are the Dec 9 plan and partly superseded: seats became
+NPoS, see NPOS.md and DESIGN.md.)
+
+## How the switch works (halt and restart from state)
+
+The old chain and v2 are different codebases, so an in-place runtime upgrade can't carry the
+old nodes across. Instead:
+
+1. **The old chain stops by itself at block 400,000.** Under v46/v47, block 400,000 is the last
+   PoW block the runtime accepts. After it, only the founding validator (threshold 1, closed
+   roster) can make blocks. If the founder service on the droplet is **stopped before 400,000**,
+   the old chain freezes at 400,000 forever. Nobody needs another old-chain release.
+2. **Export the state at block 400,000.** A deterministic exporter reads the frozen state from
+   any archive node: balances, ML-DSA legacy accounts, nonces, total issuance, `ScpBondedAt`
+   and `BondScpParticipation` bonds, and the scheduled v46 voting keys.
+3. **Build the v2 genesis from the export.** The genesis builder is deterministic: the same
+   export gives the same genesis hash. The v2 genesis records the old chain's block-400,000
+   hash and state root, so v2 history provably continues the old chain. Every v46 bond
+   becomes a founding seat (`import_founding_seat`, DESIGN.md). SILT supply continues from
+   exactly 100,000.
+4. **Several parties build the genesis independently.** Lee, the droplet, the Mac observer
+   and the NYC standby each export, and the hashes must match. Lee then publishes the
+   signed genesis hash, and v2 nodes start.
+
+So the v2 **release** ships the node, runtime, exporter and genesis builder before 400,000.
+The **genesis file** comes after 400,000, built and checked by everyone.
+
+## What exists vs what's missing
+
+| Piece | State |
+|---|---|
+| Phase 1 strip, phase 2 order book | Done |
+| Phase 3 consensus (Silt slots and finality, seats) | C1–C10 in progress (six-node localnet tests running Dec 9); C11 24 h run left |
+| `import_founding_seat` pallet path | Done (3.8) |
+| Exporter: old chain state at height N → JSON | **Missing** |
+| Genesis builder: export → v2 chain spec (genesis records old hash and state root) | **Missing** |
+| Legacy ML-DSA-65 accounts keep every address and balance | Check: `hashed-accounts` exists upstream; map old addresses exactly |
+| Emission continuity: halving schedule offset so v2 continues at old height 400,000 | **Decide and build** |
+| Mainnet v2 chain spec, bootnodes, release packaging (signed, Linux x86-64 and ARM64) | **Missing** |
+| siltcli and wallet against v2 | Partly (siltcli-v2 branch) |
+| Docs and site: "v2 starts after block 400,000; install by Dec 18" | **Missing** |
+
+## Day-by-day
+
+| Date | Work | Done when |
+|---|---|---|
+| Dec 9 | Finish phase 3 C10. Start the C11 24 h run. Write `V2-MIGRATION.md` (exporter format, genesis rules, address mapping, emission offset, seat import) | Spec written; C10 passes |
+| Dec 10 | Build the exporter. Run it on a **copy** of real mainnet (current height, from the Mac observer's database). Totals match on-chain issuance to the grain | Export of a real-data copy; totals match |
+| Dec 11 | Build the genesis builder. Start a 3-node v2 localnet from the real-data genesis. Every address's balance matches; the founding seats exist | Localnet from real data finalizes |
+| Dec 12 | Exporter reproducibility (two machines, same hash). siltcli and wallet against v2. Mainnet v2 chain spec and bootnodes | Same hash on two machines; siltcli sends a transfer |
+| Dec 13 | Release packaging and signing script (like v47). Docs and site draft. Security pass on the exporter and genesis | Unsigned bundle staged |
+| Dec 14 | **Dress rehearsal:** freeze a copy of mainnet at a height, export on three machines, compare hashes, launch v2 across several nodes, run for 12 h | All pass |
+| **Dec 15** | **Go/no-go.** If go: Lee signs; publish the v2 release and announce "v2 starts right after block 400,000; install by Dec 18". If no-go: v47 fallback; set a new date | Decision recorded |
+| Dec 15–18 | Operators install. Founding seats register keys. Install on the droplet, Mac observer and standby (ask Lee first) | Installed |
+| Dec 18–19 | **Before 400,000:** stop the founder validator on the droplet (ask Lee). At 400,000: export on several machines, compare, Lee signs the genesis hash, start v2 | v2 block 1 finalized |
+
+## Decisions needed from Lee (defaults in brackets)
+
+1. **Block numbering.** [v2 numbers blocks from 0, but emission and halving use
+   `400,000 + v2 height`, so the schedule is continuous.]
+2. **Phase 3 open question 1, finality speed.** [Keep 30 s rounds.]
+3. **Phase 3 open question 2, starting seats.** [Every v46 bond at 400,000 becomes a founding
+   seat; the founder's seat uses its existing ML-DSA-65 voting key.]
+4. **Who builds the genesis independently.** [Lee's Mac, the droplet and the NYC standby; any
+   operator may also check.]
+
+## Fallback
+
+If no-go, nothing changes for operators: v47 already runs founder-only finality with no new
+SILT from 400,001. v2 later uses the same halt-and-restart route from whatever height it
+switches at. The founder validator then stops at the chosen height instead of 400,000.
+
+## Public endpoints at the switch (Lee, Dec 11)
+
+v2 mainnet keeps **rpc.siltnetwork.org** (wss and https). The v1 chain moves to
+**v1-rpc.siltnetwork.org**, which stays up read-only for history.
+
+- **Prepare (W6, before Dec 18):** DNS for `v1-rpc.siltnetwork.org` and a Caddy site block
+  that proxies it to the v1 observer, tested while `rpc.siltnetwork.org` still serves v1. A
+  second Caddy block, ready but not loaded, points `rpc.siltnetwork.org` at the v2 node's RPC.
+- **At the switch (after v2 block 1 is finalized):** load the v2 block for
+  `rpc.siltnetwork.org` and reload Caddy. Check that `chain_getBlockHash(0)` on
+  `rpc.siltnetwork.org` returns the v2 genesis hash Lee signed, and that
+  `v1-rpc.siltnetwork.org` returns the v1 genesis hash and block 400,000 as best.
+- **Every droplet step (DNS cut-over, Caddy reload, service changes) needs Lee's OK at the
+  time.**
+- **Clients:** siltcli's mainnet network entry uses `wss://rpc.siltnetwork.org` as its
+  primary. siltapp, the wallet and the docs say `rpc.siltnetwork.org` is v2 from block 400,001
+  and point v1 history to `v1-rpc.siltnetwork.org`.
+- **Rollback:** if v2 is no-go after the cut-over, point `rpc.siltnetwork.org` back at the v1
+  observer (the saved Caddy block) with Lee's OK.
