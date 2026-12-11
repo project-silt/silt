@@ -79,8 +79,10 @@ def test_missing_crypto_type_lists_choices(
     output = Text.from_ansi(capsys.readouterr().err).plain
     output = " ".join(output.replace("│", " ").split())
     assert "requires an argument" in output
-    for choice in ("sr (sr25519)", "ed (ed25519)", "ms (ML-DSA-65)", "hashed"):
+    for choice in ("ms (ML-DSA-65)", "falcon512", "falcon1024", "hashed"):
         assert choice in output
+    # Silt v2 refuses classical signers, so they are no longer offered.
+    assert "sr (sr25519)" not in output
     assert not wallet_path.exists()
 
 
@@ -331,11 +333,11 @@ def test_new_key_commands_default_to_standard(wallet_path, scheme, command):
 
 
 def test_hotkey_scheme_override_defaults_to_standard(wallet_path):
-    result = invoke("create", "--hotkey-crypto-type", "ed", "--no-password")
+    result = invoke("create", "--hotkey-crypto-type", "falcon512", "--no-password")
     assert result.exit_code == 0, result.output
     wallet = Wallet("schemes", path=str(wallet_path))
-    assert wallet.coldkey.crypto_type == CRYPTO_SR25519
-    assert wallet.hotkey.crypto_type == CRYPTO_ED25519
+    assert wallet.coldkey.crypto_type == wallets.CRYPTO_MLDSA65_FIXED
+    assert wallet.hotkey.crypto_type == wallets.parse_crypto_type("falcon512", "standard")
 
 
 def test_legacy_type_ed_alias_defaults_to_standard(wallet_path):

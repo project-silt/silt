@@ -116,7 +116,7 @@ def graph_at(symbol: str, netuid: int = 92, block: int = 100) -> dict:
     ],
 )
 def test_cli_uses_metagraph_symbol_for_pool_stake_and_emission(chain, netuid, symbol, cached, unit):
-    config.save_token_symbols("finney", {netuid: cached})
+    config.save_token_symbols("local", {netuid: cached})
     graph = graph_at(symbol, netuid)
     chain.seed_runtime("SubnetInfoRuntimeApi", "get_metagraph", graph)
 
@@ -129,11 +129,11 @@ def test_cli_uses_metagraph_symbol_for_pool_stake_and_emission(chain, netuid, sy
     assert "τ7.000000000" in result.output
     assert cached not in result.output
     # Historical reads must not overwrite another block's shared display metadata.
-    assert config.load_token_symbols("finney") == {netuid: cached}
+    assert config.load_token_symbols("local") == {netuid: cached}
 
 
 def test_cli_json_keeps_chain_symbol_and_raw_amounts(chain):
-    config.save_token_symbols("finney", {92: "ᚂ"})
+    config.save_token_symbols("local", {92: "ᚂ"})
     chain.seed_runtime("SubnetInfoRuntimeApi", "get_metagraph", graph_at("र"))
 
     result = CliRunner().invoke(app, ["--json", "subnets", "metagraph", "92"])
@@ -147,7 +147,7 @@ def test_cli_json_keeps_chain_symbol_and_raw_amounts(chain):
 
 @pytest.mark.asyncio
 async def test_sdk_balances_keep_each_snapshots_symbol(chain):
-    client = Client("finney", substrate=chain)
+    client = Client("local", substrate=chain)
     chain.token_symbols = {92: "stale"}
     graphs = []
     for block, symbol in [(99, "ᚂ"), (100, "र")]:

@@ -201,7 +201,7 @@ def every_service(urls: dict[str, str]) -> FakeSubstrate:
     return sub
 
 
-def load(urls=None, hotkey=None, network="finney") -> services.Service:
+def load(urls=None, hotkey=None, network="silt-testnet") -> services.Service:
     client = Client(network, substrate=chain({ALICE_HOT: DOC_URL} if urls is None else urls))
     return asyncio.run(services.load(client, 1, hotkey))
 
@@ -240,7 +240,7 @@ class TestLoad:
             substrate.seed("SubtensorModule", "SubnetOwnerHotkey", [1], ALICE_HOT)
             substrate.seed("SubtensorModule", "SubnetOwner", [1], ALICE)
             substrate.seed("SubtensorModule", "Owner", [ALICE_HOT], BOB_HOT)
-            client = Client("finney", substrate=substrate)
+            client = Client("silt-testnet", substrate=substrate)
             if not global_listing:
                 with pytest.raises(ServiceError, match="no service from its subnet owner"):
                     asyncio.run(services.load(client, 1))
@@ -643,7 +643,7 @@ class TestLoad:
         assert load().spec_urls == (SPEC_URL,)
 
     def test_discover_loads_every_service_and_says_why_one_cannot_be_used(self, web):
-        client = Client("finney", substrate=every_service({ALICE_HOT: DOC_URL, BOB_HOT: SPEC_URL}))
+        client = Client("silt-testnet", substrate=every_service({ALICE_HOT: DOC_URL, BOB_HOT: SPEC_URL}))
         found = {item.hotkey: item for item in asyncio.run(services.discover(client))}
         assert (found[ALICE_HOT].service.name, found[ALICE_HOT].problem) == ("Example", "")
         assert found[BOB_HOT].service is None
@@ -654,7 +654,7 @@ class TestLoad:
             raise TypeError("'NoneType' object is not subscriptable")
 
         web.pages[SPEC_URL] = broken
-        client = Client("finney", substrate=every_service({ALICE_HOT: DOC_URL}))
+        client = Client("silt-testnet", substrate=every_service({ALICE_HOT: DOC_URL}))
         (found,) = asyncio.run(services.discover(client))
         assert found.service is None and "is not subscriptable" in found.problem
 
@@ -1986,7 +1986,7 @@ class TestParameters:
 
     def test_discover_says_a_service_with_no_operation_cannot_be_used(self, web):
         web.pages[SPEC_URL] = spec(paths={})
-        client = Client("finney", substrate=every_service({ALICE_HOT: DOC_URL}))
+        client = Client("silt-testnet", substrate=every_service({ALICE_HOT: DOC_URL}))
         found = asyncio.run(services.discover(client))
         assert found[0].service is not None and found[0].problem.startswith("offers no operation")
 
@@ -3071,8 +3071,8 @@ class TestCli:
         assert f"gamma spend --netuid 1 --service-hotkey {ALICE_HOT}" in text
         assert text.endswith("--proxy-for self --amount-gamma AMOUNT")
         assert f"-w {_WALLET_NAME}" in text
-        result = invoke("--network", "test", "service", "call", "--netuid", "1", "list-jobs")
-        assert "btcli --network test -w testwallet gamma spend --netuid 1" in " ".join(
+        result = invoke("--network", "dev", "service", "call", "--netuid", "1", "list-jobs")
+        assert "btcli --network dev -w testwallet gamma spend --netuid 1" in " ".join(
             result.output.split()
         )
 

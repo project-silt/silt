@@ -62,7 +62,7 @@ def test_namespace_reads_are_coroutines(cls):
 
 def test_namespace_lists_agree():
     """Client, Snapshot, and the sync facade all carry the same namespace set."""
-    client = Client("finney")  # cold construction: no I/O
+    client = Client("local")  # cold construction: no I/O
     for name, cls in NAMESPACE_CLASSES.items():
         assert isinstance(getattr(client, name), cls)
     snapshot = Snapshot(client, block=1)
@@ -119,9 +119,9 @@ def test_sync_namespace_passes_sync_members_through():
 
 def test_sync_client_constructs_offline():
     """Cold construction: no connection until connect() or first use."""
-    client = SyncClient("finney")
+    client = SyncClient("local")
     try:
-        assert client.network == "finney"
+        assert client.network == "local"
         assert client._state["connected"] is False
     finally:
         client.close()

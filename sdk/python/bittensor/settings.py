@@ -31,51 +31,48 @@ MEV_SHIELD_ERA_PERIOD = 8
 
 GLOBAL_MAX_SUBNET_COUNT = 4096
 
-NETWORKS = {
-    "finney": "wss://entrypoint-finney.opentensor.ai:443",
-    "test": "wss://test.finney.opentensor.ai:443",
-    "archive": "wss://archive.chain.opentensor.ai:443",
-    "devnet": "wss://dev.chain.opentensor.ai:443",
-    "local": os.getenv("BT_CHAIN_ENDPOINT") or "ws://127.0.0.1:9944",
+# W7 I-9 (Dec 10): this SDK knows only Silt networks. Upstream's finney/test/archive/devnet
+# presets and their opentensor/latent pools are gone, so no default can reach a Bittensor node.
+# Ported from siltcli v2 (branch silt/siltcli-v2, commits 3ff3e6b2b and 57172bce7).
+def _env(name: str) -> Optional[str]:
+    """Read ``SILT_<name>``, falling back to upstream's ``BT_<name>``."""
+    return os.getenv("SILT_" + name) or os.getenv("BT_" + name)
+
+
+NETWORKS: dict[str, Optional[str]] = {
+    # A node on this machine, e.g. your own synced node or `node-subtensor --dev --one --tmp`.
+    "local": _env("CHAIN_ENDPOINT") or "ws://127.0.0.1:9944",
+    "dev": _env("CHAIN_ENDPOINT") or "ws://127.0.0.1:9944",
+    # The public Silt v2 testnet (chain id `silt-testnet`). Its DNS name,
+    # testnet-rpc.siltnetwork.org, is the fallback until it resolves.
+    "silt-testnet": _env("TESTNET_ENDPOINT") or "wss://157-245-5-251.sslip.io/",
+    # Silt v2 mainnet, from block 400,001. Same accounts and balances as v1.
+    "silt-mainnet": _env("MAINNET_ENDPOINT"),
+}
+# Short names accepted for --network.
+NETWORK_ALIASES = {"testnet": "silt-testnet", "mainnet": "silt-mainnet", "silt": "silt-mainnet"}
+
+# The only published Silt network.
+DEFAULT_NETWORK = "silt-testnet"
+
+# Genesis hash each named network must have: Client.connect refuses a chain with any other,
+# so a wrong endpoint (or a Bittensor node) under a Silt name is caught before any read or
+# signature. silt-testnet's was read from its node on Dec 10, 2026. Silt v2 mainnet continues
+# the v1 chain; its hash is added when its v2 endpoint is published.
+GENESIS_HASHES: dict[str, str] = {
+    "silt-testnet": "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
 }
 
-DEFAULT_NETWORK = "finney"
+# Polkadot Vault address QRs carry a genesis hash. Silt v2 mainnet's is not published yet,
+# so the check is skipped until then.
+FINNEY_GENESIS_HASH: Optional[str] = None
+VAULT_GUIDE_URL = "https://siltnetwork.org/docs/"
 
-# Mainnet genesis, e.g. to check which network a Vault-exported address QR
-# belongs to (Vault address QRs carry the network's genesis hash).
-FINNEY_GENESIS_HASH = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
-
-# Polkadot Vault onboarding guide: hosts the one-time chain-specs QR that
-# adds the Bittensor network to a Vault phone (transaction QRs carry their
-# own metadata proof, so no metadata updates are ever needed).
-VAULT_GUIDE_URL = "https://www.bittensor.com/docs/guides/vault"
-
-# Default fallback pools, keyed by network label. When the primary endpoint is
-# unreachable (or exhausts its reconnect retries mid-session) the connection
-# rotates through these transparently. Networks without public alternatives
-# (test, local) have no fallbacks.
-FALLBACK_ENDPOINTS = {
-    "finney": [
-        "wss://lite.chain.opentensor.ai:443",
-        "wss://lite.sub.latent.to:443",
-    ],
-    "archive": [
-        "wss://archive.sub.latent.to:443",
-    ],
+# Public fallback and archive pools, keyed by network label. Only Silt's own nodes.
+FALLBACK_ENDPOINTS: dict[str, list[str]] = {
+    "silt-testnet": ["wss://testnet-rpc.siltnetwork.org"],
 }
-
-# Default archive pools, keyed by network label. Used when a read hits state
-# the primary (lite) node has already pruned: the read is retried against an
-# archive node instead of failing with "state discarded".
-ARCHIVE_ENDPOINTS = {
-    "finney": [
-        "wss://archive.chain.opentensor.ai:443",
-        "wss://archive.sub.latent.to:443",
-    ],
-    "archive": [
-        "wss://archive.sub.latent.to:443",
-    ],
-}
+ARCHIVE_ENDPOINTS: dict[str, list[str]] = {}
 
 
 def default_fallback_endpoints(network: str) -> list[str]:
@@ -99,16 +96,23 @@ def resolve_endpoint(network: str) -> tuple[str, str]:
     if network.startswith("ws://") or network.startswith("wss://"):
         label = _REVERSE_NETWORKS.get(network, network)
         return label, network
-    try:
-        return network, NETWORKS[network]
-    except KeyError:
+    network = NETWORK_ALIASES.get(network, network)
+    if network not in NETWORKS:
         raise ValueError(
             f"Unknown network {network!r}. Known networks: {sorted(NETWORKS)}, "
             "or pass a ws:// / wss:// endpoint directly."
-        ) from None
+        )
+    endpoint = NETWORKS[network]
+    if endpoint is None:
+        variable = "SILT_" + network.removeprefix("silt-").upper() + "_ENDPOINT"
+        raise ValueError(
+            f"{network} has no published endpoint in this SDK yet. Pass a "
+            f"wss://<node> endpoint or set {variable}."
+        )
+    return network, endpoint
 
 
-_REVERSE_NETWORKS = {url: name for name, url in NETWORKS.items()}
+_REVERSE_NETWORKS = {url: name for name, url in NETWORKS.items() if url}
 
 # The published SDK/CLI documentation site (docs pages referenced from CLI
 # output link here).

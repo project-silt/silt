@@ -164,7 +164,8 @@ def test_yes_creates_then_registers_exact_roles_with_approved_live_deposit(
     assert options["roles"] == roles
     assert options["payer"].ss58_address == creation.payer.coldkeypub.ss58_address
     assert options["max_registration_deposit"] == DEPOSIT
-    assert creation.events[0] == ("quote", (wallets.CRYPTO_HASHED,) * len(roles))
+    # --type hashed now rotates the default scheme, ML-DSA-65 (Silt v2 is PQ-only).
+    assert creation.events[0] == ("quote", (wallets.CRYPTO_MLDSA65,) * len(roles))
     assert creation.events[1] == ("unlock", "payer")
     assert creation.events[2:-1] == [("mnemonic", role) for role in roles]
     assert creation.events[-1] == ("register",)
@@ -191,7 +192,7 @@ def test_mixed_wallet_only_registers_the_rotating_key(creation, extra, roles):
     assert result.exit_code == 0, result.output
     wallet, options = creation.registrations[0]
     assert options["roles"] == roles
-    assert creation.events[0] == ("quote", (wallets.CRYPTO_HASHED,))
+    assert creation.events[0] == ("quote", (wallets.CRYPTO_MLDSA65,))
     assert wallets.requires_registration(wallet.coldkeypub) is ("coldkey" in roles)
     assert wallets.requires_registration(wallet.hotkeypub) is ("hotkey" in roles)
 
@@ -199,15 +200,18 @@ def test_mixed_wallet_only_registers_the_rotating_key(creation, extra, roles):
 @pytest.mark.parametrize(
     "hotkey_option,expected_hotkey",
     [
-        ([], wallets.CRYPTO_HASHED),
-        (["--hotkey-crypto-type", "sr25519", "--hotkey-type", "standard"], wallets.CRYPTO_SR25519),
+        ([], wallets.CRYPTO_MLDSA65),
+        (
+            ["--hotkey-crypto-type", "ms", "--hotkey-type", "standard"],
+            wallets.CRYPTO_MLDSA65_FIXED,
+        ),
     ],
 )
 def test_cli_type_creates_wallet_and_public_descriptors(creation, hotkey_option, expected_hotkey):
     result = invoke("create", *hotkey_option, global_options=("--yes",))
     assert result.exit_code == 0, result.output
     wallet = creation.target
-    assert wallet.coldkeypub.crypto_type == wallets.CRYPTO_HASHED
+    assert wallet.coldkeypub.crypto_type == wallets.CRYPTO_MLDSA65
     assert wallet.hotkeypub.crypto_type == expected_hotkey
     assert len(creation.registrations) == 1
     assert creation.details[-1]["coldkey_registration"] == "registered"

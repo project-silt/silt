@@ -38,6 +38,7 @@ from ..sp_core import (
     REGISTERED_CRYPTO_TYPES,
     SR25519_SIGNATURE_LEN,
     pq_lengths,
+    require_silt_signer,
 )
 from .codec import RuntimeCodec
 from .contract import SignedExtrinsic, SigningContext, UnsignedExtrinsic
@@ -405,6 +406,9 @@ async def create_signed_extrinsic(
     ``signature`` short-circuits signing (externally-signed or fee-estimation
     paths); a 65-byte value carries the signature version in its first byte.
     """
+    # Silt v2 refuses classical signers; refuse here so nobody pays for a doomed
+    # transaction. Every PQ type passes.
+    require_silt_signer(keypair, action="sign a transaction")
     if keypair.crypto_type in REGISTERED_CRYPTO_TYPES:
         return create_hashed_extrinsic(
             codec,

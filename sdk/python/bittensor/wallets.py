@@ -35,6 +35,7 @@ from .sp_core import (
     PQ_CRYPTO_TYPES,
     account_crypto_type,
 )
+from .sp_core import DEFAULT_CRYPTO_TYPE as DEFAULT_CRYPTO_TYPE
 from .sp_core import FIXED_PQ_CRYPTO_TYPES as FIXED_PQ_CRYPTO_TYPES
 from .sp_core import HASHED_CRYPTO_TYPES as HASHED_CRYPTO_TYPES
 from .sp_core import REGISTERED_CRYPTO_TYPES as REGISTERED_CRYPTO_TYPES
@@ -78,7 +79,6 @@ _NAME_TO_CRYPTO_TYPE.update(
         "falcon-1024": CRYPTO_FALCON1024,
     }
 )
-DEFAULT_CRYPTO_TYPE = CRYPTO_SR25519
 
 
 def is_bittensor_address(value: str) -> bool:
@@ -125,9 +125,9 @@ def signing_scheme_name(crypto_type: int | None) -> str:
 
 
 def format_crypto_type(crypto_type: int | None) -> str:
-    """Human-readable crypto scheme name; legacy keyfiles without a type default to sr25519."""
+    """Human-readable crypto scheme name; legacy keyfiles without a type are sr25519."""
     if crypto_type is None:
-        return CRYPTO_TYPE_NAMES[DEFAULT_CRYPTO_TYPE]
+        return CRYPTO_TYPE_NAMES[CRYPTO_SR25519]
     return CRYPTO_TYPE_NAMES.get(crypto_type, f"unknown({crypto_type})")
 
 

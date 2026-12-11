@@ -23,6 +23,7 @@ from ..sp_core import (
     REGISTERED_CRYPTO_TYPES,
     is_stateless_pq,
     pq_lengths,
+    require_silt_signer,
 )
 from .codec import is_valid_ss58_address as _is_valid_ss58_address
 from .codec import multisig_account as _multisig_account
@@ -1177,6 +1178,9 @@ class SubstrateConnection:
 
         if isinstance(unsigned, PreparedMldsaExtrinsic):
             return await self.attach_mldsa_proof(unsigned, signature)
+        # An external signer (hardware wallet, browser extension) produced a classical
+        # signature: Silt v2 rejects it, so refuse before submitting.
+        require_silt_signer(unsigned.crypto_type, action="attach an external signature")
         codec = await self._runtimes.codec_at(None)
         if codec.spec_version != unsigned.spec_version:
             raise SubstrateRequestException(

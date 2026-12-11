@@ -13,7 +13,7 @@ from typing import Any
 from .._transport import SubstrateConnection
 from ..hashed import descriptor_bytes, descriptor_storage
 from ..receiving import parse_recipient, receiving_address
-from ..settings import resolve_endpoint
+from ..settings import GENESIS_HASHES, resolve_endpoint
 from ..sp_core import (
     deserialize_keypair_from_keyfile_data,
     keyfile_data_is_encrypted,
@@ -143,7 +143,8 @@ async def lookup_registration(network: str, records: list[dict[str, Any]]) -> No
             registration_block_hash=None,
             primary_address=record["receiving_address"],
         )
-    _, endpoint = resolve_endpoint(network)
+    label, endpoint = resolve_endpoint(network)
+    expected_genesis = GENESIS_HASHES.get(label)
     substrate = SubstrateConnection(
         endpoint,
         fallback_urls=[],
@@ -153,6 +154,10 @@ async def lookup_registration(network: str, records: list[dict[str, Any]]) -> No
 
     async def read():
         await substrate.initialize()
+        if expected_genesis is not None:
+            genesis = str(await substrate.get_block_hash(0)).lower()
+            if genesis != expected_genesis:
+                return  # another chain under a Silt name: leave the status unavailable
         await query_registration(substrate, records)
 
     try:
