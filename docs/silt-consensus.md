@@ -16,7 +16,7 @@ From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** inste
 | Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but you forfeit the current era's reward. Chain validators: an unbonding delay (being built). |
-| Double-signing | A chain validator's own stake is slashed, and the slashed SILT is burned. Nominators are never slashed. |
+| Double-signing | A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed. |
 | Block time | 3 seconds |
 | Signatures | ML-DSA-65 (FIPS 204) for blocks and finality votes |
 
@@ -62,11 +62,13 @@ Fees are paid in SILT only. How fees are shared is being built.
 
 ## Slashing
 
-A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and **its own stake is slashed**. Slashed SILT is burned, not paid to anyone. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.
+A chain validator that signs two different blocks for the same slot, or two conflicting finality votes, can be proven to have done so, and **its own stake is slashed**. Slashed SILT is burned, not paid to anyone.
+
+The share slashed uses Polkadot's formula: **min((3(k−1)/n)², 1)**, where *k* is the number of chain validators that misbehave in the same period and *n* is the number of chain validators. One chain validator on its own (*k* = 1) loses nothing. The share rises quickly as more misbehave together, and reaches all of their own stake once about a third of the set does. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.
 
 Until v2 block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. [Governance](../GOVERNANCE.md)
 
-**Why slash double-signing?** Signing two conflicting things is the actual attack on safety. With correct software it never happens by accident, and it can be proven.
+**Why this formula?** Signing two conflicting things is the actual attack on safety, and it can be proven. A single chain validator doing it is almost always a setup mistake, such as running the same key on two machines, and can't break finality alone. Many doing it at once looks like a coordinated attack, so the penalty grows with the number involved.
 
 ## Post-quantum keys
 

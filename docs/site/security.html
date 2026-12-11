@@ -96,7 +96,7 @@
 <li>chain validators run nodes and bond at least 1,000 SILT of their own (being finalized); anyone can nominate them with their SILT;</li>
 <li>Phragmén elections pick the chain validator set, spreading backing as evenly as possible;</li>
 <li>a block is final with votes from more than two-thirds of the chain validators;</li>
-<li>a chain validator's own stake is slashed for double-signing, and has an unbonding delay (being built) so it stays at risk long enough to be slashed;</li>
+<li>a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (<em>k</em> offenders out of <em>n</em> chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay (being built) so it stays at risk long enough to be slashed;</li>
 <li>nominators can't double-sign, so they aren't slashed and can unstake instantly;</li>
 <li>post-quantum ML-DSA-65 signatures for blocks and finality votes.</li>
 </ul>
