@@ -4,8 +4,8 @@ Wherever Subtensor behaves differently from these rules, Silt follows the rules.
 
 ## Subnets are permanent
 - A subnet can never be dissolved, deregistered or pruned. Remove every path that does this: `root_dissolve_network` (call 120), subnet pruning on registration, any subnet limit or slot recycling, and any owner or sudo removal. Do not leave dissolution code behind for "later".
-- Unlimited subnets and no registration cooldown.
-- Registration **burns** SILT. Nothing is locked and nothing is refunded. The cost starts at 1 SILT, doubles with each registration, and decays back toward 1 SILT over time.
+- Unlimited subnets: no cap on the total number. Registration is rate limited network-wide (Lee, Dec 11): at most one subnet registration per 28,800 blocks across the whole network. An early attempt fails with a clear error, and the next allowed block is readable from chain state and the runtime API. The limit is a fixed runtime constant; no sudo or admin call can change it.
+- Registration **burns** SILT. Nothing is locked and nothing is refunded. The cost starts at 1 SILT, doubles with each registration, and decays back toward 1 SILT: `cost = max(2 * paid - paid * elapsed / 201,600, 1 SILT)`, where `paid` is the last registration's burn and `elapsed` the blocks since it. The decay interval is 201,600 blocks (Lee, Dec 11; was 9,600), also a fixed runtime constant.
 - Subnet registration opens only after the consensus switch (block 400,001 on the old chain, or the fork's switch height).
 
 ## Tokens
