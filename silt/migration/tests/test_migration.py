@@ -380,6 +380,35 @@ class Genesis(unittest.TestCase):
         with self.assertRaisesRegex(gen.GenesisError, "export_sha256"):
             gen.check_params(wrong, self.e, self.sha)
 
+    def test_public_dev_keys_are_refused_on_mainnet_and_testnet(self):
+        # G-M2: dev accounts and dev seat keys are public; they must never get a role.
+        dev_accounts, dev_seats = gen.public_dev_keys()
+        self.assertIn(h(ss58_decode("5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2")), dev_accounts)  # //Alice
+        self.assertEqual(len(dev_seats), 22)
+        from siltstate import rejects_legacy_public_keys
+        off = [a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))
+               if rejects_legacy_public_keys(a)][:3]
+        alice = ss58_decode("5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2")
+        stewards = [ss58_encode(a) for a in off[:2]] + [ss58_encode(alice)]
+        p = params_for(self.e, network="mainnet", sudo={"multisig": {"threshold": 2, "signatories": stewards}})
+        with self.assertRaisesRegex(gen.GenesisError, "public dev account"):
+            gen.plan_genesis(self.e, p)
+        # A dev seat key as the validator key (patched in: the test key stands for one).
+        real = gen.public_dev_keys
+        gen.public_dev_keys = lambda: (set(), {gen.key_hash(mldsa_key(1))})
+        try:
+            p = params_for(self.e, network="mainnet",
+                           sudo={"multisig": {"threshold": 2, "signatories": [ss58_encode(a) for a in off]}})
+            with self.assertRaisesRegex(gen.GenesisError, "dev seat key"):
+                gen.plan_genesis(self.e, p)
+        finally:
+            gen.public_dev_keys = real
+        # Stewards and the stash must be distinct.
+        p = params_for(self.e, network="mainnet",
+                       sudo={"multisig": {"threshold": 2, "signatories": [ss58_encode(off[0])] * 2 + [ss58_encode(off[1])]}})
+        with self.assertRaisesRegex(gen.GenesisError, "distinct"):
+            gen.plan_genesis(self.e, p)
+
     def test_mainnet_stewards_must_be_post_quantum(self):
         from siltstate import rejects_legacy_public_keys
         off = [a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))

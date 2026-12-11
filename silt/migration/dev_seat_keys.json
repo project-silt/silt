@@ -1,0 +1,27 @@
+{
+ "_comment": "TEST KEYS ONLY. Key hashes of the public dev seat keys (seed blake2_256(\"silt-dev-seat/v1\" || name), sp_silt_consensus::dev_seed), as `node-subtensor seat-key insert-dev --name <name>` creates them. genesis.py refuses these as a mainnet or testnet validator key (AUDIT-V2.md G-M2).",
+ "key_hashes": {
+  "One": "0xa0451f46058f16a706ac6f74e6a2a14d54583e2f436ba6024fe6dced7a1b3166",
+  "Two": "0xdae97b0c7fd7fe77d85e4fc4ce587735e8af4b9f665bf7482d7f539add2d0a49",
+  "Three": "0xa52cba383495fec650974808cd99118e0378c229c8c00613ec6c3ab45f3466de",
+  "Four": "0xb4e58dacfeaaeb4966dcfc75d845a8c66afb32b673d79928b68d197f01c4f5be",
+  "Five": "0x4499c2a332f17fd06d13aea431fa8fbf6ac3f8464eab5abab32a7e28587a9196",
+  "Six": "0x06d6457e8e6aa04d6cbb6d7f00015ce557c2f57496fd796a14a7d0abbf8aad4b",
+  "Seven": "0x5a5735670e913c452b0c8a9c3e8318acb48f2016577cdba344ed844ed9e698d2",
+  "Eight": "0x091ce499c38e3daa6d5192887eae4f83c4f2e57c92d8a4034548bf539cc1030c",
+  "Alice": "0x8c646f42f0520c9a1e65b6cf73675a0dce262a30dff6f2c2da93b1cc0d902aa8",
+  "Bob": "0x42ef8019355641069648309d0d1d5a2515849a21e0ca7fc1680c3387834c2c03",
+  "Charlie": "0xed780d577e060bdc5367c2d06e0ec209a5f07f54adb5060dbd760b9e140ff9fd",
+  "Dave": "0xc42de9f3049bd2a8853cda3029e6db97ada3bd0c4fb6bc5cf0f1e97861e6149f",
+  "Eve": "0x5d39d92fa8bd028558639d3f758ca34ee04c54989467fdc48b8281c2297327a4",
+  "Ferdie": "0xa6e9c702c1d6fd5ccea5abc9b1fd89e3f756f1d136c72fa5b183b9367b6ef230",
+  "A13-1": "0x0940ee7b272cc64450cc72dab4f2b67890f8d44caf4dd2803045ca5453a6474f",
+  "A13-2": "0xf94449c618cbcb27e730247f47a5dc7c3c8230972577ef6ab75b3c33d592a4ae",
+  "A13-3": "0xddd3fb9e358daa2f43b21b664f64f88dcce09a7278edeb0e2eab74868fc1deb5",
+  "A13-4": "0x9daf120532b6297d0e66c1d872b1f2d5c8440aadf6bfedbf02cf89a052f45519",
+  "A13-5": "0x5d5b9d79367c7ab36bc5c0a297665ed1ea0810cbae83fb158f8acc7db288fde9",
+  "A13-6": "0x0a9426975c505564a35dcec0129588c685a7378ba67e3edf9bc92e588eb988a2",
+  "A13-7": "0xb8807e0696568dba7767218dbb75f2381ca2e57926ceca687a40f26240921eef",
+  "A13-8": "0x54e4a79eabfdce1823eb5655f8da238c1bf814d69d65ee5330ce77b6bfe05578"
+ }
+}
