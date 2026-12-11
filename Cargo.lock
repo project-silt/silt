@@ -8289,7 +8289,6 @@ dependencies = [
  "pallet-scheduler",
  "pallet-session",
  "pallet-shield",
- "pallet-silt-autobuy",
  "pallet-silt-orderbook",
  "pallet-silt-seats",
  "pallet-staking",
@@ -10335,27 +10334,6 @@ dependencies = [
  "stc-shield",
  "stp-shield",
  "subtensor-macros",
- "subtensor-runtime-common",
-]
-
-[[package]]
-name = "pallet-silt-autobuy"
-version = "0.1.0"
-dependencies = [
- "frame-benchmarking",
- "frame-support",
- "frame-system",
- "log",
- "pallet-balances",
- "pallet-staking",
- "parity-scale-codec",
- "scale-info",
- "silt-market-interface",
- "sp-core",
- "sp-io",
- "sp-runtime",
- "sp-std",
- "substrate-fixed",
  "subtensor-runtime-common",
 ]
 

@@ -46,7 +46,7 @@ anything is ported from them.
   `validator-dial` and `enrolled-peer-*` for the validator and its sentries).
 - **RPC:** `silt-pq-origin` and `silt-pq-bridge` and the HTTPS carrier unchanged, pointed at
   the v2 node's 9944. Update the method allow list (`origin/private_rpc.go`) for v2: the
-  staking, session, auto-buy and order-book calls and the new metadata; drop the methods v2
+  staking, session and order-book calls and the new metadata; drop the methods v2
   removed.
 - **What changes for users:** the genesis hash and the bootnode peer IDs. Certificates and
   wallet pins stay the same.

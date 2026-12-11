@@ -44,7 +44,7 @@ EXPORT_FORMAT = "silt-v2-export/1"
 PARAMS_FORMAT = "silt-v2-params/1"
 REPORT_FORMAT = "silt-v2-genesis-report/1"
 
-# v2 runtime constants (runtime/src/lib.rs, runtime/src/npos.rs, pallets/seats, pallets/autobuy).
+# v2 runtime constants (runtime/src/lib.rs, runtime/src/npos.rs, pallets/seats).
 EXISTENTIAL_DEPOSIT = 500
 SILT = 1_000_000_000
 # Lee, Dec 10 (NPOS.md 5.6): the one genesis validator is backed by exactly the 1,000 SILT
@@ -54,10 +54,9 @@ MIN_VALIDATOR_BOND = 1_000 * SILT
 MIN_NOMINATOR_BOND = 1 * SILT
 MLDSA65_PUBLIC_KEY_LEN = 1952
 SCHEME_MLDSA65 = 0
-# The staking reward pot (seats pallet) and the auto-buy pot. Each must hold the ED at genesis,
-# or a pallet would mint it and break the exact supply.
+# The staking reward pot (seats pallet). It must hold the ED at genesis, or a pallet would mint
+# it and break the exact supply. (The auto-buy pot went with auto-buy, silt/AUTOBUY-REMOVAL.md.)
 POT_ACCOUNT = b"modl" + b"silt/sts" + b"\0" * 20  # PalletId(*b"silt/sts").into_account_truncating()
-AUTOBUY_POT_ACCOUNT = b"modl" + b"silt/abu" + b"\0" * 20  # pallet-silt-autobuy POT_ID
 V2_STATE_VERSION = 1  # runtime system_version 1
 
 SILT_MINTED_KEY = storage_prefix("SubtensorModule", "SiltMinted")
@@ -281,10 +280,9 @@ def plan_genesis(export: dict, params: dict) -> dict:
                            f"{VALIDATOR_SELF_STAKE} self-stake plus the ED")
 
     # Dust: accounts below v2's ED cannot exist; their grains go to the staking reward pot.
-    pot_hex, abu_hex = h(POT_ACCOUNT), h(AUTOBUY_POT_ACCOUNT)
-    for p in (pot_hex, abu_hex):
-        if p in balance:
-            raise GenesisError(f"pot account {p} already has an old-chain balance")
+    pot_hex = h(POT_ACCOUNT)
+    if pot_hex in balance:
+        raise GenesisError(f"pot account {pot_hex} already has an old-chain balance")
     dust = []
     for a in sorted(balance):
         if 0 < balance[a] < EXISTENTIAL_DEPOSIT:
@@ -292,12 +290,12 @@ def plan_genesis(export: dict, params: dict) -> dict:
     for d in dust:
         del balance[d["account"]]
     balance = {a: v for a, v in balance.items() if v > 0}
-    pots = {pot_hex: sum(d["grains"] for d in dust), abu_hex: 0}
+    pots = {pot_hex: sum(d["grains"] for d in dust)}
 
-    # ED shortfalls of the two pots are paid by the sponsor.
+    # The pot's ED shortfall is paid by the sponsor (so no pallet mints at genesis).
     sponsor = _account(params["ed_sponsor"], "params.ed_sponsor")
     sponsored = []
-    for p in (pot_hex, abu_hex):
+    for p in (pot_hex,):
         if pots[p] < EXISTENTIAL_DEPOSIT:
             sponsored.append({"to": p, "grains": EXISTENTIAL_DEPOSIT - pots[p]})
             pots[p] = EXISTENTIAL_DEPOSIT
@@ -314,7 +312,7 @@ def plan_genesis(export: dict, params: dict) -> dict:
     # Every old-chain account (dust included) is a legacy ML-DSA account on v2: protected
     # from ordinary signatures, spendable only with its v1 key (section 6).
     legacy = sorted({a["account"] for a in export["accounts"]} | {b["account"] for b in export["bonds"]})
-    if pot_hex in legacy or abu_hex in legacy:
+    if pot_hex in legacy:
         raise GenesisError("a pot account cannot be a legacy account")
     # Post-quantum only (NPOS.md 6.6): the runtime refuses every classical signer, so on mainnet
     # and testnet each account genesis gives a role (sudo, every steward, the validator stash,
@@ -361,8 +359,6 @@ def make_patch(export: dict, params: dict, plan: dict) -> dict:
             "maxValidatorCount": 1_000,
             "maxNominatorCount": 50_000,
         },
-        # The auto-buy pot's ED is in `balances` (sponsored), so the pallet mints nothing.
-        "autoBuy": {"endowPot": False},
         "subtensorModule": {
             "siltHeightOffset": export["source"]["block_number"],
             "subnetRegistrationStartBlock": 0,
@@ -531,7 +527,6 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "sponsored": plan["sponsored"],
         "testnet_transfers": plan["testnet_transfers"],
         "pot_account": h(POT_ACCOUNT),
-        "autobuy_pot_account": h(AUTOBUY_POT_ACCOUNT),
         "legacy_accounts": len(plan["legacy_accounts"]),
         "sudo": plan["sudo"],
     }

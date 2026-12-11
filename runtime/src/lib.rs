@@ -1207,8 +1207,7 @@ construct_runtime!(
         Session: pallet_session = 36,
         Historical: pallet_session::historical = 37,
         Offences: pallet_offences = 39,
-        // Silt v2: staker auto-buy (silt/NPOS.md 8).
-        AutoBuy: pallet_silt_autobuy = 40,
+        // Index 40 was AutoBuy (removed Dec 10, silt/AUTOBUY-REMOVAL.md); never reuse it.
     }
 );
 
@@ -1318,7 +1317,6 @@ mod benches {
         [pallet_subtensor_utility, Utility]
         [pallet_hashed_accounts, HashedAccounts]
         [pallet_silt_orderbook, OrderBook]
-        [pallet_silt_autobuy, AutoBuy]
         [pallet_staking, Staking]
     );
 }
@@ -1414,7 +1412,6 @@ pub fn generate_genesis_json() -> Vec<u8> {
                 ["5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty", 1_000_000_000_000_000u64],
             ]
         },
-        "autoBuy": { "endowPot": true },
         "seats": seats_genesis_json(),
         "session": session,
         "staking": staking,

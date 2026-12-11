@@ -10,7 +10,7 @@ Status: **being built** (Dec 9, 2026, 7 pm decision). Branch `silt/npos`, based 
   migrate.
 - **7 pm:**
   - **v2 launches at block 400,001 (around Dec 19)** with NPoS, subnet registration and
-    staker auto-buy live from genesis.
+    staker auto-buy live from genesis. (Auto-buy was removed on Dec 10, section 8.)
   - The staking model follows Polkadot's 2026 reforms as Lee states them (section 2A):
     nominators are not slashable and unstake instantly; validators stay slashable.
   - `set_validator_count` stays with the stewards until day 90.
@@ -40,7 +40,7 @@ Credit: `pallet-staking`, `pallet-session`, `pallet-offences`, `pallet-bags-list
 (Apache-2.0), at the fork's pinned revision. `pallet-staking` is vendored with a small marked
 diff (section 2A.5); the others are used unchanged. The research behind them is the Web3
 Foundation's. Block production and finality are phase 3's Silt slots and Silt finality,
-modelled on Aura and GRANDPA. The order book that auto-buy trades on follows Stellar's SDEX
+modelled on Aura and GRANDPA. The order book follows Stellar's SDEX
 (PHASE2.md).
 
 Paths `sdk/…` are in the cargo git checkout `polkadot-sdk-778d4d407c7beeae/cacb431/` (Docker
@@ -57,7 +57,6 @@ that date. Its risks are stated plainly.
 - bond, nominate, payout, instant nominator unstake;
 - validator slashing with deferral and steward cancel;
 - subnet registration;
-- auto-buy, if it is ready (it is built last and is cut first).
 
 **Test bar before Dec 19** (multi-validator six-node tests come after launch, target early
 January, before Lee raises the count):
@@ -86,7 +85,7 @@ binary: 250 ms slots, 5 s sessions, 30 s eras):**
   slot and set 56 round 3 (the old primary had voted up to round 1), the voter started at
   round 4, finality resumed, no offence.
 - Five `docker stop`s exited cleanly (code 0); the Drand stop segfault did not reproduce.
-- Test 5 (auto-buy): passed in the real runtime (`runtime/tests/autobuy.rs`): Alice's plan
+- Test 5 (auto-buy, since removed, section 8): passed in the real runtime (`runtime/tests/autobuy.rs`): Alice's plan
   diverted part of her era-2 payout; the round bought on the real order book over the 7,200-
   block window in hundreds of slices; thick book: all of it at price 1, staked to her
   auto-stake hotkey, asks above the cap untouched, nothing resting for the pot; thin book:
@@ -113,8 +112,7 @@ binary: 3 s slots, 30 s rounds; genesis `0x544d0775…afdb` from the 113,430 exp
   set 0 round 6 (the fenced node had voted up to round 4), voted from round 7, produced
   blocks and finality resumed (finalized #37 → #69). No offence reports.
 - Not run live: slashing (a real equivocation is exactly what the watermark refuses; a live
-  test needs a test-only build without it) and auto-buy on a node (needs a subnet with resting
-  alpha asks). Both are covered in the runtime tests.
+  test needs a test-only build without it). It is covered in the runtime tests.
 
 **Build order:** staking wiring, then tests 1–4, then auto-buy and test 5. Commits start with
 `Silt: NPoS-`.
@@ -133,7 +131,7 @@ binary: 3 s slots, 30 s rounds; genesis `0x544d0775…afdb` from the 113,430 exp
 - the call filters;
 - the signing watermark.
 
-Auto-buy is cut first if anything slips. Fee payment in alpha is removed (section 9).
+Fee payment in alpha is removed (section 9). Auto-buy is removed (section 8).
 
 **Node flags for operators (lessons from the phase-3 24-hour run, PHASE3.md):**
 - Substrate's default trie cache and database cache are 1 GiB each and fill as blocks are
@@ -291,7 +289,8 @@ The changes:
 2. Instant unbond for non-validators, and `ValidatorUnbondFrom` (`pallet/mod.rs`, `pallet/impls.rs`).
 3. Forfeit of the unstaked part of the active era's reward: a map `UnbondedInEra`, pruned with
    the era (`pallet/impls.rs`).
-4. A `RewardDivert` hook in `make_payout` for auto-buy, default `()` (section 8).
+4. (Removed Dec 10 with auto-buy, section 8: the `RewardDivert` hook in `make_payout`.
+   Payouts go straight to the payee, exactly as upstream.)
 
 **Diff size (commit `076b75d81`):** 150 lines added and 9 removed in 4 files (`lib.rs`,
 `pallet/mod.rs`, `pallet/impls.rs`, `slashing.rs`), plus `tests_silt.rs`. Commit `208f0c052`
@@ -382,7 +381,7 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 19 | Nominator unbonding | 28 eras | **Instant** for a stash that is not, and in the last 28 eras was not, a validator | Same. The 28-era rule stays for validators (2A.2) |
 | 20 | Reward when unstaking mid-era | Paid on the era's exposure regardless | Paid on `exposure − SILT unstaked during that era`; the rest stays in the pot | Lee: unstaking mid-era forfeits that era's reward |
 | 21 | Minimum validator self-stake | Governance-set (DOT amounts) | **1,000 SILT** | The self-stake is the whole slashing budget (2A.3) |
-| 22 | Payout hook | none | `RewardDivert` in `make_payout`: an opted-in share of a staker's payout is minted to the auto-buy pot instead of the payee. Default `()` (none) | Auto-buy (section 8). Staking reads nothing back |
+| 22 | Payout hook | none | Removed Dec 10 (section 8). `make_payout` is upstream's again | — |
 | 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
 | 24 | Voter list | `pallet-bags-list` | For launch, staking's plain maps (`UseNominatorsAndValidatorsMap`). Bags-list is needed only when voters approach the 10,000 snapshot bound (deviation 27) | Fewer moving parts for Dec 19. Add bags-list by upgrade before about 10,000 nominators |
 | 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
@@ -528,9 +527,8 @@ What the builder does (V2-MIGRATION.md section 8, amended):
   at the halt (bonding is still possible on v47 after block 300,000) is returned to free
   balance. No seats, declarations or founding seats.
 - **Dust and pots:** balances below the 500-grain ED go to the staking reward pot
-  (`silt/sts`). The reward pot and the auto-buy pot (`silt/abu`) each need the ED; any
-  shortfall is paid by `ed_sponsor`, so no pallet mints at genesis and the supply is exact
-  (`balancesIssuance` = the v1 supply). `autoBuy.endowPot` is false.
+  (`silt/sts`). The reward pot needs the ED; any shortfall is paid by `ed_sponsor`, so no
+  pallet mints at genesis and the supply is exact (`balancesIssuance` = the v1 supply).
 - **Staking:** `validatorCount` 1, `minimumValidatorCount` 1, no invulnerables,
   `slashRewardFraction` 10%, min bonds 1 SILT (nominator) and 1,000 SILT (validator), max
   counts 1,000 and 50,000, and one staker: `(stash, stash, 1,000 SILT, Validator)`. **Exactly
@@ -876,65 +874,26 @@ already measured; that tool needs a post-quantum signer before it is used again.
   (reads `Seats::EligibleCount`).
 - `silt-wallet-v2`: staking screens.
 
-## 8. Staker auto-buy
+## 8. Staker auto-buy: removed (Dec 10)
 
-Built last. It lives in its own pallet, `pallets/autobuy` (`pallet-silt-autobuy`). Its only
-link to staking is the `RewardDivert` hook (deviation 22). If it isn't ready and tested in
-time, it is cut, and the hook stays `()`.
+Lee decided on Dec 10 to remove auto-buy entirely. Third parties can automate buying with bots
+that use the order book like anyone else.
 
-**What a staker does:**
-- `set_plan([(netuid, percent)…])`, at most 8 subnets, total ≤ 100%. The default is no plan
-  (0%). `clear_plan` removes it. Any stash can set one, validator or nominator.
+**Why.** The audit (AUDIT-V2.md, O-C1 and O-H2) showed that its price cap rested on the order
+book's TWAP, which one tiny self-trade can set. Its slices were predictable, which invites
+sandwiching. A protocol-run buyer that reads a price is exactly what DESIGN.md rules out: no
+consensus, emission, reward or fee rule reads the alpha price. Off-chain bots carry their own
+risk and need no protocol support.
 
-**At each payout** (`payout_stakers`, permissionless, per era and page):
-- For a stash with a plan, `RewardDivert` mints `percent × reward` per subnet into the
-  auto-buy pot account instead of paying it to the payee.
-- It records `Pending[(netuid, stash)] += amount` and `PendingTotal[netuid] += amount`.
-- The rest of the reward goes to the payee as usual.
+**What went:**
+- the pallet (`pallets/autobuy`, runtime index 40, never to be reused);
+- the staking `RewardDivert` hook (payouts go straight to the payee, and the `payout_stakers`
+  weight is upstream's again);
+- the pot and its genesis ED;
+- the proxy call group entry;
+- the benchmarks and tests.
 
-**Buying, per subnet, in rounds:**
-- At each era start, a subnet's pending contributions become that subnet's **round**: one
-  pooled order for everyone.
-- The round spends its SILT over **7,200 blocks (6 hours)** in small slices. Each block spends
-  `remaining / blocks left in the window` through the order book's own matching
-  (`do_place_offer`, side Buy, `OnLimit::Cancel`). The pot is the taker, so the order never
-  rests on the book.
-- That gives no single predictable moment and keeps each slice small next to the book.
-- Each block handles at most 4 subnets' slices, rotating fairly. A slice crosses at most
-  `MaxCrossingsPerCall` (32) resting offers, the book's existing bound.
-
-**Price cap.** The slice's limit price is **TWAP × (1 + X), with X = 5%**, using the book's
-24-hour TWAP (`OrderBook::twap`).
-- It never pays more than 5% over the day's average price. A seller who posts asks above that,
-  or who pushes the price up just before a slice, sells nothing to the pool.
-- 5% is wider than a normal spread, so buys still go through in a calm or slowly rising market.
-  It is tight enough that pushing the price up costs the pusher more than they can take.
-- If the subnet has no TWAP yet (no trades), or isn't tradable, nothing is bought.
-- **Unspent SILT carries over:** whatever the window didn't spend, because of the cap or a thin
-  book, goes back into the next round, pro rata to each contributor.
-
-**Splitting the alpha:**
-- When the window closes, the alpha bought is split **pro rata to each contributor's SILT in the
-  round**. Unspent SILT is carried pro rata the same way.
-- Each share is credited with `AlphaLedger::credit_bought(stash, None, netuid, share)`. That
-  uses the existing `bought_alpha_destination`: staked to the stash's auto-stake hotkey for that
-  subnet if it has one, otherwise free alpha.
-- At most 64 contributors are settled per block, through a cursor. Rounding dust stays in the
-  pot for the next round.
-
-**Bounded weight:**
-- `on_initialize` does at most 4 slices plus 64 settlements, each benchmarked (`buy_slice`
-  with 32 crossings, `settle_contributor`).
-- The divert hook is O(plan length ≤ 8) per payout page member, benchmarked as part of
-  `payout_stakers`.
-
-**Alpha price rule.** DESIGN.md says no consensus, emission, reward or fee rule may depend on
-the alpha price. Auto-buy is not such a rule:
-- it is a **trade each staker opts into**, using their own rewards;
-- the TWAP cap only protects the buyers;
-- nothing about consensus, emission amounts, who earns or fees changes with any price.
-
-Staking pays the same SILT whether or not a staker uses auto-buy.
+`silt/AUTOBUY-REMOVAL.md` lists every change.
 
 ## 9. Fees: SILT only
 
@@ -952,10 +911,11 @@ It is removed in this build with the smallest change. A signer short of SILT get
 ## 10. Decisions for Lee
 
 Answered Dec 10: 1 (exactly 1,000 SILT, no extra backing; and the guaranteed seat, decision
-4 and deviation 28), 3 (no finality points; slashes burned). Still open: 2 and 4.
+4 and deviation 28), 2 (auto-buy removed, section 8), 3 (no finality points; slashes
+burned). Still open: 4.
 
 1. **Validator control while the count is 1:** answered: Lee's genesis stash holds a
    guaranteed seat until it ends it (deviation 28).
-2. **Auto-buy price cap X = 5%** over the 24-hour TWAP, and a 6-hour buying window: accept?
+2. **Auto-buy price cap:** answered: auto-buy is removed (section 8).
 3. **Finality era points** (deviation 10) and **burning slashed SILT** (deviation 11): accept?
 4. **Founding seat grants page** (window Dec 15): withdraw it, or reword it?

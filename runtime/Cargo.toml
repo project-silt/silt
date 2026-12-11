@@ -33,7 +33,6 @@ pallet-subtensor = { workspace = true }
 substrate-fixed = { workspace = true }
 silt-market-interface = { workspace = true }
 pallet-silt-orderbook = { workspace = true }
-pallet-silt-autobuy = { workspace = true }
 # Silt: phase-3 consensus (Silt slots and Silt finality)
 pallet-silt-seats = { workspace = true }
 sp-silt-consensus = { workspace = true }
@@ -154,7 +153,6 @@ fast-runtime = [
 std = [
 	"pallet-silt-seats/std",
 	"sp-silt-consensus/std",
-	"pallet-silt-autobuy/std",
 	"pallet-hashed-accounts/std",
 	"subtensor-hashed/std",
 	"serde/std",
@@ -286,7 +284,6 @@ runtime-benchmarks = [
 	"subtensor-chain-extensions/runtime-benchmarks",
 	"silt-market-interface/runtime-benchmarks",
 	"pallet-silt-orderbook/runtime-benchmarks",
-	"pallet-silt-autobuy/runtime-benchmarks",
 ]
 try-runtime = [
 	"pallet-silt-seats/try-runtime",
@@ -324,7 +321,6 @@ try-runtime = [
 
 	"pallet-drand/try-runtime",
 	"pallet-silt-orderbook/try-runtime",
-	"pallet-silt-autobuy/try-runtime",
 	"runtime-common/try-runtime",
 	"pallet-shield/try-runtime",
 ]

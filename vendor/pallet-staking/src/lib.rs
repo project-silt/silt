@@ -375,20 +375,6 @@ pub type NegativeImbalanceOf<T> =
 
 type AccountIdLookupOf<T> = <<T as frame_system::Config>::Lookup as StaticLookup>::Source;
 
-// Silt: see `Config::RewardDivert`.
-/// Sends part of a staker's payout somewhere else (Silt auto-buy).
-pub trait RewardDivert<AccountId, Balance> {
-	/// For a payout of `amount` to `stash`, the account to mint a share into and that share
-	/// (at most `amount`). The implementation records what it needs; staking mints.
-	fn divert(stash: &AccountId, amount: Balance) -> Option<(AccountId, Balance)>;
-}
-
-impl<AccountId, Balance> RewardDivert<AccountId, Balance> for () {
-	fn divert(_: &AccountId, _: Balance) -> Option<(AccountId, Balance)> {
-		None
-	}
-}
-
 /// Information regarding the active era (era in used in session).
 #[derive(
 	Encode,
