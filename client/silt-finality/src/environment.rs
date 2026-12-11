@@ -1,7 +1,7 @@
 //! The `finality_grandpa::voter::Environment` for Silt finality.
 
 use crate::{
-    COMMIT_GOSSIP_EVERY_ROUNDS, Commit, Error, LOG_TARGET, Number, SignedMessage,
+    Commit, Error, LOG_TARGET, Number, SignedMessage,
     chain::{ChainAccess, TargetCheck},
     journal::{Recorded, VoteJournal},
     metrics::Metrics,
@@ -488,7 +488,7 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
         // A commit that closes a committee change is gossiped at once, so observers and
         // lagging voters can hand off too; voters do not need the others.
         let sender = self.local.as_ref().is_some_and(|(seat, _)| self.set.is_commit_sender(*seat, round));
-        let every = if self.set.members.len() <= crate::COMMIT_EVERY_ROUND_UP_TO { 1 } else { COMMIT_GOSSIP_EVERY_ROUNDS };
+        let every = crate::commit_every(self.set.members.len());
         if sender && (wants_commit || round % every == 0) {
             self.net.send_commit(cert);
         }
