@@ -1721,18 +1721,41 @@ fn no_seat_rotates_to_a_public_dev_key_on_a_real_chain() {
 }
 
 #[test]
-fn a_banned_key_signs_nothing_more() {
-    // C-L2 (W7 re-check): the banned key stays in SeatKeys, but no seal or vote verifies
-    // against it, and its seat leads no slot.
+fn a_banned_key_leaves_its_slots_empty_unless_every_key_is_banned() {
+    // C-L2 and R-H1 (W7 second re-check and review): a seat whose current key is banned leads
+    // none of its slots, and they are NOT handed to another seat (that would let a deliberate
+    // double-signer steer leadership). Only if every eligible key is banned does the drawn
+    // seat lead anyway, so the chain never halts for good.
     new_test_ext().execute_with(|| {
         start();
-        let key_gen = Seats::<Test>::get(1).unwrap().key_gen;
-        assert!(SiltSeats::usable_key(1, key_gen).unwrap().is_well_formed());
-        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(1, 0))));
-        let key = SiltSeats::usable_key(1, key_gen).unwrap();
-        assert!(!key.is_well_formed(), "a banned key verifies nothing");
-        for slot in 0..500u64 {
-            assert_ne!(SiltSeats::slot_leader(slot).map(|l| l.0), Some(1));
+        let count = EligibleCount::<Test>::get();
+        assert!(count >= 2);
+        let ban = |seat: SeatId| {
+            let kg = Seats::<Test>::get(seat).unwrap().key_gen;
+            BannedKeys::<Test>::insert(SeatKeys::<Test>::get(seat, kg).unwrap().key_hash(), ());
+        };
+        let before: Vec<_> = (S0..S0 + 500).map(|s| SiltSeats::slot_leader(s).unwrap().0).collect();
+        assert!(before.contains(&1));
+        ban(1);
+        assert!(SiltSeats::current_key_banned(1));
+        for (i, slot) in (S0..S0 + 500).enumerate() {
+            let now = SiltSeats::slot_leader(slot).map(|l| l.0);
+            if before[i] == 1 {
+                assert_eq!(now, None, "seat 1's slots stay empty");
+            } else {
+                assert_eq!(now, Some(before[i]), "no other seat's schedule changes");
+            }
         }
+        for position in 0..count {
+            ban(Eligible::<Test>::get(position).unwrap());
+        }
+        for (i, slot) in (S0..S0 + 500).enumerate() {
+            assert_eq!(SiltSeats::slot_leader(slot).map(|l| l.0), Some(before[i]), "all banned: the drawn seat leads");
+        }
+        // R-M5: within its set the banned key still counts, so certificates that carry its
+        // precommit keep verifying; the ban applies from the next set.
+        let kg = Seats::<Test>::get(1).unwrap().key_gen;
+        let keyed = SiltSeats::committee_with_keys(&[(1, kg)]);
+        assert_eq!(keyed[0].2, SeatKeys::<Test>::get(1, kg).unwrap());
     });
 }

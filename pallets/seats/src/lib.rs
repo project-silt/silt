@@ -1269,7 +1269,8 @@ impl<T: Config> Pallet<T> {
             assert!(pre.slot > parent_slot, "silt slots: slot must increase");
         }
         // Leader and missed slots are evaluated on the parent state.
-        let leader = Self::slot_leader(pre.slot);
+        let mut all_banned = None;
+        let (leader, mut leader_reads) = Self::slot_leader_counted(pre.slot, &mut all_banned);
         assert!(
             leader.as_ref().map(|(s, g, _)| (*s, *g)) == Some((pre.seat, pre.key_gen)),
             "silt slots: block author is not the slot leader"
@@ -1278,9 +1279,16 @@ impl<T: Config> Pallet<T> {
             Vec::new()
         } else {
             let from = parent_slot.saturating_add(1).max(pre.slot.saturating_sub(MAX_SKIPPED_SLOTS_COUNTED));
-            (from..pre.slot).filter_map(|s| Self::slot_leader(s).map(|l| l.0)).collect()
+            (from..pre.slot)
+                .filter_map(|s| {
+                    // A banned seat's empty slots are not missed slots (C-L2): no leader.
+                    let (leader, reads) = Self::slot_leader_counted(s, &mut all_banned);
+                    leader_reads = leader_reads.saturating_add(reads);
+                    leader.map(|l| l.0)
+                })
+                .collect()
         };
-        weight = weight.saturating_add(db.reads((missed.len() as u64).saturating_mul(3)));
+        weight = weight.saturating_add(db.reads(leader_reads.saturating_add((missed.len() as u64).saturating_mul(3))));
 
         if first_block {
             GenesisSlot::<T>::put(pre.slot);
@@ -1445,22 +1453,22 @@ impl<T: Config> Pallet<T> {
         }
     }
 
+    /// Members with their keys as stored. A key banned after its set was drawn still counts
+    /// in that set (R-M5): the committee root, voters' key sets and certificates all fix the
+    /// keys once per set, so a ban takes effect from the next set, where the banned seat is
+    /// no longer eligible (`set_session_validators`).
     pub fn committee_with_keys(members: &[(SeatId, KeyGen)]) -> Vec<(SeatId, KeyGen, ConsensusKey)> {
         members
             .iter()
-            .filter_map(|(s, g)| Self::usable_key(*s, *g).map(|k| (*s, *g, k)))
+            .filter_map(|(s, g)| SeatKeys::<T>::get(s, g).map(|k| (*s, *g, k)))
             .collect()
     }
 
-    /// A seat's key of generation `key_gen`. A banned key (its seat equivocated, C-L2) comes
-    /// back with no public key bytes: it stays in its set, so the set's size and threshold do
-    /// not change, but every signature checked against it fails.
-    pub fn usable_key(seat: SeatId, key_gen: KeyGen) -> Option<ConsensusKey> {
-        let key = SeatKeys::<T>::get(seat, key_gen)?;
-        if BannedKeys::<T>::contains_key(key.key_hash()) {
-            return Some(ConsensusKey { scheme: key.scheme, public: Default::default() });
-        }
-        Some(key)
+    /// True when `seat`'s current key is banned (it equivocated, C-L2).
+    pub fn current_key_banned(seat: SeatId) -> bool {
+        Seats::<T>::get(seat)
+            .and_then(|s| SeatKeys::<T>::get(seat, s.key_gen))
+            .is_some_and(|k| BannedKeys::<T>::contains_key(k.key_hash()))
     }
 
     /// The author seat's owner of the current block.

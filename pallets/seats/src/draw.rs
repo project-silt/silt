@@ -38,23 +38,60 @@ impl<T: Config> Pallet<T> {
 
     /// The leader of `slot` on the current state: `Eligible[H(seed ‖ slot) mod E]` with the
     /// seat's current key generation and key.
+    ///
+    /// C-L2: a seat whose current key is banned (it equivocated) leads none of its slots;
+    /// they stay empty, are not counted as missed, and the seat leaves the eligible set at the
+    /// next session (R-M6). Its slots are never handed to another seat, so double-signing on
+    /// purpose cannot steer leadership to an accomplice (W7, R-H1 review).
+    ///
+    /// R-H1: the one exception is when EVERY eligible seat's key is banned. Then the drawn
+    /// seat leads anyway, so the chain keeps going: with one validator, as at mainnet launch,
+    /// a botched failover that double-seals would otherwise halt the chain for good, since no
+    /// block could carry the `set_validator_key` that replaces the key.
     pub fn slot_leader(slot: u64) -> Option<(SeatId, KeyGen, ConsensusKey)> {
+        Self::slot_leader_counted(slot, &mut None).0
+    }
+
+    /// [`Self::slot_leader`] with the storage reads it made, for block weights. `all_banned`
+    /// caches the "every eligible key is banned" scan across calls in one block.
+    pub(crate) fn slot_leader_counted(
+        slot: u64,
+        all_banned: &mut Option<bool>,
+    ) -> (Option<(SeatId, KeyGen, ConsensusKey)>, u64) {
         let count = EligibleCount::<T>::get();
+        let mut reads = 2u64; // EligibleCount and the epoch seed
         if count == 0 {
-            return None;
+            return (None, reads);
         }
         let seed = Self::seed_for(Self::epoch_of(slot));
         let mut buf = domain::LEADER.to_vec();
         buf.extend_from_slice(&seed);
         buf.extend_from_slice(&slot.encode());
-        let idx = u64_le(&sp_io::hashing::blake2_256(&buf)) % u64::from(count);
-        let seat_id = Eligible::<T>::get(idx as u32)?;
+        let idx = (u64_le(&sp_io::hashing::blake2_256(&buf)) % u64::from(count)) as u32;
+        reads = reads.saturating_add(4); // Eligible, Seats, SeatKeys, BannedKeys
+        let Some(leader) = Self::eligible_leader(idx) else { return (None, reads) };
+        if !BannedKeys::<T>::contains_key(leader.2.key_hash()) {
+            return (Some(leader), reads);
+        }
+        let every = match *all_banned {
+            Some(every) => every,
+            None => {
+                reads = reads.saturating_add(u64::from(count).saturating_mul(4));
+                let every = (0..count).all(|p| {
+                    Eligible::<T>::get(p).is_none_or(Self::current_key_banned)
+                });
+                *all_banned = Some(every);
+                every
+            }
+        };
+        (every.then_some(leader), reads)
+    }
+
+    /// The seat at `Eligible[position]` with its current key generation and key.
+    fn eligible_leader(position: u32) -> Option<(SeatId, KeyGen, ConsensusKey)> {
+        let seat_id = Eligible::<T>::get(position)?;
         let seat = Seats::<T>::get(seat_id)?;
         let key = SeatKeys::<T>::get(seat_id, seat.key_gen)?;
-        // A banned key (C-L2) leads no slot: the slot stays empty until the seat leaves.
-        if BannedKeys::<T>::contains_key(key.key_hash()) {
-            return None;
-        }
         Some((seat_id, seat.key_gen, key))
     }
 
