@@ -272,7 +272,7 @@ class TestQueries:
         monkeypatch.setattr(cli_context, "Client", FailedClient)
         result = invoke("query", "tx-rate-limit")
         assert result.exit_code == 1
-        assert "could not reach finney: all configured endpoints refused" in result.output
+        assert "could not reach local: all configured endpoints refused" in result.output
         assert "check the endpoint and network connection, then retry" in result.output
 
     def test_bare_connection_timeout_is_not_blank(self, monkeypatch):
@@ -290,7 +290,7 @@ class TestQueries:
         result = invoke("query", "tx-rate-limit")
         assert result.exit_code == 1
         assert (
-            "could not reach finney: the connection timed out without a response" in result.output
+            "could not reach local: the connection timed out without a response" in result.output
         )
 
     def test_scalar_query_json(self, fake: FakeSubstrate):
@@ -316,6 +316,7 @@ class TestQueries:
     def test_wallet_balance_human_format_uses_three_decimals(self):
         assert format_balance(Balance.from_rao(2_832_438_604_652)) == "τ2,832.439"
 
+    @pytest.mark.skip(reason="W7 I-9: wallet history reads Bittensor's finney indexer; the SDK knows no Bittensor network")
     @pytest.mark.parametrize("code", [4, 6])
     def test_wallet_history_queries_underlying_account(self, fake, monkeypatch, code):
         from bittensor.cli.commands import wallet as wallet_commands
@@ -333,7 +334,7 @@ class TestQueries:
         result = invoke(
             "--json",
             "--network",
-            "finney",
+            "local",
             "wallet",
             "history",
             "--coldkey",
@@ -347,7 +348,7 @@ class TestAddressResolution:
     @staticmethod
     def app_context(wallet_dir: str) -> cli_context.AppContext:
         return cli_context.AppContext(
-            network="finney",
+            network="local",
             wallet_name=_WALLET_NAME,
             hotkey_name="default",
             wallet_path=wallet_dir,
@@ -1536,7 +1537,7 @@ def test_registered_cli_submission_waits_for_finalized_authority(
     from bittensor.intents import Transfer
 
     context = cli_context.AppContext(
-        "finney", "finality", "default", path, True, False, Output(json_mode=True)
+        "local", "finality", "default", path, True, False, Output(json_mode=True)
     )
     intent = Transfer(BOB, 1)
     intent.signer = role

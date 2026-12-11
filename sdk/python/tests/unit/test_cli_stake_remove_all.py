@@ -393,7 +393,7 @@ def test_plan_lists_each_position_with_its_symbol_last(fake, positions, submits)
 
 
 def test_plan_isolates_a_right_to_left_symbol(fake, positions, submits):
-    config.save_token_symbols("finney", {31: "ש"})
+    config.save_token_symbols("local", {31: "ש"})
     result = invoke("--yes", "stake", "remove", "--all", "--all-wallets")
     assert result.exit_code == 0, result.output
     cold_a = next(line for line in result.output.splitlines() if line.startswith("  cold_a"))
@@ -401,7 +401,7 @@ def test_plan_isolates_a_right_to_left_symbol(fake, positions, submits):
 
 
 def test_plan_sanitizes_bidi_controls_in_subnet_names(fake, positions, submits):
-    config.save_subnet_names("finney", {31: "bad\u202ename"})
+    config.save_subnet_names("local", {31: "bad\u202ename"})
     result = invoke("--yes", "stake", "remove", "--all", "--all-wallets")
     assert result.exit_code == 0, result.output
     cold_a = next(line for line in result.output.splitlines() if line.startswith("  cold_a"))

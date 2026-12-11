@@ -143,10 +143,11 @@ def _scan_from_vault(app_ctx: AppContext) -> str:
     except KeyboardInterrupt:
         app_ctx.output.message("aborted.")
         raise typer.Exit(130)
-    if genesis is not None and genesis.lower() != FINNEY_GENESIS_HASH:
+    # No check until Silt v2 mainnet has a genesis hash (FINNEY_GENESIS_HASH is None until then).
+    if genesis is not None and FINNEY_GENESIS_HASH and genesis.lower() != FINNEY_GENESIS_HASH:
         app_ctx.output.message(
             f"[dim]note: the key was exported from a network with genesis {genesis[:10]}…, "
-            "not Bittensor mainnet — saving the address anyway[/dim]"
+            "not Silt mainnet — saving the address anyway[/dim]"
         )
     return address
 

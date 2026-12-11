@@ -11,6 +11,7 @@ import pytest
 
 from bittensor.keyfiles import Keyfile, Keypair
 from bittensor.sp_core import (
+    CRYPTO_SR25519,
     decrypt_keyfile_data,
     deserialize_keypair_from_keyfile_data,
     encrypt_keyfile_data,
@@ -91,8 +92,11 @@ def test_wallet_create_sign_flow(tmp_path: Path) -> None:
         overwrite=True,
         suppress=True,
         coldkey_password=TEST_PASSWORD,
+        crypto_type=CRYPTO_SR25519,  # 64-byte message signatures below
     )
-    wallet.create_new_hotkey(use_password=False, overwrite=True, suppress=True)
+    wallet.create_new_hotkey(
+        use_password=False, overwrite=True, suppress=True, crypto_type=CRYPTO_SR25519
+    )
 
     assert wallet.coldkeypub_file.exists_on_device()
     assert wallet.hotkey_file.exists_on_device()

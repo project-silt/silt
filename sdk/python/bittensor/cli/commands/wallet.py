@@ -31,7 +31,7 @@ from ...masked_input import masked_input
 from ...receiving import parse_recipient
 from ...settings import BLOCKTIME, DOCS_URL, query_docs_url, resolve_endpoint
 from ...signing import WalletSigner
-from ...sp_core import keyfile_data_is_encrypted
+from ...sp_core import keyfile_data_is_encrypted, require_silt_signer
 from ...timelock import format_duration
 from ...wallet_registration import registration_deposit_for_types
 from .. import multisig_helpers as ms_helpers
@@ -86,9 +86,12 @@ keychain_app = typer.Typer(
     no_args_is_help=True, help="Store coldkey passwords in the macOS Keychain."
 )
 
+# Silt v2 accepts only post-quantum signers; new wallets are fixed ML-DSA-65.
+_DEFAULT_CRYPTO = "ms"
 _CRYPTO_TYPE_HELP = (
-    "Signing scheme: sr/sr25519 (default), ed/ed25519, ms (ML-DSA-65), falcon512, or falcon1024. "
-    "Select --type hashed to add rotation to any scheme. Legacy crypto-type names remain supported."
+    "Signing scheme: ms (ML-DSA-65, default), falcon512, or falcon1024. Select --type hashed "
+    "to add rotation (a one-time 0.1 SILT reserve). Silt v2 refuses classical sr25519 and "
+    "ed25519 signers; `wallet import-legacy` imports a Silt v1 account."
 )
 _ACCOUNT_TYPE_HELP = (
     "Account mode: standard (fixed signing key) or hashed (rotating keys). "
@@ -110,7 +113,7 @@ _PRIVATE_KEY_HELP = (
 
 _N_WORDS_HELP = (
     "Number of words in the generated mnemonic: 12, 15, 18, 21, or 24. "
-    "Post-quantum schemes require 24 words; sr/ed retain their existing defaults."
+    "Post-quantum schemes require 24 words."
 )
 
 _NO_PASSWORD_HELP = (
@@ -285,12 +288,16 @@ def _resolve_crypto_type(
     try:
         if account_type is not None and account_type not in ("standard", "hashed"):
             # Preserve the former --type alias for scheme-only commands.
-            if value != "sr25519":
+            if value != _DEFAULT_CRYPTO:
                 raise ValueError(
                     "--type selects standard or hashed; put the signing scheme in --crypto-type"
                 )
             value, account_type = account_type, None
-        return wallets.parse_crypto_type(value, account_type)
+        crypto = wallets.parse_crypto_type(value, account_type)
+        if creating or recovering:
+            # Before any prompt for a password or secret: Silt v2 refuses classical signers.
+            require_silt_signer(crypto, action="create or restore a wallet key")
+        return crypto
     except ValueError as error:
         app_ctx.output.error(str(error))
         raise typer.Exit(1)
@@ -515,10 +522,10 @@ def _creation_address_fields(app_ctx: AppContext, public, registration, *, role:
 @with_unlock_globals
 def create(
     ctx: typer.Context,
-    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 12."),
+    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 24."),
     no_password: bool = typer.Option(False, "--no-password", help=_NO_PASSWORD_HELP),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
     hotkey_account_type: Optional[str] = typer.Option(
         None, "--hotkey-type", help="Hotkey account mode; defaults to --type."
@@ -619,10 +626,10 @@ def create(
 @with_unlock_globals
 def new_coldkey(
     ctx: typer.Context,
-    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 12."),
+    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 24."),
     no_password: bool = typer.Option(False, "--no-password", help=_NO_PASSWORD_HELP),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
     registration_payer: Optional[str] = typer.Option(
         None,
@@ -678,9 +685,9 @@ def new_coldkey(
 @with_unlock_globals
 def new_hotkey(
     ctx: typer.Context,
-    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 12."),
+    n_words: Optional[int] = typer.Option(None, "--n-words", help=_N_WORDS_HELP + " Default: 24."),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
     registration_payer: Optional[str] = typer.Option(
         None,
@@ -802,7 +809,7 @@ def regen_coldkey(
     ),
     no_password: bool = typer.Option(False, "--no-password", help=_NO_PASSWORD_HELP),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
 ):
     """Regenerate a coldkey from a mnemonic, seed, private key, or JSON keystore.
@@ -877,7 +884,7 @@ def regen_hotkey(
     seed: str = typer.Option(None, "--seed", help=_SEED_HELP),
     private_key: str = typer.Option(None, "--private-key", help=_PRIVATE_KEY_HELP),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
 ):
     """Regenerate a hotkey from a mnemonic, hex seed, or private key.
@@ -937,7 +944,7 @@ def regen_coldkey_pub(
         None, "--public-key", help="Hex public key; required only for a legacy ss58 address."
     ),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
 ):
     """Regenerate a coldkey public file from its complete receiving address.
@@ -983,7 +990,7 @@ def regen_hotkey_pub(
         None, "--public-key", help="Hex public key; required only for a legacy ss58 address."
     ),
     overwrite: bool = typer.Option(False, "--overwrite", help=_OVERWRITE_HELP),
-    crypto_type: str = typer.Option("sr25519", "--crypto-type", help=_CRYPTO_TYPE_HELP),
+    crypto_type: str = typer.Option(_DEFAULT_CRYPTO, "--crypto-type", help=_CRYPTO_TYPE_HELP),
     account_type: Optional[str] = typer.Option(None, "--type", help=_ACCOUNT_TYPE_HELP),
 ):
     """Regenerate a hotkey public file from its complete receiving address.

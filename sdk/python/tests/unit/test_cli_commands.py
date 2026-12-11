@@ -95,7 +95,15 @@ def invoke(*args: str):
 @pytest.fixture(scope="session")
 def wallet_dir(tmp_path_factory) -> str:
     path = str(tmp_path_factory.mktemp("wallets"))
-    wallets.create(name=_WALLET_NAME, hotkey="default", path=path, use_password=False)
+    # The keys these command tests always used. Silt v2 makes ML-DSA-65 by default; the
+    # unit suite opts out of the classical-signer refusal (tests/unit/conftest.py).
+    wallets.create(
+        name=_WALLET_NAME,
+        hotkey="default",
+        path=path,
+        use_password=False,
+        coldkey_crypto_type=wallets.CRYPTO_SR25519,
+    )
     return path
 
 

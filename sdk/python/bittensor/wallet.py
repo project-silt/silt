@@ -17,11 +17,12 @@ except ImportError:  # pragma: no cover - Windows uses the in-process lock.
 
 from .keyfiles import Keyfile, Keypair
 from .sp_core import (
-    CRYPTO_SR25519,
+    DEFAULT_CRYPTO_TYPE,
     FIXED_PQ_CRYPTO_TYPES,
     PQ_CRYPTO_TYPES,
     REGISTERED_CRYPTO_TYPES,
     account_crypto_type,
+    require_silt_signer,
 )
 
 DEFAULT_WALLET_PATH = str(Path.home() / ".bittensor" / "wallets")
@@ -376,6 +377,7 @@ class Wallet:
         save_coldkey_to_env: bool,
         coldkey_password: str | None,
     ) -> None:
+        require_silt_signer(keypair, action="become a wallet coldkey")
         self._last_cold_published = ()
         self._last_cold_published = self._set_keypair_with_public(
             keypair,
@@ -403,6 +405,7 @@ class Wallet:
         save_hotkey_to_env: bool,
         hotkey_password: str | None,
     ) -> None:
+        require_silt_signer(keypair, action="become a wallet hotkey")
         self._set_keypair_with_public(
             keypair,
             private_file=self._hotkey_file,
@@ -429,7 +432,7 @@ class Wallet:
         suppress: bool = False,
         save_coldkey_to_env: bool = False,
         coldkey_password: str | None = None,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         on_mnemonic: Callable[[str], None] | None = None,
         account_type: str | None = None,
     ) -> Wallet:
@@ -464,7 +467,7 @@ class Wallet:
         suppress: bool = False,
         save_hotkey_to_env: bool = False,
         hotkey_password: str | None = None,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         on_mnemonic: Callable[[str], None] | None = None,
         account_type: str | None = None,
     ) -> Wallet:
@@ -500,7 +503,7 @@ class Wallet:
         suppress: bool = False,
         save_coldkey_to_env: bool = False,
         coldkey_password: str | None = None,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         account_type: str | None = None,
         **_: Any,
     ) -> Wallet:
@@ -548,7 +551,7 @@ class Wallet:
         suppress: bool = False,
         save_hotkey_to_env: bool = False,
         hotkey_password: str | None = None,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         account_type: str | None = None,
         **_: Any,
     ) -> Wallet:
@@ -583,7 +586,7 @@ class Wallet:
         public_key: str | None = None,
         overwrite: bool = False,
         suppress: bool = True,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         account_type: str | None = None,
         **_: Any,
     ) -> Wallet:
@@ -601,7 +604,7 @@ class Wallet:
         public_key: str | None = None,
         overwrite: bool = False,
         suppress: bool = True,
-        crypto_type: int = CRYPTO_SR25519,
+        crypto_type: int = DEFAULT_CRYPTO_TYPE,
         account_type: str | None = None,
         **_: Any,
     ) -> Wallet:

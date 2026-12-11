@@ -22,7 +22,6 @@ from bittensor.executor import Executor
 from bittensor.hashed import descriptor_value, registration_descriptor_value
 from bittensor.keyfiles import Keyfile
 from bittensor.receiving import parse_recipient, receiving_address
-from bittensor.settings import FINNEY_GENESIS_HASH
 from bittensor.sp_core import (
     CRYPTO_HASHED,
     CRYPTO_HASHED_ED25519,
@@ -58,7 +57,7 @@ def wallet_path(tmp_path, monkeypatch):
     path = tmp_path / "wallets"
     monkeypatch.setenv("BT_WALLET_PATH", str(path))
     monkeypatch.setenv("BT_WALLET", "recipient")
-    monkeypatch.setenv("BT_NETWORK", "finney")
+    monkeypatch.setenv("BT_NETWORK", "local")
     return path
 
 
@@ -68,7 +67,7 @@ def _invoke(*args):
 
 def _context(path):
     return AppContext(
-        "finney", "recipient", "default", str(path), True, False, Output(json_mode=True)
+        "local", "recipient", "default", str(path), True, False, Output(json_mode=True)
     )
 
 
@@ -130,7 +129,7 @@ def test_restored_contact_transfer_preserves_complete_receiving_address(wallet_p
 
 
 async def _finney_hash(block=None):
-    return FINNEY_GENESIS_HASH
+    return "0x" + "7e" * 32  # any pinned block hash
 
 
 def test_same_name_contact_wins_without_using_local_wallet_descriptor(wallet_path):
@@ -600,7 +599,8 @@ def test_cli_shows_finalized_coldkey_and_unregistered_hotkey(
 @pytest.mark.parametrize("role", ["coldkey", "hotkey"])
 def test_mnemonic_restore_prints_same_receiving_address_without_secret(wallet_path, role):
     key = Keypair.create_from_mnemonic(MNEMONIC, CRYPTO_HASHED)
-    args = ["wallet", f"regen-{role}", "--type", "hashed", "--mnemonic", MNEMONIC]
+    args = ["wallet", f"regen-{role}", "--crypto-type", "sr", "--type", "hashed"]
+    args += ["--mnemonic", MNEMONIC]
     if role == "coldkey":
         args.append("--no-password")
     result = _invoke(*args)
@@ -651,7 +651,7 @@ def test_standard_wallet_creation_and_offline_listing_need_no_network(
     assert result.exit_code == 0, result.output
     wallet = Wallet("recipient", path=str(wallet_path))
     addresses = [receiving_address(wallet.coldkeypub), receiving_address(wallet.hotkeypub)]
-    for network in ("finney", "ws://127.0.0.1:1"):
+    for network in ("local", "ws://127.0.0.1:1"):
         shown = _invoke("--network", network, "wallet", "list", "--offline")
         assert shown.exit_code == 0, shown.output
         for address in addresses:
@@ -664,7 +664,7 @@ def test_existing_hashed_wallet_offline_listing_needs_no_network(wallet_path, mo
     addresses = [receiving_address(wallet.coldkeypub), receiving_address(wallet.hotkeypub)]
     monkeypatch.setattr(AppContext, "run", lambda *_: pytest.fail("unexpected network access"))
     monkeypatch.setattr(wallet_addresses, "check_registration", check_registration)
-    for network in ("finney", "ws://127.0.0.1:1"):
+    for network in ("local", "ws://127.0.0.1:1"):
         shown = _invoke("--network", network, "wallet", "list", "--offline")
         assert shown.exit_code == 0, shown.output
         for address in addresses:
@@ -687,7 +687,8 @@ def test_legacy_creation_and_contact_outputs_keep_ss58(wallet_path):
         _context(wallet_path).resolve_address_ref("dest_ss58", "legacy").account
         == details["coldkey_ss58"]
     )
-    assert wallet.coldkeypub.crypto_type == CRYPTO_SR25519
+    # Silt v2 makes fixed ML-DSA-65 by default: no registration, so it shares its SS58.
+    assert wallet.coldkeypub.crypto_type == CRYPTO_MLDSA65_FIXED
 
 
 @pytest.mark.parametrize("scheme,code", [("hashed", 4), ("hashed-ed25519", 6)])

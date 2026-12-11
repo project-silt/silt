@@ -54,6 +54,7 @@ from .result import BittensorError, ChainError, ExtrinsicResult
 from .settings import (
     DEFAULT_ERA_PERIOD,
     DEFAULT_NETWORK,
+    GENESIS_HASHES,
     MEV_SHIELD_ERA_PERIOD,
     default_archive_endpoints,
     default_fallback_endpoints,
@@ -688,6 +689,7 @@ class Client:
 
     async def connect(self) -> "Client":
         await self._substrate.connect()
+        await self._check_genesis()
         # Balances render with each subnet's chain-registered token symbol; the
         # map is installed on THIS connection (never process-global, so clients
         # on different networks can't clobber each other). Symbols essentially
@@ -707,6 +709,20 @@ class Client:
                     config.save_token_symbols(self.network, symbols)
 
         return self
+
+    async def _check_genesis(self) -> None:
+        """Refuse a named Silt network whose node has another chain's genesis (W7 I-9)."""
+        expected = GENESIS_HASHES.get(self.network)
+        if expected is None:
+            return
+        actual = str(await self._substrate.block_hash(0)).lower()
+        if actual != expected:
+            await self._substrate.close()
+            raise BittensorError(
+                f"{self.endpoint} is not {self.network}: its genesis hash is {actual}, "
+                f"not {expected}. Check the endpoint (--network or "
+                f"SILT_{self.network.removeprefix('silt-').upper()}_ENDPOINT)."
+            )
 
     async def close(self) -> None:
         await self._substrate.close()

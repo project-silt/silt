@@ -414,7 +414,8 @@ def test_cli_mnemonic_recovery_accepts_hashed_type(tmp_path, monkeypatch, role):
     monkeypatch.setenv("BTCLI_CONFIG", str(tmp_path / "config.json"))
     monkeypatch.setenv("BT_WALLET_PATH", str(tmp_path))
     monkeypatch.setenv("BT_WALLET", "recovered")
-    args = ["--yes", "wallet", f"regen-{role}", "--type", "hashed", "--mnemonic", MNEMONIC]
+    args = ["--yes", "wallet", f"regen-{role}", "--crypto-type", "sr", "--type", "hashed"]
+    args += ["--mnemonic", MNEMONIC]
     if role == "coldkey":
         args.append("--no-password")
     result = CliRunner().invoke(app, args)

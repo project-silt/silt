@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import bittensor_core as _backend
 
 BACKEND = "bittensor_core"
@@ -43,6 +45,53 @@ HASHED_CRYPTO_TYPES = (
 # Legacy name for the variable-proof wire family; use requires_registration()
 # for lifecycle decisions because fixed PQ keys have no authority registry.
 REGISTERED_CRYPTO_TYPES = (*CLASSICAL_HASHED_CRYPTO_TYPES, *PQ_CRYPTO_TYPES)
+# Silt v2 refuses classical signers from genesis (Lee, Dec 10): only ML-DSA-65 (fixed or
+# rotating) and Falcon sign. New wallets are fixed
+# ML-DSA-65: no registration, no deposit, an address that never changes.
+CLASSICAL_CRYPTO_TYPES = (
+    CRYPTO_SR25519,
+    CRYPTO_ED25519,
+    CRYPTO_ECDSA,
+    *CLASSICAL_HASHED_CRYPTO_TYPES,
+)
+DEFAULT_CRYPTO_TYPE = CRYPTO_MLDSA65_FIXED
+# Test-only escape hatch for the inherited unit suite, which drives fake chains with
+# classical dev keys. Silt v2 chains reject these signers whatever this says.
+CLASSICAL_SIGNERS_ENV = "SILT_ALLOW_CLASSICAL_SIGNERS"
+
+
+class ClassicalSignerError(ValueError):
+    """A classical (sr25519, ed25519, ecdsa) key was asked to sign for Silt v2."""
+
+
+def classical_signers_allowed() -> bool:
+    return os.environ.get(CLASSICAL_SIGNERS_ENV) == "1"
+
+
+def require_silt_signer(keypair, *, action: str = "sign") -> None:
+    """Refuse a classical key before it signs or becomes a wallet key.
+
+    Every post-quantum type passes. Public-only (watch-only)
+    keys never sign, so callers check them only where a private key is involved.
+    """
+    if getattr(keypair, "legacy_silt", False) or classical_signers_allowed():
+        return
+    crypto_type = getattr(keypair, "crypto_type", keypair)
+    if crypto_type in CLASSICAL_CRYPTO_TYPES:
+        raise ClassicalSignerError(
+            f"Silt v2 does not accept {_CLASSICAL_NAMES.get(crypto_type, 'classical')} "
+            f"signers; cannot {action}. Use a post-quantum wallet: "
+            "`wallet create` makes a fixed ML-DSA-65 wallet by default."
+        )
+
+
+_CLASSICAL_NAMES = {
+    CRYPTO_SR25519: "sr25519",
+    CRYPTO_ED25519: "ed25519",
+    CRYPTO_ECDSA: "ecdsa",
+    CRYPTO_HASHED: "hashed sr25519",
+    CRYPTO_HASHED_ED25519: "hashed ed25519",
+}
 PQ_PROFILES = {
     CRYPTO_MLDSA65: 4,
     CRYPTO_MLDSA65_FIXED: 5,
