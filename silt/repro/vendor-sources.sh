@@ -1,16 +1,14 @@
 #!/bin/sh
-# RB-5: runs inside the silt-repro image. Writes every crate the build uses (crates.io and the
-# git forks: RaoFoundation/polkadot-sdk, gztensor/zstd-*, ...) to one archive, so a release can be
-# rebuilt after a fork or registry disappears. Deterministic: sorted names, fixed times and
-# owners, gzip without a timestamp. vendor-config.toml is the cargo config that builds from it.
+# RB-5: runs inside the silt-repro image, on the same cargo volumes as the build it follows.
+# Writes the build's cargo home (the registry cache and index, and the git databases of the
+# forks: RaoFoundation/polkadot-sdk, gztensor/zstd-*, ...) to one archive, so a release can be
+# rebuilt offline after a fork or registry disappears. `cargo vendor` can't be used: this
+# workspace takes sp-crypto-hashing 0.1.0 from both crates.io and the polkadot-sdk git source.
+# Deterministic: sorted names, fixed times and owners, gzip without a timestamp.
+# Rebuild offline: unpack into an empty CARGO_HOME (/cargo) and set CARGO_NET_OFFLINE=true.
 set -eu
-cd /build
-rm -rf /tmp/vendor && mkdir -p /tmp/vendor
-cargo vendor --locked --versioned-dirs /tmp/vendor/vendor > /tmp/vendor/vendor-config.toml
-sed -i 's#directory = "/tmp/vendor/vendor"#directory = "/vendor"#' /tmp/vendor/vendor-config.toml
-cp /build/Cargo.lock /tmp/vendor/Cargo.lock
-cd /tmp/vendor
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - vendor vendor-config.toml Cargo.lock \
-  | gzip -n > /out/silt-vendor.tar.gz
+cd /cargo
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - registry/cache registry/index git/db \
+  | gzip -n > /out/silt-cargo-sources.tar.gz
 cd /out
-sha256sum silt-vendor.tar.gz | tee -a SHA256SUMS
+sha256sum silt-cargo-sources.tar.gz | tee -a SHA256SUMS

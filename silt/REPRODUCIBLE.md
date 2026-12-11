@@ -174,22 +174,23 @@ since rc9 (spec 502). "Clean" means the cargo and target volumes were deleted fi
   chain, also build the node by adding `node` at the end. Publish the commit and `SHA256SUMS`.
 - `--vendor` writes two archives, so the release can be rebuilt even after a source it
   depends on goes offline (RB-5):
-  - `silt-vendor.tar.gz`: every crate the build uses, from `cargo vendor --locked`.
+  - `silt-cargo-sources.tar.gz`: the build's cargo home, i.e. the registry cache and index
+    and the git databases.
     - This includes the git forks: RaoFoundation/polkadot-sdk, and gztensor/zstd-sys and
       zstd-safe.
-    - Also inside: the `Cargo.lock` and a `vendor-config.toml` that points cargo at the
-      unpacked `/vendor` directory.
     - The tar is deterministic: sorted names, fixed times and owners, and gzip without a
       timestamp.
+    - `cargo vendor` can't be used. This workspace takes `sp-crypto-hashing 0.1.0` from
+      both crates.io and the polkadot-sdk git source, and cargo vendor can't hold both
+      (found on rc10).
   - `silt-repro-image.tar.gz`: the exact build image, from `docker save`. It holds the
     toolchain from rustup and g++ from the Debian snapshot.
   - Both sha256s go into `SHA256SUMS`.
   - For now the archives stay local. Publishing them waits for Lee.
 - To rebuild offline:
   - `docker load` the image.
-  - Unpack the vendor archive to `/vendor`.
-  - Copy `vendor-config.toml` to `/cargo/config.toml`, and set `CARGO_NET_OFFLINE=true`.
-  - The wasm builder's inner cargo reads the same `CARGO_HOME` config.
+  - Unpack `silt-cargo-sources.tar.gz` into empty cargo volumes, mounted at `/cargo`.
+  - Set `CARGO_NET_OFFLINE=true`. The wasm builder's inner cargo uses the same `CARGO_HOME`.
 - Have a second machine build the same commit on linux/amd64 (any host) and compare the hash
   before the release is signed. Whether a native x86_64 Linux machine may do this (RB-3) waits
   for Lee, because the fork's source must not leave this Mac.
