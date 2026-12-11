@@ -56,7 +56,10 @@ impl SetInfo {
         }
         let Some(pos) = self.members.iter().position(|(s, _, _)| *s == seat) else { return false };
         let pos = pos as u64;
-        let start = round % k;
+        // R-L2 (W7): rotate over the rounds that actually send. With `round % k`, a cadence
+        // of every 5th round at k=150 made only seats 0 mod 5 (30 of 150) ever send, so 30
+        // withholding members could stall observers.
+        let start = (round / crate::commit_every(self.members.len())) % k;
         (0..3u64).any(|i| (start + i * k.div_ceil(3)) % k == pos)
     }
 
@@ -565,6 +568,24 @@ mod tests {
         // Every member sends equally often (30 times in 1,500 rounds).
         assert!(times.iter().all(|t| *t == 30));
         assert!(!s.is_commit_sender(1, 0), "a non-member never sends");
+    }
+
+    #[test]
+    fn every_member_sends_commits_on_the_rounds_that_send() {
+        // R-L2: count only the rounds the cadence actually gossips.
+        for k in [3u32, 32, 33, 64, 150] {
+            let s = set(k);
+            let every = crate::commit_every(k as usize);
+            let mut times = vec![0u32; k as usize];
+            for round in (0..(k as u64) * every * 10).filter(|r| r % every == 0) {
+                for i in 0..k {
+                    if s.is_commit_sender(i * 7, round) {
+                        times[i as usize] += 1;
+                    }
+                }
+            }
+            assert!(times.iter().all(|t| *t == times[0] && *t > 0), "k {k}: {times:?}");
+        }
     }
 
     #[test]
