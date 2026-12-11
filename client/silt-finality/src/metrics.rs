@@ -1,5 +1,7 @@
 //! Prometheus counters: `silt_finality_gossip_bytes_total{direction, kind}`,
-//! `silt_finality_rounds_total`, `silt_finality_finalized_height`. Totals are also kept in
+//! `silt_finality_rounds_total`, `silt_finality_finalized_height`, `silt_finality_lag_blocks`
+//! (best minus finalized) and `silt_finality_stalled` (1 while finality waits for a missing
+//! finality state, R8-L2). Totals are also kept in
 //! plain atomics so simulations and RPC can read them without a registry.
 
 use parking_lot::Mutex;
@@ -20,6 +22,8 @@ struct Prom {
     bytes: CounterVec<U64>,
     rounds: substrate_prometheus_endpoint::Counter<U64>,
     finalized: Gauge<U64>,
+    lag: Gauge<U64>,
+    stalled: Gauge<U64>,
 }
 
 impl Metrics {
@@ -42,6 +46,11 @@ impl Metrics {
                 )?,
                 finalized: register(
                     Gauge::new("silt_finality_finalized_height", "Last block finalized by Silt finality")?,
+                    r,
+                )?,
+                lag: register(Gauge::new("silt_finality_lag_blocks", "Best block minus finalized block")?, r)?,
+                stalled: register(
+                    Gauge::new("silt_finality_stalled", "1 while finality waits for a missing finality state")?,
                     r,
                 )?,
             }),
@@ -67,6 +76,18 @@ impl Metrics {
     pub fn finalized(&self, n: u32) {
         if let Some(p) = &self.prom {
             p.finalized.set(u64::from(n));
+        }
+    }
+
+    pub fn lag(&self, blocks: u32) {
+        if let Some(p) = &self.prom {
+            p.lag.set(u64::from(blocks));
+        }
+    }
+
+    pub fn stalled(&self, on: bool) {
+        if let Some(p) = &self.prom {
+            p.stalled.set(u64::from(on));
         }
     }
 
