@@ -6,7 +6,7 @@ use sp_core::U256;
 use sp_runtime::BuildStorage;
 
 #[test]
-fn genesis_initializes_total_alpha_staked() {
+fn genesis_has_no_subnet_and_no_alpha_staked() {
     let mut storage = frame_system::GenesisConfig::<Test>::default()
         .build_storage()
         .unwrap();
@@ -15,12 +15,11 @@ fn genesis_initializes_total_alpha_staked() {
         .unwrap();
 
     sp_io::TestExternalities::new(storage).execute_with(|| {
+        // I-4 (Lee, Dec 11): no subnet at genesis, so nothing is staked anywhere.
         let netuid = NetUid::from(1);
-
-        assert_eq!(
-            TotalAlphaStaked::<Test>::get(netuid),
-            AlphaBalance::from(1_000_000_000)
-        );
+        assert!(!NetworksAdded::<Test>::get(netuid));
+        assert_eq!(TotalNetworks::<Test>::get(), 0);
+        assert!(TotalAlphaStaked::<Test>::iter().next().is_none());
         assert_total_alpha_staked_invariant(netuid);
     });
 }

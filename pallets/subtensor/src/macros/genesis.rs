@@ -30,63 +30,10 @@ mod genesis {
             // Silt: SILT's halving schedule continues mainnet's by height.
             SiltHeightOffset::<T>::put(self.silt_height_offset);
 
-            // Silt: no root network at genesis; netuid 0 stays unused.
-
-            let netuid = NetUid::from(1);
-            let hotkey = DefaultAccount::<T>::get();
-            SubnetMechanism::<T>::insert(netuid, 1); // Make dynamic.
-            Owner::<T>::insert(hotkey.clone(), hotkey.clone());
-            // Silt: phase-2 no pool reserves at genesis.
-            NetworksAdded::<T>::insert(netuid, true);
-            SubnetState::<T>::insert(netuid, SubnetLifecycleState::Registered);
-            TotalNetworks::<T>::mutate(|n| *n = n.saturating_add(1));
-            SubnetworkN::<T>::insert(netuid, 0);
-            MaxAllowedUids::<T>::insert(netuid, 256u16);
-            MaxAllowedValidators::<T>::insert(netuid, 64u16);
-            MinAllowedWeights::<T>::insert(netuid, 0);
-            Tempo::<T>::insert(netuid, 100);
-            NetworkRegistrationAllowed::<T>::insert(netuid, true);
-            SubnetOwner::<T>::insert(netuid, hotkey.clone());
-            LargestLocked::<T>::insert(netuid, 1);
-            AlphaV2::<T>::insert(
-                // Lock the initial funds making this key the owner.
-                (hotkey.clone(), hotkey.clone(), netuid),
-                SafeFloat::from(1_000_000_000),
-            );
-            TotalHotkeyAlpha::<T>::insert(
-                hotkey.clone(),
-                netuid,
-                AlphaBalance::from(1_000_000_000),
-            );
-            TotalAlphaStaked::<T>::insert(netuid, AlphaBalance::from(1_000_000_000));
-            TotalHotkeySharesV2::<T>::insert(
-                hotkey.clone(),
-                netuid,
-                SafeFloat::from(1_000_000_000),
-            );
-            SubnetAlphaOut::<T>::insert(netuid, AlphaBalance::from(1_000_000_000));
-            let mut staking_hotkeys = StakingHotkeys::<T>::get(hotkey.clone());
-            if !staking_hotkeys.contains(&hotkey) {
-                staking_hotkeys.push(hotkey.clone());
-                StakingHotkeys::<T>::insert(hotkey.clone(), staking_hotkeys.clone());
-            }
-
-            let block_number = Pallet::<T>::get_current_block_as_u64();
-
-            SubnetworkN::<T>::insert(netuid, 1);
-            Active::<T>::mutate(netuid, |v| v.push(true));
-            Emission::<T>::mutate(netuid, |v| v.push(0.into()));
-            Consensus::<T>::mutate(netuid, |v| v.push(PerU16::zero()));
-            Incentive::<T>::mutate(NetUidStorageIndex::from(netuid), |v| v.push(PerU16::zero()));
-            Dividends::<T>::mutate(netuid, |v| v.push(PerU16::zero()));
-            LastUpdate::<T>::mutate(NetUidStorageIndex::from(netuid), |v| v.push(block_number));
-            ValidatorTrust::<T>::mutate(netuid, |v| v.push(PerU16::zero()));
-            ValidatorPermit::<T>::mutate(netuid, |v| v.push(false));
-            Keys::<T>::insert(netuid, 0, hotkey.clone()); // Make hotkey - uid association.
-            Uids::<T>::insert(netuid, hotkey.clone(), 0); // Make uid - hotkey association.
-            BlockAtRegistration::<T>::insert(netuid, 0, block_number); // Fill block at registration.
-            IsNetworkMember::<T>::insert(hotkey.clone(), netuid, true); // Fill network is member.
-            TokenSymbol::<T>::insert(netuid, Pallet::<T>::get_symbol_for_subnet(netuid));
+            // Silt: no subnet at genesis (Lee, I-4, Dec 11). There is no root network, so
+            // netuid 0 stays unused, and every subnet, netuid 1 included, is registered
+            // normally once `SubnetRegistrationStartBlock` is reached (`get_next_netuid`
+            // starts at 1).
         }
     }
 }
