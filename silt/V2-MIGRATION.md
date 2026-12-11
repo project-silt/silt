@@ -326,8 +326,21 @@ node-subtensor v2-migration verify-declarations declarations.json
 #    legacy records and nonces, sudo, founding key windows
 python3 -I silt/migration/verify_v2.py --rpc http://127.0.0.1:9944 --export export.json \
     --params params.json --report out/genesis-report.json --expected-genesis 0x… \
-    --expected-code-sha256 <your srtool build> --rebuilt-spec <your rebuilt raw spec>
+    --expected-code-sha256 <your srtool build> --rebuilt-spec <your rebuilt raw spec> \
+    --expected-params-sha256 <the params hash Lee signed>
 ```
+
+What a verifier must supply (R-L4, W7). Each of these checks is only as independent as its inputs.
+
+- **Build the node from source** (the tagged commit) and use that node for `genesis.py build --node`.
+  - Apart from `:code`, the rebuilt genesis state comes from the node's GenesisBuilder.
+  - A rebuild with the released binary would only repeat that binary's output.
+- **Get `--expected-params-sha256` from Lee's signed announcement**, not from the spec or report under test.
+  - The predecessor record inside the spec carries a params hash too.
+  - A tampered spec would carry a matching one.
+- **Run the node you check with `--state-pruning archive`.**
+  - `verify_v2.py` reads the state at block 0.
+  - A pruning node discards it after 256 blocks, and the checks then fail to read it.
 
 ## 11. Tests
 
