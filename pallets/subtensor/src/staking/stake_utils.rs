@@ -581,7 +581,14 @@ impl<T: Config> Pallet<T> {
         alpha_share_pool.update_value_for_one(coldkey, (amount as i64).neg());
         let pool_after = Self::get_stake_for_hotkey_on_subnet(hotkey, netuid);
 
-        pool_before.saturating_sub(pool_after)
+        let removed = pool_before.saturating_sub(pool_after);
+        // R-L5 (W7): every path that lowers a hotkey's stake (unstake, move, recycle, burn,
+        // nomination clearing) queues its child relations for the threshold re-check here,
+        // so none can be missed. One or two reads, plus a write for parents.
+        if removed > AlphaBalance::ZERO {
+            Self::queue_childkey_threshold_check(hotkey);
+        }
+        removed
     }
 
     /// Take an entire position for a hotkey rename. A quoted balance is floored;
