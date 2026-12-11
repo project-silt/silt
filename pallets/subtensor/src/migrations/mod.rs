@@ -20,6 +20,7 @@ pub mod migrate_delete_subnet_21;
 pub mod migrate_delete_subnet_3;
 pub mod migrate_disable_commit_reveal;
 pub mod migrate_drop_gamma_spenders;
+pub mod migrate_recheck_child_thresholds;
 pub mod migrate_dynamic_tempo;
 pub mod migrate_fix_bad_hk_swap;
 pub mod migrate_fix_childkeys;
@@ -70,6 +71,90 @@ pub mod migrate_total_alpha_staked;
 pub mod migrate_total_voting_power;
 pub mod migrate_transfer_ownership_to_foundation;
 pub mod migrate_upgrade_revealed_commitments;
+
+/// Every `HasMigrationRun` name of the upstream (Bittensor) and retired Silt migrations in this
+/// folder. None of them runs on a Silt v2 chain: a v2 chain starts from a fresh genesis written
+/// by v2 code, already in the current storage format (silt/NPOS.md, "No upstream migrations").
+/// The genesis stamps every name here, so even if one were wired back into
+/// `on_runtime_upgrade` it would find itself done and change nothing.
+/// `tests::migration::every_migration_name_is_listed` fails when a new name is not listed.
+pub const UPSTREAM_MIGRATION_NAMES: &[&[u8]] = &[
+    b"backfill_subnet_lifecycle_state_v1",
+    b"crv3_commits_add_block_v1",
+    b"crv3_v2_to_timelocked_v1",
+    b"disable_commit_reveal_v1",
+    b"dynamic_tempo_v1",
+    b"kappa_map_to_default",
+    b"migrate_alpha_v2_and_unstake_dust_v1",
+    b"migrate_auto_stake_destination",
+    b"migrate_backfill_historical_alpha_burned",
+    b"migrate_cleanup_staking_hotkeys_v3",
+    b"migrate_clear_deprecated_registration_maps_v1",
+    b"migrate_clear_orphan_subnet_identities_v3",
+    b"migrate_coldkey_swap_scheduled",
+    b"migrate_coldkey_swap_scheduled_to_announcements",
+    b"migrate_commit_reveal_2_v2",
+    b"migrate_commit_reveal_settings",
+    b"migrate_drop_gamma_spenders",
+    b"migrate_fix_bad_hk_swap",
+    b"migrate_fix_childkeys",
+    b"migrate_fix_is_network_member",
+    b"migrate_fix_rao_alpha_out_accounting",
+    b"migrate_fix_staking_hot_keys",
+    b"migrate_fix_subnet_hotkey_lock_swaps",
+    b"migrate_last_tx_block",
+    b"migrate_last_tx_block_childkey_take",
+    b"migrate_last_tx_block_delegate_take",
+    b"migrate_network_last_registered",
+    b"migrate_one_lock_bucket_per_hotkey",
+    b"migrate_pending_emissions",
+    b"migrate_populate_locking_coldkeys",
+    b"migrate_rate_limit_keys",
+    b"migrate_rebase_recycled_alpha_asset_counters",
+    b"migrate_reconcile_share_pools_v1",
+    b"migrate_reconcile_share_pools_v2",
+    b"migrate_remove_add_stake_burn_rate_limit",
+    b"migrate_remove_commitments_rate_limit",
+    b"migrate_remove_deprecated_conviction_maps",
+    b"migrate_remove_dynamic_block",
+    b"migrate_remove_last_hotkey_coldkey_emission_on_netuid",
+    b"migrate_remove_network_min_allowed_uids",
+    b"migrate_remove_network_modality",
+    b"migrate_remove_neuron_axon_cert_prom",
+    b"migrate_remove_neurons_to_prune_at_next_epoch",
+    b"migrate_remove_old_identity_maps",
+    b"migrate_remove_stake_map",
+    b"migrate_remove_subnet_alpha_emission_sell",
+    b"migrate_remove_subnet_name",
+    b"migrate_remove_tao_dividends",
+    b"migrate_remove_total_hotkey_coldkey_stakes_this_interval",
+    b"migrate_remove_total_stake_at_dynamic",
+    b"migrate_remove_unused_maps_and_values",
+    b"migrate_remove_zero_total_hotkey_alpha",
+    b"migrate_reset_bonds_moving_average",
+    b"migrate_reset_max_burn",
+    b"migrate_reset_tnet_conviction_locks",
+    b"migrate_restore_staking_hotkeys_v1",
+    b"migrate_revealed_commitments_v2",
+    b"migrate_set_first_emission_block_number",
+    b"migrate_set_min_burn_1",
+    b"migrate_set_min_difficulty",
+    b"migrate_set_nominator_min_stake",
+    b"migrate_set_registration_enable",
+    b"migrate_set_subtoken_enabled",
+    b"migrate_stake_threshold",
+    b"migrate_storage_bloat_v3",
+    b"migrate_subnet_symbols",
+    b"migrate_subnet_volume",
+    b"migrate_total_alpha_staked",
+    b"migrate_total_voting_power",
+    b"seed_subnet_emission_weights_v1",
+];
+
+/// Silt v2 migrations that `on_runtime_upgrade` runs (each tested on a copy of a real v2
+/// chain's state). Also stamped at genesis: a chain born from this code needs none of them.
+pub const SILT_MIGRATION_NAMES: &[&[u8]] = &[b"migrate_recheck_child_thresholds_r_m4"];
+
 
 pub(crate) fn migrate_storage<T: Config>(
     migration_name: &'static str,

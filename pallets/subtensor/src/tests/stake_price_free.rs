@@ -96,3 +96,35 @@ fn the_small_nomination_minimum_is_alpha_whatever_the_price() {
         });
     }
 }
+
+#[test]
+fn the_r_m4_migration_flags_parents_short_on_their_child_subnet() {
+    // A parent set up under the old sum-across-subnets rule: enough stake in total, short on
+    // the child's subnet, and not flagged. The one-shot migration flags it, so its children
+    // there go inert, and it clears a flag on a hotkey that has no children left.
+    new_test_ext(1).execute_with(|| {
+        let (one, two) = (NetUid::from(1), NetUid::from(2));
+        add_network(one, 1, 0);
+        add_network(two, 1, 0);
+        StakeThreshold::<Test>::put(1_000_000);
+        let (parent, coldkey, child, stale) = (U256::from(1), U256::from(2), U256::from(3), U256::from(4));
+        SubtensorModule::create_account_if_non_existent(&coldkey, &parent).unwrap();
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(&parent, &coldkey, one, AlphaBalance::from(10));
+        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(&parent, &coldkey, two, AlphaBalance::from(2_000_000));
+        ChildKeys::<Test>::insert(parent, one, vec![(u64::MAX, child)]);
+        ParentKeys::<Test>::insert(child, one, vec![(u64::MAX, parent)]);
+        ChildkeyThresholdSuspended::<Test>::insert(stale, ());
+        assert!(!ChildkeyThresholdSuspended::<Test>::contains_key(parent));
+
+        crate::migrations::migrate_recheck_child_thresholds::migrate_recheck_child_thresholds::<Test>();
+        assert!(ChildkeyThresholdSuspended::<Test>::contains_key(parent));
+        assert!(SubtensorModule::get_children(&parent, one).is_empty(), "children on the short subnet are inert");
+        assert!(!ChildkeyThresholdSuspended::<Test>::contains_key(stale));
+        assert!(HasMigrationRun::<Test>::get(b"migrate_recheck_child_thresholds_r_m4".to_vec()));
+
+        // One-shot: a second run changes nothing even if state moved.
+        ChildkeyThresholdSuspended::<Test>::remove(parent);
+        crate::migrations::migrate_recheck_child_thresholds::migrate_recheck_child_thresholds::<Test>();
+        assert!(!ChildkeyThresholdSuspended::<Test>::contains_key(parent));
+    });
+}
