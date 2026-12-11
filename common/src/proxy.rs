@@ -56,7 +56,8 @@ pub enum ProxyType {
     /// different coldkeys forfeits accrued conviction. This does not permit
     /// adding, removing, or transferring stake positions.
     Lock,
-    /// Spend gamma deposits only (`spend_gamma`).
+    /// Deprecated: allows nothing. Gamma credits were removed Dec 10 (no gamma credits,
+    /// nothing reads the alpha price). Kept so index 22 and `Trading` (23) keep their encoding.
     GammaSpend,
     /// Silt: trade on the order book: place, update and cancel offers. Trading at a price
     /// the delegate chooses can move value to the counterparty, so placing and updating

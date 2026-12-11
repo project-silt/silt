@@ -485,40 +485,10 @@ call_filter_group!(
     ]
 );
 
-// Spending gamma deposits; only `Any` grants it.
-call_filter_group!(
-    GammaSpendCalls,
-    [RuntimeCall::SubtensorModule(SubtensorCall::spend_gamma),]
-);
+// Silt: the gamma call groups are removed with gamma credits (Dec 10: no gamma credits,
+// nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
-// Crediting gamma to a deposit at any hotkey, which hands its use to that hotkey, or taking it
-// out of one; granted only to proxies that may transfer.
-call_filter_group!(
-    GammaCreditCalls,
-    [
-        RuntimeCall::SubtensorModule(SubtensorCall::mint_gamma_with_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::move_gamma),
-        RuntimeCall::SubtensorModule(SubtensorCall::deposit_gamma),
-        RuntimeCall::SubtensorModule(SubtensorCall::withdraw_gamma),
-    ]
-);
-
-// Sending gamma to another coldkey — the gamma analogue of a transfer.
-call_filter_group!(
-    GammaTransferCalls,
-    [RuntimeCall::SubtensorModule(SubtensorCall::transfer_gamma),]
-);
-
-// Weakening or removing the daily limit on what a gamma deposit's hotkey may
-// spend. Kept apart so `NonTransfer` cannot lift it.
-call_filter_group!(
-    GammaDepositAuthorityCalls,
-    [RuntimeCall::SubtensorModule(
-        SubtensorCall::set_gamma_deposit_daily_spend_cap
-    ),]
-);
-
-// Listing the service hotkeys spend gamma at; granted to proxies that may transfer.
+// Listing a hotkey's service url; granted to proxies that may transfer.
 call_filter_group!(
     ServiceCalls,
     [RuntimeCall::SubtensorModule(SubtensorCall::set_service),]
@@ -552,7 +522,7 @@ call_filter_group!(
 
 // pallet-subtensor calls that spend or destroy the signer's TAO or alpha
 // without being a transfer or a stake-position change: recycling/burning
-// alpha, burning SILT to register a subnet, and closing gamma deposits.
+// alpha and burning SILT to register a subnet.
 // Granted to the broad value-capable proxies, never to `NonFungible`.
 call_filter_group!(
     SubtensorValueCalls,
@@ -561,7 +531,6 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::burn_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::register_network),
         RuntimeCall::SubtensorModule(SubtensorCall::register_network_with_identity),
-        RuntimeCall::SubtensorModule(SubtensorCall::close_gamma_deposit),
         // Coldkey-paid channel commitments spend TAO and must never use the free
         // hotkey commitment proxy permission.
         RuntimeCall::Commitments(CommitmentsCall::set_commitment_to),
@@ -692,7 +661,6 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_burn_increase_mult),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_owner_cut_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_owner_cut_auto_lock_enabled),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_gamma_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_burn_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_burn_min),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_burn_max),
@@ -741,9 +709,6 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_max_epochs_per_block),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_hashed_accounts_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_hashed_account_registration_deposit),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tao_usd_price_oracle),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_gamma_enabled),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_gamma_emission_whitelisted),
     ]
 );
 
@@ -757,14 +722,7 @@ call_filter_group!(
     ]
 );
 
-// The oracle's TAO/USD price feed, which every gamma mint reads. Kept off every
-// restricted proxy grant, as for Sudo (inventory-only, `Any` still reaches it).
-call_filter_group!(
-    TaoUsdPriceFeedCalls,
-    [RuntimeCall::SubtensorModule(
-        SubtensorCall::feed_tao_usd_price
-    ),]
-);
+// Silt: the TAO/USD price feed group is removed with gamma credits (Dec 10).
 
 // ============================================================================
 // Conditional, proxy-specific groups
@@ -866,10 +824,6 @@ type SubtensorSplitCalls = (
     HotkeySwapCalls,
     ColdkeySwapCalls,
     ChildKeyCalls,
-    GammaSpendCalls,
-    GammaCreditCalls,
-    GammaTransferCalls,
-    GammaDepositAuthorityCalls,
     ServiceCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
@@ -879,7 +833,6 @@ type SubtensorSplitCalls = (
     NeuronServingCalls,
     MechWeightDelegateCalls,
     SubtensorCommonCalls,
-    TaoUsdPriceFeedCalls,
 );
 
 // AdminUtils calls and deprecated owner-call shims, split for owner proxies.

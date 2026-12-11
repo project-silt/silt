@@ -1,5 +1,4 @@
 use super::*;
-use silt_market_interface::AlphaPriceOracle;
 
 /// Silt: gives `coldkey` `alpha` of stake on `hotkey` on `netuid`, as if bought on the order
 /// book and staked (there are no pools to buy through). Alpha issuance grows by `alpha`.
@@ -27,55 +26,7 @@ pub(super) fn add_balance_to_coldkey_account<T: Config>(coldkey: &T::AccountId, 
     let _ = Subtensor::<T>::spend_tao(coldkey, credit, tao).unwrap();
 }
 
-/// A subnet that can mint gamma this block: its subtoken and gamma enabled, the gamma
-/// price at the order-book price, and a fresh TAO/USD feed of 400 dollars per TAO.
-pub(super) fn setup_gamma_subnet<T: Config>(netuid: NetUid) {
-    Subtensor::<T>::init_new_network(netuid, 1);
-    SubtokenEnabled::<T>::insert(netuid, true);
-    GammaEnabled::<T>::put(true);
-    SubnetGammaEnabled::<T>::insert(netuid, true);
-    SubnetGammaPrice::<T>::insert(netuid, T::PriceOracle::alpha_price(netuid));
-    let now = Subtensor::<T>::get_current_block_as_u64();
-    TaoUsdPrice::<T>::put(TaoUsdPriceState {
-        accepted: 400_000_000_000,
-        feed: 400_000_000_000,
-        fed_at: now,
-    });
-}
-
-/// Opens `count` gamma deposits of `coldkey` on `netuid`, each holding `balance` under
-/// `daily_spend_cap` with a full bucket, and returns their hotkeys.
-pub(super) fn seed_gamma_deposits<T: Config>(
-    netuid: NetUid,
-    coldkey: &T::AccountId,
-    seed: u32,
-    count: u32,
-    balance: u64,
-    daily_spend_cap: Option<GammaBalance>,
-) -> Vec<T::AccountId> {
-    let now = Subtensor::<T>::get_current_block_as_u64();
-    (0..count)
-        .map(|index| {
-            let hotkey: T::AccountId = account("gamma_hot", seed, index);
-            GammaDeposits::<T>::insert(
-                netuid,
-                &hotkey,
-                GammaDeposit {
-                    coldkey: coldkey.clone(),
-                    balance: balance.into(),
-                    daily_spend_cap: daily_spend_cap.map(|cap| GammaDailySpendCap {
-                        cap,
-                        bucket: (cap, now),
-                    }),
-                },
-            );
-            ColdkeyGammaHotkeys::<T>::mutate(netuid, coldkey, |hotkeys| {
-                hotkeys.try_push(hotkey.clone()).unwrap()
-            });
-            hotkey
-        })
-        .collect()
-}
+// Silt: the gamma benchmark helpers are removed with gamma credits (Dec 10).
 
 /// This helper funds an account with:
 /// - 2x burn fee
@@ -287,14 +238,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         "block_step benchmark requires MaxEpochsPerBlock > 0"
     );
 
-    // Every subnet can receive gamma emission, priced by a fresh TAO/USD feed.
-    GammaEnabled::<T>::put(true);
-    TaoUsdPrice::<T>::put(TaoUsdPriceState {
-        accepted: 400_000_000_000,
-        feed: 400_000_000_000,
-        fed_at: CURRENT_BLOCK,
-    });
-
     // Silt: no root network to populate.
 
     // 128 live non-root subnets. Epoch-due subnets use the selected mode's size,
@@ -326,39 +269,21 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         Subtensor::<T>::set_max_allowed_validators(netuid, MAINNET_VALIDATORS_PER_SUBNET);
         SubtokenEnabled::<T>::insert(netuid, true);
         SubnetEmissionEnabled::<T>::insert(netuid, true);
-        // Exercise burn, recycle, owner payout and gamma shares together on every
+        // Exercise burn, recycle and owner payout together on every
         // emitting subnet. Production permits all of them to be nonzero, so the
         // block-step envelope must include their combined storage work.
         let burn = MAX_BURN_RECYCLE_EMISSION / 2;
         let recycle = MAX_BURN_RECYCLE_EMISSION.saturating_sub(burn);
         let owner = emission_fraction(1, 100);
         let miner = MIN_MINER_EMISSION;
-        let gamma_share = emission_fraction(1, 100);
         let validator = EMISSION_WEIGHT_ONE
             .saturating_sub(MAX_BURN_RECYCLE_EMISSION)
             .saturating_sub(owner)
-            .saturating_sub(miner)
-            .saturating_sub(gamma_share.saturating_mul(u64::from(MAX_GAMMA_SHARES)));
+            .saturating_sub(miner);
         Subtensor::<T>::set_subnet_emission_weights_unchecked(
             netuid,
             [burn, recycle, owner, validator, miner],
         );
-        // The most gamma shares a split has, to the subnets after this one.
-        let mut shares = (1..=MAX_GAMMA_SHARES as u16)
-            .map(|offset| {
-                let target = subnet_index
-                    .saturating_add(offset)
-                    .saturating_sub(1)
-                    .checked_rem(MAINNET_SUBNETS)
-                    .unwrap_or_default()
-                    .saturating_add(1);
-                (NetUid::from(target), gamma_share)
-            })
-            .collect::<Vec<_>>();
-        shares.sort();
-        SubnetGammaEmission::<T>::insert(netuid, GammaEmission::truncate_from(shares));
-        SubnetGammaEmissionWhitelisted::<T>::insert(netuid, true);
-        SubnetGammaEnabled::<T>::insert(netuid, true);
         let owner_hotkey: T::AccountId =
             account("block_step_subnet_owner_hot", u32::from(subnet_index), 0);
         Owner::<T>::insert(&owner_hotkey, &subnet_owner);
@@ -371,8 +296,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
         SubnetAlphaOut::<T>::insert(netuid, AlphaBalance::from(SUBNET_ALPHA_RESERVE));
         FirstEmissionBlockNumber::<T>::insert(netuid, CURRENT_BLOCK);
-        let spot = T::PriceOracle::alpha_price(netuid);
-        SubnetGammaPrice::<T>::insert(netuid, spot);
 
         if epoch_is_due_this_block {
             PendingEpochAt::<T>::insert(netuid, CURRENT_BLOCK);
@@ -383,17 +306,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
             // epoch calculation and zero-valued dividend housekeeping.
             PendingServerEmission::<T>::insert(netuid, AlphaBalance::from(1_000_000_000_000u64));
             PendingValidatorEmission::<T>::insert(netuid, AlphaBalance::from(1_000_000_000_000u64));
-            // Every gamma share converts: one alpha each, its TAO in the subnet's account.
-            PendingGammaEmission::<T>::insert(
-                netuid,
-                AlphaBalance::from(u64::from(MAX_GAMMA_SHARES).saturating_mul(1_000_000_000)),
-            );
-            if let Some(subnet_account) = Subtensor::<T>::get_subnet_account_id(netuid) {
-                add_balance_to_coldkey_account::<T>(
-                    &subnet_account,
-                    TaoBalance::from(u64::from(MAX_GAMMA_SHARES).saturating_mul(10_000_000_000)),
-                );
-            }
         } else {
             PendingEpochAt::<T>::insert(netuid, 0);
             LastEpochBlock::<T>::insert(netuid, CURRENT_BLOCK);

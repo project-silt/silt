@@ -2189,158 +2189,13 @@ mod dispatches {
 
         // Silt: call_index 145 (set_min_collateral) removed
 
-        /// Feeds the TAO/USD price in gamma units (10^9 per US dollar) per TAO, at most once per
-        /// block. Signed by the oracle, which pays no fee when the feed succeeds.
-        #[pallet::call_index(157)]
-        #[pallet::weight((<T as Config>::WeightInfo::feed_tao_usd_price(), DispatchClass::Normal, Pays::Yes))]
-        pub fn feed_tao_usd_price(origin: OriginFor<T>, price: u64) -> DispatchResultWithPostInfo {
-            Self::do_feed_tao_usd_price(origin, price)?;
-            Ok(Pays::No.into())
-        }
-
-        // Silt: call_index 166 (mint_gamma) removed: it priced through the pool. Trade on the order book.
-
-        /// Burns up to `alpha_amount` of the signer's stake on `origin_hotkey`, as
-        /// `burn_alpha` does, and credits its gamma to the signer's deposit at
-        /// `destination_hotkey`, which must have `daily_spend_cap` when it is given, or opens
-        /// with it, `None` being no cap. Fails below `min_amount_out` gamma.
-        #[pallet::call_index(167)]
-        #[pallet::weight((<T as Config>::WeightInfo::mint_gamma_with_stake(), DispatchClass::Normal, Pays::Yes))]
-        pub fn mint_gamma_with_stake(
-            origin: OriginFor<T>,
-            origin_hotkey: T::AccountId,
-            destination_hotkey: T::AccountId,
-            netuid: NetUid,
-            alpha_amount: AlphaBalance,
-            min_amount_out: GammaBalance,
-            daily_spend_cap: Option<GammaBalance>,
-        ) -> DispatchResult {
-            Self::do_mint_gamma_with_stake(
-                origin,
-                origin_hotkey,
-                destination_hotkey,
-                netuid,
-                alpha_amount,
-                min_amount_out,
-                daily_spend_cap,
-            )
-        }
-
-        /// Moves up to `amount` gamma from the signer's deposit at `origin_hotkey` to
-        /// `destination_hotkey`: the whole balance, or at least 0.1 gamma leaving at least as
-        /// much. A move that empties the origin closes it. A destination that has a deposit must
-        /// have a daily spend cap no looser than the origin's.
-        #[pallet::call_index(160)]
-        #[pallet::weight((<T as Config>::WeightInfo::move_gamma(), DispatchClass::Normal, Pays::Yes))]
-        pub fn move_gamma(
-            origin: OriginFor<T>,
-            origin_hotkey: T::AccountId,
-            destination_hotkey: T::AccountId,
-            netuid: NetUid,
-            amount: GammaBalance,
-        ) -> DispatchResult {
-            Self::do_move_gamma(origin, origin_hotkey, destination_hotkey, netuid, amount)
-        }
-
-        /// Closes the signer's empty gamma deposit at `hotkey`, releasing the hotkey.
-        #[pallet::call_index(161)]
-        #[pallet::weight((<T as Config>::WeightInfo::close_gamma_deposit(), DispatchClass::Normal, Pays::Yes))]
-        pub fn close_gamma_deposit(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-        ) -> DispatchResult {
-            Self::do_close_gamma_deposit(origin, hotkey, netuid)
-        }
-
-        // Call indices 158 (`mint_gamma`), 159 (`mint_gamma_with_stake`), 164 (`spend_gamma`) and
-        // 165 (`set_service`) took a deposit's spender, and 162 (`set_gamma_deposit_spender`) set
-        // it; they are retired: a deposit's hotkey spends it. Do not reuse these indices.
-
-        /// Sets the daily spend cap of the signer's gamma deposit at `hotkey`; `None` removes it.
-        /// A changed cap keeps what the deposit can spend now, up to the new cap.
-        #[pallet::call_index(163)]
-        #[pallet::weight((<T as Config>::WeightInfo::set_gamma_deposit_daily_spend_cap(), DispatchClass::Normal, Pays::Yes))]
-        pub fn set_gamma_deposit_daily_spend_cap(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            daily_spend_cap: Option<GammaBalance>,
-        ) -> DispatchResult {
-            Self::do_set_gamma_deposit_daily_spend_cap(origin, hotkey, netuid, daily_spend_cap)
-        }
-
-        /// Spends `amount` of the signer's gamma deposit on `netuid` at `service`, a hotkey with
-        /// a service on the subnet, and adds it to what the signer has spent there. The amount is
-        /// at least 0.1 gamma unless it empties the deposit, and within the deposit's balance
-        /// and what its daily spend cap allows. Pays no fee: an invalid spend is refused before
-        /// it enters a block, and a valid one burns its amount.
-        #[pallet::call_index(168)]
-        #[pallet::weight((<T as Config>::WeightInfo::spend_gamma(), DispatchClass::Normal, Pays::No))]
-        pub fn spend_gamma(
-            origin: OriginFor<T>,
-            service: T::AccountId,
-            netuid: NetUid,
-            amount: GammaBalance,
-        ) -> DispatchResult {
-            Self::do_spend_gamma(origin, service, netuid, amount)
-        }
-
-        /// Moves up to `amount` gamma from the signer's balance on `netuid` to its deposit at
-        /// `hotkey`, which must have `daily_spend_cap` when it is given, or opens with it, `None`
-        /// being no cap. The amount is the whole balance, or at least 0.1 gamma leaving at least
-        /// as much.
-        #[pallet::call_index(175)]
-        #[pallet::weight((<T as Config>::WeightInfo::deposit_gamma(), DispatchClass::Normal, Pays::Yes))]
-        pub fn deposit_gamma(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount: GammaBalance,
-            daily_spend_cap: Option<GammaBalance>,
-        ) -> DispatchResult {
-            Self::do_deposit_gamma(origin, hotkey, netuid, amount, daily_spend_cap)
-        }
-
-        /// Moves up to `amount` gamma from the signer's deposit at `hotkey` to its balance on
-        /// `netuid`: the whole deposit, or at least 0.1 gamma leaving at least as much. A
-        /// withdrawal that empties the deposit closes it.
-        #[pallet::call_index(176)]
-        #[pallet::weight((<T as Config>::WeightInfo::withdraw_gamma(), DispatchClass::Normal, Pays::Yes))]
-        pub fn withdraw_gamma(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            netuid: NetUid,
-            amount: GammaBalance,
-        ) -> DispatchResult {
-            Self::do_withdraw_gamma(origin, hotkey, netuid, amount)
-        }
-
-        /// Sends exactly `amount` gamma on `netuid` from the signer's balance, or its deposit at
-        /// `origin_hotkey`, to another coldkey's balance, or its deposit at `destination_hotkey`:
-        /// at least 0.1 gamma, leaving none or at least as much. A deposit that does not exist
-        /// opens with no daily spend cap, only at a hotkey no other coldkey owns and while
-        /// `destination_coldkey` holds fewer than 32 across subnets, its own included, and has no
-        /// coldkey swap underway. A transfer that empties a source deposit closes it.
-        #[pallet::call_index(177)]
-        #[pallet::weight((Pallet::<T>::transfer_gamma_weight(destination_hotkey.is_some()), DispatchClass::Normal, Pays::Yes))]
-        pub fn transfer_gamma(
-            origin: OriginFor<T>,
-            destination_coldkey: T::AccountId,
-            origin_hotkey: Option<T::AccountId>,
-            destination_hotkey: Option<T::AccountId>,
-            netuid: NetUid,
-            amount: GammaBalance,
-        ) -> DispatchResult {
-            Self::do_transfer_gamma(
-                origin,
-                destination_coldkey,
-                origin_hotkey,
-                destination_hotkey,
-                netuid,
-                amount,
-            )
-        }
+        // Silt: call indices 157 (`feed_tao_usd_price`), 160 (`move_gamma`), 161
+        // (`close_gamma_deposit`), 163 (`set_gamma_deposit_daily_spend_cap`), 167
+        // (`mint_gamma_with_stake`), 168 (`spend_gamma`), 175 (`deposit_gamma`), 176
+        // (`withdraw_gamma`) and 177 (`transfer_gamma`) are removed: gamma credits removed
+        // Dec 10 (no gamma credits, nothing reads the alpha price; see
+        // silt/AUTOBUY-REMOVAL.md). Earlier retired: 158, 159, 162, 164, 165, 166. Do not
+        // reuse any of these indices.
 
         /// Sets the service of the coldkey's hotkey on the subnet: the url where it describes its
         /// services. The hotkey must be registered on the subnet with a validator permit, or be
@@ -2460,7 +2315,7 @@ mod dispatches {
         /// Releases a hotkey the signer owns so any coldkey can associate it. The reverse of
         /// `try_associate_hotkey`, refused while anything still refers to the hotkey: stake, a
         /// registration, children, take, a root fund or claim, an auto-stake route, swap lineage,
-        /// voting power, a lease payout, a gamma deposit, a service or a lock.
+        /// voting power, a lease payout, a service or a lock.
         #[pallet::call_index(178)]
         #[pallet::weight((Pallet::<T>::disassociate_hotkey_weight(), DispatchClass::Normal, Pays::Yes))]
         pub fn disassociate_hotkey(origin: OriginFor<T>, hotkey: T::AccountId) -> DispatchResult {

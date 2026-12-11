@@ -150,11 +150,6 @@ value = true
 setter = "AdminUtils.sudo_set_max_epochs_per_block"
 value = "2"
 
-# Storage: SubtensorModule.GammaEnabled
-[gamma_enabled]
-setter = "AdminUtils.sudo_set_gamma_enabled"
-value = false
-
 # Storage: HashedAccounts.HashedAccountRegistrationDeposit
 [hashed_account_registration_deposit]
 setter = "AdminUtils.sudo_set_hashed_account_registration_deposit"
@@ -214,11 +209,6 @@ value = { bits = "11252513884962826240" }
 [emission_bar_rank]
 setter = "AdminUtils.sudo_set_emission_bar_rank"
 value = "32"
-
-# Storage: SubtensorModule.TaoUsdPriceOracle
-[tao_usd_price_oracle]
-setter = "AdminUtils.sudo_set_tao_usd_price_oracle"
-value = "5H16WgdgFdcHuKXhFu9Mu5w9BNCdcsg7mEUJP8tDEm4BYtQX"
 
 # Atomic root call: all four values are written together.
 [basket_claim_dust]

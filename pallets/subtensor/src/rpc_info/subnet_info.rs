@@ -190,6 +190,8 @@ pub struct SubnetEmissionWeightsInfo {
     pub miner: Compact<u64>,
 }
 
+// Silt: `gamma_shares` is always empty: gamma credits were removed Dec 10 (no gamma credits,
+// nothing reads the alpha price). The field stays so SDKs that decode this struct keep working.
 /// [`SubnetEmissionWeightsInfo`] with the subnet's gamma shares: by target subnet, the part of
 /// its emission that buys that subnet's gamma. The five slots sum to one less the gamma shares.
 #[freeze_struct("b4f82608440346bd")]
@@ -512,7 +514,7 @@ impl<T: Config> Pallet<T> {
         })
     }
 
-    /// [`Self::get_subnet_emission_weights_info`] with the subnet's gamma shares.
+    /// [`Self::get_subnet_emission_weights_info`] with an empty `gamma_shares` (removed Dec 10).
     pub fn get_subnet_emission_weights_info_v2(
         netuid: NetUid,
     ) -> Option<SubnetEmissionWeightsInfoV2> {
@@ -525,10 +527,7 @@ impl<T: Config> Pallet<T> {
             owner: info.owner,
             validator: info.validator,
             miner: info.miner,
-            gamma_shares: SubnetGammaEmission::<T>::get(netuid)
-                .into_iter()
-                .map(|(target, share)| (target.into(), Compact(share)))
-                .collect(),
+            gamma_shares: Vec::new(),
         })
     }
 
@@ -723,11 +722,7 @@ impl<T: Config> Pallet<T> {
                 HyperparamValue::U16(Self::get_effective_min_childkey_take(netuid).into()),
             )
                 .into(),
-            (
-                "gamma_enabled",
-                HyperparamValue::Bool(SubnetGammaEnabled::<T>::get(netuid)),
-            )
-                .into(),
+            // Silt: the `gamma_enabled` hyperparameter is removed (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
         ])
     }
 }

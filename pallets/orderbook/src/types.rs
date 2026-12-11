@@ -155,35 +155,4 @@ pub struct BookDepth {
     pub asks: Vec<PriceLevel>,
 }
 
-/// The TWAP accumulator of one market (Uniswap-v2 style). `cum` is the running sum of the
-/// last trade price, as a Q64.64 number ([`sort_price`]), times the blocks it held. It wraps
-/// on overflow; differences over a window are exact as long as the window's sum fits in
-/// `u128`, which it always does (price < 2^96, window < 2^32 blocks).
-#[freeze_struct("280413331e2997dc")]
-#[derive(Clone, Copy, Debug, Decode, Encode, Eq, MaxEncodedLen, PartialEq, TypeInfo)]
-pub struct PriceAccumulator {
-    /// The running price sum up to `last_block`.
-    pub cum: u128,
-    /// The block of the last trade (the last update of `cum`).
-    pub last_block: u64,
-    /// The last trade price, held constant until the next trade.
-    pub last_price: Price,
-}
-
-impl PriceAccumulator {
-    /// The running sum at `block` (not before `last_block`): the last price holds from
-    /// `last_block` on.
-    pub fn cum_at(&self, block: u64) -> u128 {
-        let blocks = u128::from(block.saturating_sub(self.last_block));
-        self.cum
-            .wrapping_add(sort_price(&self.last_price).wrapping_mul(blocks))
-    }
-}
-
-/// One TWAP checkpoint: the accumulator's running sum at `block`.
-#[freeze_struct("110fc0c7a9e43143")]
-#[derive(Clone, Copy, Debug, Decode, Encode, Eq, MaxEncodedLen, PartialEq, TypeInfo)]
-pub struct TwapCheckpoint {
-    pub block: u64,
-    pub cum: u128,
-}
+// Silt (Dec 10): `PriceAccumulator` and `TwapCheckpoint` are removed with the TWAP.

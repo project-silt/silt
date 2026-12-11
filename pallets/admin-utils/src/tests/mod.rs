@@ -4100,201 +4100,20 @@ fn test_sudo_set_subnet_emission_weights_respects_freeze_window() {
 }
 
 #[test]
-fn test_sudo_set_tao_usd_price_oracle() {
-    new_test_ext().execute_with(|| {
-        let oracle = U256::from(9);
-        pallet_subtensor::TaoUsdPrice::<Test>::put(pallet_subtensor::TaoUsdPriceState {
-            accepted: 1,
-            feed: 1,
-            fed_at: 0,
-        });
-        assert_noop!(
-            AdminUtils::sudo_set_tao_usd_price_oracle(
-                <<Test as Config>::RuntimeOrigin>::signed(oracle),
-                Some(oracle)
-            ),
-            DispatchError::BadOrigin
-        );
-
-        assert_ok!(AdminUtils::sudo_set_tao_usd_price_oracle(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            Some(oracle)
-        ));
-        assert_eq!(
-            pallet_subtensor::TaoUsdPriceOracle::<Test>::get(),
-            Some(oracle)
-        );
-        assert_eq!(pallet_subtensor::TaoUsdPrice::<Test>::get(), None);
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::TaoUsdPriceOracleSet {
-                oracle: Some(oracle),
-            },
-        ));
-
-        assert_ok!(AdminUtils::sudo_set_tao_usd_price_oracle(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            None
-        ));
-        assert_eq!(pallet_subtensor::TaoUsdPriceOracle::<Test>::get(), None);
-    });
-}
-
-#[test]
-fn test_sudo_set_subnet_gamma_enabled() {
-    new_test_ext().execute_with(|| {
-        let netuid = NetUid::from(1);
-        let owner = U256::from(5);
-        add_network(netuid, 10);
-        SubnetOwner::<Test>::insert(netuid, owner);
-        SubtensorModule::set_tempo_unchecked(netuid, 1);
-        assert_ok!(AdminUtils::sudo_set_admin_freeze_window(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            0
-        ));
-
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(6)),
-                netuid,
-                true
-            ),
-            DispatchError::BadOrigin
-        );
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_enabled(
-            <<Test as Config>::RuntimeOrigin>::signed(owner),
-            netuid,
-            true
-        ));
-        assert!(pallet_subtensor::SubnetGammaEnabled::<Test>::get(netuid));
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::SubnetGammaEnabledSet {
-                netuid,
-                enabled: true,
-            },
-        ));
-
-        // The owner is rate limited; root is not.
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::signed(owner),
-                netuid,
-                false
-            ),
-            SubtensorError::<Test>::TxRateLimitExceeded
-        );
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_enabled(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            netuid,
-            false
-        ));
-        assert!(!pallet_subtensor::SubnetGammaEnabled::<Test>::get(netuid));
-
-        // The root subnet and missing subnets are refused, even for root.
-        add_network(NetUid::ROOT, 10);
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                NetUid::ROOT,
-                true
-            ),
-            Error::<Test>::NotPermittedOnRootSubnet
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                NetUid::from(99),
-                true
-            ),
-            Error::<Test>::SubnetDoesNotExist
-        );
-
-        // Both are refused inside the admin freeze window.
-        let windowed = NetUid::from(2);
-        add_network(windowed, 10);
-        SubnetOwner::<Test>::insert(windowed, owner);
-        assert_ok!(AdminUtils::sudo_set_admin_freeze_window(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            3
-        ));
-        pallet_subtensor::LastEpochBlock::<Test>::insert(windowed, 0);
-        run_to_block(8);
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::signed(owner),
-                windowed,
-                true
-            ),
-            SubtensorError::<Test>::AdminActionProhibitedDuringWeightsWindow
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                windowed,
-                true
-            ),
-            SubtensorError::<Test>::AdminActionProhibitedDuringWeightsWindow
-        );
-    });
-}
-
-#[test]
-fn test_sudo_set_gamma_enabled() {
-    new_test_ext().execute_with(|| {
-        assert!(!pallet_subtensor::GammaEnabled::<Test>::get());
-        assert_noop!(
-            AdminUtils::sudo_set_gamma_enabled(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                true
-            ),
-            DispatchError::BadOrigin
-        );
-
-        assert_ok!(AdminUtils::sudo_set_gamma_enabled(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            true
-        ));
-        assert!(pallet_subtensor::GammaEnabled::<Test>::get());
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::GammaEnabledSet { enabled: true },
-        ));
-
-        assert_ok!(AdminUtils::sudo_set_gamma_enabled(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            false
-        ));
-        assert!(!pallet_subtensor::GammaEnabled::<Test>::get());
-    });
-}
-
-#[test]
 fn test_sudo_set_subnet_emission_weights_v2() {
     new_test_ext().execute_with(|| {
         let netuid = NetUid::from(1);
         let owner = U256::from(1324);
         emission_weights_call_setup(netuid, owner);
-        let target = NetUid::from(2);
-        add_network(target, 10);
-        pallet_subtensor::SubnetGammaEnabled::<Test>::insert(target, true);
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            target,
-            true
-        ));
-
         let owner_share = emission_fraction(10, 100);
         let validator = emission_fraction(40, 100);
-        let share = emission_fraction(5, 100);
+        let miner = EMISSION_WEIGHT_ONE
+            .saturating_sub(owner_share)
+            .saturating_sub(validator);
         let split = EmissionSplit::truncate_from(vec![
             (EmissionSlot::Owner, owner_share),
             (EmissionSlot::Validator, validator),
-            (
-                EmissionSlot::Miner,
-                EMISSION_WEIGHT_ONE
-                    .saturating_sub(owner_share)
-                    .saturating_sub(validator)
-                    .saturating_sub(share),
-            ),
-            (EmissionSlot::Gamma { netuid: target }, share),
+            (EmissionSlot::Miner, miner),
         ]);
 
         assert_noop!(
@@ -4311,8 +4130,8 @@ fn test_sudo_set_subnet_emission_weights_v2() {
             split.clone()
         ));
         assert_eq!(
-            SubnetGammaEmission::<Test>::get(netuid).into_inner(),
-            vec![(target, share)]
+            SubtensorModule::get_subnet_emission_weights(netuid),
+            [0, 0, owner_share, validator, miner]
         );
 
         // The owner shares the configured limit with the fixed-slot setter; root is not limited.
@@ -4332,78 +4151,9 @@ fn test_sudo_set_subnet_emission_weights_v2() {
             split
         ));
 
-        // Removing the target from the whitelist returns its share to the miners.
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            target,
-            false
-        ));
-        assert!(SubnetGammaEmission::<Test>::get(netuid).is_empty());
         assert_eq!(
             SubtensorModule::get_subnet_emission_weights(netuid),
-            [
-                0,
-                0,
-                owner_share,
-                validator,
-                EMISSION_WEIGHT_ONE
-                    .saturating_sub(owner_share)
-                    .saturating_sub(validator)
-            ]
-        );
-    });
-}
-
-#[test]
-fn test_sudo_set_subnet_gamma_emission_whitelisted() {
-    new_test_ext().execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 10);
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                netuid,
-                true
-            ),
-            DispatchError::BadOrigin
-        );
-
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            netuid,
-            true
-        ));
-        assert!(SubnetGammaEmissionWhitelisted::<Test>::get(netuid));
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::SubnetGammaEmissionWhitelistedSet {
-                netuid,
-                whitelisted: true,
-            },
-        ));
-        assert_ok!(AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            netuid,
-            false
-        ));
-        assert!(!SubnetGammaEmissionWhitelisted::<Test>::get(netuid));
-
-        // The root subnet and missing subnets are refused.
-        add_network(NetUid::ROOT, 10);
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                NetUid::ROOT,
-                true
-            ),
-            Error::<Test>::NotPermittedOnRootSubnet
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_subnet_gamma_emission_whitelisted(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                NetUid::from(99),
-                true
-            ),
-            Error::<Test>::SubnetDoesNotExist
+            [0, 0, owner_share, validator, miner]
         );
     });
 }

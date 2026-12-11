@@ -896,7 +896,7 @@ fn sell_from_hotkey_unstakes_into_the_offer() {
     });
 }
 
-// ----- price oracle and views -----
+// ----- last trade price (display only; Silt, Dec 10: the TWAP and oracle are removed) -----
 
 /// A trade of 10 alpha at `price` between two fresh accounts (`seller`, `buyer`).
 fn trade_at(seller: AccountId, buyer: AccountId, price: Price) {
@@ -907,118 +907,28 @@ fn trade_at(seller: AccountId, buyer: AccountId, price: Price) {
     assert_eq!(OrderBook::last_price(netuid()), Some(price));
 }
 
-fn at_block(block: u64) {
-    System::set_block_number(block);
-}
-
-fn fixed(num: u128, den: u128) -> U64F64 {
-    U64F64::from_bits((num << 64) / den)
-}
-
 #[test]
-fn oracle_is_zero_without_trades_and_ignores_the_book() {
+fn last_price_is_none_without_trades_and_ignores_the_book() {
     new_test_ext().execute_with(|| {
-        let zero = U64F64::from_num(0);
-        assert_eq!(OrderBook::alpha_price(netuid()), zero);
         bid(1, 100, p(1, 1));
         ask(2, 100, p(3, 1));
-        // Book quotes are free to place: no mid-price fallback.
-        assert_eq!(OrderBook::alpha_price(netuid()), zero);
-        assert_eq!(OrderBook::last_trade_price(netuid()), None);
+        // Book quotes are free to place: they set no price.
         assert_eq!(OrderBook::last_price(netuid()), None);
-        assert!(PriceCumulative::<Test>::get(netuid()).is_none());
+        assert!(LastTradePrice::<Test>::get(netuid()).is_none());
     });
 }
 
 #[test]
-fn oracle_is_the_twap_not_the_last_trade() {
+fn last_price_follows_each_trade_at_once() {
     new_test_ext().execute_with(|| {
-        let zero = U64F64::from_num(0);
-        // A trade at the ask's price that fills it.
-        ask(2, 100, p(3, 1));
-        fund(3, 10_000);
-        assert_ok!(place(3, Side::Buy, 300, p(3, 1)));
-        assert_eq!(OrderBook::last_trade_price(netuid()), Some(p(3, 1)));
-        assert_eq!(OrderBook::last_price(netuid()), Some(p(3, 1)));
-        // The first trade's block is an empty window.
-        assert_eq!(OrderBook::alpha_price(netuid()), zero);
-        at_block(2);
-        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(3));
-        // A new last trade does not become the price at once.
-        trade_at(4, 5, p(6, 1));
-        assert_eq!(OrderBook::last_trade_price(netuid()), Some(p(6, 1)));
-        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(3));
-        at_block(3);
-        // (3 + 6) / 2 blocks.
-        assert_eq!(OrderBook::alpha_price(netuid()), fixed(9, 2));
-    });
-}
-
-#[test]
-fn twap_over_a_window_with_trades_at_known_blocks() {
-    new_test_ext().execute_with(|| {
-        // Window: TWAP_INTERVAL * TWAP_COUNT = 40 blocks.
-        at_block(1);
-        trade_at(1, 2, p(2, 1));
-        at_block(11);
-        trade_at(3, 4, p(4, 1));
-        // Price 2 for blocks 1..11, 4 for 11..21: (20 + 40) / 20.
-        at_block(21);
-        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(3));
-        // (20 + 4 * 30) / 40.
-        at_block(41);
-        assert_eq!(OrderBook::twap(netuid()), fixed(140, 40));
-        // Window [5, 45): the oldest checkpoint in it is block 10. From there: 2 for one
-        // block, 4 for 34.
-        at_block(45);
-        assert_eq!(OrderBook::twap(netuid()), fixed(2 + 136, 35));
-        // No trade in the whole window: the last price held throughout.
-        at_block(1_000);
-        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(4));
-    });
-}
-
-#[test]
-fn a_last_block_wash_trade_barely_moves_the_twap() {
-    new_test_ext().execute_with(|| {
-        at_block(1);
-        trade_at(1, 2, p(1, 1));
-        at_block(40);
-        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(1));
-        // Two colluding accounts trade at twice the price in the last block.
-        trade_at(3, 4, p(2, 1));
-        // It does not count in its own block...
-        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(1));
-        // ...and one block in the next. The trade wrote checkpoints at 10..=40, so the
-        // window starts at block 10: (30 * 1 + 1 * 2) / 31.
-        at_block(41);
-        let twap = OrderBook::twap(netuid());
-        assert_eq!(twap, fixed(32, 31));
-        assert!(twap < U64F64::from_num(1.04));
-    });
-}
-
-#[test]
-fn twap_checkpoint_ring_wraps_around() {
-    new_test_ext().execute_with(|| {
-        // Trades at prices 1..=10 at blocks 1, 11, ..., 91.
-        for i in 0..10u32 {
-            at_block(1 + 10 * u64::from(i));
-            trade_at(10 + 2 * u64::from(i), 11 + 2 * u64::from(i), p(i + 1, 1));
-        }
-        let ring = TwapCheckpoints::<Test>::get(netuid());
-        assert_eq!(ring.len(), TWAP_COUNT as usize);
-        assert_eq!(
-            ring.iter().map(|c| c.block).collect::<Vec<_>>(),
-            vec![60, 70, 80, 90]
-        );
-        let acc = PriceCumulative::<Test>::get(netuid()).unwrap();
-        assert_eq!(acc.last_block, 91);
-        assert_eq!(acc.last_price, p(10, 1));
-        // Window [55, 95): the oldest checkpoint in it is block 60. From 60: 6 for one
-        // block, 7, 8, 9 for ten each, 10 for four.
-        at_block(95);
-        assert_eq!(OrderBook::twap(netuid()), fixed(6 + 70 + 80 + 90 + 40, 35));
+        System::set_block_number(1);
+        trade_at(1, 2, p(3, 1));
+        assert_eq!(LastTradePrice::<Test>::get(netuid()), Some(p(3, 1)));
+        // A later trade in the same block replaces it; nothing averages it.
+        trade_at(3, 4, p(6, 1));
+        assert_eq!(OrderBook::last_price(netuid()), Some(p(6, 1)));
+        System::set_block_number(1_000);
+        assert_eq!(OrderBook::last_price(netuid()), Some(p(6, 1)));
     });
 }
 

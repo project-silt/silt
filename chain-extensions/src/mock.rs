@@ -402,7 +402,6 @@ impl pallet_subtensor::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type PriceOracle = MockPriceOracle;
     type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
@@ -413,8 +412,8 @@ impl pallet_subtensor::Config for Test {
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
-    type IdentityEligible = frame_support::traits::Nothing;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
+    type IdentityEligible = frame_support::traits::Nothing;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;
 }
@@ -720,22 +719,6 @@ thread_local! {
     /// Silt: alpha prices reported by the mock order book, per subnet.
     static MOCK_ALPHA_PRICES: core::cell::RefCell<std::collections::BTreeMap<NetUid, U64F64>> =
         core::cell::RefCell::new(Default::default());
-}
-
-/// Silt: the order-book price oracle of the tests. Unset subnets trade at 1 SILT per alpha.
-pub struct MockPriceOracle;
-impl silt_market_interface::AlphaPriceOracle for MockPriceOracle {
-    fn alpha_price(netuid: NetUid) -> U64F64 {
-        MOCK_ALPHA_PRICES.with(|p| {
-            p.borrow()
-                .get(&netuid)
-                .copied()
-                .unwrap_or(U64F64::from_num(1))
-        })
-    }
-    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
-        None
-    }
 }
 
 /// Silt: sets the mock order book's price for `netuid`.

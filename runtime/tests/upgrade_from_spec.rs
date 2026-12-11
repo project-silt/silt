@@ -59,7 +59,18 @@ fn upgrade_may_change(key: &[u8]) -> bool {
         item("Proxy", "AnnouncementValidFrom"),
     ];
     let version = sp_io::hashing::twox_128(b":__STORAGE_VERSION__:");
-    allowed.iter().any(|p| key.starts_with(p)) || (key.len() == 32 && key[16..] == version)
+    // rc10 (spec 503): RemoveGammaAndTwapStorage deletes the items of gamma credits, the TWAP and
+    // the auto-buy pallet. Deleting them is the only change it may make.
+    let removed = node_subtensor_runtime::remove_gamma_storage::REMOVED_ITEMS
+        .iter()
+        .map(|(p, i)| item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap()))
+        .chain(
+            node_subtensor_runtime::remove_gamma_storage::REMOVED_PALLETS
+                .iter()
+                .map(|p| sp_io::hashing::twox_128(p).to_vec()),
+        )
+        .any(|p| key.starts_with(&p));
+    allowed.iter().any(|p| key.starts_with(p)) || (key.len() == 32 && key[16..] == version) || removed
 }
 
 /// Run the full upgrade (every pallet's `on_runtime_upgrade` plus the runtime's `Migrations`)
@@ -120,8 +131,11 @@ fn the_first_upgrade_of_a_fresh_v2_genesis_changes_only_allowed_keys() {
 
 #[test]
 fn the_v2_runtime_has_no_migrations_tuple_entries() {
-    // G-C1: Silt v2 migrations run from the pallets' hooks, each with a state test.
-    assert!(include_str!("../src/lib.rs").contains("\ntype Migrations = ();\n"));
+    // G-C1: Silt v2 migrations run from the pallets' hooks, each with a state test. The one
+    // runtime entry is the idempotent gamma/TWAP/auto-buy storage removal (rc10, Lee Dec 11),
+    // which only deletes the removed items' keys (see `upgrade_may_change`).
+    assert!(include_str!("../src/lib.rs")
+        .contains("\ntype Migrations = (remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>,);\n"));
 }
 
 fn produce_led_block(n: u32, first_slot: u64) -> u64 {
@@ -211,6 +225,11 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
             "the seats session record follows pallet-session (C-H2)"
         );
         let after = frame_system::LastRuntimeUpgrade::<Runtime>::get().unwrap();
+        // rc10 (spec 503): no gamma, TWAP or auto-buy key is left.
+        for (p, i) in node_subtensor_runtime::remove_gamma_storage::REMOVED_ITEMS {
+            let prefix = item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap());
+            assert!(sp_io::storage::next_key(&prefix).is_none_or(|k| !k.starts_with(&prefix)), "removed item left");
+        }
         assert_eq!(after.spec_version.0, VERSION.spec_version, "the upgrade was recorded");
         assert!(pallet_subtensor::HasMigrationRun::<Runtime>::get(b"migrate_recheck_child_thresholds_r_m4".to_vec()));
         assert!(pallet_subtensor::SmallNominationSweep::<Runtime>::get().is_none(), "the upgrade starts no sweep");

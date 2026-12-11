@@ -15,6 +15,7 @@ mod fee_filters;
 pub mod hashed_auth;
 pub mod hashed_extrinsic;
 pub mod npos;
+pub mod remove_gamma_storage;
 mod hashed_owner;
 #[cfg(test)]
 mod hashed_tests;
@@ -978,9 +979,8 @@ impl pallet_subtensor::Config for Runtime {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialStartCallDelay = InitialStartCallDelay;
-    // Silt: phase-2 has no pools. Alpha is priced by the order book: the last trade, else
-    // the mid of the best bid and ask, else 0.
-    type PriceOracle = OrderBook;
+    // Silt (Dec 10): no `PriceOracle`. Nothing in the protocol reads the alpha price; the
+    // order book's last trade price is display-only (silt/DESIGN.md, silt/AUTOBUY-REMOVAL.md).
     // Silt: SILT emission never goes to subnets. Each block's subsidy goes to the seat
     // reward pot, split equally among the seats seen in the epoch (PHASE3.md section 8).
     type SiltEmissionSink = pallet_silt_seats::RewardSink<Runtime>;
@@ -1013,10 +1013,7 @@ parameter_types! {
     pub const OrderBookMinOfferAmount: u64 = 1_000_000;
     /// Refundable deposit per open offer: 0.01 SILT.
     pub const OrderBookOfferDeposit: Balance = TaoBalance::new(10_000_000);
-    /// One TWAP checkpoint every 300 blocks (about an hour at 12 s).
-    pub const OrderBookTwapCheckpointInterval: u64 = HOURS as u64; // 1_200 blocks
-    /// 24 checkpoints: the TWAP window is up to 7,200 blocks (about 24 hours).
-    pub const OrderBookTwapCheckpointCount: u32 = 24;
+    // Silt (Dec 10): the TWAP checkpoint parameters are removed with the TWAP.
 }
 
 impl pallet_silt_orderbook::Config for Runtime {
@@ -1027,8 +1024,6 @@ impl pallet_silt_orderbook::Config for Runtime {
     type MaxOffersPerAccount = OrderBookMaxOffersPerAccount;
     type MinOfferAmount = OrderBookMinOfferAmount;
     type OfferDeposit = OrderBookOfferDeposit;
-    type TwapCheckpointInterval = OrderBookTwapCheckpointInterval;
-    type TwapCheckpointCount = OrderBookTwapCheckpointCount;
     type WeightInfo = pallet_silt_orderbook::weights::SubstrateWeight<Runtime>;
     #[cfg(feature = "runtime-benchmarks")]
     type BenchmarkHelper = OrderBookBenchmarkHelper;
@@ -1255,7 +1250,11 @@ pub type TxExtension<const AUTHORIZED: bool = false> = (
 /// restore, share-pool reconcile, emission-weight seeding, subnet-state backfill) are guarded
 /// only by `HasMigrationRun` stamps a v2 genesis never writes, so the first set_code would
 /// have run them against live v2 state. Silt's own migrations run from the pallets' hooks.
-type Migrations = ();
+///
+/// The one Silt runtime migration: gamma credits, the TAO/USD TWAP and the auto-buy pallet were
+/// removed (Lee, Dec 11). It clears their storage so a chain that ran them (the testnet) keeps
+/// no orphaned keys. Idempotent; a no-op on a fresh v2 genesis.
+type Migrations = (remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>,);
 
 // Unchecked extrinsic type as expected by this runtime.
 pub use hashed_extrinsic::UncheckedExtrinsic;
@@ -2001,24 +2000,8 @@ impl_runtime_apis! {
         }
     }
 
-    #[api_version(3)]
-    impl subtensor_custom_rpc_runtime_api::GammaRuntimeApi<Block> for Runtime {
-        fn get_gamma_deposit(netuid: NetUid, hotkey: AccountId32) -> Option<pallet_subtensor::rpc_info::gamma_info::GammaDepositInfo<AccountId32>> {
-            SubtensorModule::get_gamma_deposit(netuid, hotkey)
-        }
-        fn get_gamma_deposits_for_coldkey(coldkey: AccountId32) -> Vec<pallet_subtensor::rpc_info::gamma_info::GammaDepositInfo<AccountId32>> {
-            SubtensorModule::get_gamma_deposits_for_coldkey(&coldkey)
-        }
-        fn sim_mint_gamma(netuid: NetUid, amount: TaoBalance) -> Result<(AlphaBalance, TaoBalance, GammaBalance), sp_runtime::DispatchError> {
-            SubtensorModule::sim_mint_gamma(netuid, amount)
-        }
-        fn sim_mint_gamma_with_stake(netuid: NetUid, alpha_amount: AlphaBalance) -> Result<(AlphaBalance, TaoBalance, GammaBalance), sp_runtime::DispatchError> {
-            SubtensorModule::sim_mint_gamma_with_stake(netuid, alpha_amount)
-        }
-        fn get_gamma_balances(coldkey: AccountId32) -> Vec<(NetUid, GammaBalance)> {
-            SubtensorModule::get_gamma_balances(&coldkey)
-        }
-    }
+    // Silt: `GammaRuntimeApi` removed with gamma credits (Dec 10: no gamma credits, nothing
+    // reads the alpha price).
 
     impl subtensor_custom_rpc_runtime_api::ProxyFilterRuntimeApi<Block> for Runtime {
         fn get_proxy_types() -> Vec<ProxyTypeInfo> {

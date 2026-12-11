@@ -11,7 +11,7 @@ use frame_support::weights::constants::{WEIGHT_REF_TIME_PER_MILLIS, WEIGHT_REF_T
 use node_subtensor_runtime::{
     BlockWeights, INITIAL_CHILDKEY_TAKE_RATELIMIT, INITIAL_SUBNET_TEMPO,
     InitialColdkeySwapAnnouncementDelay, InitialColdkeySwapReannouncementDelay,
-    OrderBookMaxCrossingsPerCall, OrderBookTwapCheckpointInterval, Runtime, RuntimeCall,
+    OrderBookMaxCrossingsPerCall, Runtime, RuntimeCall,
     SubtensorInitialTxDelegateTakeRateLimit,
 };
 use pallet_silt_orderbook::OnLimit;
@@ -53,14 +53,8 @@ fn rescaled_durations_keep_their_wall_clock_length() {
         30 * DAY_MS
     );
     assert_eq!(wall_clock_ms(INITIAL_CHILDKEY_TAKE_RATELIMIT), 30 * DAY_MS);
-    // TWAP checkpoints: one an hour, 1_200 blocks.
-    assert_eq!(OrderBookTwapCheckpointInterval::get(), 1_200);
-    assert_eq!(
-        wall_clock_ms(OrderBookTwapCheckpointInterval::get()),
-        HOUR_MS
-    );
-    // A gamma spend cap refills in a day; voting power has a 14-day grace period.
-    assert_eq!(wall_clock_ms(pallet_subtensor::GAMMA_REFILL_BLOCKS), DAY_MS);
+    // Silt (Dec 10): the TWAP checkpoint interval and the gamma spend-cap refill are gone.
+    // Voting power has a 14-day grace period.
     assert_eq!(
         wall_clock_ms(
             pallet_subtensor::utils::voting_power::VOTING_POWER_DISABLE_GRACE_PERIOD_BLOCKS

@@ -137,35 +137,12 @@ pub mod pallet {
             /// Whether registration and authorization are enabled.
             enabled: bool,
         },
-        /// The TAO/USD price oracle was set.
-        TaoUsdPriceOracleSet {
-            /// The new oracle; `None` removes it.
-            oracle: Option<T::AccountId>,
-        },
-        /// Gamma minting was enabled or disabled on a subnet.
-        SubnetGammaEnabledSet {
-            /// The network identifier.
-            netuid: NetUid,
-            /// Whether gamma minting is enabled on it.
-            enabled: bool,
-        },
-        /// Gamma minting was enabled or disabled network-wide.
-        GammaEnabledSet {
-            /// Whether gamma minting is enabled.
-            enabled: bool,
-        },
         /// The permanent reserve required for future account registrations was set.
         HashedAccountRegistrationDepositSet {
             /// The new reserve amount, in rao; zero disables the reserve.
             value: TaoBalance,
         },
-        /// A subnet was whitelisted for gamma emission or removed from the whitelist.
-        SubnetGammaEmissionWhitelistedSet {
-            /// The network identifier.
-            netuid: NetUid,
-            /// Whether subnets may give it gamma shares.
-            whitelisted: bool,
-        },
+        // Silt: the TAO/USD oracle and gamma events are removed with gamma credits (Dec 10).
 
         /// The subnet emission weight vector owner rate limit was set.
         SubnetEmissionWeightsRateLimitSet {
@@ -2180,11 +2157,11 @@ pub mod pallet {
         /// `[burn, recycle, owner, validator, miner]`, each a `u64` share of `u64::MAX`.
         ///
         /// `uids` names the slots to write and `values` their new shares; slots that are
-        /// not named keep their current value, and so do the subnet's gamma shares.
+        /// not named keep their current value.
         /// The merged vector must satisfy every rule, each of which has its own error:
         /// `burn + recycle ≤ 33%`, `0 ≤ owner ≤ 33%` (lease-created subnets `≥ 18%`),
-        /// `validator ≤ 50%`, `miner ≥ 33%`, and the five slots and the gamma shares
-        /// must sum to exactly `u64::MAX`.
+        /// `validator ≤ 50%`, `miner ≥ 33%`, and the five slots must sum to exactly
+        /// `u64::MAX`.
         ///
         /// Callable by the subnet owner under the configured per-subnet rate limit
         /// (the first call is never rate-limited) or root (no rate limit). Both respect
@@ -2256,65 +2233,10 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the account that feeds the TAO/USD price; `None` removes it. The stored price
-        /// is cleared, so the next feed is accepted as it is. Root-only.
-        #[pallet::call_index(116)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_tao_usd_price_oracle())]
-        pub fn sudo_set_tao_usd_price_oracle(
-            origin: OriginFor<T>,
-            oracle: Option<T::AccountId>,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::TaoUsdPriceOracle::<T>::set(oracle.clone());
-            pallet_subtensor::TaoUsdPrice::<T>::kill();
-            log::debug!("TaoUsdPriceOracleSet( oracle: {oracle:?} )");
-            Self::deposit_event(Event::TaoUsdPriceOracleSet { oracle });
-            Ok(())
-        }
-
-        /// Enables or disables gamma minting on a subnet. Callable by the subnet owner or
-        /// root; the root subnet is refused.
-        #[pallet::call_index(117)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_subnet_gamma_enabled())]
-        pub fn sudo_set_subnet_gamma_enabled(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            enabled: bool,
-        ) -> DispatchResult {
-            let maybe_owner = pallet_subtensor::Pallet::<T>::ensure_sn_owner_or_root_with_limits(
-                origin,
-                netuid,
-                &[Hyperparameter::SubnetGammaEnabled.into()],
-            )?;
-            pallet_subtensor::Pallet::<T>::ensure_admin_window_open(netuid)?;
-            ensure!(
-                pallet_subtensor::Pallet::<T>::if_subnet_exist(netuid),
-                Error::<T>::SubnetDoesNotExist
-            );
-            ensure!(!netuid.is_root(), Error::<T>::NotPermittedOnRootSubnet);
-            pallet_subtensor::SubnetGammaEnabled::<T>::insert(netuid, enabled);
-
-            Self::deposit_event(Event::SubnetGammaEnabledSet { netuid, enabled });
-            log::debug!("SubnetGammaEnabledSet( netuid: {netuid:?}, enabled: {enabled:?} )");
-            pallet_subtensor::Pallet::<T>::record_owner_rl(
-                maybe_owner,
-                netuid,
-                &[Hyperparameter::SubnetGammaEnabled.into()],
-            );
-            Ok(())
-        }
-
-        /// Enables or disables gamma minting network-wide; a subnet also needs its own flag.
-        /// Root-only.
-        #[pallet::call_index(118)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_gamma_enabled())]
-        pub fn sudo_set_gamma_enabled(origin: OriginFor<T>, enabled: bool) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::GammaEnabled::<T>::put(enabled);
-            Self::deposit_event(Event::GammaEnabledSet { enabled });
-            log::debug!("GammaEnabledSet( enabled: {enabled:?} )");
-            Ok(())
-        }
+        // Silt: call indices 116 (`sudo_set_tao_usd_price_oracle`), 117
+        // (`sudo_set_subnet_gamma_enabled`) and 118 (`sudo_set_gamma_enabled`) are removed:
+        // gamma credits removed Dec 10 (no gamma credits, nothing reads the alpha price; see
+        // silt/AUTOBUY-REMOVAL.md). Do not reuse them.
 
         /// Sets the permanent reserve for future classical, PQ, and protected derived
         /// account registrations. Existing reserves remain unchanged. Root-only; zero
@@ -2332,13 +2254,11 @@ pub mod pallet {
         }
 
         /// Replaces a subnet's whole emission split: the burn, recycle, owner, validator and
-        /// miner shares and the shares of whitelisted subnets' gamma, each a `u64` share of
-        /// `u64::MAX`, slots in strictly ascending order. A slot left out is zero.
+        /// miner shares, each a `u64` share of `u64::MAX`, slots in strictly ascending order.
+        /// A slot left out is zero.
         ///
-        /// Every rule of [`Call::sudo_set_subnet_emission_weights`] applies, with the gamma
-        /// shares counted in the sum. There are at most 16 gamma shares, each at most 10% to a
-        /// whitelisted subnet with gamma enabled, other than this one. A gamma share that leaves
-        /// the split moves its unconverted alpha to the subnet's miners. Callable by the subnet
+        /// Every rule of [`Call::sudo_set_subnet_emission_weights`] applies. (Silt, Dec 10: the
+        /// gamma shares are removed; no slot reads a price.) Callable by the subnet
         /// owner, under the same rate limit as [`Call::sudo_set_subnet_emission_weights`], or
         /// root; both respect the admin freeze window.
         #[pallet::call_index(120)]
@@ -2369,41 +2289,8 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Whitelists a subnet for gamma emission, so subnets may give it gamma shares, or
-        /// removes it, which moves every share of it to its subnet's miner slot. Root-only.
-        #[pallet::call_index(121)]
-        #[pallet::weight({
-            let weight = <T as Config>::WeightInfo::sudo_set_subnet_gamma_emission_whitelisted();
-            if *whitelisted {
-                weight
-            } else {
-                weight.saturating_add(
-                    pallet_subtensor::Pallet::<T>::remove_gamma_emission_target_weight(),
-                )
-            }
-        })]
-        pub fn sudo_set_subnet_gamma_emission_whitelisted(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            whitelisted: bool,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(
-                pallet_subtensor::Pallet::<T>::if_subnet_exist(netuid),
-                Error::<T>::SubnetDoesNotExist
-            );
-            ensure!(!netuid.is_root(), Error::<T>::NotPermittedOnRootSubnet);
-            if whitelisted {
-                pallet_subtensor::SubnetGammaEmissionWhitelisted::<T>::insert(netuid, true);
-            } else {
-                pallet_subtensor::Pallet::<T>::remove_gamma_emission_target(netuid);
-            }
-            Self::deposit_event(Event::SubnetGammaEmissionWhitelistedSet {
-                netuid,
-                whitelisted,
-            });
-            Ok(())
-        }
+        // Silt: call index 121 (`sudo_set_subnet_gamma_emission_whitelisted`) is removed with
+        // gamma credits (Dec 10). Do not reuse it.
         /// Sets the maximum number of timelocked commitments a hotkey may queue in
         /// one Yuma subnet mechanism and commit epoch. Zero pauses new admissions;
         /// already queued commitments remain eligible to reveal. Root-only.

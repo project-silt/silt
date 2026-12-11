@@ -7,7 +7,6 @@ use frame_system::{CheckNonce, RawOrigin};
 use sp_core::{Get, U256};
 use sp_runtime::traits::{DispatchTransaction, Dispatchable};
 use sp_runtime::transaction_validity::InvalidTransaction;
-use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::TaoBalance;
 
 use super::mock;
@@ -804,8 +803,6 @@ fn test_do_move_event_emission() {
 
         // Move stake and capture events
         System::reset_events();
-        let current_price = U96F32::from_num(current_alpha_price(netuid));
-        let tao_equivalent = (current_price * U96F32::from_num(alpha)).to_num::<u64>(); // no fee conversion
         assert_ok!(SubtensorModule::do_move_stake(
             RuntimeOrigin::signed(coldkey),
             origin_hotkey,
@@ -823,7 +820,8 @@ fn test_do_move_event_emission() {
                 netuid,
                 destination_hotkey,
                 netuid,
-                tao_equivalent.into(), // Should be TAO equivalent
+                // Silt (Dec 10): the SILT equivalent is 0; nothing values alpha (no TWAP).
+                TaoBalance::ZERO,
             )
             .into(),
         );

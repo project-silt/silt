@@ -20,9 +20,8 @@ use frame_support::{
 };
 use scale_info::TypeInfo;
 use sp_core::Get;
-use sp_runtime::{DispatchError, PerU16, Perbill};
+use sp_runtime::{DispatchError, PerU16};
 use sp_std::marker::PhantomData;
-use subtensor_runtime_common::time::{DAYS, HOURS};
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 // ============================
@@ -54,8 +53,7 @@ pub use guards::*;
 pub use subnets::emission_weights::{
     EMISSION_WEIGHT_ONE, EMISSION_WEIGHT_SLOTS, EMISSION_WEIGHTS_VIEW_READS, EmissionIndex,
     EmissionSlot, EmissionSplit, EmissionWeights, EmissionWeightsVec, EmissionWeightsView,
-    GammaEmission, MAX_BURN_RECYCLE_EMISSION, MAX_EMISSION_SLOTS, MAX_GAMMA_EMISSION,
-    MAX_GAMMA_SHARES, MAX_OWNER_EMISSION, MAX_VALIDATOR_EMISSION, MIN_MINER_EMISSION,
+    MAX_BURN_RECYCLE_EMISSION, MAX_EMISSION_SLOTS, MAX_OWNER_EMISSION, MAX_VALIDATOR_EMISSION, MIN_MINER_EMISSION,
     emission_fraction, emission_share_to_parts,
 };
 
@@ -144,9 +142,7 @@ pub const NETWORK_BURN_FLOOR: u64 = 1_000_000_000;
 /// normal class — and remaining positions stay for a later call.
 pub const MAX_UNSTAKE_ALL_LEGS: u32 = 16;
 
-/// Half-life, in blocks, of the rise of [`SubnetGammaPrice`] toward the alpha price (the
-/// order book's TWAP): two hours.
-pub const BASKET_FAST_EMA_HALF_LIFE_BLOCKS: u64 = 2 * HOURS as u64;
+// Silt: BASKET_FAST_EMA_HALF_LIFE_BLOCKS removed with the gamma price (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
 pub struct SubtensorDustRemoval<T>(PhantomData<T>);
 impl<T> frame_support::traits::OnUnbalanced<pallet_balances::CreditOf<T, ()>>
@@ -163,30 +159,8 @@ where
     }
 }
 
-/// Maximum number of gamma deposits one coldkey holds on a single subnet.
-pub const MAX_GAMMA_DEPOSITS: u32 = 64;
-
-/// Most deposits across subnets that other coldkeys may leave behind on a coldkey by opening
-/// deposits for it through transfers. Half of [`MAX_GAMMA_DEPOSITS`], so the coldkey keeps as
-/// many on every subnet for its own, and deposits others opened on both coldkeys of a swap fit
-/// within [`MAX_COLDKEY_SWAP_GAMMA_DEPOSITS`].
-pub const MAX_THIRD_PARTY_GAMMA_DEPOSITS: u32 = MAX_GAMMA_DEPOSITS / 2;
-
-/// Maximum number of gamma deposits one coldkey swap admits, counting both coldkeys.
-pub const MAX_COLDKEY_SWAP_GAMMA_DEPOSITS: u32 = 128;
-
-/// Blocks over which a daily spend cap refills in full: one day.
-pub const GAMMA_REFILL_BLOCKS: u64 = DAYS as u64;
-
-/// Smallest gamma a mint or transfer credits, and a spend, move, deposit or withdrawal takes, or
-/// a move, deposit, withdrawal or transfer leaves, unless it empties its source: 0.1 gamma.
-pub const MIN_GAMMA_AMOUNT: u64 = 100_000_000;
-
-/// Oldest TAO/USD feed, in blocks, a mint accepts: one hour.
-pub const TAO_USD_PRICE_MAX_AGE: u64 = HOURS as u64;
-
-/// Largest rise per block of the accepted TAO/USD price toward the feed: about 2% per hour.
-pub const TAO_USD_PRICE_MAX_STEP: Perbill = Perbill::from_parts(66_000);
+// Silt: the gamma deposit limits, MIN_GAMMA_AMOUNT and the TAO/USD feed limits are removed
+// (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
 /// Longest service url, in bytes.
 pub const MAX_SERVICE_URL_LEN: u32 = 256;
@@ -209,10 +183,10 @@ pub const ACCOUNT_FLAGS_REJECT_STAKING_HOTKEY_GROWTH: u128 = 1u128 << 1;
 pub mod pallet {
     use crate::migrations;
     use crate::staking::lock::LockState;
-    use crate::subnets::emission_weights::{EmissionWeightsVec, GammaEmission};
+    use crate::subnets::emission_weights::EmissionWeightsVec;
     use crate::weights::WeightInfo;
     use crate::{
-        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_GAMMA_DEPOSITS, MAX_SERVICE_URL_LEN,
+        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_SERVICE_URL_LEN,
         RateLimitKey,
     };
     use frame_support::Twox64Concat;
@@ -240,7 +214,7 @@ pub mod pallet {
     use substrate_fixed::types::{I96F32, U64F64};
     use subtensor_macros::freeze_struct;
     use subtensor_runtime_common::{
-        AlphaBalance, GammaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance, Token,
+        AlphaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance, Token,
     };
 
     /// Origin for the pallet
@@ -544,41 +518,7 @@ pub mod pallet {
         Auto,
     }
 
-    /// A coldkey's gamma on one subnet, held at a hotkey.
-    #[crate::freeze_struct("adba87f00d4f97af")]
-    #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo)]
-    pub struct GammaDeposit<AccountId> {
-        /// The coldkey that owns the deposit.
-        pub coldkey: AccountId,
-        /// The gamma held.
-        pub balance: GammaBalance,
-        /// The deposit's daily spend cap; `None` is no cap.
-        pub daily_spend_cap: Option<GammaDailySpendCap>,
-    }
-
-    /// The gamma a deposit's hotkey may spend per day, and what it allows as of a block.
-    #[crate::freeze_struct("b0a2e67c2cd32b3")]
-    #[derive(
-        Encode, Decode, DecodeWithMemTracking, Clone, Copy, PartialEq, Eq, Debug, TypeInfo,
-    )]
-    pub struct GammaDailySpendCap {
-        /// The gamma the hotkey may spend per day.
-        pub cap: GammaBalance,
-        /// What the cap allows, and its block.
-        pub bucket: (GammaBalance, u64),
-    }
-
-    /// The TAO/USD price, in gamma units per TAO.
-    #[crate::freeze_struct("f3a5e8bdbc1b7763")]
-    #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo)]
-    pub struct TaoUsdPriceState {
-        /// The accepted price at `fed_at`.
-        pub accepted: u64,
-        /// The oracle's latest feed.
-        pub feed: u64,
-        /// The block of the latest feed.
-        pub fed_at: u64,
-    }
+    // Silt: GammaDeposit, GammaDailySpendCap and TaoUsdPriceState removed (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
     // ============================
     // ==== Staking + Accounts ====
@@ -1529,8 +1469,8 @@ pub mod pallet {
     // Silt: phase-2 `TotalStake` (SILT in pools) removed: there are no pools.
 
     // Silt: phase-2C price EMAs `SubnetMovingAlpha`, `SubnetMovingPrice` and
-    // `SubnetFastMovingPrice` removed. Every price reader uses the order book's TWAP
-    // (`Config::PriceOracle::alpha_price`).
+    // `SubnetFastMovingPrice` removed. Dec 10: the order book's TWAP and the price oracle are
+    // gone too; no protocol rule reads an alpha price (silt/DESIGN.md).
 
     /// MAP ( netuid ) --> total_volume | The total amount of TAO bought and sold since the start of the network.
     #[pallet::storage]
@@ -1921,7 +1861,7 @@ pub mod pallet {
     }
 
     /// MAP ( netuid ) --> `[burn, recycle, owner, validator, miner]` in `u64::MAX` parts,
-    /// summing to one less the subnet's gamma shares. See `subnets::emission_weights`.
+    /// summing to exactly one. See `subnets::emission_weights`.
     #[pallet::storage]
     pub type SubnetEmissionWeights<T: Config> = StorageMap<
         _,
@@ -2655,8 +2595,8 @@ pub mod pallet {
     pub type LastTxBlockDelegateTake<T: Config> =
         StorageMap<_, Identity, T::AccountId, u64, ValueQuery, DefaultLastTxBlock<T>>;
 
-    /// ITEM( weights_min_stake )
-    // FIXME: this storage is used interchangably for alpha/tao
+    /// ITEM( weights_min_stake ) | In alpha rao. Silt (Dec 10): the child-key threshold
+    /// compares it to a hotkey's alpha stake summed across subnets, with no price.
     #[pallet::storage]
     pub type StakeThreshold<T> = StorageValue<_, u64, ValueQuery, DefaultStakeThreshold<T>>;
 
@@ -2911,111 +2851,10 @@ pub mod pallet {
     pub type MechWeightDelegateRetirementQueue<T: Config> =
         StorageDoubleMap<_, Identity, NetUid, Identity, MechId, (), OptionQuery>;
 
-    /// ITEM ( enabled ) | Whether gamma can be minted at all; a subnet also needs
-    /// [`SubnetGammaEnabled`].
-    #[pallet::storage]
-    pub type GammaEnabled<T> = StorageValue<_, bool, ValueQuery>;
-
-    /// MAP ( netuid ) --> enabled | Whether gamma can be minted on the subnet.
-    #[pallet::storage]
-    pub type SubnetGammaEnabled<T: Config> = StorageMap<_, Identity, NetUid, bool, ValueQuery>;
-
-    /// DMAP ( netuid, hotkey ) --> deposit | The gamma held at a hotkey on the subnet.
-    #[pallet::storage]
-    pub type GammaDeposits<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        GammaDeposit<T::AccountId>,
-        OptionQuery,
-    >;
-
-    /// DMAP ( netuid, coldkey ) --> hotkeys | The hotkeys holding the coldkey's gamma
-    /// deposits on the subnet.
-    #[pallet::storage]
-    pub type ColdkeyGammaHotkeys<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        BoundedVec<T::AccountId, ConstU32<MAX_GAMMA_DEPOSITS>>,
-        ValueQuery,
-    >;
-
-    /// NMAP ( netuid, service, hotkey ) --> gamma | The gamma the hotkey has spent at the
-    /// service on the subnet.
-    #[pallet::storage]
-    pub type GammaSpent<T: Config> = StorageNMap<
-        _,
-        (
-            NMapKey<Identity, NetUid>,
-            NMapKey<Blake2_128Concat, T::AccountId>,
-            NMapKey<Blake2_128Concat, T::AccountId>,
-        ),
-        GammaBalance,
-        ValueQuery,
-    >;
-
-    /// DMAP ( netuid, coldkey ) --> gamma | The coldkey's gamma on the subnet held at no hotkey.
-    #[pallet::storage]
-    pub type GammaBalances<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        GammaBalance,
-        ValueQuery,
-    >;
-
-    /// MAP ( netuid ) --> gamma_price | The highest price a subnet's alpha mints gamma at: set to the
-    /// median subnet alpha price at registration, each block it falls to the alpha price (the
-    /// order book's TWAP) at once and rises toward it by a
-    /// [`BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life weight of the gap, at most of itself.
-    #[pallet::storage]
-    pub type SubnetGammaPrice<T: Config> = StorageMap<_, Identity, NetUid, U64F64, ValueQuery>;
-
-    /// MAP ( netuid ) --> gamma shares | The subnet's shares of its alpha emission to other
-    /// subnets' gamma, in `u64::MAX` parts, in ascending target order.
-    #[pallet::storage]
-    pub type SubnetGammaEmission<T: Config> =
-        StorageMap<_, Identity, NetUid, GammaEmission, ValueQuery>;
-
-    /// MAP ( netuid ) --> alpha | The subnet's emission accrued to its gamma shares since they
-    /// were last allotted it.
-    #[pallet::storage]
-    pub type PendingGammaEmission<T> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
-
-    /// DMAP ( netuid, target ) --> alpha | Alpha allotted to the subnet's gamma share of the
-    /// target and not yet converted.
-    #[pallet::storage]
-    pub type UnconvertedGammaEmission<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Identity,
-        NetUid,
-        AlphaBalance,
-        ValueQuery,
-        DefaultZeroAlpha<T>,
-    >;
-
-    /// MAP ( netuid ) --> whitelisted | Whether subnets may give the subnet gamma shares.
-    #[pallet::storage]
-    pub type SubnetGammaEmissionWhitelisted<T: Config> =
-        StorageMap<_, Identity, NetUid, bool, ValueQuery>;
-
-    /// ITEM ( oracle ) | The account that feeds the TAO/USD price.
-    #[pallet::storage]
-    pub type TaoUsdPriceOracle<T: Config> = StorageValue<_, T::AccountId, OptionQuery>;
-
-    /// ITEM ( state ) | The TAO/USD price, once fed.
-    #[pallet::storage]
-    pub type TaoUsdPrice<T: Config> = StorageValue<_, TaoUsdPriceState, OptionQuery>;
+    // Silt: GammaEnabled, SubnetGammaEnabled, GammaDeposits, ColdkeyGammaHotkeys, GammaSpent,
+    // GammaBalances, SubnetGammaPrice, SubnetGammaEmission, PendingGammaEmission,
+    // UnconvertedGammaEmission, SubnetGammaEmissionWhitelisted, TaoUsdPriceOracle and
+    // TaoUsdPrice removed (gamma credits removed Dec 10: no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
 
     // Genesis
     /// Storage for migration run status

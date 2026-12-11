@@ -303,7 +303,6 @@ impl pallet_subtensor::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type PriceOracle = ();
     type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
@@ -314,8 +313,8 @@ impl pallet_subtensor::Config for Test {
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
-    type IdentityEligible = frame_support::traits::Nothing;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
+    type IdentityEligible = frame_support::traits::Nothing;
     type WeightInfo = ();
     // This mock exercises both the historical Alpha map and AlphaV2. Keep the
     // compatibility path enabled just like the pallet-subtensor migration mocks.
