@@ -29,6 +29,7 @@ from genesis import (  # noqa: E402
     SILT_MINTED_KEY,
     decode_predecessor,
     plan_genesis,
+    unknown_storage,
 )
 from siltstate import Reader, Rpc, account_hex, blake2_128, h, ss58_decode, storage_prefix, twox64, unhex  # noqa: E402
 
@@ -40,11 +41,19 @@ def main(argv=None) -> int:
     ap.add_argument("--export", required=True)
     ap.add_argument("--params", required=True)
     ap.add_argument("--report", required=True)
+    # G-M1: the expected genesis hash and runtime come from the verifier, not from the report.
+    ap.add_argument("--expected-genesis", required=True, help="the genesis hash you expect (0x...)")
+    ap.add_argument("--expected-code-sha256",
+                    help="sha256 of the runtime wasm you rebuilt yourself (default: params.runtime_code_sha256)")
     args = ap.parse_args(argv)
     rpc = Rpc(args.rpc, args.rpc_host)
-    export = json.load(open(args.export))
-    params = json.load(open(args.params))
+    export_bytes = open(args.export, "rb").read()
+    params_bytes = open(args.params, "rb").read()
+    export = json.loads(export_bytes)
+    params = json.loads(params_bytes)
     report = json.load(open(args.report))
+    export_sha256 = hashlib.sha256(export_bytes).hexdigest()
+    params_sha256 = hashlib.sha256(params_bytes).hexdigest()
     plan = plan_genesis(export, params)
     failures: list[str] = []
 
@@ -54,7 +63,7 @@ def main(argv=None) -> int:
             failures.append(what)
 
     g = rpc("chain_getBlockHash", 0)
-    check(g == report["genesis_hash"], f"genesis hash {g}")
+    check(g == args.expected_genesis.lower(), f"genesis hash {g} == --expected-genesis")
 
     def get(key: bytes, at: str = g):
         v = rpc("state_getStorage", h(key), at)
@@ -115,9 +124,21 @@ def main(argv=None) -> int:
           and p.get("block_hash") == export["source"]["block_hash"]
           and p.get("state_root") == export["source"]["state_root"]
           and p.get("height") == export["source"]["block_number"]
-          and p.get("export_sha256") == report["export_sha256"]
-          and p.get("params_sha256") == report["params_sha256"],
-          "predecessor record names the old block, state root, export and params")
+          and p.get("export_sha256") in (export_sha256, "0x" + export_sha256)
+          and p.get("params_sha256") in (params_sha256, "0x" + params_sha256),
+          "predecessor record names the old block, state root, and the sha256 of the export and params files given")
+
+    # The runtime (G-M1): :code must be the wasm the verifier expects.
+    want_code = (args.expected_code_sha256 or params.get("runtime_code_sha256") or "").lower().removeprefix("0x")
+    code = get(b":code") or b""
+    check(bool(want_code) and hashlib.sha256(code).hexdigest() == want_code,
+          f"sha256(:code) == {want_code or '(none given: pass --expected-code-sha256)'}")
+    # Nothing outside the genesis allow list (a Root schedule, a proxy over the stash, ...).
+    extra_storage = unknown_storage(keys(b""))
+    check(not extra_storage, "no storage outside the genesis allow list"
+          + ("" if not extra_storage else f": {extra_storage[:5]}"))
+    inv = get(storage_prefix("Staking", "Invulnerables"))
+    check(inv in (None, b"\x00"), "Staking::Invulnerables is empty")
 
     # Legacy ML-DSA records: exactly the old accounts, each with its marker, nonce 1.
     ms_prefix = storage_prefix("HashedAccounts", "MlDsaAccounts")
