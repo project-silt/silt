@@ -64,7 +64,7 @@ Every transaction pays a small fee in SILT, and only in SILT. An account that ho
 
 ## Accounts are post-quantum
 
-Silt accounts have signed with ML-DSA-65 (FIPS 204), a post-quantum signature, since launch. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. At the switch to Silt v2 you don't need to do anything: your address, key and balance carry over unchanged (v2 calls these "legacy" accounts). New wallets made after the switch get a newer type of ML-DSA-65 address. In Silt v2, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts have signed with ML-DSA-65 (FIPS 204), a post-quantum signature, since launch. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. At the switch to Silt v2 you don't need to do anything: your address, key and balance carry over unchanged (these are "v1 accounts", and keep their address that starts with `5`). Accounts made with Silt Wallet 4 have an address that starts with `silt_`. [Two kinds of Silt address](browser-wallet.md#two-kinds-of-silt-address) In Silt v2, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A future quantum computer could forge classical signatures and take over accounts. Silt's goal is to be quantum-resistant end to end, so that nobody's SILT or alpha depends on classical cryptography holding up.
 

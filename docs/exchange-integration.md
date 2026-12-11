@@ -57,15 +57,15 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format, so your address validator only needs to check SS58 prefix 42, a 32-byte payload and the checksum.
+Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Accounts made on Silt v2 (Silt Wallet 4 or siltcli v2) also have a second form of the same address that starts with `silt_`; both forms mean the same account and paying either works. v1 accounts have no `silt_` form. Accept both forms in deposit and withdrawal fields (the `silt_` format specification is being published). Show users the words "Silt address" and "v1 account", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
-| **Legacy Silt ML-DSA-65** | Every account that existed on the proof-of-work chain at block 400,000 | Unchanged from the old chain | Valid destination for withdrawals. Its owner spends it with their existing Silt key. |
+| **v1 account** (legacy ML-DSA-65) | Every account that existed on the proof-of-work chain at block 400,000 | Unchanged from the old chain | Valid destination for withdrawals. Its owner spends it with their existing Silt key. |
 | **Fixed ML-DSA-65** (profile 5) | New v2 wallets; the recommended default | One SS58 address, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
 | **Rotating ML-DSA-65** (profile 4) | Wallets that choose key rotation | Must be registered on chain before it receives funds | Don't use for deposit addresses. See the note below. |
 
-**Legacy accounts.** On the old chain, an account ID is `SHA-384("silt-ml-dsa-65-account-v9\0" ‖ public key)`, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.
+**v1 accounts (legacy).** On the old chain, an account ID is `SHA-384("silt-ml-dsa-65-account-v9\0" ‖ public key)`, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
 

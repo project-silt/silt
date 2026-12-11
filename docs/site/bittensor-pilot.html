@@ -65,7 +65,7 @@
 ./siltcli status
 ./siltcli subnets list
 </code></pre>
-<p>Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new receiving addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Every fee is paid in SILT, so fund each account with a little SILT. Earning alpha doesn't cover fees.</p>
+<p>Silt uses ML-DSA-65 accounts with prefix-42 addresses. Fund the new Silt addresses. The owner needs the registration burn plus a transaction fee. Work keys need fees to enroll, advertise or grade. Every fee is paid in SILT, so fund each account with a little SILT. Earning alpha doesn't cover fees.</p>
 <h2 id="2-owner-registers-the-subnet">2. Owner registers the subnet</h2>
 <p>Read the current registration price in the finalized supply view, choose an unused ticker and set a maximum burn you are willing to pay. This example uses PILOT, open admission, two grading permits and ten blocks per scoring period. It assigns 41% to miners, 41% to validators and 18% to the owner. <a href="developers.html#read-a-finalized-snapshot">Read a finalized snapshot</a></p>
 <pre><code class="language-sh">./siltcli --account owner subnet create PILOT --mode Yuma --tempo 10 --permits 2 --miner-percent 41 --owner-percent 18 --lot-grains 1000 --max-burn 2
@@ -75,7 +75,7 @@
 <p><code>--lot-grains</code> sets an order-book lot size, which is <em>founding software only</em>. Silt v2 has no lot sizes.</p>
 <p>Publish your Silt netuid, ticker, worker software, job format, admission terms and scoring rules. Set <code>NETUID</code> in the remaining commands to the number beside PILOT in the directory. The registration creates the PILOT/SILT trading pair. Mining, grading and alpha staking can operate before anyone places an order.</p>
 <h2 id="3-miner-and-validator-enroll-their-keys">3. Miner and validator enroll their keys</h2>
-<p>Each participant creates a custody account and a work account on their own machine. Set <code>SILT_COLD_ADDRESS</code> and <code>SILT_HOT_ADDRESS</code> to their respective receiving addresses. The custody account invites the work account. The work key accepts and claims the UID.</p>
+<p>Each participant creates a custody account and a work account on their own machine. Set <code>SILT_COLD_ADDRESS</code> and <code>SILT_HOT_ADDRESS</code> to their respective Silt addresses. The custody account invites the work account. The work key accepts and claims the UID.</p>
 <pre><code class="language-sh">./siltcli --account custody wallet create
 ./siltcli --account work wallet create
 ./siltcli --account custody wallet show

@@ -10,13 +10,21 @@ Silt Wallet is a browser extension for holding SILT and subnet tokens, staking a
 
 Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password encrypts the local vault and the recovery phrase restores the key. An old Bittensor recovery phrase belongs in its original wallet.
 
+## Two kinds of Silt address
+
+Accounts made with Silt Wallet 4 have an address that starts with `silt_`. Accounts from before Silt v2 (Silt Wallet 3 or the v1 command-line tool) keep their address that starts with `5`. Both work the same way: you can send to, receive at, stake and trade from either one.
+
+## Only send to Silt addresses
+
+Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use Silt Wallet 4, it starts with `silt_`.
+
 ## Install the extension and create an account
 
 1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel. Follow the release’s verification commands, then extract the verified ZIP. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Latest signed wallet and verification commands](https://github.com/project-silt/wallet/releases/latest)
-2. In the welcome tab, select **Get Started**. Choose a password and confirm it. To follow an existing mining account, choose **Watch a Silt address** when you reach account setup, paste its public receiving address and open its portfolio. To create an account that can sign, continue below.
+2. In the welcome tab, select **Get Started**. Choose a password and confirm it. To follow an existing mining account, choose **Watch a Silt address** when you reach account setup, paste its Silt address and open its portfolio. To create an account that can sign, continue below.
 3. Choose **Create a Silt account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
-5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete receiving address with the first profile before funding either one.
+5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete Silt address with the first profile before funding either one.
 
 For an unpacked installation, verify the release and replace or rebuild the files in the same directory, click **Reload** on the existing Silt Wallet extension card and reopen the dashboard. This installation uses manual updates. Back up the recovery phrase before replacing a profile or removing the extension.
 
@@ -24,12 +32,12 @@ For an unpacked installation, verify the release and replace or rebuild the file
 
 | Starting point | Wallet action | How to recover or use it |
 | --- | --- | --- |
-| New Silt account | **Create a Silt account** | The 24 Silt recovery words recreate its ML-DSA-65 receiving address. |
+| New Silt account | **Create a Silt account** | The 24 Silt recovery words recreate its Silt address. |
 | Existing Silt browser account | **Restore a recovery phrase** or **Import encrypted Silt backup** | Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password. |
-| Moving from Bittensor | **Create a Silt account** | Share the new Silt receiving address. Your Finney account and balances stay on Finney. |
-| Wallet created with siltcli | Choose **Watch a Silt address** during setup or under **Add Account** | Paste the public receiving address from `wallet show`. The account’s private key stays with the CLI. The encrypted backup import screen also links to the watch-only form. |
+| Moving from Bittensor | **Create a Silt account** | Share the new Silt address. Your Finney account and balances stay on Finney. |
+| Wallet created with siltcli | Choose **Watch a Silt address** during setup or under **Add Account** | Paste the Silt address from `wallet show`. The account’s private key stays with the CLI. The encrypted backup import screen also links to the watch-only form. |
 
-A watch-only account can inspect the ledger and share a receiving address. To send funds from that address, restore its recovery phrase or encrypted backup as a signing account. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
+A watch-only account can inspect the ledger and share a Silt address. To send funds from that address, restore its recovery phrase or encrypted backup as a signing account. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
 ## Connect to a network
 
@@ -41,9 +49,19 @@ During mining, watch-only and signing accounts can show free SILT and pending mi
 
 ## Send SILT or alpha
 
-Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until finalization. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
+Open **Send**, choose the asset, choose a saved Silt account or paste a Silt address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until finalization. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
 
 *Founding software only:* this practice build also offers a **Fee source** option that sells alpha to pay the fee. Silt v2 removed it: fees are SILT only, because alpha-funded fees relied on a market price that is easy to push. [Why](network.md#fees-are-paid-in-silt)
+
+**What you see when you send.** These checks are being built into Silt Wallet and siltcli; Silt Wallet 4.0.2 shows an earlier version of the warning.
+
+1. An address that starts with `silt_`: no extra step.
+2. An address that starts with `5` that Silt already knows (a v1 account, or one that has sent something on Silt v2): a small green mark next to it, "✓ Silt account".
+3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default.
+4. A `tao_` address or another network's format: blocked. "That's a Bittensor address. Ask for their Silt address instead."
+5. A typo in a `silt_` address: "This address has a typo: its check digits don't match. Copy it again."
+
+The same checks apply to SILT and alpha sends, and to staking rewards paid to another account. siltcli shows the same text and requires `--yes-not-silt-checked` to send to an address that has never been used on Silt.
 
 ## Read the portfolio
 
