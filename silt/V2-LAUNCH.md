@@ -83,15 +83,21 @@ switches at. The founder validator then stops at the chosen height instead of 40
 v2 mainnet keeps **rpc.siltnetwork.org** (wss and https). The v1 chain moves to
 **v1-rpc.siltnetwork.org**, which stays up read-only for history.
 
-- **Prepare (W6, before Dec 18):** DNS for `v1-rpc.siltnetwork.org` and a Caddy site block
-  that proxies it to the v1 observer, tested while `rpc.siltnetwork.org` still serves v1. A
-  second Caddy block, ready but not loaded, points `rpc.siltnetwork.org` at the v2 node's RPC.
-- **At the switch (after v2 block 1 is finalized):** load the v2 block for
-  `rpc.siltnetwork.org` and reload Caddy. Check that `chain_getBlockHash(0)` on
-  `rpc.siltnetwork.org` returns the v2 genesis hash Lee signed, and that
-  `v1-rpc.siltnetwork.org` returns the v1 genesis hash and block 400,000 as best.
-- **Every droplet step (DNS cut-over, Caddy reload, service changes) needs Lee's OK at the
-  time.**
+The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
+
+1. **v1-rpc goes live as an exact mirror of rpc** (W6 prepares DNS and Caddy before Dec 18):
+   `v1-rpc.siltnetwork.org` serves the same v1 HTTPS methods and `/history/v1` as
+   `rpc.siltnetwork.org`. Verify it before going on: the same genesis hash, best block and
+   history answers from both hosts.
+2. **A siltapp release moves its v1 reads to v1-rpc:** `chain/config.mjs` `LEGACY.endpoint`
+   and `LEGACY.history`, `live.mjs` `MAINNET.endpoint`, and `history-ui.mjs` `API`. After it
+   ships, nothing that reads v1 depends on `rpc.siltnetwork.org`.
+3. **rpc points at v2** (after v2 block 1 is finalized): load the Caddy block that points
+   `rpc.siltnetwork.org` at the v2 node's RPC, with WebSocket on, and reload Caddy. siltapp
+   sets `V2.endpoint` and `V2.genesis`. Check that `chain_getBlockHash(0)` on
+   `rpc.siltnetwork.org` returns the v2 genesis hash Lee signed, and that
+   `v1-rpc.siltnetwork.org` still returns the v1 genesis hash with block 400,000 as best.
+
 - **Clients:** siltcli's mainnet network entry uses `wss://rpc.siltnetwork.org` as its
   primary. siltapp, the wallet and the docs say `rpc.siltnetwork.org` is v2 from block 400,001
   and point v1 history to `v1-rpc.siltnetwork.org`.
