@@ -436,12 +436,16 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                     self.report(sender, COST_BAD_SIGNATURE);
                     return ValidationResult::Discard;
                 }
-                if !trusted && !self.within_verify_budget(sender) {
+                // R-L1 (W7): a peer that proved a seat of this set with a signed hello relays
+                // the whole committee's votes (about 2n a round, in bursts), so it gets the
+                // trusted budget. Proven entries are capped at 2n per set, and a bad signature
+                // from one costs the full penalty.
+                if !trusted && !proven && !self.within_verify_budget(sender) {
                     self.report(sender, COST_RATE);
                     return ValidationResult::Discard;
                 }
                 if !set.verify_vote(&g, *round, *id, message, signature) {
-                    self.report(sender, if trusted { COST_BAD_SIGNATURE } else { COST_STRANGER_BAD_SIGNATURE });
+                    self.report(sender, if trusted || proven { COST_BAD_SIGNATURE } else { COST_STRANGER_BAD_SIGNATURE });
                     return ValidationResult::Discard;
                 }
                 crate::watermark::observe_round(*set_id, *round);
@@ -1122,6 +1126,23 @@ mod tests {
         // Its votes are accepted (verified, not dropped as unsolicited).
         Validator::<TestBlock>::validate(&v, &mut ctx, &real, &vote_bytes(1, true, &signer));
         assert!(v.take_reports().is_empty());
+    }
+
+    #[test]
+    fn a_proven_validator_relays_more_votes_than_a_strangers_budget() {
+        // R-L1: a large committee's relayed votes exceed UNTRUSTED_VERIFIES_PER_SEC; a peer
+        // that proved its seat is not rate-limited on verifies.
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let real = PeerId::random();
+        Validator::<TestBlock>::new_peer(&v, &mut ctx, &real, sc_network::ObservedRole::Authority);
+        Validator::<TestBlock>::validate(&v, &mut ctx, &real, &hello(&signer, 1, 0, &real));
+        assert!(v.is_proven(&real));
+        let good = vote_bytes(1, true, &signer);
+        for _ in 0..UNTRUSTED_VERIFIES_PER_SEC + 5 {
+            Validator::<TestBlock>::validate(&v, &mut ctx, &real, &good);
+        }
+        assert!(!reasons(&v).contains(&COST_RATE.reason));
     }
 
     #[test]
