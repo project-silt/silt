@@ -10,11 +10,9 @@
 ARG BASE_IMAGE=rust:latest
 FROM ${BASE_IMAGE} AS base_builder
 
-LABEL com.bittensor.image.authors="operations@bittensor.com" \
-  com.bittensor.image.vendor="Rao Foundation" \
-  com.bittensor.image.title="raofoundation/subtensor" \
-  com.bittensor.image.description="Bittensor Subtensor Blockchain" \
-  com.bittensor.image.documentation="https://bittensor.com/docs"
+LABEL org.opencontainers.image.title="silt-node" \
+  org.opencontainers.image.description="Silt v2 node (local build; not a Bittensor image)" \
+  org.opencontainers.image.source="local Silt fork of opentensor/subtensor (Apache-2.0)"
 
 # Rust targets
 RUN rustup update stable && \
@@ -61,9 +59,9 @@ RUN mkdir -p /data && chown -R subtensor:subtensor /data
 # Workdir for the non-root user
 WORKDIR /home/subtensor
 
-# Copy chainspecs and binary with correct ownership
+# Copy the binary with correct ownership. No chain specs are baked in (W7 I-10): the
+# inherited finney/testfinney/devnet specs are deleted; operators mount the Silt spec.
 COPY --chown=subtensor:subtensor --from=prod_builder /build/*.json ./
-COPY --chown=subtensor:subtensor --from=prod_builder /build/chainspecs/*.json ./chainspecs/
 COPY --from=prod_builder /build/target/production/node-subtensor /usr/local/bin/
 RUN chown subtensor:subtensor /usr/local/bin/node-subtensor
 
@@ -108,7 +106,6 @@ WORKDIR /home/subtensor
 
 # Copy artifacts
 COPY --chown=subtensor:subtensor --from=local_builder /build/*.json ./
-COPY --chown=subtensor:subtensor --from=local_builder /build/chainspecs/*.json ./chainspecs/
 COPY --from=local_builder /build/target/release/node-subtensor /usr/local/bin/
 RUN chown subtensor:subtensor /usr/local/bin/node-subtensor
 

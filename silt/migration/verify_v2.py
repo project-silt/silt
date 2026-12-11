@@ -26,6 +26,8 @@ from genesis import (  # noqa: E402
     CHILL_THRESHOLD_KEY,
     CHILL_THRESHOLD_PERCENT,
     PREDECESSOR_KEY,
+    GenesisError,
+    check_boot_nodes,
     SILT_MINTED_KEY,
     decode_predecessor,
     genesis_hash_of,
@@ -41,6 +43,22 @@ def state_diff(chain_keys: list[bytes], get, rebuilt: dict[bytes, bytes]) -> lis
     either side, or with another value (R-M2)."""
     out = sorted(h(k) for k in set(chain_keys) ^ set(rebuilt))
     out += sorted(h(k) for k in chain_keys if k in rebuilt and get(k) != rebuilt[k])
+    return out
+
+
+def spec_fields_problems(spec: dict, params: dict) -> list[str]:
+    """W7 sweep (low): the spec fields outside the genesis hash. Telemetry must be off (no
+    node should report to a third party by default), the protocol id must be the one in the
+    params, and the boot nodes must pass genesis.py's checks (no Bittensor host, a peer id)."""
+    out = []
+    if spec.get("telemetryEndpoints") is not None:
+        out.append(f"telemetryEndpoints is {spec.get('telemetryEndpoints')!r}, not null")
+    if spec.get("protocolId") != params.get("protocol_id"):
+        out.append(f"protocolId is {spec.get('protocolId')!r}, not {params.get('protocol_id')!r}")
+    try:
+        check_boot_nodes(spec.get("bootNodes"))
+    except GenesisError as e:
+        out.append(str(e))
     return out
 
 
@@ -156,6 +174,9 @@ def main(argv=None) -> int:
     check(hashlib.sha256(rebuilt.get(b":code", b"")).hexdigest() == want_code,
           "the rebuilt spec's :code is the runtime you built")
     check(genesis_hash_of(json.load(open(args.rebuilt_spec))) == g, f"the rebuilt spec's genesis hash == {g}")
+    spec_problems = spec_fields_problems(json.load(open(args.rebuilt_spec)), params)
+    check(not spec_problems, "the spec's telemetry is off, its protocol id and boot nodes are as the params say"
+          + ("" if not spec_problems else ": " + "; ".join(spec_problems)))
     all_keys = keys(b"")
     diff = state_diff(all_keys, get, rebuilt)
     check(not diff, f"every genesis key and value equals the rebuilt spec ({len(rebuilt)} keys)"

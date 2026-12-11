@@ -7,11 +7,9 @@ FROM ${BASE_IMAGE} AS subtensor
 
 ARG TARGETARCH
 
-LABEL com.bittensor.image.authors="operations@bittensor.com" \
-  com.bittensor.image.vendor="Rao Foundation" \
-  com.bittensor.image.title="raofoundation/subtensor" \
-  com.bittensor.image.description="Bittensor Subtensor Blockchain" \
-  com.bittensor.image.documentation="https://bittensor.com/docs"
+LABEL org.opencontainers.image.title="silt-node" \
+  org.opencontainers.image.description="Silt v2 node (local build; not a Bittensor image)" \
+  org.opencontainers.image.source="local Silt fork of opentensor/subtensor (Apache-2.0)"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
   adduser ca-certificates gosu libssl3 libstdc++6 libudev1 && \
@@ -24,7 +22,6 @@ RUN mkdir -p /data && chown -R subtensor:subtensor /data
 WORKDIR /home/subtensor
 
 COPY --chown=subtensor:subtensor ./*.json ./
-COPY --chown=subtensor:subtensor ./chainspecs/*.json ./chainspecs/
 COPY --chmod=0755 build/ci_target/${TARGETARCH}/node-subtensor /usr/local/bin/node-subtensor
 COPY --chmod=0755 ./scripts/docker_entrypoint.sh /entrypoint.sh
 

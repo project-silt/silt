@@ -1,87 +1,36 @@
+# Silt observer node (a template; fill in the spec and boot nodes you verified yourself).
+#
+# WHY this replaced the inherited file (W7 sweep I-10): it ran a Bittensor image on the finney
+# spec with Opentensor boot nodes and `--rpc-external --rpc-cors=all`, which would have joined
+# a different network and exposed an unsafe RPC to the world.
+#
+#   SILT_SPEC=silt-testnet.raw.json SILT_BOOTNODES="--bootnodes=/dns/.../p2p/12D3..." \
+#     docker compose up silt-observer
+#
+# The spec comes from ./spec (the raw spec published with the release; check its genesis hash).
+# RPC is safe methods only and bound to this machine.
+
 volumes:
-  mainnet-lite-volume:
-  mainnet-archive-volume:
-  testnet-lite-volume:
-  testnet-archive-volume:
+  silt-observer-data:
 
 services:
-  common: &common
-    image: ghcr.io/raofoundation/subtensor:latest
-## Uncomment to build from scratch:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile
-#      target: subtensor
-    cpu_count: 4
-    mem_limit: 40000000000
-    memswap_limit: 80000000000
+  silt-observer:
+    image: silt-node:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: subtensor
+    container_name: silt-observer
+    mem_limit: 4000000000
+    volumes:
+      - silt-observer-data:/data
+      - ./spec:/spec:ro
     ports:
-      - "9944:9944"
       - "30333:30333"
-      - "9933:9933"
-    expose:
-      - "9944"
-      - "30333"
-      - "9933"
-
-  mainnet-lite:
-    <<: *common
-    container_name: subtensor-mainnet-lite
-    volumes:
-      - mainnet-lite-volume:/data
+      - "127.0.0.1:9944:9944"
     command:
       - --base-path=/data
-      - --chain=./chainspecs/raw_spec_finney.json
-      - --rpc-external
-      - --rpc-cors=all
+      - --chain=/spec/${SILT_SPEC:?set SILT_SPEC to the raw spec file name in ./spec}
+      - --rpc-methods=safe
       - --no-mdns
-      - --bootnodes=/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/ws/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC
-      - --sync=warp
-      - --database paritydb
-      - --db-cache 4096
-      - --trie-cache-size 2048
-
-  mainnet-archive:
-    <<: *common
-    container_name: subtensor-mainnet-archive
-    volumes:
-      - mainnet-archive-volume:/data
-    command:
-      - --base-path=/data
-      - --chain=./chainspecs/raw_spec_finney.json
-      - --rpc-external
-      - --rpc-cors=all
-      - --no-mdns
-      - --bootnodes=/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/ws/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC
-      - --pruning=archive
-
-  testnet-lite:
-    <<: *common
-    container_name: subtensor-testnet-lite
-    volumes:
-      - testnet-lite-volume:/data
-    command:
-      - --base-path=/data
-      - --chain=./chainspecs/raw_spec_testfinney.json
-      - --rpc-external
-      - --rpc-cors=all
-      - --no-mdns
-      - --bootnodes=/dns/bootnode.test.finney.opentensor.ai/tcp/30333/p2p/12D3KooWPM4mLcKJGtyVtkggqdG84zWrd7Rij6PGQDoijh1X86Vr
-      - --sync=warp
-      - --database paritydb
-      - --db-cache 4096
-      - --trie-cache-size 2048
-
-  testnet-archive:
-    <<: *common
-    container_name: subtensor-testnet-archive
-    volumes:
-      - testnet-archive-volume:/data
-    command:
-      - --base-path=/data
-      - --chain=./chainspecs/raw_spec_testfinney.json
-      - --rpc-external
-      - --rpc-cors=all
-      - --no-mdns
-      - --bootnodes=/dns/bootnode.test.finney.opentensor.ai/tcp/30333/p2p/12D3KooWPM4mLcKJGtyVtkggqdG84zWrd7Rij6PGQDoijh1X86Vr
-      - --pruning=archive
+      - ${SILT_BOOTNODES:?set SILT_BOOTNODES to --bootnodes=<multiaddr with /p2p/ id>}
