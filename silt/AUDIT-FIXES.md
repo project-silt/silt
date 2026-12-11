@@ -70,3 +70,12 @@ W7 confirmed that all four highs are fixed. The table below lists the new findin
 | I-10 Bittensor tooling | Deleted the chain specs, the clone harness, `build-patched-spec` and the related workflows. `--chain` refuses a spec with id `bittensor`. | node check passes | `a8daa284a` |
 | Sweep: Proxy at genesis | `AnnouncementValidFrom = 0` is written at genesis. | fresh-genesis upgrade diff | `74de81e75` |
 | Sweep: benchmark preset | The preset exists only in `runtime-benchmarks` builds. | runtime tests | `e98847f48` |
+| CI try-runtime | The try-runtime and spec-version jobs run against the Silt testnet with its genesis hash pinned. runtime-checks.yml has no opentensor endpoint left. | — | `73dcf1e4f` |
+| R-L1 | A peer that proved its seat gets the trusted vote-verify budget. | `a_proven_validator_relays_more_votes_than_a_strangers_budget` | `1a0191a7c` |
+| R-L2 | Commit senders start at `(round / every) % k`, so every member sends on the rounds that send. | `every_member_sends_commits_on_the_rounds_that_send` | `093140ae0` |
+| R-L3 | `clear_small_nominations` sets a cursor. on_idle clears small nominations in weighed batches. | `the_small_nomination_sweep_runs_in_on_idle_in_batches` | `28b3606fa` |
+| R-L4 | verify_v2 requires `--expected-params-sha256`. Verifiers build the node from source and run the checked node with `--state-pruning archive` (V2-MIGRATION.md). | migration unittests | `87e6e19c5` |
+| R-L5 | Every stake decrease queues the parent's threshold re-check. | `every_stake_decrease_queues_the_parents_threshold_recheck` | `5c0fc9c43` |
+| Nit: dev key hashes | A stale list fails the test. It is rewritten only with `SILT_REGENERATE_DEV_KEY_HASHES=1`. | `dev_seat_key_hashes_are_every_dev_name_sorted` | `cbce9e89a` |
+| W7 4th re-check, low 1 | A comment: the R-M4 migration needs a cursor if it is ever reused. | — | `245230daa` |
+| W7 4th re-check, lows 2, 3, 5 | The SDK reads `SILT_*` only, refuses Bittensor genesis hashes on every network, and refuses silt-mainnet until it is pinned. The taomarketcap history call and explorer links are removed. | `test_networks.py` | `75ad5877c` |
