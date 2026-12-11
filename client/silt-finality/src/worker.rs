@@ -608,8 +608,10 @@ type CatchUpMsg = finality_grandpa::CatchUp<H256, Number, sp_silt_consensus::Sig
 
 /// How long a held commit or catch-up waits for its blocks before it is given up.
 const PENDING_FOR: Duration = Duration::from_secs(60);
-/// How long before a held item's missing blocks are asked of peers.
+/// How long before a held item's missing blocks are first asked of peers.
 const ASK_AFTER: Duration = Duration::from_secs(1);
+/// How often they are asked again while the item is held (W7 nit: once was not enough).
+const ASK_EVERY: Duration = Duration::from_secs(10);
 
 /// Verified commits and catch-ups whose blocks this node has not imported yet (rc9 fix,
 /// W6's val8). A commit is gossiped in one hop, its block needs an announcement, a request
@@ -618,8 +620,14 @@ const ASK_AFTER: Duration = Duration::from_secs(1);
 /// commit and the latest catch-up are kept: finalizing a later block finalizes the earlier.
 #[derive(Default)]
 pub struct Pending {
-    commit: Option<(FinalityCertificate, std::time::Instant, bool)>,
-    catch_up: Option<(CatchUpMsg, std::time::Instant, bool)>,
+    /// (item, held since, last asked of peers)
+    commit: Option<(FinalityCertificate, std::time::Instant, Option<std::time::Instant>)>,
+    catch_up: Option<(CatchUpMsg, std::time::Instant, Option<std::time::Instant>)>,
+}
+
+/// Ask peers now? First after [`ASK_AFTER`], then every [`ASK_EVERY`].
+fn ask_due(since: std::time::Instant, last: Option<std::time::Instant>) -> bool {
+    since.elapsed() >= ASK_AFTER && last.is_none_or(|t| t.elapsed() >= ASK_EVERY)
 }
 
 /// The blocks a catch-up waits for: its signed vote targets only. The base is signed by
@@ -639,7 +647,7 @@ impl Pending {
             return Some(cert);
         }
         if self.commit.as_ref().is_none_or(|(c, _, _)| c.target_number < cert.target_number) {
-            self.commit = Some((cert, std::time::Instant::now(), false));
+            self.commit = Some((cert, std::time::Instant::now(), None));
         }
         None
     }
@@ -657,7 +665,7 @@ impl Pending {
             old.round_number < c.round_number || (old.round_number == c.round_number && m < missing(old))
         });
         if replace {
-            self.catch_up = Some((c, std::time::Instant::now(), false));
+            self.catch_up = Some((c, std::time::Instant::now(), None));
         }
         None
     }
@@ -679,11 +687,11 @@ impl Pending {
             } else if imported(c.target_hash) {
                 commit = Some(c);
             } else {
-                let ask = !asked && since.elapsed() >= ASK_AFTER;
+                let ask = ask_due(since, asked);
                 if ask {
                     missing.push((c.target_hash, c.target_number));
                 }
-                self.commit = Some((c, since, asked || ask));
+                self.commit = Some((c, since, if ask { Some(std::time::Instant::now()) } else { asked }));
             }
         }
         let mut catch_up = None;
@@ -694,12 +702,12 @@ impl Pending {
             } else if blocks.iter().all(|(h, _)| imported(*h)) {
                 catch_up = Some(c);
             } else {
-                let ask = !asked && since.elapsed() >= ASK_AFTER;
+                let ask = ask_due(since, asked);
                 if ask {
                     let mut seen = HashSet::new();
                     missing.extend(blocks.into_iter().filter(|(h, _)| !imported(*h) && seen.insert(*h)));
                 }
-                self.catch_up = Some((c, since, asked || ask));
+                self.catch_up = Some((c, since, if ask { Some(std::time::Instant::now()) } else { asked }));
             }
         }
         (commit, catch_up, missing)
@@ -890,5 +898,15 @@ mod behind_tests {
         q.catch_up.as_mut().unwrap().1 -= Duration::from_secs(2);
         let (_, _, asked) = q.ready(0, |_| false);
         assert!(!asked.is_empty() && asked.iter().all(|(h, _)| *h != base));
+    }
+
+    #[test]
+    fn missing_blocks_are_asked_again_every_ten_seconds() {
+        let t = std::time::Instant::now();
+        assert!(!ask_due(t, None), "not before ASK_AFTER");
+        let held = t - Duration::from_secs(2);
+        assert!(ask_due(held, None));
+        assert!(!ask_due(held, Some(std::time::Instant::now())));
+        assert!(ask_due(held, Some(std::time::Instant::now() - ASK_EVERY)));
     }
 }
