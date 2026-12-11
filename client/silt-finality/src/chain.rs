@@ -156,6 +156,23 @@ where
         let prev_epoch = self.client.header(prev.finalized_hash).ok().flatten().and_then(|h| self.epoch_of(&h));
         let justify = keeps_justification(change, (prev.finalized_number, prev_epoch), (number, self.epoch_of(&header)));
         let justification = justify.then(|| (SILT_FINALITY_ENGINE_ID, cert.encode()));
+        // rc8b: finalize a long jump in steps of FINALITY_STEP blocks. One finalize_block call
+        // canonicalises the whole route in a single database commit and sends the whole tree
+        // route to the transaction pool; a 3,316-block jump at the testnet tip added about
+        // 0.16 MB per block on top of the unfinalized state and ran a 3 GB node out of memory.
+        // Whether the target keeps its justification is decided above, from the original
+        // finalized block, so the steps change nothing about which justifications are stored.
+        if number.saturating_sub(prev.finalized_number) > FINALITY_STEP {
+            let route = sp_blockchain::tree_route(&*self.client, prev.finalized_hash, hash).map_err(|e| e.to_string())?;
+            if route.common_block().hash != prev.finalized_hash {
+                return Err(format!("#{number} does not descend from the finalized block"));
+            }
+            let enacted = route.enacted();
+            for n in finality_steps(prev.finalized_number, number) {
+                let Some(step) = enacted.iter().find(|b| b.number == n) else { continue };
+                self.client.finalize_block(step.hash, None, true).map_err(|e| e.to_string())?;
+            }
+        }
         self.client
             .finalize_block(hash, justification, true)
             .map_err(|e| e.to_string())?;
@@ -274,10 +291,30 @@ where
     }
 }
 
-/// A justification is kept at least every this many blocks, whatever the epoch length, so a
-/// syncing node never waits long for finality (rc8). At 150 members one is about 500 KB:
-/// about 30 MB a day at 3-second blocks.
-pub const JUSTIFICATION_PERIOD: Number = 1_024;
+/// A justification is kept at least every this many blocks, whatever the epoch length (rc8b).
+/// It bounds what a node syncing from genesis holds in memory: until a justification finalizes
+/// them, every imported block keeps its state changes in memory (about 1 MB a block on the
+/// testnet; 256 blocks is about 250 MB). Raise it when the committee grows. Storage cost, one
+/// justification per 256 blocks (about 340 a day at 3-second blocks), by committee size:
+/// 1 member about 3.4 KB each, 1.1 MB a day; 16 members about 55 KB, 19 MB a day;
+/// 150 members about 500 KB, 170 MB a day.
+pub const JUSTIFICATION_PERIOD: Number = 256;
+
+/// The largest number of blocks finalized by one `finalize_block` call (rc8b): longer jumps
+/// are finalized in steps of this size (see `apply_finality`).
+pub const FINALITY_STEP: Number = 256;
+
+/// The intermediate heights at which a jump from `from` to `to` is finalized: every
+/// [`FINALITY_STEP`] blocks after `from`, strictly below `to` (the target is finalized last).
+pub fn finality_steps(from: Number, to: Number) -> Vec<Number> {
+    let mut out = Vec::new();
+    let mut n = from.saturating_add(FINALITY_STEP);
+    while n < to {
+        out.push(n);
+        n = n.saturating_add(FINALITY_STEP);
+    }
+    out
+}
 
 /// Whether finalizing `new` (from the previous finalized block `prev`) keeps its justification:
 /// a committee change, the first finalized block of a new epoch, or the first past a multiple
@@ -302,12 +339,28 @@ mod justification_tests {
         assert!(keeps_justification(false, (4_000, Some(0)), (4_001, Some(1))));
         assert!(keeps_justification(false, (10, Some(0)), (9_000, Some(3))));
         // At least every JUSTIFICATION_PERIOD blocks inside one long epoch.
-        assert!(keeps_justification(false, (1_023, Some(0)), (1_024, Some(0))));
-        assert!(keeps_justification(false, (1_000, Some(0)), (1_500, Some(0))));
-        assert!(!keeps_justification(false, (1_024, Some(0)), (2_047, Some(0))));
+        assert_eq!(JUSTIFICATION_PERIOD, 256);
+        assert!(keeps_justification(false, (255, Some(0)), (256, Some(0))));
+        assert!(keeps_justification(false, (200, Some(0)), (300, Some(0))));
+        assert!(!keeps_justification(false, (256, Some(0)), (511, Some(0))));
         // Committee changes always.
         assert!(keeps_justification(true, (8, Some(0)), (9, Some(0))));
         // The first block finalized after genesis (no epoch yet before it).
         assert!(keeps_justification(false, (0, None), (1, Some(0))));
+    }
+
+    #[test]
+    fn a_3000_block_jump_is_finalized_in_256_block_steps() {
+        // #4,741 to #7,741, as at the testnet tip: 11 steps, then the target.
+        let steps = finality_steps(4_741, 7_741);
+        assert_eq!(steps.len(), 11);
+        let mut last = 4_741;
+        for n in steps.iter().copied().chain([7_741]) {
+            assert!(n > last && n - last <= FINALITY_STEP, "step {last} -> {n}");
+            last = n;
+        }
+        // Short jumps need no steps; an exact multiple does not finalize the target twice.
+        assert!(finality_steps(10, 266).is_empty());
+        assert_eq!(finality_steps(0, 512), vec![256]);
     }
 }
