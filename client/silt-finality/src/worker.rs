@@ -178,7 +178,7 @@ where
         // starts again once the node has caught up: a node restarted on an empty database
         // must not vote in the current round before hearing its own earlier votes there
         // (the key's signing watermark also refuses that).
-        let now_behind = voters_wait(info.best_number, net.validator.verified_target());
+        let now_behind = voters_wait(behind, info.best_number, net.validator.verified_target());
         if now_behind != behind {
             if now_behind {
                 log::info!(target: LOG_TARGET, "⏳ Catching up with the chain (verified commits reach #{}); observing only until then", net.validator.verified_target());
@@ -436,7 +436,7 @@ where
                         break true;
                     }
                     // Falling behind, or catching up, changes who votes.
-                    if voter_enabled && voters_wait(info.best_number, net.validator.verified_target()) != behind {
+                    if voter_enabled && voters_wait(behind, info.best_number, net.validator.verified_target()) != behind {
                         break true;
                     }
                     shared.metrics.lag(info.best_number.saturating_sub(info.finalized_number));
@@ -528,10 +528,19 @@ where
 /// and only observe (R8-M1).
 pub const BEHIND_BLOCKS: Number = 32;
 
-/// Do local seats wait (observe only)? Only from what this node verified: its best block and
-/// the highest target of a commit it checked. A peer's claimed best number is not an input.
-pub fn voters_wait(best: Number, verified_target: Number) -> bool {
-    verified_target > best.saturating_add(BEHIND_BLOCKS)
+/// How close a waiting node must come again before its seats vote (R9-L1). Lower than
+/// [`BEHIND_BLOCKS`], so a node importing at about network speed near the threshold does
+/// not flip back and forth; each flip to "caught up" restarts the doppelganger listen
+/// window, which also holds back sealing.
+pub const RESUME_BLOCKS: Number = 4;
+
+/// Do local seats wait (observe only)? `was_waiting` is the last answer (hysteresis: start
+/// waiting past [`BEHIND_BLOCKS`], stop at [`RESUME_BLOCKS`] or closer). Only from what this
+/// node verified: its best block and the highest target of a commit it checked. A peer's
+/// claimed best number is not an input.
+pub fn voters_wait(was_waiting: bool, best: Number, verified_target: Number) -> bool {
+    let gap = verified_target.saturating_sub(best);
+    if was_waiting { gap > RESUME_BLOCKS } else { gap > BEHIND_BLOCKS }
 }
 
 #[cfg(test)]
@@ -543,13 +552,31 @@ mod behind_tests {
         // R8-M1: a peer claims #10,100 while we and the verified commits are at #100. The
         // claim is not an input, so voters keep voting and the observer keeps finalizing.
         let (best, verified, _claimed) = (100, 100, 10_100);
-        assert!(!voters_wait(best, verified));
+        assert!(!voters_wait(false, best, verified));
         // Only a verified commit far ahead makes voters wait.
-        assert!(!voters_wait(100, 100 + BEHIND_BLOCKS));
-        assert!(voters_wait(100, 101 + BEHIND_BLOCKS));
+        assert!(!voters_wait(false, 100, 100 + BEHIND_BLOCKS));
+        assert!(voters_wait(false, 100, 101 + BEHIND_BLOCKS));
         // The worker never reads sync's peer-claim based "major syncing".
         let src = include_str!("worker.rs");
         let call = ["is_major", "_syncing("].concat();
         assert!(!src.contains(&call), "worker.rs must not gate finality on peers' claimed best numbers");
+    }
+
+    #[test]
+    fn oscillating_near_the_threshold_does_not_flip_repeatedly() {
+        // R9-L1: a node importing at about network speed, its gap swinging around 32.
+        let mut waiting = false;
+        let mut flips_to_caught_up = 0;
+        for gap in [30, 33, 30, 34, 31, 33, 29, 35, 30, 33, 6, 5, 4, 3, 30, 31, 32] {
+            let now = voters_wait(waiting, 1_000, 1_000 + gap);
+            if waiting && !now {
+                flips_to_caught_up += 1;
+            }
+            waiting = now;
+        }
+        // Started waiting at 33, stayed waiting through the swings, resumed once at 4, and
+        // did not wait again below 33.
+        assert_eq!(flips_to_caught_up, 1);
+        assert!(!waiting);
     }
 }
