@@ -1472,3 +1472,13 @@ pub fn assert_total_alpha_staked_invariant(netuid: NetUid) {
         "TotalAlphaStaked must equal the sum of TotalHotkeyAlpha for netuid {netuid}"
     );
 }
+
+/// R-L3: `clear_small_nominations` only starts a sweep; this runs it to the end, as
+/// `on_idle` would over a few blocks.
+#[allow(dead_code)]
+pub(crate) fn run_small_nomination_sweep() {
+    use frame_support::weights::Weight;
+    while crate::SmallNominationSweep::<Test>::exists() {
+        SubtensorModule::continue_small_nomination_sweep(Weight::from_parts(u64::MAX / 4, u64::MAX / 4));
+    }
+}

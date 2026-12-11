@@ -95,6 +95,13 @@ mod hooks {
                 ));
             }
 
+            // R-L3: nominations below a raised minimum are cleared here, a batch per block.
+            if weight.all_lt(limit) {
+                weight.saturating_accrue(Self::continue_small_nomination_sweep(
+                    limit.saturating_sub(weight),
+                ));
+            }
+
             // Storage GC consumes only otherwise-unused block weight, so normal extrinsics
             // retain priority.
             if weight.all_lt(limit) {

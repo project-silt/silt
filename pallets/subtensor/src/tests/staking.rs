@@ -2081,6 +2081,7 @@ fn test_clear_small_nominations() {
         SubtensorModule::set_nominator_min_required_stake(0);
         assert_eq!(SubtensorModule::get_nominator_min_required_stake(), 0);
         SubtensorModule::clear_small_nominations();
+        run_small_nomination_sweep();
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot1, &cold1, netuid),
             small1
@@ -2098,6 +2099,7 @@ fn test_clear_small_nominations() {
 
         // Run clear all small nominations (removes delegations under 10)
         SubtensorModule::clear_small_nominations();
+        run_small_nomination_sweep();
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot1, &cold1, netuid),
             small1

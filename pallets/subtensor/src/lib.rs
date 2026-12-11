@@ -1423,6 +1423,12 @@ pub mod pallet {
         ValueQuery,
     >;
 
+    /// VALUE | Cursor of the small-nomination sweep (R-L3, W7): the raw `AlphaV2` key last
+    /// checked, or empty to start from the first. Set when sudo raises the nominator minimum;
+    /// drained in `on_idle` under its weight budget, then removed. Absent means no sweep.
+    #[pallet::storage]
+    pub type SmallNominationSweep<T: Config> = StorageValue<_, Vec<u8>, OptionQuery>;
+
     /// MAP ( parent ) --> () | Parents with live child relations whose stake just changed.
     /// Drained in `on_idle`, where each parent's total stake is re-checked against
     /// `StakeThreshold` and `ChildkeyThresholdSuspended` is set or cleared.

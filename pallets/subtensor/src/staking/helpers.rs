@@ -240,15 +240,69 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Clears small nominations for all accounts.
+    /// Starts (or restarts) the sweep that clears nominations below the minimum.
     ///
-    /// WARN: This is an O(N) operation, where N is the number of staking accounts. It should be
-    /// used with caution.
+    /// R-L3 (W7): this used to walk every alpha position inside the sudo call under a fixed
+    /// weight. It now only sets a cursor; `on_idle` checks positions with spare block weight
+    /// (`continue_small_nomination_sweep`). The sweep reads `AlphaV2`, the only position map
+    /// a production runtime has.
     pub fn clear_small_nominations() {
-        // Loop through all staking accounts to identify and clear nominations below the minimum stake.
-        for ((hotkey, coldkey, netuid), _) in Self::alpha_iter() {
-            Self::clear_small_nomination_if_required(&hotkey, &coldkey, netuid);
+        SmallNominationSweep::<T>::put(Vec::<u8>::new());
+    }
+
+    /// Weight of checking (and possibly clearing) one position: ownership, the stake and the
+    /// minimum, then the stake decrease, free alpha, staking-hotkey index and lock writes.
+    fn small_nomination_check_weight() -> Weight {
+        T::DbWeight::get().reads_writes(10, 8)
+    }
+
+    /// Checks positions from the sweep cursor while `limit` allows; removes the cursor at the
+    /// end of `AlphaV2`. Returns the weight used.
+    pub fn continue_small_nomination_sweep(limit: Weight) -> Weight {
+        let overhead = T::DbWeight::get().reads_writes(1, 1);
+        let per = Self::small_nomination_check_weight();
+        if !overhead.saturating_add(per).all_lte(limit) {
+            return Weight::zero();
         }
+        let Some(cursor) = SmallNominationSweep::<T>::get() else {
+            return T::DbWeight::get().reads(1);
+        };
+        let room = limit.saturating_sub(overhead);
+        let max = room
+            .ref_time()
+            .checked_div(per.ref_time().max(1))
+            .unwrap_or(0)
+            .min(room.proof_size().checked_div(per.proof_size().max(1)).unwrap_or(u64::MAX))
+            .clamp(1, 1024) as usize;
+        // Read the next batch of keys first, then act on them: clearing may remove entries.
+        let mut keys = Vec::with_capacity(max);
+        let mut more = false;
+        {
+            let mut iter = if cursor.is_empty() {
+                AlphaV2::<T>::iter_keys()
+            } else {
+                AlphaV2::<T>::iter_keys_from(cursor)
+            };
+            for key in iter.by_ref() {
+                if keys.len() == max {
+                    more = true;
+                    break;
+                }
+                keys.push(key);
+            }
+        }
+        let mut weight = overhead;
+        let mut last = None;
+        for (hotkey, coldkey, netuid) in keys {
+            Self::clear_small_nomination_if_required(&hotkey, &coldkey, netuid);
+            weight.saturating_accrue(per);
+            last = Some(AlphaV2::<T>::hashed_key_for((hotkey, coldkey, netuid)));
+        }
+        match (more, last) {
+            (true, Some(raw)) => SmallNominationSweep::<T>::put(raw),
+            _ => SmallNominationSweep::<T>::kill(),
+        }
+        weight
     }
 
     /// Alpha position iteration helpers. Production runtimes use AlphaV2 only; the
