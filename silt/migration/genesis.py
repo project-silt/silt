@@ -122,7 +122,9 @@ GENESIS_STORAGE_ALLOW = {
     "Historical": ["HistoricalSessions", "StoredRange"],
     "Seats": ["Committee", "CurrentSetId", "Eligible", "EligibleCount", "EmergencyKey", "EpochSeeds",
               "GuaranteedValidator", "KeyOwner", "NextSeatId", "Params", "SeatKeys", "SeatOf", "Seats",
-              "SessionSeats", "GenesisHash", "GenesisSlot"],
+              "SessionSeats", "GenesisHash", "GenesisSlot",
+              # C-H2: session 0's (start slot, validator count) and set 0's session.
+              "SessionHistory", "SetSession"],
     "Session": ["KeyOwner", "NextKeys", "QueuedKeys", "Validators"],
     "Staking": ["ActiveEra", "Bonded", "BondedEras", "CanceledSlashPayout", "CounterForValidators", "CurrentEra",
                 "CurrentPlannedSession", "ErasStakersOverview", "ErasStakersPaged", "ErasStartSessionIndex",
