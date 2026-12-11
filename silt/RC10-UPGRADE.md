@@ -102,3 +102,18 @@ SDK drops gamma in the same release train (R10-M1).
    - The sha256 of `state_getStorage(":code")` is `27d8d345…8aeb`.
    - Blocks and finality keep advancing.
    - No `SubnetGammaPrice`, `PriceCumulative` or `TwapCheckpoints` key is left.
+
+## Rollback
+
+Back to rc9's runtime: `runtime-rc9.compact.compressed.wasm`.
+- 2,468,402 bytes, sha256 `c056f4f11e7a144ef6882bb2679ed9b736f0d977c40edacf31f7d28704104712`.
+- It is kept in the Docker volumes `silt-a13-bin-rc9-amd64` and `silt-a13-bin-rc9c-amd64` (the
+  same bytes).
+
+How:
+- `System.set_code` refuses a lower `spec_version` (503 → 502), so the rollback must use
+  `Sudo.sudo(System.set_code_without_checks(wasm))`: `0x0c000003 ++ compact(len) ++ wasm`.
+- The call is prepared in `sudo-set-code-without-checks-rc9-rollback.call.hex`. Its blake2_256
+  is `e5accc239edd76cc1e34500f9adc75c5fe638516a503a0ddc80cb59f8842789b`.
+- After a rollback, the deleted gamma and TWAP keys stay deleted. rc9 reads them as their
+  defaults, which is empty or off.
