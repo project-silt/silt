@@ -37,6 +37,7 @@ mod remove_data_tests;
 mod serving;
 mod staking;
 mod staking2;
+mod stake_price_free;
 mod subnet;
 mod subnet_emissions;
 mod subnet_info;

@@ -695,7 +695,7 @@ impl<T: Config> Pallet<T> {
                         // owner exemption is local to the owned subnet and must not lift the
                         // global flag, so only the stake test clears it here.
                         if !children.is_empty()
-                            && Self::get_total_stake_for_hotkey(&hotkey)
+                            && Self::get_total_alpha_stake_for_hotkey(&hotkey)
                                 >= StakeThreshold::<T>::get().into()
                         {
                             ChildkeyThresholdSuspended::<T>::remove(&hotkey);
@@ -716,12 +716,14 @@ impl<T: Config> Pallet<T> {
     }
 
     /// True when `hotkey` may hold child relations on `netuid`: it holds at least
-    /// `StakeThreshold` in total stake, or it is the subnet's owner hotkey.
+    /// `StakeThreshold` alpha rao of stake summed across subnets, or it is the subnet's owner
+    /// hotkey. Silt (Dec 10): no alpha price is read; the threshold used to value each
+    /// subnet's alpha at the order book's TWAP, which a tiny self-trade could move (audit O-H1).
     pub fn hotkey_meets_childkey_threshold(hotkey: &T::AccountId, netuid: NetUid) -> bool {
         let threshold = StakeThreshold::<T>::get();
         // A zero threshold admits everyone; skip the all-subnet valuation.
         threshold == 0
-            || Self::get_total_stake_for_hotkey(hotkey) >= threshold.into()
+            || Self::get_total_alpha_stake_for_hotkey(hotkey) >= threshold.into()
             || SubnetOwnerHotkey::<T>::try_get(netuid).is_ok_and(|owner| owner.eq(hotkey))
     }
 
@@ -777,7 +779,8 @@ impl<T: Config> Pallet<T> {
         used
     }
 
-    /// Value `hotkey` against `StakeThreshold` and set or clear its suspension flag. While
+    /// Compare `hotkey`'s total alpha stake (raw rao, no price) to `StakeThreshold` and set
+    /// or clear its suspension flag. While
     /// suspended, every child relation the hotkey holds (except on subnets it owns) is
     /// inert: `get_children` and `get_parents` hide those edges, so stake inheritance and
     /// dividend routing ignore them until the parent qualifies again. The relation rows
@@ -785,7 +788,7 @@ impl<T: Config> Pallet<T> {
     /// child.
     pub fn recheck_childkey_threshold(hotkey: &T::AccountId) {
         let threshold = StakeThreshold::<T>::get();
-        if threshold == 0 || Self::get_total_stake_for_hotkey(hotkey) >= threshold.into() {
+        if threshold == 0 || Self::get_total_alpha_stake_for_hotkey(hotkey) >= threshold.into() {
             ChildkeyThresholdSuspended::<T>::remove(hotkey);
         } else {
             ChildkeyThresholdSuspended::<T>::insert(hotkey, ());

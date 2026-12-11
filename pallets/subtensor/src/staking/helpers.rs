@@ -3,9 +3,8 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use safe_math::*;
 use share_pool::SafeFloat;
-use silt_market_interface::AlphaPriceOracle;
 use sp_runtime::PerU16;
-use substrate_fixed::types::{U64F64, U96F32};
+use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::{NetUid, TaoBalance};
 
 use super::*;
@@ -23,25 +22,28 @@ impl<T: Config> Pallet<T> {
         Delegates::<T>::insert(hotkey, PerU16::from_parts(take));
     }
 
-    /// Returns the total amount of stake (in TAO) under a hotkey (delegative or otherwise)
-    pub fn get_total_stake_for_hotkey(hotkey: &T::AccountId) -> TaoBalance {
+    /// The hotkey's total alpha stake, summed across subnets in raw alpha rao. No price is
+    /// read (Silt, Dec 10: nothing in the protocol reads the alpha price), so one subnet's
+    /// alpha counts the same as another's. The child-key `StakeThreshold` is compared to this.
+    pub fn get_total_alpha_stake_for_hotkey(hotkey: &T::AccountId) -> AlphaBalance {
         Self::get_all_subnet_netuids()
             .into_iter()
-            .map(|netuid| {
-                let alpha = U64F64::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                    hotkey, netuid,
-                ));
-                let alpha_price = T::PriceOracle::alpha_price(netuid);
-                alpha.saturating_mul(alpha_price)
+            .fold(AlphaBalance::ZERO, |total, netuid| {
+                total.saturating_add(Self::get_stake_for_hotkey_on_subnet(hotkey, netuid))
             })
-            .sum::<U64F64>()
-            .saturating_to_num::<u64>()
+    }
+
+    /// [`Self::get_total_alpha_stake_for_hotkey`] in a `TaoBalance` wrapper, kept for callers
+    /// and tests written against the old signature. It is raw alpha rao summed across
+    /// subnets, not a SILT value: Silt reads no alpha price (Dec 10).
+    pub fn get_total_stake_for_hotkey(hotkey: &T::AccountId) -> TaoBalance {
+        Self::get_total_alpha_stake_for_hotkey(hotkey)
+            .to_u64()
             .into()
     }
 
-    // Returns the total amount of stake under a coldkey, valued in SILT at the order-book
-    // price (Silt: 0 for a subnet without a price).
-    //
+    /// The coldkey's total alpha stake, summed across hotkeys and subnets in raw alpha rao.
+    /// Silt (Dec 10): no price is read; this was a SILT valuation at the order-book price.
     pub fn get_total_stake_for_coldkey(coldkey: &T::AccountId) -> TaoBalance {
         let hotkeys = StakingHotkeys::<T>::get(coldkey);
         hotkeys
@@ -49,22 +51,17 @@ impl<T: Config> Pallet<T> {
             .map(|hotkey| {
                 Self::alpha_iter_prefix((hotkey, coldkey))
                     .map(|(netuid, _)| {
-                        Self::alpha_value_in_tao(
-                            netuid,
-                            Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-                                hotkey, coldkey, netuid,
-                            ),
-                        )
+                        Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid)
+                            .to_u64()
                     })
-                    .sum::<u64>()
+                    .fold(0u64, |total, alpha| total.saturating_add(alpha))
             })
-            .sum::<u64>()
+            .fold(0u64, |total, alpha| total.saturating_add(alpha))
             .into()
     }
 
-    // Returns the total amount of stake under a coldkey on a subnet, valued in SILT at the
-    // order-book price.
-    //
+    /// The coldkey's total alpha stake on `netuid`, in raw alpha rao. Silt (Dec 10): no
+    /// price is read; this was a SILT valuation at the order-book price.
     pub fn get_total_stake_for_coldkey_on_subnet(
         coldkey: &T::AccountId,
         netuid: NetUid,
@@ -73,31 +70,14 @@ impl<T: Config> Pallet<T> {
         hotkeys
             .iter()
             .map(|hotkey| {
-                Self::alpha_iter_prefix((hotkey, coldkey))
-                    .map(|(netuid_on_storage, _)| {
-                        if netuid_on_storage == netuid {
-                            Self::alpha_value_in_tao(
-                                netuid,
-                                Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-                                    hotkey, coldkey, netuid,
-                                ),
-                            )
-                        } else {
-                            0
-                        }
-                    })
-                    .sum::<u64>()
+                Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid).to_u64()
             })
-            .sum::<u64>()
+            .fold(0u64, |total, alpha| total.saturating_add(alpha))
             .into()
     }
 
-    /// SILT value of `alpha` on `netuid` at the order-book price (floor).
-    pub fn alpha_value_in_tao(netuid: NetUid, alpha: AlphaBalance) -> u64 {
-        U64F64::saturating_from_num(alpha.to_u64())
-            .saturating_mul(T::PriceOracle::alpha_price(netuid))
-            .saturating_to_num::<u64>()
-    }
+    // Silt: `alpha_value_in_tao` removed (Dec 10). It valued alpha at the order book's TWAP,
+    // and nothing in the protocol may read the alpha price.
 
     // Creates a cold - hot pairing account if the hotkey is not already an active account.
     //
@@ -237,10 +217,10 @@ impl<T: Config> Pallet<T> {
             // Log if the stake is below the minimum required
             let alpha_stake =
                 Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid);
-            let min_alpha_stake =
-                U64F64::saturating_from_num(Self::get_nominator_min_required_stake())
-                    .safe_div(T::PriceOracle::alpha_price(netuid))
-                    .saturating_to_num::<u64>();
+            // Silt (Dec 10): the minimum is read directly in alpha rao. It used to be the SILT
+            // minimum divided by the order book's TWAP, which a tiny self-trade could push
+            // toward 0 and so make every nomination "small" (audit O-H1).
+            let min_alpha_stake = Self::get_nominator_min_required_stake();
             if alpha_stake > 0.into() && alpha_stake < min_alpha_stake.into() {
                 // Silt: there is no pool to sell into, so the small nomination is moved to
                 // the nominator's free alpha.
