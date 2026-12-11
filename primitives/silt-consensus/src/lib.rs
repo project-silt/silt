@@ -28,6 +28,7 @@ mod tests;
 
 /// Silt v2 seat-key declarations, signed before the old chain halts.
 pub mod v2_declaration;
+pub mod dev_keys;
 
 /// A seat: one permanently bonded consensus position. Ids are never reused.
 pub type SeatId = u32;

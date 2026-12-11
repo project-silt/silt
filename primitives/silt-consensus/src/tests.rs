@@ -221,3 +221,25 @@ fn signature_metadata_splits_into_short_arrays_with_the_same_encoding() {
     assert_eq!(sig.encode(), split);
     assert_eq!(sig.encode().len(), 3_309);
 }
+
+#[test]
+fn dev_seat_key_hashes_are_every_dev_name_sorted() {
+    let mut computed: Vec<[u8; 32]> =
+        dev_keys::dev_seat_names().iter().map(|n| Signer::from_seed(dev_seed(n)).key_hash().0).collect();
+    computed.sort();
+    computed.dedup();
+    if computed.as_slice() != dev_keys::DEV_SEAT_KEY_HASHES {
+        let body: String = computed
+            .iter()
+            .map(|k| format!("    {:?},\n", k).replace(", ", ",").replace(",\n", ",\n"))
+            .collect();
+        std::fs::write(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/src/dev_key_hashes.rs"),
+            format!("/// Sorted key hashes of the keys of [`dev_seat_names`] (generated; see the test).\npub const DEV_SEAT_KEY_HASHES: &[[u8; 32]] = &[\n{body}];\n"),
+        )
+        .unwrap();
+        panic!("dev_key_hashes.rs was stale and has been rewritten; run the test again");
+    }
+    assert!(dev_keys::is_dev_seat_key(&Signer::from_seed(dev_seed("//One")).key_hash()));
+    assert!(!dev_keys::is_dev_seat_key(&Signer::from_seed([7u8; 32]).key_hash()));
+}

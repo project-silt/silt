@@ -182,10 +182,20 @@ pub fn run() -> sc_cli::Result<()> {
             let cmd = cmd.clone();
             runner.sync_run(move |_| crate::clone_spec::run(&cmd))
         }
-        Some(Subcommand::SeatKey(cmd)) => crate::seat_cli::run_seat_key(cmd, |chain| {
-            Ok(cli.load_spec(chain)?.id().to_string())
-        })
-        .map_err(sc_cli::Error::Input),
+        Some(Subcommand::SeatKey(cmd)) => {
+            // R-M3: dev keys are for dev chains only.
+            if let crate::seat_cli::SeatKeyCmd::InsertDev { ks, .. } = cmd {
+                let spec = cli.load_spec(&ks.chain).map_err(sc_cli::Error::Input)?;
+                if crate::service::is_real_network(&*spec) {
+                    return Err(sc_cli::Error::Input(format!(
+                        "insert-dev is refused for chain {}: dev keys are public",
+                        spec.id()
+                    )));
+                }
+            }
+            crate::seat_cli::run_seat_key(cmd, |chain| Ok(cli.load_spec(chain)?.id().to_string()))
+                .map_err(sc_cli::Error::Input)
+        }
         Some(Subcommand::Emergency(cmd)) => {
             crate::seat_cli::run_emergency(cmd).map_err(sc_cli::Error::Input)
         }
@@ -212,11 +222,11 @@ fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
         // C-L4: refuse by more than the id string. Only local or development chains (a live
         // spec is ChainType::Live, whatever its id), and never an id that names mainnet,
         // testnet or the v1 chain.
+        // W7 re-check: the chain type and id are not in the genesis hash, so the genesis
+        // state is checked too (a v1-migrated chain holds the predecessor record).
         let spec = &runner.config().chain_spec;
         let id = spec.id().to_string();
-        let local = matches!(spec.chain_type(), sc_service::ChainType::Local | sc_service::ChainType::Development);
-        let named = ["mainnet", "testnet", "silt-pq"].iter().any(|n| id.contains(n));
-        if !local || named {
+        if crate::service::is_real_network(&**spec) {
             return Err(sc_cli::Error::Input(format!(
                 "this is a test build without the signing watermark; it refuses chain {id} ({:?})",
                 spec.chain_type()

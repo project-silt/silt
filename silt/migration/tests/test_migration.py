@@ -404,7 +404,9 @@ class Genesis(unittest.TestCase):
         # G-M2: dev accounts and dev seat keys are public; they must never get a role.
         dev_accounts, dev_seats = gen.public_dev_keys()
         self.assertIn(h(ss58_decode("5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2")), dev_accounts)  # //Alice
-        self.assertEqual(len(dev_seats), 22)
+        # R-M3: every dev seat name in the repo (Node1..6-Seat1..4, //Emergency, //Test*, ...).
+        self.assertEqual(len(dev_seats), 314)
+        self.assertIn(h(ss58_decode("5E4QMvMigJV8hUe8kGsexn7mVfrteGBDoWVxurom3N3E3SBB")), dev_accounts)  # //Four
         from siltstate import rejects_legacy_public_keys
         off = [a for a in (hashlib.sha256(bytes([i])).digest() for i in range(64))
                if rejects_legacy_public_keys(a)][:3]
@@ -423,6 +425,11 @@ class Genesis(unittest.TestCase):
                 gen.plan_genesis(self.e, p)
         finally:
             gen.public_dev_keys = real
+        # R-M3: rehearsal chains are checked too.
+        p = params_for(self.e, sudo={"multisig": {"threshold": 2, "signatories": stewards}})
+        self.assertEqual(p["network"], "rehearsal")
+        with self.assertRaisesRegex(gen.GenesisError, "public dev account"):
+            gen.plan_genesis(self.e, p)
         # Stewards and the stash must be distinct.
         p = params_for(self.e, network="mainnet",
                        sudo={"multisig": {"threshold": 2, "signatories": [ss58_encode(off[0])] * 2 + [ss58_encode(off[1])]}})

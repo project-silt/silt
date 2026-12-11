@@ -1705,3 +1705,17 @@ fn note_finality_passes_pre_dispatch_but_not_the_pool() {
         assert!(<SiltSeats as ValidateUnsigned>::pre_dispatch(&bad).is_err());
     });
 }
+
+#[test]
+fn no_seat_rotates_to_a_public_dev_key_on_a_real_chain() {
+    // R-M3: anyone can recompute a dev key's seed. On a chain migrated from v1 (genesis holds
+    // the predecessor record) such a key is refused; a dev chain still accepts it.
+    new_test_ext().execute_with(|| {
+        start();
+        let dev = Signer::from_seed(sp_silt_consensus::dev_seed("//Two"));
+        frame_support::storage::unhashed::put_raw(crate::PREDECESSOR_KEY, &[1]);
+        assert_err!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), dev.public(), pop(&dev, 1)), Error::<Test>::DevKey);
+        frame_support::storage::unhashed::kill(crate::PREDECESSOR_KEY);
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), dev.public(), pop(&dev, 1)));
+    });
+}

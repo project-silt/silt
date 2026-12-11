@@ -206,6 +206,36 @@
    "uri": "//Node6-Seat4",
    "seed": "0x789dbf20bcc510deffa9af54a45a1e823b7e21185381e80b8f7b22eeb48a6aeb",
    "ss58": "5CoXUjL5t2RuxxYzF6aYaHjtpSU8jASuRU9xR7RaCxd2cPN2"
+  },
+  {
+   "uri": "//Four",
+   "seed": "0x7e605e080a8aebf5fa0296d01ecaea324024a8580c895540bb0d21894b620619",
+   "ss58": "5E4QMvMigJV8hUe8kGsexn7mVfrteGBDoWVxurom3N3E3SBB"
+  },
+  {
+   "uri": "//Five",
+   "seed": "0xc73d66cec4e6e0649c22bf7c4f5cfbf8a111f9119e76e8fba6c53e2add7df6a7",
+   "ss58": "5FvnPaokzTnjsYRX6CsfH1FZQSrSkrQ8hMuCmkh7FFaCSSyF"
+  },
+  {
+   "uri": "//Six",
+   "seed": "0xaeb986f86fb368c1ace079059dd062fe28894073a36174b449fe1d15895c5baf",
+   "ss58": "5F2NdKEkGyvHJwu174ZxfgzHcKr1YmPq8PpXV1KHmAtjQB84"
+  },
+  {
+   "uri": "//Seven",
+   "seed": "0x1b3eda3740d968eee910b0f529a114670c8ecc9df84f90f2d8968f5a9e36ba09",
+   "ss58": "5DQdM3LV1n29A7qqTordna2sFcUBDAJf1BunniCPLybWt5PB"
+  },
+  {
+   "uri": "//Eight",
+   "seed": "0xe0607ea78a8c5783ef4d35b0384eb0849181fa903fed5f8ba15b0c182684a1b2",
+   "ss58": "5Guus81LEhWH7hH7Jdgiv6ULSGcF5y5onE9daFsB55ub78JL"
+  },
+  {
+   "uri": "//Emergency",
+   "seed": "0x0a2f258a538f7502584e6f7f2dd5e0a6b842f0056f002ae02b47d93c220f0a2a",
+   "ss58": "5DqNsqMcEvCGPMeftREXUqdbFw1Y1RisMdaYJVzY9k9BacfF"
   }
  ]
 }
