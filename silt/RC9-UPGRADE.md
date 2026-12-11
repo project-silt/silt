@@ -12,7 +12,7 @@ re-genesis.
 | `node-subtensor` | `e047f1b539a3a37d405bbd2acda6eecdd89122d3fea6cf66d3fd2548aabd4eda` |
 | `silt_pq` | `45489c5fa0d42c107012cdfc9469f156604c783147cfc3a795b8273623585e5d` (same as rc7) |
 | `runtime-rc9.compact.compressed.wasm` (2,468,402 bytes) | `c056f4f11e7a144ef6882bb2679ed9b736f0d977c40edacf31f7d28704104712` |
-| `sudo-set-code-rc9.call.hex` | `dce4d00fa779bcb05dab3b4b37dd699bea5b2a6eba17f6258bebbf934587e7f9` |
+| `sudo-set-code-rc9.call.hex` (sha256 of the hex **text file**, not of the call: RC-L1) | `dce4d00fa779bcb05dab3b4b37dd699bea5b2a6eba17f6258bebbf934587e7f9` |
 
 ## rc9b (the node to roll out with this runtime)
 

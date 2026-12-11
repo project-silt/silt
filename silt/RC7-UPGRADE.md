@@ -12,7 +12,7 @@ stakes, subnets and history are all kept.
 | `node-subtensor` | `41f0f472fbaa0522a76df6d6f9a0aafa599f5c43438e1fe86e716dd82e75607e` |
 | `silt_pq` | `45489c5fa0d42c107012cdfc9469f156604c783147cfc3a795b8273623585e5d` |
 | `runtime-rc7.compact.compressed.wasm` (2,489,857 bytes) | `e6827f6113a44b044779c3210ae36543d465de6136f33c66feac6cd999e5578d` |
-| `sudo-set-code-rc7.call.hex` | `a5ec70ea11d04614304861314cd48f5d9bf916bec117b88204cc7a66de4c100e` |
+| `sudo-set-code-rc7.call.hex` (sha256 of the hex **text file**, not of the call: RC-L1) | `a5ec70ea11d04614304861314cd48f5d9bf916bec117b88204cc7a66de4c100e` |
 
 ## Rollout order
 
