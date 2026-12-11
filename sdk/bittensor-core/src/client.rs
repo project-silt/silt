@@ -144,6 +144,9 @@ pub struct Client {
     runtime: RwLock<Arc<Runtime>>,
     genesis_hash: [u8; 32],
     ss58_format: u16,
+    /// CheckMetadataHash: `Some(digest)` signs in mode 1 with that RFC-78 digest; `None`
+    /// signs in mode 0. See [`Client::set_metadata_hash`].
+    metadata_hash: RwLock<Option<[u8; 32]>>,
 }
 
 /// One immutable authority/nonce selection for an ordinary signature or both
@@ -191,6 +194,7 @@ impl Client {
             runtime: RwLock::new(Arc::new(runtime)),
             genesis_hash,
             ss58_format,
+            metadata_hash: RwLock::new(None),
         })
     }
 
@@ -797,8 +801,43 @@ impl Client {
             tip_asset_id: None,
             genesis_hash: self.genesis_hash,
             era_block_hash,
-            metadata_hash: None,
+            metadata_hash: *self.metadata_hash.read().map_err(|_| CoreError::Policy("metadata hash lock poisoned".into()))?,
         })
+    }
+
+    /// Sign later transactions with CheckMetadataHash mode 1 and `digest` (`None`: mode 0).
+    /// A wrong digest is refused by the runtime (`BadProof`): useful for negative tests.
+    pub fn set_metadata_hash(&self, digest: Option<[u8; 32]>) -> Result<(), CoreError> {
+        *self.metadata_hash.write().map_err(|_| CoreError::Policy("metadata hash lock poisoned".into()))? = digest;
+        Ok(())
+    }
+
+    /// The chain's RFC-78 metadata digest, computed from its V15 metadata and runtime version
+    /// with Silt's token (SILT, 9 decimals) and this client's SS58 prefix: what a runtime built
+    /// with `enable_metadata_hash("SILT", 9)` expects in mode 1.
+    pub fn chain_metadata_digest(&self) -> Result<[u8; 32], CoreError> {
+        let metadata = fetch_metadata(|method, params| self.rpc_value(method, params))?;
+        let version = self.rpc_value("state_getRuntimeVersion", json!([]))?;
+        let spec_name = version
+            .get("specName")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| CoreError::Rpc("runtime version has no specName".into()))?
+            .to_string();
+        let spec_version = version
+            .get("specVersion")
+            .and_then(|v| v.as_u64())
+            .and_then(|v| u32::try_from(v).ok())
+            .ok_or_else(|| CoreError::Rpc("runtime version has no specVersion".into()))?;
+        crate::digest::metadata_digest(
+            &metadata,
+            &crate::digest::ChainInfo {
+                spec_version,
+                spec_name,
+                base58_prefix: self.ss58_format,
+                decimals: 9,
+                token_symbol: "SILT".into(),
+            },
+        )
     }
 
     /// Quotes only decode the envelope: never disclose an active signing key
@@ -2246,6 +2285,7 @@ mod fee_quote_tests {
                 runtime: RwLock::new(Arc::new(runtime)),
                 genesis_hash: [8; 32],
                 ss58_format: 42,
+                metadata_hash: RwLock::new(None),
             };
             let probe = || {
                 let response = client.http.head(&client.endpoint).send().unwrap();
@@ -2674,6 +2714,7 @@ mod registered_signing_tests {
                     runtime: RwLock::new(Arc::new(runtime)),
                     genesis_hash: PINNED_HASH,
                     ss58_format: 42,
+                    metadata_hash: RwLock::new(None),
                 },
                 state,
                 stop,
