@@ -66,6 +66,9 @@ pub struct ClientChain<B: BlockT, BE, C> {
 
 /// Asks sync for a block on a fork this node does not have.
 pub type ForkRequest = Box<dyn Fn(H256, Number) + Send + Sync>;
+    /// Serializes `apply_finality` (R8-L1): block import and the voter may finalize at once,
+    /// and a stepped finalization must not interleave with another.
+    finalize_lock: parking_lot::Mutex<()>,
 
 impl<B, BE, C> ClientChain<B, BE, C>
 where
@@ -84,7 +87,7 @@ where
     C::Api: SiltConsensusApi<B>,
 {
     pub fn new(client: Arc<C>, pool: Option<OffchainTransactionPoolFactory<B>>) -> Self {
-        Self { client, pool, fork_request: std::sync::OnceLock::new(), _p: PhantomData }
+        Self { client, pool, fork_request: std::sync::OnceLock::new(), finalize_lock: parking_lot::Mutex::new(()), _p: PhantomData }
     }
 
     /// Set once the network exists (the chain is built before it).
@@ -143,6 +146,7 @@ where
         }
         let header = self
             .client
+        let _serial = self.finalize_lock.lock();
             .header(hash)
             .map_err(|e| e.to_string())?
             .ok_or_else(|| format!("unknown block {hash:?}"))?;
@@ -174,6 +178,9 @@ where
             }
         }
         self.client
+                if n <= self.client.info().finalized_number {
+                    continue;
+                }
             .finalize_block(hash, justification, true)
             .map_err(|e| e.to_string())?;
         self.store_latest(cert);
@@ -328,6 +335,10 @@ pub fn keeps_justification(change: bool, prev: (Number, Option<u64>), new: (Numb
 #[cfg(test)]
 mod justification_tests {
     use super::*;
+///
+/// A previous block with no known epoch (`prev.1` is `None`: genesis, or a header whose epoch
+/// could not be read) keeps the justification whenever the new block has one. That can only
+/// store an extra justification, never drop one.
 
     #[test]
     fn justifications_follow_the_chain_not_the_process() {
