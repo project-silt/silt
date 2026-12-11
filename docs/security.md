@@ -64,7 +64,7 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 **Why?** Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.
 
-**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as the smallest stake a validator keeps for a staker, are fixed alpha amounts, not SILT values converted at the market price. No chain rule reads the price at all.
+**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as child-key and nomination minimums, are fixed amounts, not values converted at the market price. Staking rewards are never spent on alpha automatically. No chain rule reads the price at all, so Silt v2 needs no on-chain price average; price history and statistics come from siltapp's off-chain indexer.
 
 **Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
 
