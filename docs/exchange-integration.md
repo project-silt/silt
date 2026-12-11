@@ -63,19 +63,31 @@ Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte a
 | --- | --- | --- | --- |
 | **v1 account** (legacy ML-DSA-65) | Every account that existed on the proof-of-work chain at block 400,000 | Unchanged from the old chain | Valid destination for withdrawals. Its owner spends it with their existing Silt key. |
 | **Fixed ML-DSA-65** (profile 5) | New v2 wallets; the recommended default | One SS58 address, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
-| **Rotating ML-DSA-65** (profile 4) | Wallets that choose key rotation | Must be registered on chain before it receives funds | Don't use for deposit addresses. See the note below. |
+| **Rotating ML-DSA-65** (profile 4) | Optional, for cold storage | Needs a one-time registration and a 0.1 SILT deposit; the key changes with each transaction | Don't use for deposit addresses or hot wallets. See the note below. |
 
 **v1 accounts (legacy).** On the old chain, an account ID is `SHA-384("silt-ml-dsa-65-account-v9\0" ‖ public key)`, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
 
-**Rotating accounts.** Upstream Subtensor shows a rotating account's receiving descriptor as a long string starting with `tao_`. That is not an SS58 address, and the account must be registered before it receives funds. Accept only SS58 addresses in your withdrawal form, and ask customers with rotating wallets for their registered SS58 address. **To be confirmed:** whether Silt keeps, renames or disables the descriptor format.
+**Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Its address shows in the `silt_` form; credit and pay the `5…` account it names, as with any `silt_` address. A `tao_` string is a Bittensor address: reject it.
 
 **Why post-quantum keys?** A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses have used it since launch. [Security model](security.md)
 
-**Post-quantum accounts only.** Silt v2 accepts no classic (sr25519 or ed25519) account signatures. Don't generate classic keys for SILT.
+**Post-quantum accounts only.** Silt v2 accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa. Don't generate classic keys for SILT.
 
 **Generating keys.** The reference tools are siltcli v2 and its Python SDK, which create fixed ML-DSA-65 wallets. Each key is about 1,952 bytes public and is derived from a 32-byte seed. **To be confirmed:** the public release of siltcli v2, its SDK and any standalone signing library for your own custody stack, and support in hardware security modules.
+
+## Exchange note: Silt addresses and signing
+
+A short summary for exchanges and custodians. In user-facing text, say "Silt address" and "v1 account".
+
+1. **`silt_` addresses (being built).** Converting a `silt_` address to its `5…` form takes one SDK call: `<SDK call, being built>`. Credit and pay the `5…` account. Both forms name the same account.
+2. **Withdrawals are signed with ML-DSA-65.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.
+3. **Use fixed accounts for deposit addresses and hot wallets.** They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.
+4. **Rotating accounts are optional, for cold storage only.** They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.
+5. **v1 accounts keep their `5…` address** and have no `silt_` form.
+
+Keep accepting `5…` deposits either way.
 
 ## Detect deposits
 
@@ -131,7 +143,7 @@ Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any trans
 
 **Sweeping.** Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.
 
-**Withdrawal address checks.** Accept only SS58 prefix 42 addresses with a valid checksum. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
+**Withdrawal address checks.** Accept Silt addresses in either form: a `5…` address (SS58 prefix 42 with a valid checksum), or a `silt_` address converted to its `5…` account (see the [exchange note](#exchange-note-silt-addresses-and-signing)). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. Before paying a `5…` address that has never been used on Silt, confirm with the customer that it came from a Silt wallet. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
 
 ## Fees (SILT only)
 
@@ -210,7 +222,7 @@ For an exchange this means: watch `spec_version`, refresh metadata after each up
 ## Integration checklist
 
 - [ ] Node from the signed v2 release, archive mode, genesis hash checked against the signed value
-- [ ] Address validation: SS58 prefix 42, 32 bytes, checksum; reject `tao_` descriptors
+- [ ] Address validation: `5…` (SS58 prefix 42, 32 bytes, checksum) or `silt_` converted to `5…`; reject `tao_`, other prefixes, hex and `0x`
 - [ ] Deposit addresses and hot wallet: fixed ML-DSA-65 accounts
 - [ ] Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
 - [ ] Alert and pause crediting when the finalized head lags by more than 10 minutes

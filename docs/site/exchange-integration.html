@@ -142,18 +142,28 @@
 </tr>
 <tr>
 <td><strong>Rotating ML-DSA-65</strong> (profile 4)</td>
-<td>Wallets that choose key rotation</td>
-<td>Must be registered on chain before it receives funds</td>
-<td>Don't use for deposit addresses. See the note below.</td>
+<td>Optional, for cold storage</td>
+<td>Needs a one-time registration and a 0.1 SILT deposit; the key changes with each transaction</td>
+<td>Don't use for deposit addresses or hot wallets. See the note below.</td>
 </tr>
 </tbody>
 </table>
 <p><strong>v1 accounts (legacy).</strong> On the old chain, an account ID is <code>SHA-384(&quot;silt-ml-dsa-65-account-v9\0&quot; ‖ public key)</code>, first 32 bytes. v2 keeps exactly those 32 bytes, so every old address string is the same on v2. Old accounts sign v2 transactions through a legacy ML-DSA-65 profile that only those accounts may use. Old signatures can never be replayed on v2: v2 transactions sign over the v2 genesis hash and a different signing context.</p>
 <p><strong>Fixed ML-DSA-65 accounts.</strong> The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.</p>
-<p><strong>Rotating accounts.</strong> Upstream Subtensor shows a rotating account's receiving descriptor as a long string starting with <code>tao_</code>. That is not an SS58 address, and the account must be registered before it receives funds. Accept only SS58 addresses in your withdrawal form, and ask customers with rotating wallets for their registered SS58 address. <strong>To be confirmed:</strong> whether Silt keeps, renames or disables the descriptor format.</p>
+<p><strong>Rotating accounts.</strong> Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Its address shows in the <code>silt_</code> form; credit and pay the <code>5…</code> account it names, as with any <code>silt_</code> address. A <code>tao_</code> string is a Bittensor address: reject it.</p>
 <p><strong>Why post-quantum keys?</strong> A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses have used it since launch. <a href="security.html">Security model</a></p>
-<p><strong>Post-quantum accounts only.</strong> Silt v2 accepts no classic (sr25519 or ed25519) account signatures. Don't generate classic keys for SILT.</p>
+<p><strong>Post-quantum accounts only.</strong> Silt v2 accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa. Don't generate classic keys for SILT.</p>
 <p><strong>Generating keys.</strong> The reference tools are siltcli v2 and its Python SDK, which create fixed ML-DSA-65 wallets. Each key is about 1,952 bytes public and is derived from a 32-byte seed. <strong>To be confirmed:</strong> the public release of siltcli v2, its SDK and any standalone signing library for your own custody stack, and support in hardware security modules.</p>
+<h2 id="exchange-note-silt-addresses-and-signing">Exchange note: Silt addresses and signing</h2>
+<p>A short summary for exchanges and custodians. In user-facing text, say &quot;Silt address&quot; and &quot;v1 account&quot;.</p>
+<ol>
+<li><strong><code>silt_</code> addresses (being built).</strong> Converting a <code>silt_</code> address to its <code>5…</code> form takes one SDK call: <code>&lt;SDK call, being built&gt;</code>. Credit and pay the <code>5…</code> account. Both forms name the same account.</li>
+<li><strong>Withdrawals are signed with ML-DSA-65.</strong> Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.</li>
+<li><strong>Use fixed accounts for deposit addresses and hot wallets.</strong> They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.</li>
+<li><strong>Rotating accounts are optional, for cold storage only.</strong> They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.</li>
+<li><strong>v1 accounts keep their <code>5…</code> address</strong> and have no <code>silt_</code> form.</li>
+</ol>
+<p>Keep accepting <code>5…</code> deposits either way.</p>
 <h2 id="detect-deposits">Detect deposits</h2>
 <p>Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each customer their own deposit address. No memo or tag is needed.</p>
 <p><strong>Recommended method: follow finalized blocks and read events.</strong></p>
@@ -204,7 +214,7 @@
 </ol>
 <p><strong>Nonces don't reset.</strong> Fixed and legacy ML-DSA-65 accounts keep their nonce even if their balance drops to zero. An old signed transaction can never be replayed after an account is emptied and refunded.</p>
 <p><strong>Sweeping.</strong> Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.</p>
-<p><strong>Withdrawal address checks.</strong> Accept only SS58 prefix 42 addresses with a valid checksum. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).</p>
+<p><strong>Withdrawal address checks.</strong> Accept Silt addresses in either form: a <code>5…</code> address (SS58 prefix 42 with a valid checksum), or a <code>silt_</code> address converted to its <code>5…</code> account (see the <a href="#exchange-note-silt-addresses-and-signing">exchange note</a>). Reject <code>tao_</code> addresses, other networks' prefixes (such as Polkadot <code>1…</code>), raw hex IDs and <code>0x…</code> addresses, and never convert them into a <code>5…</code> address. Before paying a <code>5…</code> address that has never been used on Silt, confirm with the customer that it came from a Silt wallet. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).</p>
 <h2 id="fees-silt-only">Fees (SILT only)</h2>
 <p><strong>Fees are paid in SILT by the account that signs the transaction.</strong> Use <code>payment_queryInfo(extrinsic)</code> (or the runtime API <code>TransactionPaymentApi_query_info</code>) to quote the fee for the exact signed bytes before you submit.</p>
 <ul>
@@ -324,7 +334,7 @@
 <h2 id="integration-checklist">Integration checklist</h2>
 <ul>
 <li>[ ] Node from the signed v2 release, archive mode, genesis hash checked against the signed value</li>
-<li>[ ] Address validation: SS58 prefix 42, 32 bytes, checksum; reject <code>tao_</code> descriptors</li>
+<li>[ ] Address validation: <code>5…</code> (SS58 prefix 42, 32 bytes, checksum) or <code>silt_</code> converted to <code>5…</code>; reject <code>tao_</code>, other prefixes, hex and <code>0x</code></li>
 <li>[ ] Deposit addresses and hot wallet: fixed ML-DSA-65 accounts</li>
 <li>[ ] Deposits read from <code>Balances.Transfer</code> events in finalized blocks only, idempotent by (block hash, extrinsic, event)</li>
 <li>[ ] Alert and pause crediting when the finalized head lags by more than 10 minutes</li>
@@ -335,4 +345,4 @@
 </ul>
 <h2 id="credits">Credits</h2>
 <p>Silt v2 is built on Subtensor by the Opentensor Foundation and Bittensor contributors (Apache-2.0), and on Substrate by Parity Technologies, including the Aura and GRANDPA designs. The ML-DSA account format comes from upstream Subtensor's hashed accounts. The Alpha Market follows the design of Stellar's SDEX; no Stellar code is used.</p>
-</article><footer><a href="notices.html">Licenses and notices</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#how-silt-v2-relates-to-the-proof-of-work-chain">How Silt v2 relates to the proof-of-work chain</a><a href="#run-a-v2-node">Run a v2 node</a><a href="#addresses-and-account-types">Addresses and account types</a><a href="#detect-deposits">Detect deposits</a><a href="#when-a-deposit-is-final">When a deposit is final</a><a href="#send-withdrawals">Send withdrawals</a><a href="#fees-silt-only">Fees (SILT only)</a><a href="#the-existential-deposit">The existential deposit</a><a href="#rpc-and-api">RPC and API</a><a href="#how-balances-carried-over-at-block-400000">How balances carried over at block 400,000</a><a href="#upgrades-and-governance">Upgrades and governance</a><a href="#integration-checklist">Integration checklist</a><a href="#credits">Credits</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#how-silt-v2-relates-to-the-proof-of-work-chain">How Silt v2 relates to the proof-of-work chain</a><a href="#run-a-v2-node">Run a v2 node</a><a href="#addresses-and-account-types">Addresses and account types</a><a href="#exchange-note-silt-addresses-and-signing">Exchange note: Silt addresses and signing</a><a href="#detect-deposits">Detect deposits</a><a href="#when-a-deposit-is-final">When a deposit is final</a><a href="#send-withdrawals">Send withdrawals</a><a href="#fees-silt-only">Fees (SILT only)</a><a href="#the-existential-deposit">The existential deposit</a><a href="#rpc-and-api">RPC and API</a><a href="#how-balances-carried-over-at-block-400000">How balances carried over at block 400,000</a><a href="#upgrades-and-governance">Upgrades and governance</a><a href="#integration-checklist">Integration checklist</a><a href="#credits">Credits</a></aside></div></body></html>
