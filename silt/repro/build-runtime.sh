@@ -19,6 +19,10 @@ cp "$W/node_subtensor_runtime.compact.compressed.wasm" /out/
 cp "$W/node_subtensor_runtime.compact.wasm" /out/
 cd /out
 sha256sum node_subtensor_runtime.compact.compressed.wasm node_subtensor_runtime.compact.wasm | tee SHA256SUMS
+# RB-1: what was built. The lines starting with "#" are skipped by `sha256sum -c`.
+echo "# commit ${SILT_COMMIT:-unknown}" >> SHA256SUMS
+echo "# Cargo.lock $(sha256sum /build/Cargo.lock | cut -d' ' -f1)" >> SHA256SUMS
+echo "# wasm-build-type ${WASM_BUILD_TYPE}" >> SHA256SUMS
 # `build-runtime node`: also build the node, in this same environment, so the runtime it
 # embeds (and writes into a genesis :code) is this wasm. A node built elsewhere embeds a wasm
 # built with other paths, and genesis.py would refuse its :code against runtime_code_sha256.
@@ -30,4 +34,4 @@ if [ "${1:-}" = "node" ]; then
   cd /out
   sha256sum node-subtensor | tee -a SHA256SUMS
 fi
-echo "arch $(uname -m)" >> SHA256SUMS
+echo "# arch $(uname -m)" >> SHA256SUMS
