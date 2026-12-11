@@ -1,36 +1,7 @@
-use sp_core::sr25519;
-
 use node_subtensor::chain_spec::*;
 
-#[test]
-fn test_get_from_seed() {
-    let seed = "WoOt";
-    let pare = get_from_seed::<sr25519::Public>(seed);
-    let expected = "5Gj3QEiZaFJPFK1yN4Lkj6FLM4V7GEBCewVBVniuvZ75S2Fd";
-    assert_eq!(pare.to_string(), expected);
-}
-
-#[test]
-#[should_panic(expected = "static values are valid; qed: InvalidFormat")]
-fn test_get_from_seed_panics() {
-    let bad_seed = "";
-    get_from_seed::<sr25519::Public>(bad_seed);
-}
-
-#[test]
-fn test_get_account_id_from_seed() {
-    let seed = "WoOt";
-    let account_id = get_account_id_from_seed::<sr25519::Public>(seed);
-    let expected = "5Gj3QEiZaFJPFK1yN4Lkj6FLM4V7GEBCewVBVniuvZ75S2Fd";
-    assert_eq!(account_id.to_string(), expected);
-}
-
-#[test]
-#[should_panic(expected = "static values are valid; qed: InvalidFormat")]
-fn test_get_account_id_from_seed_panics() {
-    let bad_seed = "";
-    get_account_id_from_seed::<sr25519::Public>(bad_seed);
-}
+// The sr25519 seed helpers (`get_from_seed`, `get_account_id_from_seed`) and their tests went
+// with the PQ-only change (e8d2fb773): Silt v2 accounts are post-quantum from genesis.
 
 #[test]
 fn dev_seat_keys_are_distinct_and_full_size() {
