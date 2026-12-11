@@ -209,13 +209,22 @@ fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
     let cli = Cli::from_arg_matches(arg_matches).expect("Bad arg_matches");
     let runner = cli.create_runner(&cli.run)?;
     if sc_silt_finality::watermark::DISABLED {
-        let id = runner.config().chain_spec.id().to_string();
-        if id.contains("mainnet") || id == "silt-pq" {
+        // C-L4: refuse by more than the id string. Only local or development chains (a live
+        // spec is ChainType::Live, whatever its id), and never an id that names mainnet,
+        // testnet or the v1 chain.
+        let spec = &runner.config().chain_spec;
+        let id = spec.id().to_string();
+        let local = matches!(spec.chain_type(), sc_service::ChainType::Local | sc_service::ChainType::Development);
+        let named = ["mainnet", "testnet", "silt-pq"].iter().any(|n| id.contains(n));
+        if !local || named {
             return Err(sc_cli::Error::Input(format!(
-                "this is a test build without the signing watermark; it refuses chain {id}"
+                "this is a test build without the signing watermark; it refuses chain {id} ({:?})",
+                spec.chain_type()
             )));
         }
-        log::warn!("TEST BUILD: no signing watermark; this node can double-sign (A13 slash test only)");
+        let banner = "TEST BUILD: no signing watermark; this node can double-sign (A13 slash test only)";
+        eprintln!("\n*** {banner} ***\n");
+        log::warn!("{banner}");
     }
     let options = service::SiltOptions {
         seat_keystore_path: cli.seat_keystore_path.clone(),
