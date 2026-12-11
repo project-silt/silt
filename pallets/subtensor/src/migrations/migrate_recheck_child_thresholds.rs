@@ -15,6 +15,11 @@ use sp_std::collections::btree_set::BTreeSet;
 /// rc6 testnet (no child relations). A chain born from rc7 or later code keeps its flags
 /// under the new rule from the start, so on a fresh genesis this re-derives the same flags
 /// (a no-op apart from the stamp).
+///
+/// No cursor (W7 low 1, Dec 10): past the cap the next upgrade starts again from the first
+/// relation, so on a chain with more than 4,096 entries it would never finish. No chain is
+/// near that today. If this migration is ever reused on a larger chain, give it a cursor
+/// (like `ChildkeyThresholdChecks`, drained in `on_idle`) instead of raising the cap.
 pub const MAX_RELATIONS: usize = 4096;
 
 pub fn migrate_recheck_child_thresholds<T: Config>() -> Weight {
