@@ -1,5 +1,5 @@
 use super::*;
-use frame_support::ensure;
+use frame_support::{ensure, traits::Contains};
 use frame_system::ensure_signed;
 use sp_std::vec::Vec;
 use subtensor_runtime_common::NetUid;
@@ -40,11 +40,13 @@ impl<T: Config> Pallet<T> {
         // Retrieve all hotkeys associated with this coldkey
         let hotkeys: Vec<T::AccountId> = OwnedHotkeys::<T>::get(coldkey.clone());
 
-        // Ensure that at least one of the associated hotkeys is registered on any network
+        // A registered hotkey on any network, or (Silt, Lee Dec 11) an NPoS validator coldkey,
+        // whose self-bond stands in for the registration burn as the guard on free storage.
         ensure!(
-            hotkeys
-                .iter()
-                .any(|hotkey| Self::is_hotkey_registered_on_any_network(hotkey)),
+            <T as Config>::IdentityEligible::contains(&coldkey)
+                || hotkeys
+                    .iter()
+                    .any(|hotkey| Self::is_hotkey_registered_on_any_network(hotkey)),
             Error::<T>::HotKeyNotRegisteredInNetwork
         );
 

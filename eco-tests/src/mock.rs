@@ -339,6 +339,7 @@ impl pallet_subtensor::Config for Test {
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
+    type IdentityEligible = frame_support::traits::Nothing;
     type WeightInfo = ();
     type AlphaAssets = AlphaAssets;
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;

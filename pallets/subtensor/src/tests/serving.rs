@@ -1269,3 +1269,51 @@ fn test_set_service_requires_a_validator_or_the_owner() {
         assert!(!Services::<Test>::contains_key(netuid, validator));
     });
 }
+
+fn set_identity_as(coldkey: U256) -> DispatchResult {
+    SubtensorModule::do_set_identity(
+        <<Test as Config>::RuntimeOrigin>::signed(coldkey),
+        b"Validator".to_vec(),
+        b"https://v.example".to_vec(),
+        vec![],
+        vec![],
+        vec![],
+        b"NPoS validator".to_vec(),
+        vec![],
+    )
+}
+
+// Silt (Lee, Dec 11): an NPoS validator coldkey may set an identity with no registered hotkey.
+#[test]
+fn npos_validator_coldkey_sets_identity_without_a_registered_hotkey() {
+    new_test_ext(1).execute_with(|| {
+        let validator = U256::from(71);
+        IDENTITY_ELIGIBLE.with(|v| v.borrow_mut().push(validator));
+        assert_ok!(set_identity_as(validator));
+        assert_eq!(
+            IdentitiesV2::<Test>::get(validator).expect("identity stored").name,
+            b"Validator".to_vec()
+        );
+        IDENTITY_ELIGIBLE.with(|v| v.borrow_mut().clear());
+    });
+}
+
+// A coldkey that is neither a validator nor owns a registered hotkey (e.g. a nominator) is refused.
+#[test]
+fn coldkey_outside_the_validator_set_still_needs_a_registered_hotkey() {
+    new_test_ext(1).execute_with(|| {
+        let validator = U256::from(71);
+        let nominator = U256::from(72);
+        IDENTITY_ELIGIBLE.with(|v| v.borrow_mut().push(validator));
+        assert_noop!(
+            set_identity_as(nominator),
+            Error::<Test>::HotKeyNotRegisteredInNetwork
+        );
+        IDENTITY_ELIGIBLE.with(|v| v.borrow_mut().clear());
+        // Leaving the validator set removes the exemption for later updates.
+        assert_noop!(
+            set_identity_as(validator),
+            Error::<Test>::HotKeyNotRegisteredInNetwork
+        );
+    });
+}

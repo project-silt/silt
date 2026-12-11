@@ -413,6 +413,7 @@ impl pallet_subtensor::Config for Test {
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
+    type IdentityEligible = frame_support::traits::Nothing;
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;
