@@ -140,7 +140,9 @@ GENESIS_STORAGE_ALLOW = {
                         "SubnetMechanism", "SubnetOwner", "SubnetRegistrationStartBlock", "SubnetState",
                         "SubnetworkN", "Tempo", "TokenSymbol", "TotalAlphaStaked", "TotalHotkeyAlpha",
                         "TotalHotkeySharesV2", "TotalIssuance", "TotalNetworks", "Uids", "ValidatorPermit",
-                        "ValidatorTrust", "SiltMinted"],
+                        "ValidatorTrust", "SiltMinted",
+                        # G-C1: every migration stamped done, so none runs on v2 state.
+                        "HasMigrationRun"],
     "Sudo": ["Key"],
     "System": ["Account", "BlockHash", "BlockWeight", "LastRuntimeUpgrade", "ParentHash",
                "UpgradedToTripleRefCount", "UpgradedToU32RefCount", "Number", "ExtrinsicCount"],

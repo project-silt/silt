@@ -4912,3 +4912,74 @@ fn test_staking_hotkeys_cleanup_preserves_stake_added_between_passes() {
         );
     });
 }
+
+// ---------------------------------------------------------------- G-C1 (W7, Dec 10)
+
+/// The modules `on_runtime_upgrade` may call. Each is a Silt v2 migration with a test that
+/// applies it to a copy of a real v2 chain's state (runtime/tests/upgrade_from_spec.rs).
+const ALLOWED_UPGRADE_MIGRATIONS: &[&str] = &["migrate_recheck_child_thresholds"];
+
+#[test]
+fn on_runtime_upgrade_calls_only_silt_v2_migrations() {
+    // G-C1: upstream migrations are guarded only by stamps; on a v2 chain they would run
+    // against live v2 state at the first set_code. None may be wired back in.
+    let hooks = include_str!("../macros/hooks.rs");
+    let start = hooks.find("fn on_runtime_upgrade()").expect("the hook");
+    let end = start + hooks[start..].find("\n        }\n").expect("its end");
+    let body = &hooks[start..end];
+    let mut called = Vec::new();
+    let mut rest = body;
+    while let Some(i) = rest.find("migrations::") {
+        let tail = &rest[i + "migrations::".len()..];
+        let name: String = tail.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        called.push(name);
+        rest = tail;
+    }
+    for name in &called {
+        assert!(ALLOWED_UPGRADE_MIGRATIONS.contains(&name.as_str()), "on_runtime_upgrade calls {name}, not a Silt v2 migration");
+    }
+    assert_eq!(called.len(), ALLOWED_UPGRADE_MIGRATIONS.len());
+}
+
+#[test]
+fn every_migration_name_is_listed() {
+    // A new migration's `HasMigrationRun` name must be in UPSTREAM_MIGRATION_NAMES or
+    // SILT_MIGRATION_NAMES, so the v2 genesis stamps it as done.
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/migrations");
+    let listed: Vec<&[u8]> = crate::migrations::UPSTREAM_MIGRATION_NAMES
+        .iter()
+        .chain(crate::migrations::SILT_MIGRATION_NAMES)
+        .copied()
+        .collect();
+    let mut checked = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let text = std::fs::read_to_string(&path).unwrap();
+        if path.file_name().unwrap() == "mod.rs" {
+            continue;
+        }
+        for quote in ["b\"", "let migration_name = \""] {
+            for (i, _) in text.match_indices(quote) {
+                let tail = &text[i + quote.len()..];
+                let name: String = tail.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_').collect();
+                if name.is_empty() || !tail[name.len()..].starts_with('"') {
+                    continue;
+                }
+                checked += 1;
+                assert!(listed.contains(&name.as_bytes()), "{}: {name} is not listed", path.display());
+            }
+        }
+    }
+    assert!(checked > 60);
+}
+
+#[test]
+fn the_v2_genesis_stamps_every_migration_as_done() {
+    use sp_runtime::BuildStorage;
+    let storage = crate::GenesisConfig::<Test>::default().build_storage().unwrap();
+    sp_io::TestExternalities::new(storage).execute_with(|| {
+        for name in crate::migrations::UPSTREAM_MIGRATION_NAMES.iter().chain(crate::migrations::SILT_MIGRATION_NAMES) {
+            assert!(HasMigrationRun::<Test>::get(name.to_vec()), "{}", String::from_utf8_lossy(name));
+        }
+    });
+}

@@ -6,7 +6,7 @@
 //!
 //!     silt_pq address <uri>                      -> {"uri", "ss58", "crypto"}
 //!     silt_pq seed <uri>                         -> {"uri", "seed"}   (the 32-byte master seed)
-//!     silt_pq submit <ws> <uri> <call-hex> [--finalized]
+//!     silt_pq submit <ws> <uri> <call-hex | @file> [--finalized]
 //!                                                -> {"success", "block_number", "message", ...}
 //!     silt_pq sign-offchain <uri> <domain> <msg-hex>
 //!                                                -> {"ss58", "proof", "proof_b64"}
@@ -80,7 +80,13 @@ fn main() {
         Some("submit") if args.len() >= 4 => {
             let finalized = args.iter().any(|a| a == "--finalized");
             let key = Keypair::from_seed(&seed(&args[2]), crypto).unwrap();
-            let call = hex::decode(args[3].trim_start_matches("0x"))
+            // `@<file>` reads the call hex from a file: a set_code call is megabytes, past the
+            // kernel's 128 KiB limit on one command-line argument.
+            let call_hex = match args[3].strip_prefix('@') {
+                Some(path) => std::fs::read_to_string(path).unwrap_or_else(|e| fail(&format!("{path}: {e}"))),
+                None => args[3].clone(),
+            };
+            let call = hex::decode(call_hex.trim().trim_start_matches("0x"))
                 .unwrap_or_else(|_| fail("bad call hex"));
             let client = Client::connect(args[1].clone()).unwrap_or_else(|e| fail(&e.to_string()));
             // CheckMetadataHash mode 1 (W6 T-MH1), the default since W7's re-check: the

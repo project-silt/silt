@@ -48,152 +48,19 @@ mod hooks {
         }
 
         fn on_runtime_upgrade() -> frame_support::weights::Weight {
-            // --- Migrate storage
+            // Silt v2: only Silt's own migrations run here. Every Silt v2 chain starts from a
+            // fresh genesis written by v2 code, already in the current storage format, so no
+            // upstream Bittensor migration ever applies to one. They used to be listed here,
+            // guarded only by `HasMigrationRun` stamps that a v2 genesis never writes, so the
+            // FIRST set_code on a v2 chain would have run all of them against live v2 state
+            // (starting subnet emissions, moving ownership to a hard-coded Bittensor
+            // foundation key, deleting netuids 3 and 21, ...). Found by the rc7 upgrade
+            // rehearsal (runtime/tests/upgrade_from_spec.rs). Add a Silt migration here only
+            // with a test that applies it to a copy of a real v2 chain's state.
             let mut weight = frame_support::weights::Weight::from_parts(0, 0);
-
-            // Hex encoded foundation coldkey
-            let hex = hex_literal::hex![
-                "feabaafee293d3b76dae304e2f9d885f77d2b17adab9e17e921b321eccd61c77"
-            ];
             weight = weight
-                // Initializes storage version (to 1)
-                .saturating_add(migrations::migrate_to_v1_separate_emission::migrate_to_v1_separate_emission::<T>())
-                // Storage version v1 -> v2
-                .saturating_add(migrations::migrate_to_v2_fixed_total_stake::migrate_to_v2_fixed_total_stake::<T>())
-                // Silt: migrate_create_root_network removed (no root network).
-                // Storage version v2 -> v3
-                .saturating_add(migrations::migrate_transfer_ownership_to_foundation::migrate_transfer_ownership_to_foundation::<T>(
-                    hex,
-                ))
-                // Storage version v3 -> v4
-                .saturating_add(migrations::migrate_delete_subnet_21::migrate_delete_subnet_21::<T>())
-                // Storage version v4 -> v5
-                .saturating_add(migrations::migrate_delete_subnet_3::migrate_delete_subnet_3::<T>())
-                // Populate OwnedHotkeys map for coldkey swap. Doesn't update storage vesion.
-                // Storage version v6 -> v7
-                .saturating_add(migrations::migrate_populate_owned_hotkeys::migrate_populate_owned::<T>())
-                // Migrate Commit-Reval 2.0
-                .saturating_add(migrations::migrate_commit_reveal_v2::migrate_commit_reveal_2::<T>())
-				// Fix the IsNetworkMember map to be consistent with other storage maps
-				.saturating_add(migrations::migrate_fix_is_network_member::migrate_fix_is_network_member::<T>())
-				.saturating_add(migrations::migrate_subnet_volume::migrate_subnet_volume::<T>())
-				// Set the min burn across all subnets to a new minimum
-				.saturating_add(migrations::migrate_set_min_burn::migrate_set_min_burn::<T>())
-				// Set the min difficulty across all subnets to a new minimum
-				.saturating_add(migrations::migrate_set_min_difficulty::migrate_set_min_difficulty::<T>())
-                // Remove Stake map entries
-				.saturating_add(migrations::migrate_remove_stake_map::migrate_remove_stake_map::<T>())
-                // Remove unused maps entries
-				.saturating_add(migrations::migrate_remove_unused_maps_and_values::migrate_remove_unused_maps_and_values::<T>())
-                // Set last emission block number for all existed subnets before start call feature applied
-                .saturating_add(migrations::migrate_set_first_emission_block_number::migrate_set_first_emission_block_number::<T>())
-                // Remove all zero value entries in TotalHotkeyAlpha
-                .saturating_add(migrations::migrate_remove_zero_total_hotkey_alpha::migrate_remove_zero_total_hotkey_alpha::<T>())
-                // Wipe existing items to prevent bad decoding for new type
-                .saturating_add(migrations::migrate_upgrade_revealed_commitments::migrate_upgrade_revealed_commitments::<T>())
-                // Set subtoken enabled for all existed subnets
-                .saturating_add(migrations::migrate_set_subtoken_enabled::migrate_set_subtoken_enabled::<T>())
-                // Remove all entries in TotalHotkeyColdkeyStakesThisInterval
-                .saturating_add(migrations::migrate_remove_total_hotkey_coldkey_stakes_this_interval::migrate_remove_total_hotkey_coldkey_stakes_this_interval::<T>())
-                // Wipe the deprecated RateLimit storage item in the commitments pallet
-                .saturating_add(migrations::migrate_remove_commitments_rate_limit::migrate_remove_commitments_rate_limit::<T>())
-                // Remove all entries in orphaned storage items
-                .saturating_add(
-                    migrations::migrate_orphaned_storage_items::migrate_orphaned_storage_items::<T>(
-                    ),
-                )
-                // Reset bonds moving average
-                .saturating_add(migrations::migrate_reset_bonds_moving_average::migrate_reset_bonds_moving_average::<T>())
-                // Reset max burn
-                .saturating_add(migrations::migrate_reset_max_burn::migrate_reset_max_burn::<T>())
-                // Migrate ColdkeySwapScheduled structure to new format
-                .saturating_add(migrations::migrate_coldkey_swap_scheduled::migrate_coldkey_swap_scheduled::<T>())
-                // Fix the owner disable the registration
-                .saturating_add(migrations::migrate_set_registration_enable::migrate_set_registration_enable::<T>())
-                // Migrate subnet symbols to fix the shift after subnet 81
-                .saturating_add(migrations::migrate_subnet_symbols::migrate_subnet_symbols::<T>())
-                // Migrate CRV3 add commit_block
-                .saturating_add(migrations::migrate_crv3_commits_add_block::migrate_crv3_commits_add_block::<T>())
-                // Migrate Commit-Reveal Settings
-                .saturating_add(migrations::migrate_commit_reveal_settings::migrate_commit_reveal_settings::<T>())
-                //Migrate CRV3 to TimelockedCommits
-                .saturating_add(migrations::migrate_crv3_v2_to_timelocked::migrate_crv3_v2_to_timelocked::<T>())
-                // Migrate last block rate limiting storage items
-                .saturating_add(migrations::migrate_rate_limiting_last_blocks::migrate_obsolete_rate_limiting_last_blocks_storage::<T>())
-                // Re-encode rate limit keys after introducing OwnerHyperparamUpdate variant
-                .saturating_add(migrations::migrate_rate_limit_keys::migrate_rate_limit_keys::<T>())
-                // Remove AddStakeBurn entries from LastRateLimitedBlock
-                .saturating_add(migrations::migrate_remove_add_stake_burn_rate_limit::migrate_remove_add_stake_burn_rate_limit::<T>())
-                // Migrate remove network modality
-                .saturating_add(migrations::migrate_remove_network_modality::migrate_remove_network_modality::<T>())
-                // Silt: network immunity, subnet limit, lock reduction, subnet-locked and
-                // lock-cost-2500 migrations removed: subnets are permanent and registration burns.
-                // Cleanup child/parent keys
-                .saturating_add(migrations::migrate_fix_childkeys::migrate_fix_childkeys::<T>())
-                // Migrate AutoStakeDestinationColdkeys
-                .saturating_add(migrations::migrate_auto_stake_destination::migrate_auto_stake_destination::<T>())
-                // Migrate Kappa to default (0.5)
-                .saturating_add(migrations::migrate_kappa_map_to_default::migrate_kappa_map_to_default::<T>())
-                // Remove obsolete map entries
-                .saturating_add(migrations::migrate_remove_tao_dividends::migrate_remove_tao_dividends::<T>())
-                // Migrate pending emissions
-                .saturating_add(migrations::migrate_pending_emissions::migrate_pending_emissions::<T>())
-                // Remove old identity map entries(Identities, SubnetIdentities, SubnetIdentitiesV2)
-                .saturating_add(migrations::migrate_remove_old_identity_maps::migrate_remove_old_identity_maps::<T>())
-                // Remove unknown neuron axon, certificate prom
-                .saturating_add(migrations::migrate_remove_unknown_neuron_axon_cert_prom::migrate_remove_unknown_neuron_axon_cert_prom::<T>())
-                // Fix staking hot keys
-                .saturating_add(migrations::migrate_fix_staking_hot_keys::migrate_fix_staking_hot_keys::<T>())
-                // Migrate coldkey swap scheduled to announcements
-                .saturating_add(migrations::migrate_coldkey_swap_scheduled_to_announcements::migrate_coldkey_swap_scheduled_to_announcements::<T>())
-                // Migration for new Neuron Registration
-                .saturating_add(migrations::migrate_clear_deprecated_registration_maps::migrate_clear_deprecated_registration_maps::<T>())
-                // Migrate fix bad hk swap
-                .saturating_add(migrations::migrate_fix_bad_hk_swap::migrate_fix_bad_hk_swap::<T>())
-                // Remove deprecated conviction lock storage.
-                .saturating_add(migrations::migrate_remove_deprecated_conviction_maps::migrate_remove_deprecated_conviction_maps::<T>())
-                // Reset testnet conviction lock storage before deploying the current design.
-                .saturating_add(migrations::migrate_reset_tnet_conviction_locks::migrate_reset_tnet_conviction_locks::<T>())
-                // Seed LastEpochBlock for dynamic-tempo / owner-triggered-epochs feature
-                .saturating_add(migrations::migrate_dynamic_tempo::migrate_dynamic_tempo::<T>())
-                // Populate locking reverse map.
-                .saturating_add(migrations::migrate_populate_locking_coldkeys::migrate_populate_locking_coldkeys::<T>())
-                // Fix lock state left behind by subnet-scoped hotkey swaps.
-                .saturating_add(migrations::migrate_fix_subnet_hotkey_lock_swaps::migrate_fix_subnet_hotkey_lock_swaps::<T>())
-                // Remove orphan SubnetIdentitiesV3 entries left for recycled netuids.
-                .saturating_add(migrations::migrate_clear_orphan_subnet_identities_v3::migrate_clear_orphan_subnet_identities_v3::<T>())
-                // Backfill the O(1) aggregate used by the voting-power precompile.
-                .saturating_add(migrations::migrate_total_voting_power::migrate_total_voting_power::<T>())
-                // Backfill the per-subnet aggregate of all hotkey alpha stake.
-                .saturating_add(migrations::migrate_total_alpha_staked::migrate_total_alpha_staked::<T>())
-                // Repair stabilized SubnetAlphaOut undercounts caused by duplicated RAO-launch
-                // local dividends and legacy root dividends omitted from the root counter.
-                .saturating_add(migrations::migrate_fix_rao_alpha_out_accounting::migrate_fix_rao_alpha_out_accounting::<T>())
-                // Remove prior-generation alpha-asset counter offsets from recycled mainnet
-                // netuids without discarding burns accumulated by their current generations.
-                .saturating_add(migrations::migrate_rebase_recycled_alpha_asset_counters::migrate_rebase_recycled_alpha_asset_counters::<T>())
-                // Add pre-tracking burns to the generation-scoped AlphaBurned counters. This
-                // follows both AlphaOut repair and recycled-generation counter rebasing.
-                .saturating_add(migrations::migrate_backfill_historical_alpha_burned::migrate_backfill_historical_alpha_burned::<T>())
-                // Rebuild every hotkey's lock aggregates from the individual locks and drop
-                // the former owner aggregates.
-                .saturating_add(migrations::migrate_one_lock_bucket_per_hotkey::migrate_one_lock_bucket_per_hotkey::<T>())
-                // Drop the spender from gamma deposits and services; a deposit's hotkey spends it.
-                .saturating_add(migrations::migrate_drop_gamma_spenders::migrate_drop_gamma_spenders::<T>())
-                // Schedule the large storage-GC sweep. Actual work is bounded by the remaining
-                // on_idle weight over subsequent blocks.
-                .saturating_add(migrations::migrate_storage_bloat_v2::kickoff_storage_bloat_cleanup::<T>())
-                // Schedule stale StakingHotkeys relationship cleanup. It runs after storage GC
-                // and uses only otherwise-unused on_idle weight; normal operations stay enabled.
-                .saturating_add(migrations::migrate_cleanup_staking_hotkeys::kickoff_staking_hotkeys_cleanup::<T>());
-            // Silt: root-only migrations (create root network, fix root subnet TAO, fix root
-            // TAO/alpha-in, tune root registration, fix root pot shortfall) removed.
-            // Silt: phase-2 pool migrations (RAO pool seeding, subnet balances, swap v3
-            // cleanup, unactive-subnet pool reset, TAO-in refund block, TotalStake resync,
-            // total-issuance init) removed with the pools. The share-pool reconciliation
-            // and the subnet lifecycle backfill run from the runtime `Migrations` tuple instead
-            // of this hook, so try-runtime validates their pre/post-upgrade invariants against
-            // real network state.
+                // R-M4 (rc7): re-derive the child-key suspension flags under the per-subnet rule.
+                .saturating_add(migrations::migrate_recheck_child_thresholds::migrate_recheck_child_thresholds::<T>());
             weight
         }
 

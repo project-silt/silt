@@ -10,6 +10,15 @@ mod genesis {
             // Set initial total issuance from balances
             TotalIssuance::<T>::put(self.balances_issuance);
 
+            // Silt v2: stamp every migration as done. A v2 genesis is already in the current
+            // storage format, so none of them may ever run against it (G-C1).
+            for name in crate::migrations::UPSTREAM_MIGRATION_NAMES
+                .iter()
+                .chain(crate::migrations::SILT_MIGRATION_NAMES)
+            {
+                HasMigrationRun::<T>::insert(name.to_vec(), true);
+            }
+
             // Set start call delay if provided in genesis config
             if let Some(delay) = self.start_call_delay {
                 StartCallDelay::<T>::put(delay);

@@ -265,7 +265,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 500,
+    spec_version: 501,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -1240,40 +1240,12 @@ pub type TxExtension<const AUTHORIZED: bool = false> = (
     frame_metadata_hash_extension::CheckMetadataHash<Runtime>,
 );
 
-type Migrations = (
-    // Schedule bounded conversion; transitional staking getters read both formats.
-    pallet_subtensor::migrations::migrate_alpha_v2::Migration<Runtime>,
-    // Rebuild historically missing associations in bounded idle batches, after
-    // alpha conversion and the destructive storage/index cleanups finish.
-    pallet_subtensor::migrations::migrate_restore_staking_hotkeys::Migration<Runtime>,
-    // Silt: phase-2 `initialise_total_issuance` and `resync_total_stake` (pool TotalStake)
-    // migrations removed with the pools.
-    // Rewrite the denominator of the share pools identified by the production scan to the
-    // sum of their live shares, so every member is quoted exactly its fraction. One-shot,
-    // guarded by HasMigrationRun; try-runtime checks each target pool before and after.
-    pallet_subtensor::migrations::migrate_reconcile_share_pools::reconcile_share_pools::Migration<
-        Runtime,
-    >,
-    // Retry of the 464 share-pool reconcile: same targets, but does not stamp
-    // `HasMigrationRun` when a target is oversized or undecodable, so a later
-    // spec can try again. No-op when the pool is already consistent.
-    pallet_subtensor::migrations::migrate_reconcile_share_pools::reconcile_share_pools_v2::Migration<
-        Runtime,
-    >,
-    // Spec 480 (etao): seed every subnet's emission weight vector
-    // `[burn, recycle, owner, validator, miner]` from the legacy
-    // `SubnetOwnerCut` / `OwnerCutEnabled` state so the first post-upgrade block pays
-    // what the last pre-upgrade block did. One-shot, stamped in HasMigrationRun;
-    // try-runtime checks every seeded vector.
-    pallet_subtensor::migrations::migrate_seed_subnet_emission_weights::seed_subnet_emission_weights::Migration<
-        Runtime,
-    >,
-    // Spec 484: backfill the reporting-only lifecycle map from the active subnet set
-    // (Silt: subnets are permanent, so there is no dissolution queue).
-    // try-runtime compares the complete result with a pre-upgrade snapshot and checks the
-    // one-shot marker.
-    pallet_subtensor::migrations::migrate_subnet_state::subnet_state::Migration<Runtime>,
-);
+/// Silt v2: no upstream Bittensor migrations. A v2 chain starts from a fresh genesis in the
+/// current storage format, and the upstream entries (alpha v2 conversion, staking-hotkey
+/// restore, share-pool reconcile, emission-weight seeding, subnet-state backfill) are guarded
+/// only by `HasMigrationRun` stamps a v2 genesis never writes, so the first set_code would
+/// have run them against live v2 state. Silt's own migrations run from the pallets' hooks.
+type Migrations = ();
 
 // Unchecked extrinsic type as expected by this runtime.
 pub use hashed_extrinsic::UncheckedExtrinsic;

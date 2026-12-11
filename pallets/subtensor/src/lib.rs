@@ -1430,9 +1430,10 @@ pub mod pallet {
     pub type ChildkeyThresholdChecks<T: Config> =
         StorageMap<_, Blake2_128Concat, T::AccountId, (), OptionQuery>;
 
-    /// MAP ( parent ) --> () | Parents whose total stake is below `StakeThreshold`. Their child
-    /// relations stay stored but are inert (hidden from `get_children` / `get_parents`)
-    /// except on subnets they own, until they qualify again.
+    /// MAP ( parent ) --> () | Parents below `StakeThreshold` on some subnet where they have
+    /// children (stake on that subnet only, R-M4). Their relations on each such subnet stay
+    /// stored but are inert (hidden from `get_children` / `get_parents`) except on subnets
+    /// they own, until they qualify again.
     #[pallet::storage]
     pub type ChildkeyThresholdSuspended<T: Config> =
         StorageMap<_, Blake2_128Concat, T::AccountId, (), OptionQuery>;
