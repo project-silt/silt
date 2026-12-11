@@ -52,8 +52,8 @@ contracts alongside native Substrate extrinsics.
 | Python SDK | [`sdk/python/`](./sdk/python/) | The `bittensor` package and `btcli` CLI. Generated from chain metadata so reads, writes, and docs cannot drift. |
 | Documentation | [`docs/`](./docs/) | Source for bittensor.com/docs. `docs/tx/`, `docs/query/`, and `docs/errors/` are generated — do not hand-edit. |
 | Website | [`website/`](./website/) | Yarn + Turbo monorepo; `apps/bittensor-website` renders marketing pages and these docs. |
-| Tests | [`ts-tests/`](./ts-tests/), [`clones/`](./clones/), [`eco-tests/`](./eco-tests/) | Moonwall/zombienet integration tests, mainnet-clone regression harness, indexer contract tests. |
-| Operations | [`chainspecs/`](./chainspecs/), [`scripts/`](./scripts/), [`Dockerfile`](./Dockerfile) | Chain specs, CI/dev scripts, production and localnet Docker images. |
+| Tests | [`ts-tests/`](./ts-tests/), [`eco-tests/`](./eco-tests/), [`runtime/tests/`](./runtime/tests/) | Moonwall/zombienet integration tests, indexer contract tests, and the runtime-upgrade rehearsal on a copy of Silt chain state. |
+| Operations | [`silt/migration/`](./silt/migration/), [`scripts/`](./scripts/), [`Dockerfile`](./Dockerfile) | Silt v2 genesis tooling (chain specs are built and verified there, never committed from Bittensor), CI/dev scripts, Docker images. |
 
 Deeper map: [Repository layout](https://bittensor.com/docs/internals/repo-layout).
 
@@ -73,8 +73,8 @@ repo keeps those surfaces in sync:
    bittensor.com/docs always matches what `btcli` and `import bittensor` expose.
 
 3. **CI validates the whole stack.** On every PR, Rust checks run alongside a
-   [mainnet-clone upgrade](https://bittensor.com/docs/internals/mainnet-clone)
-   (your runtime applied to a copy of live state), Python SDK suites, and a docs
+   runtime-upgrade rehearsal (`runtime/tests/upgrade_from_spec.rs`: your runtime
+   applied to a copy of a real Silt chain's state), Python SDK suites, and a docs
    build. Runtime migrations are replayed with try-runtime.
 
 4. **Release train.** Merging to `main` builds the runtime once (deterministic

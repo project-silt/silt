@@ -13,7 +13,7 @@ runtime change against everything it might break.
 |-----------|------------|
 | `pallets/` | The FRAME pallets — the chain's business logic. `pallets/subtensor/` is the core (staking, subnets, emissions, consensus); others include `swap` (liquidity), `admin-utils`, `commitments`, `crowdloan`, `drand`, `limit-orders`, `proxy`, `shield`, `transaction-fee`, `utility` |
 | `runtime/` | Composes the pallets into the actual runtime (`construct_runtime!`), plus migrations, runtime APIs, and the [`spec_version`](/code/runtime/src/lib.rs#L238) (`runtime/src/lib.rs`) — bump it to ship a release |
-| `node/` | The node binary: networking, RPC, chain specs for each network (`node/src/chain_spec/`), and the `build-patched-spec` subcommand used by [mainnet clone testing](/docs/internals/mainnet-clone) |
+| `node/` | The node binary: networking, RPC, chain specs for each network (`node/src/chain_spec/`) |
 | `precompiles/` | EVM precompiles exposing substrate functionality (staking, balance transfers, …) to EVM contracts |
 | `chain-extensions/` | ink!/wasm contract chain extensions — the substrate-side counterpart of `ink-contract/` (see [Wasm contracts](/docs/internals/wasm-contracts)) |
 | `primitives/` | Small shared crates: `safe-math`, `share-pool`, `swap-interface` |
@@ -27,7 +27,6 @@ runtime change against everything it might break.
 | Directory | What it is |
 |-----------|------------|
 | `ts-tests/` | Moonwall/zombienet TypeScript integration tests ([Testing](/docs/internals/testing)) |
-| `clones/` | Mainnet-clone harness: scripts + JS regression tests ([Mainnet clone testing](/docs/internals/mainnet-clone)) |
 | `eco-tests/` | Indexer contract tests, excluded from the workspace ([Eco-tests](/docs/internals/eco-tests)) |
 
 ## SDK, docs, web
@@ -48,7 +47,6 @@ binding crate per language, and one product directory per language surface.
 
 | Directory / file | What it is |
 |------------------|------------|
-| `chainspecs/` | Committed chain specs. The raw finney/testfinney specs are loaded by docker-compose and the clone scripts; **all six files are genesis anchors** for `scripts/build_all_chainspecs.sh` — the genesis wasm is not reproducible, so never delete them |
 | `snapshot.json` | Genesis state loaded by the embedded finney/test_finney chain specs and bundled into Docker images |
 | `scripts/` | CI and developer scripts — each one documented in [Repository scripts](/docs/internals/scripts) |
 | `.github/workflows/` | CI: PR checks, the [release train](/docs/internals/release-process), Docker publishing |

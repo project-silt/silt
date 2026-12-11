@@ -19,7 +19,6 @@ mod benchmarking;
 mod chain_spec;
 mod cli;
 mod client;
-mod clone_spec;
 mod command;
 mod consensus;
 mod dev_keystore;
