@@ -75,6 +75,9 @@ pub const MIN_ADMISSIONS_PER_EPOCH: u32 = 4;
 /// Queue pops (admissions, returns and stale skips) per block.
 pub const MAX_ADMISSIONS_PER_BLOCK: u32 = 64;
 pub const MAX_MISSED_LED_SLOTS: u8 = 3;
+/// Where genesis.py writes the predecessor record of a chain migrated from Silt v1
+/// (silt/migration/genesis.py `PREDECESSOR_KEY`).
+pub const PREDECESSOR_KEY: &[u8] = b"silt:v2:predecessor";
 pub const MAX_MISSED_VOTE_SETS: u8 = 2;
 pub const MAX_SKIPPED_SLOTS_COUNTED: u64 = 64;
 pub const FORCED_CHANGE_DELAY: u32 = 10;
@@ -535,6 +538,8 @@ pub mod pallet {
         /// Session-driven: the equivocation happened more than [`OFFENCE_MAX_AGE_SESSIONS`]
         /// sessions ago (or before the kept session history): too old to slash.
         ProofTooOld,
+        /// A public dev seat key (anyone can recompute its seed) on a real chain (R-M3).
+        DevKey,
     }
 
     // ---------------------------------------------------------------- hooks
@@ -858,6 +863,12 @@ impl<T: Config> Pallet<T> {
         end.saturating_sub(CurrentSlot::<T>::get())
     }
 
+    /// True on a chain migrated from Silt v1 (mainnet, testnet, rehearsals): genesis.py writes
+    /// the predecessor record under this key. Built-in dev and local chains have none.
+    pub fn is_real_chain() -> bool {
+        frame_support::storage::unhashed::exists(PREDECESSOR_KEY)
+    }
+
     /// Validate a new consensus key and its proof of possession. Returns its hash.
     fn check_new_key(who: &T::AccountId, key: &ConsensusKey, pop: &Signature) -> Result<KeyHash, DispatchError> {
         ensure!(key.scheme == primitives::SCHEME_MLDSA65, Error::<T>::BadKeyScheme);
@@ -865,6 +876,12 @@ impl<T: Config> Pallet<T> {
         let key_hash = key.key_hash();
         ensure!(!BannedKeys::<T>::contains_key(key_hash), Error::<T>::KeyBanned);
         ensure!(!KeyOwner::<T>::contains_key(key_hash), Error::<T>::KeyInUse);
+        // R-M3: on a real chain (one migrated from Silt v1: its genesis holds the predecessor
+        // record) no seat may rotate to a public dev key. Dev and local chains still can.
+        ensure!(
+            !(Self::is_real_chain() && primitives::dev_keys::is_dev_seat_key(&key_hash)),
+            Error::<T>::DevKey
+        );
         let payload = primitives::pop_payload(&GenesisHash::<T>::get(), who, &key_hash);
         ensure!(key.verify(context::SEAT_POP, &payload, pop), Error::<T>::BadProofOfPossession);
         Ok(key_hash)

@@ -169,7 +169,7 @@ def public_dev_keys() -> tuple[set[str], set[str]]:
     accounts = json.load(open(os.path.join(here, "..", "..", "node", "src", "chain_spec", "dev_accounts.json")))
     seats = json.load(open(os.path.join(here, "dev_seat_keys.json")))
     return ({h(ss58_decode(a["ss58"])) for a in accounts["accounts"]},
-            {v.lower() for v in seats["key_hashes"].values()})
+            {v.lower() for v in seats["key_hashes"].values()} | {v.lower() for v in seats["all_key_hashes"]})
 
 
 def key_hash(key: bytes) -> str:
@@ -400,21 +400,27 @@ def plan_genesis(export: dict, params: dict) -> dict:
             if not rejects_legacy_public_keys(raw) and h(raw) not in legacy:
                 raise GenesisError(f"{role} {ss58_encode(raw)} could be a classical key: use a "
                                    "fixed ML-DSA-65 or Falcon account, or a Silt v1 account")
-        # Public dev keys (G-M2): anyone can recompute their seeds. A dev seat key as the
-        # validator key would let anyone produce and finalize every block; dev accounts among
-        # the stewards would let anyone hold sudo for 90 days.
-        dev_accounts, dev_seat_hashes = public_dev_keys()
-        roles.append(("ed_sponsor", unhex(sponsor)))
-        roles += [("testnet transfer source", unhex(m["from"])) for m in moved]
-        for role, raw in roles:
-            if h(raw) in dev_accounts:
-                raise GenesisError(f"{role} {ss58_encode(raw)} is a public dev account")
-        if key_hash(session_key) in dev_seat_hashes:
-            raise GenesisError("validator.session_key is a public dev seat key")
         if sudo and sudo.get("multisig"):
             people = [h(ss58_decode(s)) for s in sudo["multisig"]["signatories"]] + [h(unhex(stash))]
             if len(set(people)) != len(people):
                 raise GenesisError("the stewards and the validator stash must be distinct accounts")
+    # Public dev keys (G-M2, R-M3), on every network genesis.py builds, rehearsals included:
+    # anyone can recompute their seeds. A dev seat key as the validator key would let anyone
+    # produce and finalize every block; dev accounts among the stewards would let anyone hold
+    # sudo for 90 days.
+    dev_accounts, dev_seat_hashes = public_dev_keys()
+    dev_roles = [("validator stash", unhex(stash)), ("ed_sponsor", unhex(sponsor))]
+    if sudo and sudo.get("multisig"):
+        dev_roles += [("steward", ss58_decode(s)) for s in sudo["multisig"]["signatories"]]
+    elif sudo:
+        dev_roles.append(("sudo", ss58_decode(sudo["account"])))
+    dev_roles += [("testnet transfer target", unhex(m["to"])) for m in moved]
+    dev_roles += [("testnet transfer source", unhex(m["from"])) for m in moved]
+    for role, raw in dev_roles:
+        if h(raw) in dev_accounts:
+            raise GenesisError(f"{role} {ss58_encode(raw)} is a public dev account")
+    if key_hash(session_key) in dev_seat_hashes:
+        raise GenesisError("validator.session_key is a public dev seat key")
     validator = {"stash": stash, "self_stake": VALIDATOR_SELF_STAKE, "session_key": h(session_key),
                  "session_key_hash": key_hash(session_key), "legacy_account": stash in legacy}
     return {"balances": dict(sorted(balance.items())), "validator": validator, "dust": dust,

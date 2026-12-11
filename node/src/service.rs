@@ -72,6 +72,21 @@ fn slot_now(slot_ms: u64) -> SlotProvider {
 }
 
 #[allow(clippy::expect_used, clippy::type_complexity)]
+/// A real network: a live spec, an id naming mainnet, testnet or the v1 chain, or a genesis
+/// migrated from Silt v1 (it holds the predecessor record, which the chain type and id cannot
+/// fake away). Dev keys and the no-watermark build are refused there (R-M3, C-L4).
+pub fn is_real_network(spec: &dyn sc_service::ChainSpec) -> bool {
+    let local = matches!(spec.chain_type(), sc_service::ChainType::Local | sc_service::ChainType::Development);
+    let id = spec.id();
+    let named = ["mainnet", "testnet", "silt-pq"].iter().any(|n| id.contains(n));
+    !local
+        || named
+        || spec
+            .as_storage_builder()
+            .build_storage()
+            .map_or(true, |s| s.top.contains_key(pallet_silt_seats::PREDECESSOR_KEY))
+}
+
 pub fn new_partial(
     config: &Configuration,
     options: Option<&SiltOptions>,
@@ -139,6 +154,22 @@ pub fn new_partial(
         }
         None => Arc::new(SeatKeystore::in_memory()),
     };
+    // R-M3: public dev seat keys (`--alice`, `--one`, `seat-key insert-dev`) never run on a
+    // real chain: anyone can recompute their seeds and sign as that seat.
+    if options.is_some() && is_real_network(&*config.chain_spec) {
+        if config.dev_key_seed.is_some() {
+            return Err(ServiceError::Other(format!(
+                "dev seat keys (--alice, --one, ...) are refused on chain {}",
+                config.chain_spec.id()
+            )));
+        }
+        if let Some(kh) = keystore.key_hashes().into_iter().find(sp_silt_consensus::dev_keys::is_dev_seat_key) {
+            return Err(ServiceError::Other(format!(
+                "the seat keystore holds the public dev key {kh:?}; it is refused on chain {}",
+                config.chain_spec.id()
+            )));
+        }
+    }
     if let (Some(_), Some(seed)) = (options, config.dev_key_seed.as_ref()) {
         let kh = keystore
             .insert_unused_seed(sp_silt_consensus::dev_seed(seed))
