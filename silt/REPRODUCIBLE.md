@@ -14,12 +14,17 @@ an ordinary `cargo build` does not.
 
 ```
 git checkout <the tagged commit>
-silt/repro/build.sh --clean linux/amd64 out/  # the canonical platform (also the default)
-cat out/SHA256SUMS
+silt/repro/build.sh --clean linux/amd64 ~/silt-out/  # the canonical platform (also the default)
+cat ~/silt-out/SHA256SUMS
 ```
 
 - The checkout must be clean: `build.sh` refuses to run if `git status --porcelain` shows
   anything, because an uncommitted or untracked file could change the wasm (RB-1).
+- `build.sh` builds `git archive HEAD`, unpacked into a new directory outside the checkout, and
+  never the working tree itself (RB-7). An ignored file, such as a `.cargo/config.toml`, is in
+  no `git status` and could still change the wasm; the archive leaves out everything that isn't
+  in the commit. The output directory defaults to `$TMPDIR/silt-runtime-out-<commit>`, and one
+  inside the checkout is refused.
 - `--clean` builds on new volumes named for the run (`silt-repro-cargo-<arch>-<run>`, and the
   same for `git` and `target`) and deletes them after a successful build, so nothing from an
   earlier build is reused (RB-2). Releases are always built with `--clean`.
@@ -40,7 +45,7 @@ cat out/SHA256SUMS
     its volumes and finishes; the resume does not change the output.
 - `JOBS` (default 2) sets cargo's parallelism. It does not change the output.
 - Set `REPRO_MEM` to cap the container's memory.
-- `out/SHA256SUMS` lists two files:
+- `SHA256SUMS` in the output directory lists two files:
   - `node_subtensor_runtime.compact.compressed.wasm`: the bytes stored under `:code`. Its
     sha256 is `--expected-code-sha256` and `params.runtime_code_sha256`.
   - `node_subtensor_runtime.compact.wasm`: the same before zstd compression.
@@ -49,7 +54,7 @@ cat out/SHA256SUMS
   - the sha256 of `Cargo.lock`;
   - the wasm profile;
   - the architecture.
-- `silt/repro/build.sh linux/amd64 out/ node` also builds `node-subtensor` in the same container.
+- `silt/repro/build.sh linux/amd64 ~/silt-out/ node` also builds `node-subtensor` in the same container.
   - The node embeds the runtime and writes it into a new chain's genesis `:code`.
   - `genesis.py build --node` therefore needs a node built this way. A node built elsewhere
     embeds a wasm built with other paths, and `genesis.py` refuses its `:code` against the
@@ -165,7 +170,7 @@ since rc9 (spec 502). "Clean" means the cargo and target volumes were deleted fi
 
 ## 5. For releases
 
-- Build the runtime with `silt/repro/build.sh --clean --vendor linux/amd64 out/`. For a new
+- Build the runtime with `silt/repro/build.sh --clean --vendor linux/amd64 ~/silt-out/`. For a new
   chain, also build the node by adding `node` at the end. Publish the commit and `SHA256SUMS`.
 - `--vendor` writes two archives, so the release can be rebuilt even after a source it
   depends on goes offline (RB-5):
