@@ -210,7 +210,7 @@ fn closed_calls_and_sudo_end_at_day_90() {
         assert!(npos::NposCallFilter::contains(&sudo_count));
         System::set_block_number(npos::STEWARD_UNTIL);
         assert!(!npos::NposCallFilter::contains(&sudo_count));
-        // Post-quantum accounts can never be switched off (they could be switched on).
+        // Post-quantum accounts are a constant (A-H1): the switch is closed both ways.
         let off = RuntimeCall::AdminUtils(
             pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { enabled: false },
         );
@@ -221,7 +221,7 @@ fn closed_calls_and_sudo_end_at_day_90() {
         assert!(!npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
             call: Box::new(off)
         })));
-        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
+        assert!(!npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
             call: Box::new(on)
         })));
         System::set_block_number(npos::STEWARD_UNTIL);
@@ -255,6 +255,82 @@ fn at_day_90_sudo_root_schedules_and_safe_mode_end() {
         // And the stewards cannot cancel slashes any more.
         let cancel = staking(pallet_staking::Call::cancel_deferred_slash { era: 1, slash_indices: vec![0] });
         assert!(cancel.dispatch(RuntimeOrigin::root()).is_err());
+    });
+}
+
+#[test]
+fn an_upgrade_authorized_before_day_90_cannot_be_applied_after_it() {
+    // C-H1: `apply_authorized_upgrade` needs no origin. The authorize/apply calls are always
+    // filtered, also under sudo, and the cutoff clears any authorization already stored.
+    ext().execute_with(|| {
+        run_to(1);
+        let hash = H256::repeat_byte(7);
+        for call in [
+            frame_system::Call::authorize_upgrade { code_hash: hash },
+            frame_system::Call::authorize_upgrade_without_checks { code_hash: hash },
+            frame_system::Call::apply_authorized_upgrade { code: vec![1, 2, 3] },
+        ] {
+            let call = RuntimeCall::System(call);
+            assert!(!npos::NposCallFilter::contains(&call));
+            assert!(!npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
+                call: Box::new(call.clone())
+            })));
+        }
+        // An authorization that got in anyway (here written directly) is gone at the cutoff,
+        // and applying is refused after it.
+        let key = frame_support::storage::storage_prefix(b"System", b"AuthorizedUpgrade");
+        System::do_authorize_upgrade(hash, false);
+        assert!(frame_support::storage::unhashed::exists(&key));
+        System::set_block_number(npos::STEWARD_UNTIL - 1);
+        produce(npos::STEWARD_UNTIL);
+        assert!(!frame_support::storage::unhashed::exists(&key));
+        let apply = RuntimeCall::System(frame_system::Call::apply_authorized_upgrade { code: vec![1, 2, 3] });
+        assert!(apply.dispatch(RuntimeOrigin::none()).is_err());
+    });
+}
+
+#[test]
+fn closed_calls_stay_closed_inside_every_wrapper() {
+    // A-H1 / C-L1: sudo dispatches as Root, which skips the base filter, so the sudo guard
+    // opens every wrapper that carries a call.
+    ext().execute_with(|| {
+        run_to(1);
+        let off = RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { enabled: false });
+        let b = |c: RuntimeCall| Box::new(c);
+        let wrapped = [
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::with_weight { call: b(off.clone()), weight: Default::default() }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::dispatch_as {
+                as_origin: Box::new(node_subtensor_runtime::OriginCaller::system(frame_system::RawOrigin::Root)),
+                call: b(off.clone()),
+            }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::if_else { main: b(off.clone()), fallback: b(off.clone()) }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::as_derivative { index: 0, call: b(off.clone()) }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::batch {
+                calls: vec![RuntimeCall::Utility(pallet_subtensor_utility::Call::with_weight {
+                    call: b(off.clone()),
+                    weight: Default::default(),
+                })],
+            }),
+            RuntimeCall::Scheduler(pallet_scheduler::Call::schedule {
+                when: 10,
+                maybe_periodic: None,
+                priority: 0,
+                call: b(off.clone()),
+            }),
+            RuntimeCall::System(frame_system::Call::set_storage { items: vec![] }),
+            RuntimeCall::System(frame_system::Call::kill_prefix { prefix: vec![], subkeys: 0 }),
+        ];
+        for w in wrapped {
+            assert!(npos::contains_closed(&w), "{w:?}");
+            assert!(!npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(w) })));
+        }
+        // The Root-only wrappers are closed even with an ordinary call inside.
+        let remark = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
+        let ww = RuntimeCall::Utility(pallet_subtensor_utility::Call::with_weight { call: b(remark.clone()), weight: Default::default() });
+        assert!(!npos::NposCallFilter::contains(&ww));
+        // An ordinary sudo call still runs before day 90.
+        let count = staking(pallet_staking::Call::set_validator_count { new: 2 });
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(count) })));
     });
 }
 

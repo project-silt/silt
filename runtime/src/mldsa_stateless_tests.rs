@@ -159,28 +159,15 @@ fn dispatch_failure_consumes_nonce_but_invalid_proof_does_not() {
 }
 
 #[test]
-fn admin_pause_blocks_stateless_auth_without_consuming_the_nonce() {
+fn the_old_admin_pause_cannot_stop_stateless_accounts() {
+    // A-H1: post-quantum accounts are always on. Even if the old storage
+    // flag is written directly, the runtime ignores it.
     ext().execute_with(|| {
         setup();
         let wallet = Wallet::new(100);
         fund(&wallet.account);
         let tx = wallet.sign(call());
-        let balance = Balances::free_balance(&wallet.account);
-        let account = frame_system::Account::<Runtime>::get(&wallet.account);
-        assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-            RuntimeOrigin::root(),
-            false
-        ));
-        assert!(Executive::apply_extrinsic(tx.clone()).is_err());
-        assert_eq!(
-            frame_system::Account::<Runtime>::get(&wallet.account),
-            account
-        );
-        assert_eq!(Balances::free_balance(&wallet.account), balance);
-        assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
-            RuntimeOrigin::root(),
-            true
-        ));
+        pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(false);
         assert_ok!(Executive::apply_extrinsic(tx).unwrap());
         assert_eq!(System::account_nonce(&wallet.account), 1);
         assert_registrationless(&wallet.account);

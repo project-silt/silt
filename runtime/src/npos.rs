@@ -399,12 +399,15 @@ impl frame_support::traits::PreInherents for StewardCutoff {
             return;
         }
         pallet_sudo::Key::<Runtime>::kill();
+        // An upgrade authorized before the cutoff could otherwise be applied by anyone after it
+        // (C-H1). The upgrade calls are also always filtered (see `always_closed`).
+        frame_support::storage::unhashed::kill(&frame_support::storage::storage_prefix(b"System", b"AuthorizedUpgrade"));
         pallet_staking::ForceEra::<Runtime>::put(pallet_staking::Forcing::NotForcing);
         pallet_staking::Invulnerables::<Runtime>::kill();
         pallet_safe_mode::EnteredUntil::<Runtime>::kill();
         let root: OriginCaller = frame_system::RawOrigin::Root.into();
         let mut reads = 0u64;
-        let mut writes = 4u64;
+        let mut writes = 5u64;
         let agendas: Vec<_> = pallet_scheduler::Agenda::<Runtime>::iter().collect();
         for (when, mut agenda) in agendas {
             reads = reads.saturating_add(1);
@@ -428,16 +431,35 @@ impl frame_support::traits::PreInherents for StewardCutoff {
     }
 }
 
-/// Staking calls nobody may make, not even sudo: governance knobs that would change the rules
-/// (silt/NPOS.md 5.5).
+/// Calls nobody may make, not even sudo: governance knobs that would change the rules
+/// (silt/NPOS.md 5.5), and ways around the cutoff or the post-quantum rule.
 pub fn always_closed(call: &RuntimeCall) -> bool {
     matches!(
         call,
-        // Switching post-quantum accounts off would freeze every Silt v1 account and the
-        // stewards' own multisig (PR3397-COMPARE.md 3). Switching on stays allowed.
-        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled {
-            enabled: false
-        }) | RuntimeCall::Staking(
+        // Post-quantum accounts are a constant (`Enabled = ConstBool<true>`, A-H1); the switch
+        // and its storage are inert, and the call is refused either way.
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { .. })
+        // The authorize/apply upgrade path (C-H1): `apply_authorized_upgrade` needs no origin, so
+        // an upgrade authorized before day 90 could be applied after it. Upgrades before day 90
+        // go through `sudo(System::set_code)` only.
+            | RuntimeCall::System(
+                frame_system::Call::authorize_upgrade { .. }
+                    | frame_system::Call::authorize_upgrade_without_checks { .. }
+                    | frame_system::Call::apply_authorized_upgrade { .. }
+                    // Raw storage writes could switch any rule off behind every filter (A-H1).
+                    | frame_system::Call::set_storage { .. }
+                    | frame_system::Call::kill_storage { .. }
+                    | frame_system::Call::kill_prefix { .. }
+            )
+        // Root-only wrappers that would carry a call past these checks (A-H1, C-L1). Nothing in
+        // Silt uses them: sudo calls the inner call directly.
+            | RuntimeCall::Utility(
+                pallet_utility::Call::dispatch_as { .. }
+                    | pallet_utility::Call::dispatch_as_fallible { .. }
+                    | pallet_utility::Call::with_weight { .. }
+                    | pallet_utility::Call::if_else { .. }
+            )
+            | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
                 | pallet_staking::Call::set_staking_configs { .. }
@@ -468,16 +490,47 @@ pub fn sudo_inner(call: &pallet_sudo::Call<Runtime>) -> Option<&RuntimeCall> {
     }
 }
 
-fn contains_closed(call: &RuntimeCall) -> bool {
-    if always_closed(call) {
+/// Whether `call` is, or wraps at any depth, an [`always_closed`] call. Every wrapper that
+/// carries a call is opened (A-H1): batches, derivatives, the Root wrappers, proxies,
+/// multisigs, the scheduler and nested sudo. A wrapper we do not know of is not opened, so a
+/// new wrapper pallet must be added here.
+pub fn contains_closed(call: &RuntimeCall) -> bool {
+    contains_closed_at(call, 0)
+}
+
+fn contains_closed_at(call: &RuntimeCall, depth: u32) -> bool {
+    // Deeper than any honest use: refuse rather than recurse without bound.
+    if depth > 8 || always_closed(call) {
         return true;
     }
+    let inner = |c: &RuntimeCall| contains_closed_at(c, depth.saturating_add(1));
     match call {
-        RuntimeCall::Utility(
+        RuntimeCall::Utility(u) => match u {
             pallet_utility::Call::batch { calls }
             | pallet_utility::Call::batch_all { calls }
-            | pallet_utility::Call::force_batch { calls },
-        ) => calls.iter().any(contains_closed),
+            | pallet_utility::Call::force_batch { calls } => calls.iter().any(inner),
+            pallet_utility::Call::as_derivative { call, .. }
+            | pallet_utility::Call::as_protected_derivative { call, .. }
+            | pallet_utility::Call::as_safe_derivative { call, .. }
+            | pallet_utility::Call::dispatch_as { call, .. }
+            | pallet_utility::Call::dispatch_as_fallible { call, .. }
+            | pallet_utility::Call::with_weight { call, .. } => inner(call),
+            pallet_utility::Call::if_else { main, fallback } => inner(main) || inner(fallback),
+            _ => false,
+        },
+        RuntimeCall::Sudo(s) => sudo_inner(s).is_some_and(inner),
+        RuntimeCall::Proxy(
+            pallet_proxy::Call::proxy { call, .. } | pallet_proxy::Call::proxy_announced { call, .. },
+        ) => inner(call),
+        RuntimeCall::Multisig(
+            pallet_multisig::Call::as_multi { call, .. } | pallet_multisig::Call::as_multi_threshold_1 { call, .. },
+        ) => inner(call),
+        RuntimeCall::Scheduler(
+            pallet_scheduler::Call::schedule { call, .. }
+            | pallet_scheduler::Call::schedule_named { call, .. }
+            | pallet_scheduler::Call::schedule_after { call, .. }
+            | pallet_scheduler::Call::schedule_named_after { call, .. },
+        ) => inner(call),
         _ => false,
     }
 }

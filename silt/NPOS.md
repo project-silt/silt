@@ -488,7 +488,9 @@ for it.
 As built (`runtime/src/npos.rs`):
 - `RootUntilDay90` is staking's `AdminOrigin` (`cancel_deferred_slash`, `restore_ledger`).
 - `sudo_allowed` refuses every sudo call from block 2,592,000, and any sudo call that wraps a
-  call from the "Blocked always" row (also inside `utility` batches). It is checked twice: in
+  call from the "Blocked always" row at any depth. Since Dec 10 (A-H1, C-L1) it opens every
+  wrapper: batches, derivatives, `dispatch_as`, `dispatch_as_fallible`, `with_weight`,
+  `if_else`, proxies, multisigs, the scheduler and nested sudo. It is checked twice: in
   the sudo transaction extension, and in the call filter (so sudo reached through the multisig
   or a proxy gets the same limits).
 - `NposCallFilter` blocks the "Blocked always" calls, `Session::set_keys` (validators use
@@ -508,9 +510,24 @@ removes the sudo key, and also:
 - resets `ForceEra`;
 - clears `Invulnerables`;
 - cancels Root-origin schedules;
-- exits safe mode (clears `EnteredUntil`; no exit event).
+- exits safe mode (clears `EnteredUntil`; no exit event);
+- clears `System::AuthorizedUpgrade` (C-H1).
 
-Tested in `runtime/tests/npos.rs` (`at_day_90_sudo_root_schedules_and_safe_mode_end`).
+Also blocked always, also under sudo (Dec 10):
+- `System::authorize_upgrade`, `authorize_upgrade_without_checks` and
+  `apply_authorized_upgrade` (C-H1). `apply_authorized_upgrade` needs no origin, so an upgrade
+  authorized before day 90 could otherwise be applied after it. Upgrades before day 90 go
+  through `sudo(System::set_code)`.
+- `System::set_storage`, `kill_storage` and `kill_prefix`.
+- `Utility::dispatch_as`, `dispatch_as_fallible`, `with_weight` and `if_else`. Nothing in Silt
+  uses them.
+- `AdminUtils::sudo_set_hashed_accounts_enabled` in both directions. Post-quantum accounts are
+  the constant `Enabled = ConstBool<true>` (A-H1); the storage item is inert.
+
+Tested in `runtime/tests/npos.rs`:
+- `at_day_90_sudo_root_schedules_and_safe_mode_end`;
+- `an_upgrade_authorized_before_day_90_cannot_be_applied_after_it`;
+- `closed_calls_stay_closed_inside_every_wrapper`.
 
 ### 5.6 Genesis (A8: built)
 

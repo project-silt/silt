@@ -362,7 +362,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         {
                             return Err(InvalidTransaction::BadProof.into());
                         }
-                        if !<Runtime as pallet_hashed_accounts::Config>::Enabled::get() {
+                        if !<<Runtime as pallet_hashed_accounts::Config>::Enabled as frame_support::traits::Get<bool>>::get() {
                             return Err(InvalidTransaction::BadProof.into());
                         }
                         let auth_weight =
@@ -398,7 +398,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         {
                             return Err(InvalidTransaction::BadProof.into());
                         }
-                        if !<Runtime as pallet_hashed_accounts::Config>::Enabled::get() {
+                        if !<<Runtime as pallet_hashed_accounts::Config>::Enabled as frame_support::traits::Get<bool>>::get() {
                             return Err(InvalidTransaction::BadProof.into());
                         }
                         // Fail before matrix expansion when the protocol is disabled,

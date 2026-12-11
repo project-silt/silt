@@ -172,9 +172,7 @@ fn falcon_pause_and_unmeasured_weight_gate_reject_before_dispatch() {
             wallet.prepare();
             let tx = wallet.sign(call());
             let before = System::account_nonce(&wallet.account);
-            pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(false);
-            assert!(Executive::apply_extrinsic(tx.clone()).is_err());
-            pallet_admin_utils::HashedAccountsEnabled::<Runtime>::put(true);
+            // No pause step: the accounts switch was removed (A-H1).
             hashed_auth::TestVerificationWeight::set(Weight::MAX);
             assert!(Executive::apply_extrinsic(tx.clone()).is_err());
             assert_eq!(System::account_nonce(&wallet.account), before);

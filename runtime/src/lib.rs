@@ -170,12 +170,12 @@ pub type HashedRegistrationDeposit = AccountRegistrationDeposit;
 pub type MlDsaRegistrationDeposit = AccountRegistrationDeposit;
 pub type DerivedRegistrationDeposit = AccountRegistrationDeposit;
 
-parameter_types! {
-    pub HashedEnabled: bool = pallet_admin_utils::HashedAccountsEnabled::<Runtime>::get();
-}
-
 impl pallet_hashed_accounts::Config for Runtime {
-    type Enabled = HashedEnabled;
+    // A constant, not storage (A-H1): with classical signers refused, switching this off would
+    // leave no signer that can ever be included again, bricking the chain. The admin-utils
+    // `HashedAccountsEnabled` item is inert (genesis writes `true`; nothing reads it) and its
+    // setter is always closed (`npos::always_closed`).
+    type Enabled = frame_support::traits::ConstBool<true>;
     type Currency = Balances;
     type RegistrationDeposit = HashedRegistrationDeposit;
     type MlDsaRegistrationDeposit = MlDsaRegistrationDeposit;
