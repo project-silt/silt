@@ -77,6 +77,12 @@ fn upgrade_changes_only_allowed_keys() {
     for key in &bad {
         eprintln!("changed by the upgrade: 0x{}", hex::encode(key));
     }
+    // The allowed changes too, so a release note can list exactly what the upgrade wrote.
+    for key in before.keys().chain(after.keys().filter(|k| !before.contains_key(*k))) {
+        if before.get(key) != after.get(key) && upgrade_may_change(key) {
+            eprintln!("allowed change: 0x{}", hex::encode(key));
+        }
+    }
     assert!(bad.is_empty(), "{} keys outside the allow list changed (G-C1)", bad.len());
     eprintln!("upgrade diff: {} keys before, {} after, only allowed keys changed", before.len(), after.len());
 }
