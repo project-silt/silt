@@ -2,7 +2,6 @@
 
 use crate::{LOG_TARGET, Number};
 use codec::{Decode, Encode};
-use parking_lot::Mutex;
 use sc_client_api::{AuxStore, Backend, BlockBackend, Finalizer, HeaderBackend};
 use sc_transaction_pool_api::OffchainTransactionPoolFactory;
 use sp_api::{ApiExt, ProvideRuntimeApi};
@@ -61,8 +60,6 @@ pub trait ChainAccess: Send + Sync + 'static {
 pub struct ClientChain<B: BlockT, BE, C> {
     pub client: Arc<C>,
     pub pool: Option<OffchainTransactionPoolFactory<B>>,
-    /// Epoch of the last block that got a stored justification at an epoch start.
-    last_justified_epoch: Mutex<Option<u64>>,
     fork_request: std::sync::OnceLock<ForkRequest>,
     _p: PhantomData<BE>,
 }
@@ -87,7 +84,7 @@ where
     C::Api: SiltConsensusApi<B>,
 {
     pub fn new(client: Arc<C>, pool: Option<OffchainTransactionPoolFactory<B>>) -> Self {
-        Self { client, pool, last_justified_epoch: Mutex::new(None), fork_request: std::sync::OnceLock::new(), _p: PhantomData }
+        Self { client, pool, fork_request: std::sync::OnceLock::new(), _p: PhantomData }
     }
 
     /// Set once the network exists (the chain is built before it).
@@ -149,22 +146,16 @@ where
             .header(hash)
             .map_err(|e| e.to_string())?
             .ok_or_else(|| format!("unknown block {hash:?}"))?;
-        // Justifications are kept for committee-change blocks and the first finalized
-        // block of each epoch (about 24 a day); the newest one always lives in aux.
+        // Which blocks keep their justification is decided from the chain alone (rc8): the
+        // previous finalized block and this one. It used to depend on an in-memory "last
+        // justified epoch" that a restart reset, so a young testnet (one 4,800-slot epoch)
+        // kept justifications only at #8 and at the first block finalized after the rc7
+        // restart, #2698, and a syncing node finalized nothing in between.
         let change = find_consensus_log(header.digest().logs()).is_some();
-        let epoch = self.epoch_of(&header);
-        let first_of_epoch = {
-            let mut last = self.last_justified_epoch.lock();
-            match (epoch, *last) {
-                (Some(e), Some(l)) if e <= l => false,
-                (Some(e), _) => {
-                    *last = Some(e);
-                    true
-                }
-                _ => false,
-            }
-        };
-        let justification = (change || first_of_epoch).then(|| (SILT_FINALITY_ENGINE_ID, cert.encode()));
+        let prev = self.client.info();
+        let prev_epoch = self.client.header(prev.finalized_hash).ok().flatten().and_then(|h| self.epoch_of(&h));
+        let justify = keeps_justification(change, (prev.finalized_number, prev_epoch), (number, self.epoch_of(&header)));
+        let justification = justify.then(|| (SILT_FINALITY_ENGINE_ID, cert.encode()));
         self.client
             .finalize_block(hash, justification, true)
             .map_err(|e| e.to_string())?;
@@ -280,5 +271,43 @@ where
             Ok(r) if r.common_block().hash == info.finalized_hash => TargetCheck::Ok,
             _ => TargetCheck::Conflict,
         }
+    }
+}
+
+/// A justification is kept at least every this many blocks, whatever the epoch length, so a
+/// syncing node never waits long for finality (rc8). At 150 members one is about 500 KB:
+/// about 30 MB a day at 3-second blocks.
+pub const JUSTIFICATION_PERIOD: Number = 1_024;
+
+/// Whether finalizing `new` (from the previous finalized block `prev`) keeps its justification:
+/// a committee change, the first finalized block of a new epoch, or the first past a multiple
+/// of [`JUSTIFICATION_PERIOD`]. Every input comes from the chain, so restarts change nothing.
+pub fn keeps_justification(change: bool, prev: (Number, Option<u64>), new: (Number, Option<u64>)) -> bool {
+    let new_epoch = matches!((prev.1, new.1), (Some(p), Some(n)) if n > p) || (prev.1.is_none() && new.1.is_some());
+    let new_period = new.0 / JUSTIFICATION_PERIOD > prev.0 / JUSTIFICATION_PERIOD;
+    change || new_epoch || new_period
+}
+
+#[cfg(test)]
+mod justification_tests {
+    use super::*;
+
+    #[test]
+    fn justifications_follow_the_chain_not_the_process() {
+        // Same epoch, same period: none.
+        assert!(!keeps_justification(false, (8, Some(0)), (9, Some(0))));
+        // A restart cannot add or drop one: the inputs are the chain's.
+        assert!(!keeps_justification(false, (2_697, Some(0)), (2_698, Some(0))));
+        // The first finalized block of a new epoch, even after a jump over several.
+        assert!(keeps_justification(false, (4_000, Some(0)), (4_001, Some(1))));
+        assert!(keeps_justification(false, (10, Some(0)), (9_000, Some(3))));
+        // At least every JUSTIFICATION_PERIOD blocks inside one long epoch.
+        assert!(keeps_justification(false, (1_023, Some(0)), (1_024, Some(0))));
+        assert!(keeps_justification(false, (1_000, Some(0)), (1_500, Some(0))));
+        assert!(!keeps_justification(false, (1_024, Some(0)), (2_047, Some(0))));
+        // Committee changes always.
+        assert!(keeps_justification(true, (8, Some(0)), (9, Some(0))));
+        // The first block finalized after genesis (no epoch yet before it).
+        assert!(keeps_justification(false, (0, None), (1, Some(0))));
     }
 }
