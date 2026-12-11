@@ -508,6 +508,8 @@ where
     let (inbound_tx, inbound_rx) = mpsc::unbounded();
     let validator = Arc::new(GossipValidator::new(shared.clone(), inbound_tx));
     validator.set_trusted(finality_trusted);
+    // R-M1: the hellos that prove our seats name this network identity.
+    validator.set_local_peer(sc_network::NetworkStateInfo::local_peer_id(&*network));
     let engine = sc_network_gossip::GossipEngine::new(
         network.clone(),
         sync_service.clone(),

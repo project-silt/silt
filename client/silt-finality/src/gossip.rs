@@ -7,8 +7,9 @@
 //! Who gets what (Dec 10, W6: full nodes got no finality unless they were reserved peers):
 //! - Any connected peer (bounded slots, see `node/src/service.rs`) gets commits, neighbor
 //!   packets and catch-ups, so every full node, RPC node and explorer follows finality.
-//! - Votes go only to trusted peers (the node's reserved peers) and peers that say they are
-//!   validators. Validators reserve each other (silt/NPOS.md 6.5); observers need only commits.
+//! - Votes go only to trusted peers (the node's reserved peers), peers that prove a seat of the
+//!   current set (a seat-key-signed hello, R-M1), and a small pool of peers that only say they
+//!   are validators. Observers need only commits.
 //! - Untrusted peers are rate-limited (messages and bytes per second) before anything is
 //!   decoded or verified, their catch-up requests are served at most once per
 //!   `CATCH_UP_SERVE_EVERY`, and their votes are dropped unverified unless they are validators.
@@ -21,7 +22,7 @@ use crate::{
     LOG_TARGET, SignedMessage,
     environment::{FinalityNetwork, SetInfo, Shared},
     from_vote,
-    messages::{CatchUpPrevote, GossipMessage, global_topic, round_topic},
+    messages::{CatchUpPrevote, GossipMessage, HELLO_CONTEXT, global_topic, round_topic, hello_payload},
     to_vote,
 };
 use codec::{Decode, Encode};
@@ -78,8 +79,17 @@ pub struct GossipValidator {
     /// The node's reserved peers: never rate-limited, always sent votes.
     trusted: RwLock<HashSet<PeerId>>,
     /// Connected untrusted peers that say they are validators (they get votes). The role is
-    /// self-declared, so at most [`MAX_UNTRUSTED_AUTHORITIES`] are kept; more are disconnected.
+    /// self-declared, so at most [`MAX_UNTRUSTED_AUTHORITIES`] are kept; more are treated as
+    /// observers (never disconnected: a real validator may be among them, R-M1).
     authorities: RwLock<HashSet<PeerId>>,
+    /// Peers that proved a seat of a set with a signed hello (R-M1): peer -> (set, seat).
+    /// They get votes and are not limited by the authority pool.
+    proven: RwLock<HashMap<PeerId, (SetId, SeatId)>>,
+    /// (peer, set) whose hello was already verified once: one ML-DSA verify per peer per set.
+    hello_checked: Mutex<HashSet<(PeerId, SetId)>>,
+    /// This node's network identity, and its signed hellos for the current set.
+    local_peer: RwLock<Option<PeerId>>,
+    hellos: RwLock<Vec<Vec<u8>>>,
     /// Per untrusted authority-role peer: (window start, vote verifies) for the verify budget.
     verifies: Mutex<HashMap<PeerId, (Instant, u32)>>,
     /// Per untrusted peer: (window start, messages, bytes) for the inbound rate limit.
@@ -119,11 +129,13 @@ const COST_RATE: ReputationChange = ReputationChange::new(-(1 << 10), "silt-fina
 const COST_UNSOLICITED_VOTE: ReputationChange = ReputationChange::new(-(1 << 8), "silt-finality: vote from non-validator");
 const COST_CATCH_UP_SPAM: ReputationChange = ReputationChange::new(-(1 << 8), "silt-finality: catch-up request too soon");
 const COST_UNSOLICITED_CATCH_UP: ReputationChange = ReputationChange::new(-(1 << 10), "silt-finality: catch-up not asked for");
-/// A bad signature from an untrusted peer: a few of these and the peer is banned.
+/// A bad signature from an untrusted peer. R-M1: this was -(1 << 28), so six bad signatures
+/// banned a peer, and an honest validator that relayed stale votes around a set change could
+/// be banned that way. The verify budget already caps what a liar costs us (20 verifies a
+/// second), so the penalty only needs to make a persistent liar drop off over minutes.
 const COST_STRANGER_BAD_SIGNATURE: ReputationChange =
-    ReputationChange::new(-(1 << 28), "silt-finality: bad vote signature from untrusted peer");
-const COST_AUTHORITY_POOL_FULL: ReputationChange =
-    ReputationChange::new_fatal("silt-finality: too many untrusted authority-role peers");
+    ReputationChange::new(-(1 << 20), "silt-finality: bad vote signature from untrusted peer");
+const COST_BAD_HELLO: ReputationChange = ReputationChange::new(-(1 << 20), "silt-finality: bad hello");
 
 const NULL_TOPIC: H256 = H256::zero();
 
@@ -147,6 +159,10 @@ impl GossipValidator {
             next_rebroadcast: Mutex::new(Instant::now() + REBROADCAST_AFTER),
             trusted: RwLock::new(HashSet::new()),
             authorities: RwLock::new(HashSet::new()),
+            proven: RwLock::new(HashMap::new()),
+            hello_checked: Mutex::new(HashSet::new()),
+            local_peer: RwLock::new(None),
+            hellos: RwLock::new(Vec::new()),
             verifies: Mutex::new(HashMap::new()),
             rates: Mutex::new(HashMap::new()),
             catch_up_served: Mutex::new(HashMap::new()),
@@ -164,7 +180,31 @@ impl GossipValidator {
     }
 
     fn gets_votes(&self, who: &PeerId) -> bool {
-        self.is_trusted(who) || self.authorities.read().contains(who)
+        self.is_trusted(who) || self.authorities.read().contains(who) || self.is_proven(who)
+    }
+
+    /// True if `who` proved a seat of the current set with a signed hello (R-M1).
+    fn is_proven(&self, who: &PeerId) -> bool {
+        let current = self.view.read().set.as_ref().map(|s| s.set_id);
+        self.proven.read().get(who).is_some_and(|(set, _)| Some(*set) == current)
+    }
+
+    /// This node's network identity (for its hellos).
+    pub fn set_local_peer(&self, peer: PeerId) {
+        *self.local_peer.write() = Some(peer);
+    }
+
+    pub fn local_peer(&self) -> Option<PeerId> {
+        *self.local_peer.read()
+    }
+
+    /// This node's signed hellos for the current set (one per local seat in it).
+    pub fn set_hellos(&self, hellos: Vec<Vec<u8>>) {
+        *self.hellos.write() = hellos;
+    }
+
+    pub fn hellos(&self) -> Vec<Vec<u8>> {
+        self.hellos.read().clone()
     }
 
     fn report(&self, who: &PeerId, change: ReputationChange) {
@@ -230,6 +270,7 @@ impl GossipValidator {
             Some(0) => "vote",
             Some(1) => "commit",
             Some(2) => "neighbor",
+            Some(5) => "hello",
             _ => "catch_up",
         }
     }
@@ -332,17 +373,22 @@ impl GossipValidator {
 }
 
 impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
-    fn new_peer(&self, _: &mut dyn ValidatorContext<B>, who: &PeerId, role: sc_network::ObservedRole) {
+    fn new_peer(&self, context: &mut dyn ValidatorContext<B>, who: &PeerId, role: sc_network::ObservedRole) {
         self.peers.write().insert(*who, (0, 0));
+        // Our seats' hellos go to every new peer, so a validator that is not our reserved
+        // peer can prove itself to us and we to it (R-M1).
+        let hellos = self.hellos();
+        for h in hellos {
+            self.shared.metrics.bytes("out", "hello", h.len());
+            context.send_message(who, h);
+        }
         if matches!(role, sc_network::ObservedRole::Authority) && !self.is_trusted(who) {
             let mut auth = self.authorities.write();
+            // The role is self-declared. Past a small pool the peer is treated as an observer
+            // (commits only) until it proves a seat with a hello. It is not disconnected: a
+            // real validator may be among them (R-M1; it used to be a fatal report).
             if auth.len() < MAX_UNTRUSTED_AUTHORITIES {
                 auth.insert(*who);
-            } else {
-                drop(auth);
-                // The role is self-declared: past a small pool, a stranger claiming it is
-                // disconnected, so fake validators cannot hold the slots observers need.
-                self.report(who, COST_AUTHORITY_POOL_FULL);
             }
         }
     }
@@ -350,6 +396,8 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
     fn peer_disconnected(&self, _: &mut dyn ValidatorContext<B>, who: &PeerId) {
         self.peers.write().remove(who);
         self.authorities.write().remove(who);
+        self.proven.write().remove(who);
+        self.hello_checked.lock().retain(|(p, _)| p != who);
         self.verifies.lock().remove(who);
         self.rates.lock().remove(who);
         self.catch_up_served.lock().remove(who);
@@ -377,7 +425,8 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 }
                 // Votes travel between validators only; a non-validator stranger has no reason
                 // to send one, and checking its signature would cost us an ML-DSA verify.
-                if !trusted && !self.authorities.read().contains(sender) {
+                let proven = self.proven.read().get(sender).is_some_and(|(s, _)| *s == set.set_id);
+                if !trusted && !proven && !self.authorities.read().contains(sender) {
                     self.report(sender, COST_UNSOLICITED_VOTE);
                     return ValidationResult::Discard;
                 }
@@ -489,6 +538,40 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 }
                 ValidationResult::ProcessAndDiscard(NULL_TOPIC)
             }
+            GossipMessage::Hello { set_id, seat, peer, signature } => {
+                // A hello for another set (one side has not enacted a change yet) is ignored
+                // at no cost; the sender resends it (see `GossipNetwork::note_round`).
+                if *set_id != set.set_id || self.proven.read().get(sender) == Some(&(*set_id, *seat)) {
+                    return ValidationResult::Discard;
+                }
+                // Bound to the sender's identity, so a hello cannot be replayed by another peer.
+                if peer.as_slice() != sender.to_bytes().as_slice() {
+                    self.report(sender, COST_BAD_HELLO);
+                    return ValidationResult::Discard;
+                }
+                // One verify per peer per set.
+                if !self.hello_checked.lock().insert((*sender, *set_id)) {
+                    return ValidationResult::Discard;
+                }
+                let ok = set
+                    .key(*seat)
+                    .is_some_and(|k| k.verify(HELLO_CONTEXT, &hello_payload(&g, *set_id, *seat, peer), signature));
+                if !ok {
+                    self.report(sender, COST_BAD_HELLO);
+                    return ValidationResult::Discard;
+                }
+                let mut proven = self.proven.write();
+                proven.retain(|_, (s, _)| *s == set.set_id);
+                // At most two nodes per seat (a validator and its standby), so the map stays
+                // bounded by the set size.
+                if proven.len() < set.members.len().saturating_mul(2) {
+                    proven.insert(*sender, (*set_id, *seat));
+                    drop(proven);
+                    // A proven validator does not hold one of the pool's few slots.
+                    self.authorities.write().remove(sender);
+                }
+                ValidationResult::Discard
+            }
             GossipMessage::CatchUp { set_id, round, .. } => {
                 // Only an answer to a request this node sent, within the timeout (N-M2). An
                 // observer never asks (it has no seats), so it never verifies a catch-up.
@@ -588,6 +671,20 @@ impl<B: BlockT<Hash = H256>> GossipNetwork<B> {
         self.engine.lock().send_message(peers, msg);
     }
 
+    /// Send this node's hellos to every connected peer (R-M1).
+    pub fn send_hellos(&self) {
+        let hellos = self.validator.hellos();
+        if hellos.is_empty() {
+            return;
+        }
+        let peers = self.validator.peers();
+        let mut engine = self.engine.lock();
+        for h in hellos {
+            self.shared.metrics.bytes("out", "hello", h.len().saturating_mul(peers.len()));
+            engine.send_message(peers.clone(), h);
+        }
+    }
+
     /// Commits of `set_id` received from peers.
     pub fn commits(&self, set_id: SetId) -> BoxStream<'static, FinalityCertificate> {
         let rx = self.engine.lock().messages_for(global_topic(set_id));
@@ -663,6 +760,11 @@ impl<B: BlockT<Hash = H256>> FinalityNetwork for GossipNetwork<B> {
         };
         if changed {
             self.send_neighbor();
+            // Resent every 10 rounds for peers that had not enacted the set the first time.
+            // A peer that already accepted it discards it without a verify.
+            if round % 10 == 0 {
+                self.send_hellos();
+            }
             log::debug!(target: LOG_TARGET, "set {set_id}: entering round {round}");
         }
     }
@@ -958,9 +1060,8 @@ mod tests {
         for f in &fakes {
             Validator::<TestBlock>::new_peer(&v, &mut ctx, f, sc_network::ObservedRole::Authority);
         }
-        let reports = v.take_reports();
-        assert_eq!(reports.len(), 2, "the extra claimants are disconnected");
-        assert!(reports.iter().all(|(p, r)| fakes[MAX_UNTRUSTED_AUTHORITIES..].contains(p) && r.reason == COST_AUTHORITY_POOL_FULL.reason));
+        // R-M1: the extra claimants are observers, not disconnected or penalised.
+        assert!(v.take_reports().is_empty());
         let mut allowed = Validator::<TestBlock>::message_allowed(&v);
         assert!(allowed(&reserved, MessageIntent::Broadcast, &NULL_TOPIC, &[0u8; 8]));
         assert!(!allowed(&fakes[MAX_UNTRUSTED_AUTHORITIES], MessageIntent::Broadcast, &NULL_TOPIC, &[0u8; 8]));
@@ -988,5 +1089,78 @@ mod tests {
         let r = reasons(&v);
         assert_eq!(r.iter().filter(|x| **x == COST_STRANGER_BAD_SIGNATURE.reason).count(), UNTRUSTED_VERIFIES_PER_SEC as usize);
         assert_eq!(r.iter().filter(|x| **x == COST_RATE.reason).count(), 5);
+    }
+
+    fn hello(signer: &sp_silt_consensus::Signer, set_id: SetId, seat: SeatId, peer: &PeerId) -> Vec<u8> {
+        let bytes = peer.to_bytes();
+        let signature = signer.sign(HELLO_CONTEXT, &hello_payload(&H256::zero(), set_id, seat, &bytes));
+        GossipMessage::Hello { set_id, seat, peer: bytes, signature }.encode()
+    }
+
+    #[test]
+    fn a_validator_that_proves_its_seat_gets_votes_even_when_the_pool_is_full() {
+        // R-M1: strangers fill the authority pool; the real validator proves seat 0 with a
+        // seat-key-signed hello and gets votes. Nobody is disconnected.
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        for _ in 0..MAX_UNTRUSTED_AUTHORITIES {
+            Validator::<TestBlock>::new_peer(&v, &mut ctx, &PeerId::random(), sc_network::ObservedRole::Authority);
+        }
+        let real = PeerId::random();
+        Validator::<TestBlock>::new_peer(&v, &mut ctx, &real, sc_network::ObservedRole::Authority);
+        assert!(v.take_reports().is_empty());
+        let vote = [0u8; 8];
+        {
+            let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+            assert!(!allowed(&real, MessageIntent::Broadcast, &NULL_TOPIC, &vote));
+        }
+        Validator::<TestBlock>::validate(&v, &mut ctx, &real, &hello(&signer, 1, 0, &real));
+        assert!(v.take_reports().is_empty());
+        let mut allowed = Validator::<TestBlock>::message_allowed(&v);
+        assert!(allowed(&real, MessageIntent::Broadcast, &NULL_TOPIC, &vote));
+        drop(allowed);
+        // Its votes are accepted (verified, not dropped as unsolicited).
+        Validator::<TestBlock>::validate(&v, &mut ctx, &real, &vote_bytes(1, true, &signer));
+        assert!(v.take_reports().is_empty());
+    }
+
+    #[test]
+    fn a_hello_is_bound_to_its_sender_set_and_key() {
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let (owner, thief) = (PeerId::random(), PeerId::random());
+        let other = sp_silt_consensus::Signer::from_seed(sp_silt_consensus::dev_seed("//other"));
+        // Replayed by another peer: refused.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &thief, &hello(&signer, 1, 0, &owner));
+        // Signed by a key that does not hold the seat: refused.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &owner, &hello(&other, 1, 0, &owner));
+        assert_eq!(reasons(&v), vec![COST_BAD_HELLO.reason, COST_BAD_HELLO.reason]);
+        // One verify per peer per set: a second (now good) hello from the same peer is not
+        // verified again.
+        Validator::<TestBlock>::validate(&v, &mut ctx, &owner, &hello(&signer, 1, 0, &owner));
+        assert!(!v.is_proven(&owner));
+        // Another set: ignored at no cost.
+        let fresh = PeerId::random();
+        Validator::<TestBlock>::validate(&v, &mut ctx, &fresh, &hello(&signer, 2, 0, &fresh));
+        assert!(v.take_reports().is_empty());
+        assert!(!v.is_proven(&fresh));
+        Validator::<TestBlock>::validate(&v, &mut ctx, &fresh, &hello(&signer, 1, 0, &fresh));
+        assert!(v.is_proven(&fresh));
+    }
+
+    #[test]
+    fn new_peers_get_our_hellos_and_bad_signatures_do_not_ban_quickly() {
+        let (v, signer) = validator_with_set();
+        let mut ctx = Ctx::default();
+        let me = PeerId::random();
+        v.set_hellos(vec![hello(&signer, 1, 0, &me)]);
+        let peer = PeerId::random();
+        Validator::<TestBlock>::new_peer(&v, &mut ctx, &peer, sc_network::ObservedRole::Full);
+        assert_eq!(ctx.sent.len(), 1);
+        assert_eq!(ctx.sent[0].0, peer);
+        // R-M1: a full verify budget of bad signatures costs far less than the ban threshold
+        // (about -(1 << 31) * 0.71).
+        let budget = i64::from(UNTRUSTED_VERIFIES_PER_SEC);
+        assert!(i64::from(COST_STRANGER_BAD_SIGNATURE.value).abs() * budget * 6 < (1i64 << 30));
     }
 }

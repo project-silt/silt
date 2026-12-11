@@ -163,6 +163,26 @@ where
 
         let mine = local_seats(&*client, info.best_hash, &keystore);
         net.validator.set_own_seats(mine.iter().map(|m| m.0).collect());
+        // R-M1: prove each local seat of this set to every peer, so validators that are not
+        // each other's reserved peers still exchange votes. A hello is not a vote: it signs
+        // only (genesis, set, seat, our network identity), so it cannot equivocate.
+        if let Some(me) = net.validator.local_peer() {
+            let peer = me.to_bytes();
+            let hellos = mine
+                .iter()
+                .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
+                .map(|(seat, _, signer, _)| {
+                    let payload = crate::messages::hello_payload(&shared.genesis, set_id, *seat, &peer);
+                    codec::Encode::encode(&crate::messages::GossipMessage::Hello {
+                        set_id,
+                        seat: *seat,
+                        peer: peer.clone(),
+                        signature: signer.sign(crate::messages::HELLO_CONTEXT, &payload),
+                    })
+                })
+                .collect();
+            net.validator.set_hellos(hellos);
+        }
         let voting: Vec<(SeatId, Arc<Signer>)> = if voter_enabled {
             mine.iter()
                 .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
@@ -237,6 +257,7 @@ where
             view.last_finalized = info.finalized_number;
         }
         net.send_neighbor();
+        net.send_hellos();
 
         // Still syncing (far behind what peers announce): do not vote yet. Votes heard now
         // are for older sets and rounds, so the listen-only window below starts again once

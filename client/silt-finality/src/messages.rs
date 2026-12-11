@@ -37,6 +37,21 @@ pub enum GossipMessage {
         base_hash: H256,
         base_number: u32,
     },
+    /// R-M1: "this network peer holds `seat` in set `set_id`", signed with the seat's key.
+    /// Sent directly to each peer (never gossiped on). A peer that proves a seat of the
+    /// current set gets votes and is never put in, or refused by, the untrusted authority
+    /// pool, so strangers that claim the role cannot crowd real validators out.
+    #[codec(index = 5)]
+    Hello { set_id: SetId, seat: SeatId, peer: Vec<u8>, signature: Signature },
+}
+
+/// Signing context of [`GossipMessage::Hello`].
+pub const HELLO_CONTEXT: &[u8] = b"silt/finality-hello/v1";
+
+/// What a [`GossipMessage::Hello`] signs: the chain, the set, the seat and the sender's
+/// network identity, so a hello cannot be replayed by another peer or on another chain.
+pub fn hello_payload(genesis: &H256, set_id: SetId, seat: SeatId, peer: &[u8]) -> Vec<u8> {
+    (HELLO_CONTEXT, genesis, set_id, seat, peer).encode()
 }
 
 impl GossipMessage {
@@ -46,6 +61,7 @@ impl GossipMessage {
             Self::Commit(_) => "commit",
             Self::Neighbor { .. } => "neighbor",
             Self::CatchUpRequest { .. } | Self::CatchUp { .. } => "catch_up",
+            Self::Hello { .. } => "hello",
         }
     }
 }
