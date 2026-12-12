@@ -46,7 +46,7 @@ Silt v2 starts at block 400,001 with **one chain validator, run by the founder**
 
 *Being built.* A new chain validator's node has to catch up to the tip before it can take part. Follow these rules so it catches up quickly:
 
-- **Sync from nodes at the tip.** Sync a new node from the public bootnodes or `wss://rpc.siltnetwork.org`, not from other new validators.
+- **Sync from nodes at the tip.** Nodes sync over peer-to-peer connections, not over RPC. Sync a new node from the bootnodes listed in the v2 release (published with the release on December 15, being built), not from other new validators. Bootnodes are written as peer-to-peer addresses, for example `/dns/boot.siltnetwork.org/tcp/30333/p2p/<peer id>`.
 - **Don't start many new validators from genesis at the same moment.** If you must, give each one the tip nodes as reserved peers.
 - **Lock peers once you're at the tip.** Restart with `--validator --reserved-only --reserved-nodes …`, listing the nodes you trust.
 - **If a node sits "Idle" far behind the tip, recreate it.** Start a fresh container or process instead of just restarting the old one.
