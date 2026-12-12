@@ -839,6 +839,17 @@ The node loads seat keys only at start.
 3. Start the node, or restart it if it was already running.
 4. Check that the log shows `local voting seats [N]` once the seat is elected.
 
+**When it counts:** the election for the next era runs when the current era's last session
+starts. An era is 6 sessions of 4 hours (4,800 slots of 3 s), so the election is 20 hours into
+the 24-hour era.
+- Do all of these before that block, or wait a whole extra era:
+  - the bond;
+  - step 2;
+  - `Staking.validate`;
+  - any `ValidatorCount` change.
+- The elected set starts with the next era, 4 hours later.
+- Stage T, S-2: seats 2–7 registered just after era 1's election and joined at era 2.
+
 **What goes wrong otherwise:** a node started before its key was inserted is elected, but signs nothing. On the A13 test chain finality stopped while blocks kept coming (W6, Dec 10).
 
 **Warning:** such a node now logs a `⚠️` warning every minute:
