@@ -315,6 +315,21 @@ validators by first use at the same time.
 
 ## Operator flags (Dec 12)
 
+- **Adding validators: be in before the era's last session (S-2, stage T Dec 12).**
+  - An era is 6 sessions of 4,800 slots (3 s), so 24 hours.
+  - Staking elects the next era's validators when the era's **last session starts, 20 hours
+    into the era**.
+  - Everything a new validator needs must be on chain before that block, or the validator waits
+    a whole extra era:
+    - the bond;
+    - the key (`Seats.set_validator_key`);
+    - `validate`;
+    - any change to `ValidatorCount`.
+  - The new set takes effect when the next era starts, 4 hours after the election.
+  - On the testnet, seats 2–7 registered at about #24,200, just after era 1's election at
+    #24,000. So they enter at era 2: elected at #52,800, active from #57,600.
+  - Mainnet starts with `ValidatorCount = 1`, so no second validator is elected until the
+    count is raised.
 - **Archive, RPC and indexer nodes:** `--runtime-cache-size 8`. From the v2 release this is
   also the node's minimum (it keeps at least 8 compiled runtimes; the upstream default is 2),
   so the flag only matters for older binaries. Without it the testnet archive node recompiled
