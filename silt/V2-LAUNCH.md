@@ -126,24 +126,26 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 The v2 genesis hash is signed with the same key and format as the code release:
 
 - **Key:** the ML-DSA-65 release key (`release-public.pem`, fingerprint `f0dc3f15…690f`).
-- **File:** `genesis.json` with exactly `{chain, genesis_hash, v1_block_400000_hash,
-  export_sha256, raw_spec_sha256}`.
-- **Signature:** `genesis.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65, empty context)
-  over the exact bytes of `genesis.json`.
-- **Published:** at the GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt, and
-  at `siltnetwork.org/v2/genesis.json` and `siltnetwork.org/v2/genesis.sig`.
-- **Checked by:** Silt Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)`
-  with `genesis_hash`.
+- **File:** `mainnet-genesis.json`, one line of JSON plus a newline:
+  `{"format":"silt-mainnet-genesis-v1","sequence":1,"genesis":"0x…","predecessor":"<v1 block 400,000 hash>","height":400000}`
+- **Signature:** `mainnet-genesis.json.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65,
+  empty context) over the exact bytes of the file, newline included.
+- **Published:** at the fixed URLs `https://siltnetwork.org/mainnet-genesis.json` and
+  `https://siltnetwork.org/mainnet-genesis.json.sig` (pages repo; Silt Wallet 4.1 has these
+  URLs built in; siltnetwork.org sends `Access-Control-Allow-Origin: *`), with copies on the
+  GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt.
+- **Checked by:** Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)` with
+  `genesis`.
 
 ## Dec 19 sequence
 
 1. Before block 400,000: stop the founder validator on the droplet (Lee's OK).
 2. At 400,000: export on several machines and compare the export hashes; build the genesis
    independently and compare the genesis hashes.
-3. **Lee signs `genesis.json`** (he types the passphrase himself).
-4. **Publish** the GitHub release `silt-mainnet-v2-genesis` (genesis.json, genesis.sig, the raw
-   spec) and the site's `/v2/genesis.json` and `/v2/genesis.sig`. Check both verify with
-   `release-public.pem`.
+3. **Lee signs `mainnet-genesis.json`** (he types the passphrase himself).
+4. **Publish both files** on siltnetwork.org (pages repo) and on the GitHub release
+   `silt-mainnet-v2-genesis` (plus the raw spec). Check both copies verify with
+   `release-public.pem`. This must happen **before `rpc.siltnetwork.org` points at v2**.
 5. Start v2; wait for block 1 to be finalized.
-6. Endpoint switch steps 1-3 above (each with Lee's OK).
+6. Endpoint switch steps 1-3 above (each with Lee's OK); step 3 only after step 4 here.
 7. **Only then** the public announcement.
