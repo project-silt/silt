@@ -255,6 +255,17 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
         assert!(pallet_subtensor::HasMigrationRun::<Runtime>::get(b"migrate_recheck_child_thresholds_r_m4".to_vec()));
         assert!(pallet_subtensor::SmallNominationSweep::<Runtime>::get().is_none(), "the upgrade starts no sweep");
         eprintln!("upgraded and produced 5 blocks; R-M4 migration stamped");
+        // W7 (rc11 rollback): the upgraded state, as a raw spec, so the rollback runtime can be
+        // rehearsed over a state this runtime wrote (`SILT_UPGRADE_SPEC=<dump>` in its tree).
+        if let Ok(out) = std::env::var("SILT_UPGRADE_DUMP") {
+            let top: serde_json::Map<String, serde_json::Value> = snapshot()
+                .into_iter()
+                .map(|(k, v)| (format!("0x{}", hex::encode(k)), format!("0x{}", hex::encode(v)).into()))
+                .collect();
+            let spec = serde_json::json!({ "genesis": { "raw": { "top": top, "childrenDefault": {} } } });
+            std::fs::write(&out, serde_json::to_vec(&spec).unwrap()).expect("write the dump");
+            eprintln!("upgraded state written to {out} ({} keys)", top.len());
+        }
     });
 }
 
