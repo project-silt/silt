@@ -295,7 +295,7 @@ fn account_metadata_uses_scheme_names_and_contiguous_call_indices() {
 // Silt (3-C6, R11-T4): the vectors are signed for one spec and transaction version, and the
 // signed payload carries both, so each spec bump needs a re-recording:
 // `sdk/python/scripts/record_hashed_vectors.py http://127.0.0.1:9944` against a dev node
-// built from this tree. Recorded for spec 504 / transaction version 3 (rc11).
+// built from this tree. Recorded for spec 506 / transaction version 3 (rc12).
 // The recorder signs with the classical hashed profiles (sr25519 and ed25519 behind a hash),
 // which Silt v2 refuses with `Custom(28)` (`pq_only_tests`). This test checks the SDK's wire
 // encoding, so it opts in like the other envelope tests.
