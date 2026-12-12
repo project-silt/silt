@@ -719,6 +719,7 @@ call_filter_group!(
     [
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_sn_owner_hotkey),
         RuntimeCall::SubtensorModule(SubtensorCall::disassociate_hotkey),
+        RuntimeCall::SubtensorModule(SubtensorCall::release_hotkey_ownership),
     ]
 );
 

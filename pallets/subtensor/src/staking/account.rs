@@ -73,6 +73,13 @@ impl<T: Config> Pallet<T> {
         Ok(())
     }
 
+    /// Hotkey-authorized release (R10-L1): `hotkey` itself drops `Owner[hotkey]`, with every
+    /// check of [`Self::do_disassociate_hotkey`] applied for the current owner.
+    pub fn do_release_hotkey_ownership(hotkey: &T::AccountId) -> DispatchResult {
+        let owner = Owner::<T>::try_get(hotkey).map_err(|_| Error::<T>::HotKeyAccountNotExists)?;
+        Self::do_disassociate_hotkey(&owner, hotkey)
+    }
+
     /// Charges a read for each per-subnet check, hotkey row, signer auto-stake destination and
     /// lease that can exist on every subnet.
     pub fn disassociate_hotkey_weight() -> Weight {

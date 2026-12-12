@@ -2398,5 +2398,26 @@ mod dispatches {
             let coldkey = ensure_signed(origin)?;
             Self::do_transfer_alpha(&coldkey, &dest_coldkey, netuid, amount)
         }
+
+        /// Silt (rc11, R10-L1): hotkey-authorized release. The signer drops whatever coldkey
+        /// owns it as a hotkey (`Owner[signer]`), under exactly the conditions of
+        /// `disassociate_hotkey`: no stake, no registration and nothing else refers to it.
+        ///
+        /// WHY: anyone can claim any unused account as their hotkey with
+        /// `try_associate_hotkey`. Until now only that owner could undo it, so the account could
+        /// never be a coldkey-swap destination or its own hotkey. Its funds were never at risk.
+        ///
+        /// # Errors
+        /// * `HotKeyAccountNotExists`: no coldkey owns the signer as a hotkey.
+        /// * `HotkeyStillInUse`: stake, a registration or another reference remains.
+        ///
+        /// # Events
+        /// Emits `HotkeyDisassociated` with the former owner.
+        #[pallet::call_index(182)]
+        #[pallet::weight((Pallet::<T>::disassociate_hotkey_weight(), DispatchClass::Normal, Pays::Yes))]
+        pub fn release_hotkey_ownership(origin: OriginFor<T>) -> DispatchResult {
+            let hotkey = ensure_signed(origin)?;
+            Self::do_release_hotkey_ownership(&hotkey)
+        }
     }
 }
