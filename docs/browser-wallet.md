@@ -1,6 +1,6 @@
 # Silt Wallet
 
-**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon. Guide: [Stake your SILT](stake-day-1.md).
+**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. Coming to the Chrome Web Store this week. Firefox soon. Guide: [Stake your SILT](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 

@@ -4,7 +4,7 @@
 
 ## 1. Install the Silt Wallet
 
-The Silt Wallet is a browser extension that holds your SILT. It works on the testnet now and connects to Silt by itself. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon.
+The Silt Wallet is a browser extension that holds your SILT. It works on the testnet now and connects to Silt by itself. Coming to the Chrome Web Store this week. Firefox soon.
 
 1. Install the wallet from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib) once it is released.
 2. Choose **Create a Silt account**. Write down the **24 recovery words** in order and keep them private. They are the only way to restore the account.

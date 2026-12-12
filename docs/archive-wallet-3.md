@@ -6,7 +6,7 @@ For people who held SILT before Silt v2 in Silt Wallet 3 or the v1 command-line 
 
 ## Move your account to the new Silt Wallet
 
-Keep your recovery phrase or backup file. Install the new Silt Wallet (it works on the test network now and connects to Silt by itself on December 19; it is in Chrome Web Store review and should be released in the next few days, being built), then import your account. You get the same address with the same balance. Every account that held SILT, a pending mining reward or a bond at the end of mining carries over.
+Keep your recovery phrase or backup file. Install the new Silt Wallet (it works on the test network now and connects to Silt by itself on December 19; it is coming to the Chrome Web Store this week), then import your account. You get the same address with the same balance. Every account that held SILT, a pending mining reward or a bond at the end of mining carries over.
 
 1. Open the new Silt Wallet and choose **Import an account**, then **Silt v1 phrase**. If you have a backup file from Silt Wallet 3 instead, choose **3.x backup file**.
 2. Enter the same 24 words, or choose the same backup file and type its password.
