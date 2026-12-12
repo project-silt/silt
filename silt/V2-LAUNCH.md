@@ -1,7 +1,9 @@
 # Silt v2 at block 400,001: launch plan
 
 Status: plan (Dec 9, 2026). Goal (Lee, Dec 9): Silt v2 takes over from the old chain right
-after block 400,000 (around **Dec 19, 15:00 UTC**). **Go/no-go: Dec 15.** If v2 has not passed
+after block 400,000 (**Dec 19, about 12:00 UTC (6 am Chicago), ±5 h**; the moment is set by block
+400,000, not the clock: block 194,507 was at 00:02 UTC Dec 12 at a 3.15 s average; recheck Dec 17
+and 18). **Go/no-go: Dec 15.** If v2 has not passed
 the full dress rehearsal by then, the v47 fallback runs (founder-only finality, no new SILT),
 and v2 switches in later. This file is local only, like the rest of the fork.
 
@@ -28,7 +30,7 @@ old nodes across. Instead:
    exactly 100,000.
 4. **Several parties build the genesis independently.** Lee, the droplet, the Mac observer
    and the NYC standby each export, and the hashes must match. Lee then publishes the
-   signed genesis hash, and v2 nodes start.
+   signed genesis hash (see "Signed genesis" below), and v2 nodes start.
 
 So the v2 **release** ships the node, runtime, exporter and genesis builder before 400,000.
 The **genesis file** comes after 400,000, built and checked by everyone.
@@ -113,3 +115,35 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
   and point v1 history to `v1-rpc.siltnetwork.org`.
 - **Rollback:** if v2 is no-go after the cut-over, move the `rpc.siltnetwork.org` DNS record
   back to silt-relay-admin (v1), with Lee's OK.
+
+- **History:** `/history/v1/*` stays on `rpc.siltnetwork.org` after the switch, routed on
+  silt-observer to the v1 history service, and is also served on `v1-rpc.siltnetwork.org`.
+- **Browser wallets:** the v2 RPC on `rpc.siltnetwork.org` must accept WebSocket connections
+  from `chrome-extension://` and `moz-extension://` origins (Silt Wallet).
+
+## Signed genesis (Lee, Dec 11)
+
+The v2 genesis hash is signed with the same key and format as the code release:
+
+- **Key:** the ML-DSA-65 release key (`release-public.pem`, fingerprint `f0dc3f15…690f`).
+- **File:** `genesis.json` with exactly `{chain, genesis_hash, v1_block_400000_hash,
+  export_sha256, raw_spec_sha256}`.
+- **Signature:** `genesis.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65, empty context)
+  over the exact bytes of `genesis.json`.
+- **Published:** at the GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt, and
+  at `siltnetwork.org/v2/genesis.json` and `siltnetwork.org/v2/genesis.sig`.
+- **Checked by:** Silt Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)`
+  with `genesis_hash`.
+
+## Dec 19 sequence
+
+1. Before block 400,000: stop the founder validator on the droplet (Lee's OK).
+2. At 400,000: export on several machines and compare the export hashes; build the genesis
+   independently and compare the genesis hashes.
+3. **Lee signs `genesis.json`** (he types the passphrase himself).
+4. **Publish** the GitHub release `silt-mainnet-v2-genesis` (genesis.json, genesis.sig, the raw
+   spec) and the site's `/v2/genesis.json` and `/v2/genesis.sig`. Check both verify with
+   `release-public.pem`.
+5. Start v2; wait for block 1 to be finalized.
+6. Endpoint switch steps 1-3 above (each with Lee's OK).
+7. **Only then** the public announcement.
