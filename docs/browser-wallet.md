@@ -4,7 +4,7 @@
 
 **Silt Wallet 4 is out** on the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox is coming soon.
 
-**Install Silt Wallet 4.1 before December 19.** Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to Silt v2 on December 19. Your keys and recovery phrases are not affected. Import them into Silt Wallet 4.
+**Silt Wallet 4.1 is coming before December 19; install it when it's released** (being built). Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to Silt v2 on December 19. Your keys and recovery phrases are not affected. Import them into Silt Wallet 4.
 
 **Using Silt Wallet 3?** It won't update itself. Keep your recovery phrase or backup file. You can install Silt Wallet 4 now and import it: same address, same balance. Silt Wallet 4 can't send or stake until Silt v2 starts on December 19, so keep Silt Wallet 3 for sending SILT until then. Guide: [Day 1: stake when Silt v2 goes live](stake-day-1.md).
 
