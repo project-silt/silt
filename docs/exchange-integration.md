@@ -32,6 +32,8 @@ Silt launched in December 2026 as a CPU proof-of-work chain. Mining ends at bloc
 
 **Why a new genesis and not an upgrade?** The old chain and v2 are different codebases, so the old nodes can't be upgraded in place. Instead, the old chain stops at block 400,000, its final state is exported, and the v2 genesis is built from that export. Every step is deterministic, so anyone can repeat it and get the same v2 genesis hash.
 
+**When the genesis is final.** The v2 genesis is built after block 400,000, which is expected on December 19, 2026 at about 12:00 UTC (6 am in Chicago), give or take a few hours. The block sets the time, not the clock. The genesis is not final before then. Lee signs the genesis hash, and the signed genesis is published at the GitHub release tag `silt-mainnet-v2-genesis` and at `siltnetwork.org/v2/genesis.json` with its signature at `siltnetwork.org/v2/genesis.json.sig` (being built). December 15 is the go/no-go and the signed code release, and operators install December 15–18.
+
 What this means for you:
 
 - **Use only the v2 chain.** The proof-of-work chain is frozen at block 400,000 and makes no further blocks. Do not run an old-chain node for deposits.

@@ -10,7 +10,7 @@ Times assume the measured mainnet pace of 3.2 seconds per block (Dec 8, 2026, ti
 | Block | What happens | Expected (UTC) |
 |---|---|---|
 | 300,000 | The bridge installs the v47 runtime (spec 47). Nodes on v46 or older stop following. | Dec 15, ~22:00 |
-| 400,000 | Last mined block. Total supply is now 100,000 SILT. | Dec 19, ~15:00 |
+| 400,000 | Last mined block. Total supply is now 100,000 SILT. | Dec 19, ~12:00 (about 6 am Chicago, give or take a few hours; set by the block, not the clock) |
 | 400,001 | First validator-finalized block (founder only until v2). | Dec 19 |
 
 ## 1. Does this need a runtime upgrade, a node release, or both?

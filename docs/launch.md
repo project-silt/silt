@@ -2,6 +2,8 @@
 
 This page is for people who run a Silt mainnet node: an observer that follows the chain, a miner, or a node that serves RPC. To start mining from scratch, follow [Mine SILT](join.md). It covers download, verification and the first sync step by step.
 
+**Install Silt Wallet 4.1 before December 19.** Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to Silt v2 on December 19. Your keys and recovery phrases are not affected. Import them into Silt Wallet 4.
+
 ## Use an AI agent
 
 You can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), walk through running and upgrading your node with you. It can run the commands, read the output and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first. That file lists Silt's key facts and pages in plain text.
