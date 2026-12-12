@@ -5,6 +5,10 @@ description: "Install and use the Bittensor SDK and command line for wallets, tr
 
 # bittensor
 
+> **Silt:** sdk/python is not a Silt v2 client yet; use siltcli. Its generated bindings
+> still describe pallets that Silt v2 removed (swap, baskets, crowdloan, EVM). The rework is
+> planned after launch (R10-M1).
+
 A lean Python SDK and CLI for the Bittensor chain. One install gives you both a
 library (`import bittensor`) and a command line (`btcli`).
 
