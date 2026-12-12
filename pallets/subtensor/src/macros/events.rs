@@ -155,7 +155,8 @@ mod events {
         SubnetOwnerCutSet(u16),
         /// the start call delay is set.
         StartCallDelaySet(u64),
-        /// Silt: the subnet registration burn decay interval is set.
+        /// Silt: retired in rc11. The subnet registration burn decay interval is a fixed
+        /// runtime constant, so this is never emitted; kept so SCALE event indices stay stable.
         NetworkLockCostReductionIntervalSet(u64),
         /// the take for a delegate is decreased.
         TakeDecreased(T::AccountId, T::AccountId, PerU16),
@@ -685,8 +686,30 @@ mod events {
             /// `u64::MAX` parts.
             weights: Vec<u64>,
         },
-        // Silt: the TAO/USD feed and gamma events are removed (gamma credits removed Dec 10:
-        // no gamma credits, nothing reads the alpha price; see silt/AUTOBUY-REMOVAL.md).
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent133,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent134,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent135,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent136,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent137,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent138,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent139,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent140,
         /// A hotkey's service was set on a subnet.
         ServiceSet {
             /// Subnet of the service.
@@ -703,6 +726,12 @@ mod events {
             /// Hotkey of the service.
             hotkey: T::AccountId,
         },
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent143,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent144,
         /// Maximum Yuma timelocked commits per hotkey and queue epoch was set.
         MaxTimelockedCommitsPerHotkeySet(NetUid, u8),
         /// A validator changed its weight delegate on one mechanism.
@@ -716,6 +745,15 @@ mod events {
             /// Authorized account, or `None` after revocation.
             delegate: Option<T::AccountId>,
         },
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent147,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent148,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent149,
         /// A coldkey released a hotkey it owned.
         HotkeyDisassociated {
             /// Coldkey that owned the hotkey.
