@@ -492,7 +492,9 @@ fn c1_takeover_fails_against_the_guaranteed_seat_with_and_without_keys() {
         // the richer keyless one is never elected (option c).
         assert!(end_guarantee(&alice()).is_ok());
         assert_eq!(winners(), vec![keyed.clone()]);
-        pallet_staking::Validators::<Runtime>::remove(&keyed);
+        // (rc12: chill through the call, so the voter list follows; a raw storage removal would
+        // leave a stale list entry.)
+        assert!(signed(&keyed, staking(pallet_staking::Call::chill {})).is_ok());
         assert_eq!(winners(), vec![alice()], "keyless candidates are not electable");
     });
 }
@@ -866,45 +868,57 @@ fn produce_led_skipping(gap: u64, offline: &[SeatId]) -> SeatId {
 }
 
 #[test]
-fn after_day_90_a_stall_with_one_of_three_offline_is_recovered_by_the_two_that_produce() {
-    // Day-90 gate 2 (deviation 14): three validators, Carol goes offline after day 90, so
-    // 2 of 3 can't reach the 3-of-3 threshold. After 48 h (57,600 slots) and 14,400 blocks
-    // with no checkpoint, Alice and Bob become the finality set by a forced change, and
-    // finalize alone.
+fn after_day_90_a_stall_with_two_of_five_offline_is_recovered_by_the_three_that_produce() {
+    // Day-90 gate 2 (deviation 14): five validators, Dave and Eve go offline after day 90, so
+    // 3 of 5 can't reach the 4-of-5 threshold. After 48 h (57,600 slots) and 14,400 blocks
+    // with no checkpoint, Alice, Bob and Carol become the finality set by a forced change, and
+    // finalize alone. (Five, not three: from day 90 the validator-count formula sets the count
+    // to 1 below 4 candidates, so a three-validator set can't exist then.)
     ext().execute_with(|| {
         run_to(1);
         let one = dev_signer("//One");
-        let (bob_signer, carol_signer) = (dev_signer("//Bob-seat"), dev_signer("//Carol-seat"));
-        let bob = candidate("//Bob", 5_000, false);
-        let carol = candidate("//Carol", 5_000, false);
-        set_key(&bob, &bob_signer);
-        set_key(&carol, &carol_signer);
-        pallet_staking::ValidatorCount::<Runtime>::put(3);
+        let names = ["Bob", "Carol", "Dave", "Eve"];
+        let signers: Vec<Signer> = names.iter().map(|n| dev_signer(&format!("//{n}-seat"))).collect();
+        let stashes: Vec<AccountId> = names.iter().map(|n| candidate(&format!("//{n}"), 5_000, false)).collect();
+        for (who, signer) in stashes.iter().zip(&signers) {
+            set_key(who, signer);
+        }
+        pallet_staking::ValidatorCount::<Runtime>::put(5);
         let seat = |a: &AccountId| pallet_silt_seats::SeatOf::<Runtime>::get(a).unwrap();
-        let (a, b, c) = (seat(&alice()), seat(&bob), seat(&carol));
-        let all = [(a, 0, &one), (b, 0, &bob_signer), (c, 0, &carol_signer)];
+        let a = seat(&alice());
+        let others: Vec<SeatId> = stashes.iter().map(seat).collect();
+        let (b, c, d, e) = (others[0], others[1], others[2], others[3]);
+        let mut all = vec![(a, 0, &one)];
+        all.extend(others.iter().zip(&signers).map(|(s, k)| (*s, 0, k)));
         let mut tries = 0;
         loop {
             finish_session_finalizing(&all);
             let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
-            if pallet_silt_seats::Committee::<Runtime>::get(set).unwrap().len() == 3 {
+            if pallet_silt_seats::Committee::<Runtime>::get(set).unwrap().len() == 5 {
                 break;
             }
             tries += 1;
-            assert!(tries < 40, "the three-member set never took over");
+            assert!(tries < 40, "the five-member set never took over");
         }
         let stalled = pallet_silt_seats::CurrentSetId::<Runtime>::get();
-        assert_eq!(sp_silt_consensus::threshold(3), 3);
+        assert_eq!(sp_silt_consensus::threshold(5), 4);
 
-        // Day 90: no upgrade can add this any more. Carol goes offline; nothing is noted.
+        // Day 90: no upgrade can add this any more. Dave and Eve go offline; nothing is noted.
         System::set_block_number(npos::STEWARD_UNTIL);
+        let era_at_day_90 = pallet_staking::CurrentEra::<Runtime>::get().unwrap();
+        assert!(npos::LastFormulaEra::get().is_none(), "the formula never ran before day 90");
         let (noted, _, noted_slot) = pallet_silt_seats::LastNoted::<Runtime>::get();
         let mut blocks = 0u32;
         while pallet_silt_seats::PendingForced::<Runtime>::get().is_none() {
-            produce_led_skipping(2, &[c]);
+            produce_led_skipping(2, &[d, e]);
             blocks += 1;
             assert!(blocks < 40_000, "no forced change");
         }
+        // The formula ran for the eras planned since day 90 (W7), and kept the count at 5
+        // (5 candidates: min(5, 100, max(4, 5 + 1))).
+        let formula_era = npos::LastFormulaEra::get().expect("the formula ran after day 90");
+        assert!(formula_era > era_at_day_90, "era {formula_era} planned after day 90 (era {era_at_day_90})");
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 5);
         let now = pallet_silt_seats::CurrentSlot::<Runtime>::get();
         assert!(now >= noted_slot + 57_600, "not before 48 h: slot {now}");
         assert!(System::block_number() as u32 >= npos::STEWARD_UNTIL as u32);
@@ -915,16 +929,16 @@ fn after_day_90_a_stall_with_one_of_three_offline_is_recovered_by_the_two_that_p
         let mut members: Vec<SeatId> =
             pallet_silt_seats::Committee::<Runtime>::get(forced).unwrap().iter().map(|m| m.0).collect();
         members.sort();
-        let mut expected = vec![a, b];
+        let mut expected = vec![a, b, c];
         expected.sort();
         assert_eq!(members, expected);
         while (System::block_number() as u32) < enact_at {
-            produce_led_skipping(1, &[c]);
+            produce_led_skipping(1, &[d, e]);
         }
         assert_eq!(pallet_silt_seats::CurrentSetId::<Runtime>::get(), forced);
-        // Alice and Bob alone now finalize.
-        produce_led_skipping(1, &[c]);
-        assert_eq!(finalize_previous(&[(a, 0, &one), (b, 0, &bob_signer)]), 2);
+        // Alice, Bob and Carol alone now finalize.
+        produce_led_skipping(1, &[d, e]);
+        assert_eq!(finalize_previous(&[(a, 0, &one), (b, 0, &signers[0]), (c, 0, &signers[1])]), 3);
     });
 }
 
