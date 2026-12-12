@@ -180,12 +180,76 @@ The v2 genesis hash is signed with the same key and format as the code release:
      may rpc move (endpoint step 3).
 5. Start v2; wait for block 1 to be finalized.
 6. Endpoint switch steps 1-3 above (each with Lee's OK); step 3 only after step 4 here.
-7. **Only then** the public announcement.
+7. **Market indexer** (W6, with Lee's OK), after v2 block 1 is finalized:
+   - Start the mainnet siltapp indexer on silt-observer with a **fresh database** and
+     `SILTAPP_INDEX_GENESIS` set to the signed genesis hash (`genesis_hash` in
+     `mainnet-genesis.json`).
+   - Enable the route `https://siltapp.io/market/v1/*`. Wallet 4.1 has it built in.
+   - Check that `https://siltapp.io/market/v1/status` reports the v2 genesis hash.
+   - Send W4 the genesis hash.
+8. **Only then** the public announcement.
 
-**Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-7 with
+**Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-8 with
 `--sequence` one higher than the highest ever signed (2 for the first relaunch), and replace
 both published files. The relaunch file is signed only after the same isolated-node check
 (step 3) passes on the new genesis.
+
+**Relaunch: the old database and the signing watermark (H5-3).**
+
+Why the watermark must be set aside, from the code:
+- Every signature a seat key makes commits to the chain's genesis hash, so signatures from
+  two chains can't be confused:
+  - block seals sign `("silt/seal/v1", genesis, pre-seal hash)`
+    (`primitives/silt-consensus` `seal_payload`);
+  - finality votes sign `("silt/finality-vote/v1", genesis, set, round, vote)`
+    (`vote_payload`);
+  - check-ins, proofs of possession, emergency redraws and gossip hellos also include the
+    genesis.
+- The node checks votes and seals with its own `client.info().genesis_hash`. The runtime
+  checks them with `Seats::GenesisHash`, which it sets at block 1 from block 0's hash, and it
+  uses the same value for equivocation proofs.
+- The finality gossip protocol is `/<genesis>/silt/finality/1`, so the two chains don't
+  even share a channel.
+- So a vote or seal from the old chain can't verify on the new one, and it can't be used as
+  slashing evidence there.
+- This only holds because the relaunch genesis has a **different hash**. A re-signed file for
+  the same genesis (a higher sequence, same chain) is not a relaunch: keep everything.
+- The watermark file `mldsa65-<key hash>.watermark` records `(seal slot, set, round)` for
+  the key, not for a chain.
+  - Seal slots are wall-clock time, so they keep rising across chains.
+  - Set and round start again at `(0, 1)` on the new chain.
+  - **Keeping the old watermark therefore stops the key from voting on the new chain.** The
+    node logs "not voting in set 0 round N: the key's watermark is at or above it". It still
+    seals blocks, but nothing finalizes.
+- Resetting it for the new chain is safe for the reasons above, as long as the key never
+  signs on the old chain again.
+
+The steps:
+1. **Stop every node of the old chain** (validators, rpc, observers), not only the
+   validator. The old chain must not produce or finalize anything more with the key.
+2. **Move the old base path aside; never delete it.** Deleting chain data needs Lee's OK.
+   For example, `mv <base> <base>.old-<first 8 hex of the old genesis>`.
+   - With the default keystore, the old seat keystore is inside it, at
+     `chains/<chain id>/seat-keys`. That folder holds the key file `mldsa65-<hash>.json` and
+     its watermark `mldsa65-<hash>.watermark`.
+   - Record the old watermark's sha256 and its decoded `(seal slot, set, round)`.
+   - Leave the moved folder untouched. If the old chain is ever restarted with this key,
+     it must use this watermark.
+3. **Start on a fresh base path.**
+   - Make the new keystore folder `<new base>/chains/<chain id>/seat-keys` (mode 700).
+   - Copy only the key file `mldsa65-<hash>.json` (mode 600), **not** the `.watermark`.
+4. **Start once with `--first-use-of-key=i-have-fenced-the-primary`.** "Fenced" here means
+   step 1.
+   - The key listens for 65 s, then sets its floor at the highest slot and round it has seen
+     on the new chain, plus 2 rounds.
+   - It writes a new watermark and signs only above it.
+   - Remove the flag from the service for every later start. The watermark file now exists,
+     so the flag no longer matters, but it must not stay in the unit.
+5. **Check:**
+   - `chain_getBlockHash(0)` is the new genesis.
+   - The finalized height rises.
+   - The new watermark shows set 0 and a small round.
+   - Restart once without the flag and check finality continues.
 
 ## Operator flags (Dec 12)
 
