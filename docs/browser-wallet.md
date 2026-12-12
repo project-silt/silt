@@ -1,6 +1,6 @@
 # Silt Wallet
 
-**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. Coming to the Chrome Web Store this week. Firefox soon. Guide: [Stake your SILT](stake-day-1.md).
+**Add Silt Wallet to Chrome** from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox soon. Guide: [Stake your SILT](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
@@ -16,13 +16,13 @@ Some other networks also use addresses that start with `5`, such as Bittensor, P
 
 ## Install the extension and create an account
 
-1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel. Follow the release’s verification commands, then extract the verified ZIP. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Latest signed wallet and verification commands](https://github.com/project-silt/wallet/releases/latest)
+1. Open the [Chrome Web Store listing](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib) and choose **Add to Chrome**. Pin the Silt Wallet icon to the toolbar.
 2. In the welcome tab, select **Get Started**. Choose a password and confirm it.
 3. Choose **Create a Silt account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses post-quantum keys. Someone who knows the recovery words can restore and spend from it.
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
 5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete Silt address with the first profile before funding either one.
 
-For an unpacked installation, verify the release and replace or rebuild the files in the same directory, click **Reload** on the existing Silt Wallet extension card and reopen the dashboard. This installation uses manual updates. Back up the recovery phrase before replacing a profile or removing the extension.
+The store updates the wallet for you. Back up the recovery phrase before replacing a profile or removing the extension.
 
 ## Choose the account that holds your funds
 

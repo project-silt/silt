@@ -1,6 +1,6 @@
 # SILT supply and rewards
 
-SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero, with no presale and no founder allocation. All new SILT goes to the chain validators and nominators who secure the chain. Silt began as a mined chain; about 100,000 SILT were mined before staking took over in December 2026.
+SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero, with no presale and no founder allocation. All new SILT goes to the chain validators and nominators who secure the chain. Silt began as a mined chain; about 100,000 SILT were mined before staking takes over on December 19, 2026.
 
 ## Key facts
 
@@ -20,7 +20,7 @@ Every block creates a fixed subsidy, starting at 0.25 SILT. The subsidy halves e
 
 **Why halvings by block height?** The schedule depends only on the block number, which everyone can see and nobody can change. It doesn't depend on how much SILT has been burned, on prices or on any vote. Burning SILT never delays a halving and never frees up room for new SILT to be issued again. Anyone can work out the total supply at any future block.
 
-**Why a fixed schedule?** Silt v2 continues counting from Silt's block height, so the schedule never resets. Only who receives the subsidy changed when staking took over.
+**Why a fixed schedule?** Silt v2 continues counting from Silt's block height, so the schedule never resets. Only who receives the subsidy changed when staking takes over.
 
 ## Staking rewards
 

@@ -30,7 +30,7 @@ Once registered, the subnet keeps its place. A research group can spend six mont
 
 ## How the chain is secured
 
-Silt began as a mined chain; about 100,000 SILT were mined before staking took over in December 2026.
+Silt began as a mined chain; about 100,000 SILT were mined before staking takes over on December 19, 2026.
 
 The chain is secured by **nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT of their own. Anyone can nominate them with their SILT, and Phragmén elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network, paid per 24-hour era and shared by stake after each chain validator's commission. Nominators aren't slashable and can unstake instantly; a chain validator's own stake is slashed for double-signing. All consensus signatures are post-quantum. It starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. Being built. [How staking works, and why](docs/silt-consensus.md)
 
