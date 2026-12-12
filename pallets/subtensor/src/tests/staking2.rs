@@ -720,6 +720,87 @@ fn test_disassociate_hotkey_refuses_while_in_use() {
     }
 }
 
+// R10-L1 (rc11): an account claimed as someone else's hotkey can release itself, once nothing
+// refers to it, and then use itself as its own hotkey.
+#[test]
+fn test_hotkey_can_release_an_unwanted_owner() {
+    new_test_ext(1).execute_with(|| {
+        let squatted = U256::from(1);
+        let attacker = U256::from(2);
+        let stranger = U256::from(3);
+        NetworksAdded::<Test>::insert(NetUid::from(1), true);
+        assert_noop!(
+            SubtensorModule::release_hotkey_ownership(RuntimeOrigin::signed(squatted)),
+            Error::<Test>::HotKeyAccountNotExists
+        );
+        assert_ok!(SubtensorModule::try_associate_hotkey(
+            RuntimeOrigin::signed(attacker),
+            squatted
+        ));
+        // Only the hotkey itself can release it this way; a stranger releases nothing.
+        assert_noop!(
+            SubtensorModule::release_hotkey_ownership(RuntimeOrigin::signed(stranger)),
+            Error::<Test>::HotKeyAccountNotExists
+        );
+        assert_ok!(SubtensorModule::release_hotkey_ownership(
+            RuntimeOrigin::signed(squatted)
+        ));
+        assert!(!SubtensorModule::hotkey_account_exists(&squatted));
+        assert!(!OwnedHotkeys::<Test>::contains_key(attacker));
+        System::assert_last_event(
+            Event::HotkeyDisassociated {
+                coldkey: attacker,
+                hotkey: squatted,
+            }
+            .into(),
+        );
+        // Now it can be its own hotkey.
+        assert_ok!(SubtensorModule::try_associate_hotkey(
+            RuntimeOrigin::signed(squatted),
+            squatted
+        ));
+        assert_eq!(
+            SubtensorModule::get_owning_coldkey_for_hotkey(&squatted),
+            squatted
+        );
+    });
+}
+
+#[test]
+fn test_hotkey_release_refuses_while_staked_or_registered() {
+    let uses: &[fn(U256, U256, NetUid)] = &[
+        |hot, cold, netuid| {
+            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+                &hot,
+                &cold,
+                netuid,
+                AlphaBalance::from(1),
+            )
+        },
+        |hot, _, netuid| IsNetworkMember::<Test>::insert(hot, netuid, true),
+        |hot, cold, netuid| ChildKeys::<Test>::insert(hot, netuid, vec![(1, cold)]),
+        |hot, _, netuid| SubnetOwnerHotkey::<Test>::insert(netuid, hot),
+    ];
+    for &use_hotkey in uses {
+        new_test_ext(1).execute_with(|| {
+            let hotkey = U256::from(1);
+            let coldkey = U256::from(2);
+            let netuid = NetUid::from(1);
+            NetworksAdded::<Test>::insert(netuid, true);
+            assert_ok!(SubtensorModule::try_associate_hotkey(
+                RuntimeOrigin::signed(coldkey),
+                hotkey
+            ));
+            use_hotkey(hotkey, coldkey, netuid);
+            assert_noop!(
+                SubtensorModule::release_hotkey_ownership(RuntimeOrigin::signed(hotkey)),
+                Error::<Test>::HotkeyStillInUse
+            );
+            assert_eq!(SubtensorModule::get_owning_coldkey_for_hotkey(&hotkey), coldkey);
+        });
+    }
+}
+
 #[test]
 fn test_disassociate_hotkey_invalidates_incoming_pending_child_delegation() {
     new_test_ext(1).execute_with(|| {
