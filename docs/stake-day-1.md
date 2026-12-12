@@ -14,7 +14,7 @@ The Silt Wallet is a browser extension that holds your SILT. It works on the tes
 
 ## 2. Get SILT
 
-SILT can't be bought from the wallet. You can receive it from someone who already holds some, or apply for a small SILT grant from the founder, one per person, sent after Silt v2 is live. [SILT grants](silt-grants.md)
+You can receive SILT from someone who already holds some, or apply for a small SILT grant from the founder, one per person, sent after Silt v2 is live. [SILT grants](silt-grants.md)
 
 ## 3. Stake
 
