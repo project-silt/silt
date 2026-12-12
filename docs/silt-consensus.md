@@ -53,6 +53,10 @@ Silt v2 starts at block 400,001 with **one chain validator, run by the founder**
 
 **Why?** A node's sync target is the median of its peers' best blocks. New nodes that peer mostly with each other see a low median, so they crawl and can stay stuck far behind the tip.
 
+## Archive, RPC and indexer nodes
+
+*Being built.* Run archive, RPC and indexer nodes with `--runtime-cache-size 8`. Without it, a node that replays blocks past runtime upgrades can thrash. On the testnet, an archive node used 740% CPU without the flag and 6% with it. The Silt v2 release will list this flag when it is published.
+
 ## Rewards
 
 All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)

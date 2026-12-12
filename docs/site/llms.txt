@@ -73,7 +73,7 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 - Releases: https://github.com/project-silt/silt/releases
 - Source: https://github.com/project-silt/silt
 - Explorer: https://siltapp.io/#explorer
-- Public RPC: Silt v2 uses https://rpc.siltnetwork.org/ and wss://rpc.siltnetwork.org from launch (being built). The v1 proof-of-work chain moves to https://v1-rpc.siltnetwork.org/ and wss://v1-rpc.siltnetwork.org/ws from launch day, until it ends at block 400,000. Until launch day, rpc.siltnetwork.org still serves v1.
+- Public RPC: Silt v2 uses https://rpc.siltnetwork.org/ and wss://rpc.siltnetwork.org from launch (being built). The v1 proof-of-work chain moves to https://v1-rpc.siltnetwork.org/ from launch day (HTTPS only, no WebSocket: POST / for JSON-RPC, plus GET /history/v1/*), until it ends at block 400,000. Until launch day, rpc.siltnetwork.org still serves v1.
 
 ## Credits
 
