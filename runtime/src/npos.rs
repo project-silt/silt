@@ -107,9 +107,9 @@ impl pallet_staking::Config for Runtime {
     type MaxExposurePageSize = MaxExposurePageSize;
     type ElectionProvider = SiltElection;
     type GenesisElectionProvider = SiltElection;
-    // Silt: the plain maps instead of bags-list while voters are far below the snapshot
-    // bound (22,500); see silt/NPOS.md deviations.
-    type VoterList = pallet_staking::UseNominatorsAndValidatorsMap<Self>;
+    // rc12: voters sorted by stake (bags-list), so above the 10,000-voter snapshot the
+    // largest are kept (silt/NPOS.md deviation 24).
+    type VoterList = crate::VoterList;
     type TargetList = pallet_staking::UseValidatorsMap<Self>;
     type NominationsQuota = pallet_staking::FixedNominationsQuota<16>;
     type MaxUnlockingChunks = ConstU32<32>;
@@ -120,6 +120,26 @@ impl pallet_staking::Config for Runtime {
     type BenchmarkingConfig = StakingBenchmarkingConfig;
     type Filter = frame_support::traits::Nothing;
     type MaxValidatorSet = MaxValidatorSet;
+}
+
+// ---------------------------------------------------------------- the voter list (rc12)
+
+parameter_types! {
+    /// 200 bags, geometric from 1 SILT to 110,000 SILT (`voter_bags`).
+    pub const BagThresholds: &'static [u64] = &crate::voter_bags::THRESHOLDS;
+}
+
+/// Staking's voters (validators and nominators), sorted by active stake into bags, so the
+/// election snapshot takes the largest first (silt/NPOS.md deviation 24). Within one bag the
+/// order is insertion order: past 10,000 voters the cut is exact to within one bag (about 6%
+/// of stake).
+pub type VoterBagsListInstance = pallet_bags_list::Instance1;
+impl pallet_bags_list::Config<VoterBagsListInstance> for Runtime {
+    type RuntimeEvent = RuntimeEvent;
+    type ScoreProvider = Staking;
+    type WeightInfo = pallet_bags_list::weights::SubstrateWeight<Runtime>;
+    type BagThresholds = BagThresholds;
+    type Score = sp_npos_elections::VoteWeight;
 }
 
 // ---------------------------------------------------------------- the election (review P-1)

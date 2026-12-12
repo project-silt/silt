@@ -927,3 +927,213 @@ fn after_day_90_a_stall_with_one_of_three_offline_is_recovered_by_the_two_that_p
         assert_eq!(finalize_previous(&[(a, 0, &one), (b, 0, &bob_signer)]), 2);
     });
 }
+
+// ---------------------------------------------------------------- voter list (rc12, deviation 24)
+
+use frame_election_provider_support::{ElectionDataProvider, SortedListProvider};
+use node_subtensor_runtime::VoterList;
+
+type Bags = pallet_bags_list::Instance1;
+
+/// `who` is in the list exactly when it is a validator or nominator, with its current active
+/// stake as score, in the bag that score belongs to.
+fn listed_right(who: &AccountId) {
+    let voter = pallet_staking::Validators::<Runtime>::contains_key(who)
+        || pallet_staking::Nominators::<Runtime>::contains_key(who);
+    assert_eq!(VoterList::contains(who), voter, "listed iff a voter");
+    if voter {
+        let score = Staking::weight_of(who);
+        assert_eq!(VoterList::get_score(who).unwrap(), score, "score is the active stake");
+        let node = pallet_bags_list::ListNodes::<Runtime, Bags>::get(who).unwrap();
+        assert_eq!(node.bag_upper, pallet_bags_list::notional_bag_for::<Runtime, Bags>(score), "in its bag");
+    }
+}
+
+fn list_is_whole() {
+    let expected = pallet_staking::Validators::<Runtime>::count() + pallet_staking::Nominators::<Runtime>::count();
+    assert_eq!(VoterList::count(), expected, "each voter exactly once");
+    let mut ids: Vec<AccountId> = VoterList::iter().collect();
+    let n = ids.len();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), n, "no voter twice");
+    assert_eq!(n as u32, expected);
+    // (`try_state` is try-runtime only; this checks the same per voter.)
+    for who in ids {
+        listed_right(&who);
+    }
+}
+
+#[test]
+fn genesis_puts_every_voter_in_the_list_once() {
+    ext().execute_with(|| {
+        list_is_whole();
+        listed_right(&alice());
+    });
+}
+
+#[test]
+fn every_change_of_active_stake_moves_the_voter_in_the_list() {
+    ext().execute_with(|| {
+        run_to(1);
+        let n = account("//ListNominator");
+        pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), n.clone().into(), (500 * SILT).into()).unwrap();
+        assert!(signed(&n, staking(pallet_staking::Call::bond { value: (2 * SILT).into(), payee: RewardDestination::Stash })).is_ok());
+        assert!(!VoterList::contains(&n), "bonded but not voting: not listed");
+        assert!(signed(&n, staking(pallet_staking::Call::nominate { targets: vec![sp_runtime::MultiAddress::Id(alice())] })).is_ok());
+        listed_right(&n);
+        let bag_before = pallet_bags_list::ListNodes::<Runtime, Bags>::get(&n).unwrap().bag_upper;
+        // Restake.
+        assert!(signed(&n, staking(pallet_staking::Call::bond_extra { max_additional: (100 * SILT).into() })).is_ok());
+        listed_right(&n);
+        assert!(pallet_bags_list::ListNodes::<Runtime, Bags>::get(&n).unwrap().bag_upper > bag_before);
+        // Instant unstake (nominators unbond at once).
+        assert!(signed(&n, staking(pallet_staking::Call::unbond { value: (50 * SILT).into() })).is_ok());
+        listed_right(&n);
+        assert_eq!(Staking::weight_of(&n), 52 * SILT);
+        // Chill: out of the list.
+        assert!(signed(&n, staking(pallet_staking::Call::chill {})).is_ok());
+        listed_right(&n);
+        assert!(!VoterList::contains(&n));
+        list_is_whole();
+
+        // A validator: unbond (delayed, it validates), then rebond.
+        let v = candidate("//ListValidator", 5_000, true);
+        listed_right(&v);
+        assert!(signed(&v, staking(pallet_staking::Call::unbond { value: (3_000 * SILT).into() })).is_ok());
+        listed_right(&v);
+        assert_eq!(Staking::weight_of(&v), 2_000 * SILT);
+        assert!(signed(&v, staking(pallet_staking::Call::rebond { value: (2_500 * SILT).into() })).is_ok());
+        listed_right(&v);
+        assert_eq!(Staking::weight_of(&v), 4_500 * SILT);
+        list_is_whole();
+    });
+}
+
+#[test]
+fn a_slash_moves_the_validator_in_the_list() {
+    ext().execute_with(|| {
+        run_to(1);
+        pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), alice().into(), (50_000 * SILT).into()).unwrap();
+        assert!(signed(&alice(), staking(pallet_staking::Call::bond_extra { max_additional: (20_000 * SILT).into() })).is_ok());
+        run_to_era(2);
+        let before = Staking::weight_of(&alice());
+        let bag_before = pallet_bags_list::ListNodes::<Runtime, Bags>::get(alice()).unwrap().bag_upper;
+        let now_session = Session::current_index();
+        let validators = Session::validators().len() as u32;
+        report_coordinated(alice(), now_session, validators);
+        let era = ActiveEra::<Runtime>::get().unwrap().index;
+        let apply_at = era + <Runtime as pallet_staking::Config>::SlashDeferDuration::get() + 1;
+        // Applied at the start of era `apply_at`. (Not later: the slash takes the guaranteed
+        // validator below the minimum bond, so the next election keeps the set and no new era
+        // starts.)
+        run_to_era(apply_at);
+        assert!(UnappliedSlashes::<Runtime>::get(apply_at).is_empty(), "applied");
+        assert!(Staking::weight_of(&alice()) < before, "slashed");
+        listed_right(&alice());
+        assert!(pallet_bags_list::ListNodes::<Runtime, Bags>::get(alice()).unwrap().bag_upper < bag_before);
+        list_is_whole();
+    });
+}
+
+/// `count` nominators backing `targets`, nominator i with 1 SILT + i × 0.01 SILT: they spread
+/// over about 80 bags.
+fn spread_nominators(count: u32, targets: &[AccountId]) -> Vec<AccountId> {
+    (0..count)
+        .map(|i| {
+            let who = account(&format!("//Spread{i}"));
+            let bond = SILT + u64::from(i) * (SILT / 100);
+            pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), who.clone().into(), (bond + 10 * SILT).into()).unwrap();
+            assert!(signed(&who, staking(pallet_staking::Call::bond { value: bond.into(), payee: RewardDestination::Stash })).is_ok());
+            let t = targets.iter().cloned().map(sp_runtime::MultiAddress::Id).collect();
+            assert!(signed(&who, staking(pallet_staking::Call::nominate { targets: t })).is_ok());
+            who
+        })
+        .collect()
+}
+
+#[test]
+fn above_10_000_voters_the_largest_are_kept_to_within_one_bag_and_the_guaranteed_seat_wins() {
+    ext().execute_with(|| {
+        run_to(1);
+        let b = candidate("//Big1", 50_000, true);
+        let c = candidate("//Big2", 50_000, true);
+        pallet_staking::ValidatorCount::<Runtime>::put(2);
+        spread_nominators(10_050, &[b.clone(), c.clone()]);
+        list_is_whole();
+        let bound = npos::ElectionBoundsOnChain::get().voters;
+        let snapshot = Staking::electing_voters(bound, 0).unwrap();
+        assert_eq!(snapshot.len(), 10_000);
+        let kept: std::collections::BTreeSet<AccountId> = snapshot.iter().map(|(v, _, _)| v.clone()).collect();
+        let bag = |who: &AccountId| pallet_bags_list::ListNodes::<Runtime, Bags>::get(who).unwrap().bag_upper;
+        let lowest_kept = kept.iter().map(&bag).min().unwrap();
+        let left_out: Vec<AccountId> = VoterList::iter().filter(|v| !kept.contains(v)).collect();
+        assert!(!left_out.is_empty());
+        let highest_left = left_out.iter().map(&bag).max().unwrap();
+        assert!(highest_left <= lowest_kept, "a left-out voter is never in a higher bag than a kept one");
+        // Within one bag: every left-out voter's stake is at most the lowest kept bag's upper
+        // bound, so a kept voter can have less stake only by less than one bag (about 6%).
+        let max_left_stake = left_out.iter().map(Staking::weight_of).max().unwrap();
+        let min_kept_stake = kept.iter().map(Staking::weight_of).min().unwrap();
+        assert!(max_left_stake <= lowest_kept);
+        println!("left out {} (max stake {max_left_stake}); kept min stake {min_kept_stake}; bag {lowest_kept}", left_out.len());
+        // The guaranteed seat (Alice, 1,000 SILT, backed by no nominator) still wins one of the
+        // 2 seats against two 50,000-SILT candidates with 10,050 nominators.
+        let started = std::time::Instant::now();
+        let w = winners();
+        let took = started.elapsed();
+        assert!(w.contains(&alice()), "the guaranteed seat wins");
+        assert_eq!(w.len(), 2);
+        println!("election over {} voters and {} targets: {:?} (native, debug build)", snapshot.len(), 3, took);
+    });
+}
+
+#[test]
+fn the_migration_fills_the_list_once_and_fits_a_block() {
+    ext().execute_with(|| {
+        run_to(1);
+        let b = candidate("//MigBig", 5_000, true);
+        spread_nominators(10_050, &[b.clone()]);
+        let expected = VoterList::count();
+        // As before rc12: no list.
+        VoterList::unsafe_clear();
+        assert_eq!(VoterList::count(), 0);
+        frame_system::LastRuntimeUpgrade::<Runtime>::put(frame_system::LastRuntimeUpgradeInfo {
+            spec_version: 505u32.into(),
+            spec_name: "node-subtensor".into(),
+        });
+        use frame_support::traits::OnRuntimeUpgrade;
+        let weight = node_subtensor_runtime::upgrade_gate::FromSpecBelow::<
+            506,
+            node_subtensor_runtime::populate_voter_list::PopulateVoterList,
+            Runtime,
+        >::on_runtime_upgrade();
+        assert_eq!(VoterList::count(), expected);
+        list_is_whole();
+        // Within weight: the cost is linear in the voters; up to 4,000 voters (far more than
+        // any Silt chain has at rc12; a chain born at 506 has no migration) fit one block.
+        let max = <Runtime as frame_system::Config>::BlockWeights::get().max_block;
+        let per_voter = weight.ref_time() / u64::from(expected);
+        let fits = max.ref_time() / per_voter;
+        println!("migration of {expected} voters: {weight:?}; {per_voter} per voter; {fits} voters fit a block");
+        assert!(fits >= 4_000, "only {fits} voters fit one block");
+        // Twice: a filled list is left as it is.
+        let order: Vec<AccountId> = VoterList::iter().collect();
+        node_subtensor_runtime::populate_voter_list::PopulateVoterList::on_runtime_upgrade();
+        assert_eq!(VoterList::iter().collect::<Vec<_>>(), order);
+        list_is_whole();
+        // A later upgrade (from 506) doesn't run it at all.
+        frame_system::LastRuntimeUpgrade::<Runtime>::put(frame_system::LastRuntimeUpgradeInfo {
+            spec_version: 506u32.into(),
+            spec_name: "node-subtensor".into(),
+        });
+        VoterList::unsafe_clear();
+        node_subtensor_runtime::upgrade_gate::FromSpecBelow::<
+            506,
+            node_subtensor_runtime::populate_voter_list::PopulateVoterList,
+            Runtime,
+        >::on_runtime_upgrade();
+        assert_eq!(VoterList::count(), 0);
+    });
+}
+

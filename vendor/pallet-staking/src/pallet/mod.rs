@@ -1754,7 +1754,9 @@ pub mod pallet {
 		///
 		/// If all pages are claimed, it returns an error `InvalidPage`.
 		#[pallet::call_index(18)]
-		#[pallet::weight(T::WeightInfo::payout_stakers_alive_staked(T::MaxExposurePageSize::get()))]
+		#[pallet::weight(T::WeightInfo::payout_stakers_alive_staked(T::MaxExposurePageSize::get())
+			// Silt (rc12): each restaked payout also moves the voter in the bags list.
+			.saturating_add(T::DbWeight::get().reads_writes(5, 5).saturating_mul(u64::from(T::MaxExposurePageSize::get()).saturating_add(1))))]
 		pub fn payout_stakers(
 			origin: OriginFor<T>,
 			validator_stash: T::AccountId,
@@ -2096,7 +2098,9 @@ pub mod pallet {
 		/// and so it should not be assumed the highest staker would be on the topmost page and vice
 		/// versa. If rewards are not claimed in [`Config::HistoryDepth`] eras, they are lost.
 		#[pallet::call_index(26)]
-		#[pallet::weight(T::WeightInfo::payout_stakers_alive_staked(T::MaxExposurePageSize::get()))]
+		#[pallet::weight(T::WeightInfo::payout_stakers_alive_staked(T::MaxExposurePageSize::get())
+			// Silt (rc12): each restaked payout also moves the voter in the bags list.
+			.saturating_add(T::DbWeight::get().reads_writes(5, 5).saturating_mul(u64::from(T::MaxExposurePageSize::get()).saturating_add(1))))]
 		pub fn payout_stakers_by_page(
 			origin: OriginFor<T>,
 			validator_stash: T::AccountId,

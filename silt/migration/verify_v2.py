@@ -244,6 +244,14 @@ def main(argv=None) -> int:
           "the engine holds exactly one key, the validator's ML-DSA-65 key")
     check(get(storage_prefix("Seats", "GuaranteedValidator")) == stash,
           "Seats::GuaranteedValidator == the validator (its seat is guaranteed until it ends it)")
+    # rc12 (spec 506): the voter list holds exactly the validator, scored by its self-stake.
+    counter = get(storage_prefix("VoterList", "CounterForListNodes"))
+    check(counter == (1).to_bytes(4, "little"), "VoterList holds exactly one voter")
+    node = get(storage_prefix("VoterList", "ListNodes") + twox64(stash) + stash) or b""
+    # Node: id (32), prev (None), next (None), bag_upper (u64), score (u64).
+    check(len(node) == 50 and node[:32] == stash and node[32:34] == b"\x00\x00"
+          and int.from_bytes(node[42:50], "little") == v["self_stake"],
+          f"VoterList has {v['stash']} with score {v['self_stake']} (its self-stake)")
     chill = get(CHILL_THRESHOLD_KEY)
     check(chill == bytes([CHILL_THRESHOLD_PERCENT]), f"Staking::ChillThreshold == {CHILL_THRESHOLD_PERCENT}%")
 

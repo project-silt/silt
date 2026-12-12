@@ -295,6 +295,10 @@ The changes:
    the era (`pallet/impls.rs`).
 4. (Removed Dec 10 with auto-buy, section 8: the `RewardDivert` hook in `make_payout`.
    Payouts go straight to the payee, exactly as upstream.)
+5. rc12: the voter list follows every change of active stake. An applied slash (`slashing.rs`
+   `do_slash`) and a payout restaked to the stake (`make_payout`, `RewardDestination::Staked`)
+   now move the voter in the list, as bond, unbond, rebond and chill already did upstream.
+   `payout_stakers` weighs one more list update per payee.
 
 **Diff size (commit `076b75d81`):** 150 lines added and 9 removed in 4 files (`lib.rs`,
 `pallet/mod.rs`, `pallet/impls.rs`, `slashing.rs`), plus `tests_silt.rs`. Commit `208f0c052`
@@ -387,10 +391,10 @@ Every difference, with the reason. Anything not listed is Polkadot's.
 | 21 | Minimum validator self-stake | Governance-set (DOT amounts) | **1,000 SILT** | The self-stake is the whole slashing budget (2A.3) |
 | 22 | Payout hook | none | Removed Dec 10 (section 8). `make_payout` is upstream's again | — |
 | 23 | Validator count after day 90 | Governance forever | The formula in 3.2 applies automatically from block 2,592,000 | No governance after day 90 |
-| 24 | Voter list | `pallet-bags-list` | For launch, staking's plain maps (`UseNominatorsAndValidatorsMap`). Bags-list is needed only when voters approach the 10,000 snapshot bound (deviation 27) | Fewer moving parts for Dec 19. Add bags-list by upgrade before about 10,000 nominators |
+| 24 | Voter list | `pallet-bags-list` | rc12 (spec 506; being built): `pallet-bags-list` (`VoterList`, index 41), 200 bags from 1 SILT to 110,000 SILT (about 6% apart), scored by active stake. Every change of active stake moves the voter: bond, restake (also restaked payouts), instant unstake, unbond, rebond, chill and slash (the last two added to the vendored staking). A chain upgrading from below 506 fills the list once (`populate_voter_list`); a chain born at 506 fills it at genesis | Above 10,000 voters the election keeps the largest, to within one bag. The fill costs about 0.4 ms per voter: up to about 5,800 voters fit one upgrade block |
 | 25 | Offence session | The session of the offence (BABE/GRANDPA proofs carry it) | The session in which the report lands; one offence per validator per session | The seat proofs carry slot and round, not the session. The slash uses that era's exposure. Refine after launch |
 | 26 | Day-90 items | | Automatic stall recovery (deviation 14), the validator-count formula after day 90 (2A.4) | Being built for rc12 (spec 506). If rc12 is not cleared in time for launch, they come by upgrade before block 2,592,000, while sudo still exists. Not needed while there is one validator |
-| 27 | Election size | Multi-block election (EPMB) over up to 22,500 voters | On-chain sequential Phragmén in one block, at most 10,000 voters and 1,000 targets. Benchmarked: about 1.4 s of the 2.5 s block at that size (RocksDB weights); 22,500 voters would not fit. Beyond 10,000 voters, the ones left out of an era's election are arbitrary (storage order: there is no bags-list, deviation 24) | Enough for launch and the first months. A multi-block election comes by upgrade before the voter count nears 10,000 |
+| 27 | Election size | Multi-block election (EPMB) over up to 22,500 voters | On-chain sequential Phragmén in one block, at most 10,000 voters and 1,000 targets. Benchmarked: about 1.4 s of the 2.5 s block at that size (RocksDB weights); 22,500 voters would not fit. rc12's bags-list adds one list-node read per voter and at most 200 bag reads: about 0.26 s more at RocksDB read weights (estimated from the read count, not re-benchmarked), so about 1.65 s. Beyond 10,000 voters, the smallest are left out of an era's election, to within one bag (rc12 bags-list, deviation 24) | Enough for launch and the first months. A multi-block election comes by upgrade before the voter count nears 10,000 |
 | 28 | Guaranteed seat and electability (Lee, Dec 10; review P-1) | The election ranks every candidate by backing; a winner without session keys is dropped by `pallet-session`, so the set can end up empty | `SiltElection` wraps staking's on-chain Phragmén without changing `pallet-staking`. (a) While `Seats::GuaranteedValidator` is set, the genesis stash always wins one seat: an election-only voter backs it with more than all real voters together, so Phragmén elects it first and fills `count − 1` other seats normally; that voter is removed from the result, so the seat's exposure, rewards and slashing are its real backing only. (b) Candidates without session keys are not electable, and votes for them are dropped. (c) If the guaranteed validator is not ready (chilled, without keys, or active bond below the 1,000 SILT minimum, e.g. after a slash or while unbonding), or the result is empty, the election fails and staking keeps the previous set. `Session::purge_keys` is closed, so an elected validator cannot empty its seat by removing keys | With one validator and free nominating, anyone with a few thousand SILT could take the only seat at the next era, and a keyless winner could leave the engine with nobody (review P-1, reproduced Dec 10). Keeping the previous set is safer than electing nobody or handing the seat to a stranger: the guaranteed validator can recover by topping up its bond, setting keys, validating again, or ending the guarantee. Only the stash can end the guarantee, so neither sudo nor the stewards can take the seat away; ending it is one-way so it can't be used to switch elections on and off |
 
 **Not used:**
@@ -562,8 +566,9 @@ that runs at a block of 2,592,000 or later:
    forever.
 2. Automatic stall recovery (deviation 14; rc12, being built). Without it, losing a third of
    the validators stalls finality forever.
-3. Bags-list and a multi-block election (deviations 24 and 27). Without them, past 10,000
-   voters nominators are dropped arbitrarily.
+3. Bags-list (deviation 24; rc12, being built). Without it, past 10,000 voters nominators
+   are dropped arbitrarily. The multi-block election (deviation 27) is not in rc12: with
+   bags-list, past 10,000 voters the smallest are left out, not arbitrary ones.
 4. A test that no `Root` or `AdminOrigin` path is reachable after the cutoff. Partly built:
    the sudo key is removed, `RootUntilDay90` refuses, and the upgrade path is closed.
 

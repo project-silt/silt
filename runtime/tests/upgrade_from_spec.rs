@@ -59,6 +59,8 @@ fn upgrade_may_change(key: &[u8]) -> bool {
         item("Proxy", "AnnouncementValidFrom"),
         // rc11 (spec 504): the per-chain registration floor (0.01 SILT on the testnet only).
         item("SubtensorModule", "NetworkBurnFloor"),
+        // rc12 (spec 506): the new voter list is filled once from the existing voters.
+        sp_io::hashing::twox_128(b"VoterList").to_vec(),
     ];
     let version = sp_io::hashing::twox_128(b":__STORAGE_VERSION__:");
     // rc10 (spec 503): RemoveGammaAndTwapStorage deletes the items of gamma credits, the TWAP and
