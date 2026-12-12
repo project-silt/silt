@@ -158,6 +158,9 @@ def main(argv=None) -> int:
     minted = get(SILT_MINTED_KEY)
     check(minted is not None and int.from_bytes(minted, "little") == int(export["totals"]["minted"]),
           f"SiltMinted == {export['totals']['minted']}")
+    floor = get(storage_prefix("SubtensorModule", "NetworkBurnFloor"))
+    check(floor is not None and int.from_bytes(floor, "little") == 1_000_000_000,
+          "SubtensorModule::NetworkBurnFloor == 1 SILT (1,000,000,000 rao): the subnet registration floor")
     off = get(storage_prefix("SubtensorModule", "SiltHeightOffset"))
     check(off is not None and int.from_bytes(off, "little") == export["source"]["block_number"],
           f"SiltHeightOffset == {export['source']['block_number']}")

@@ -482,6 +482,8 @@ class Genesis(unittest.TestCase):
         self.assertEqual(patch["subtensorModule"]["siltHeightOffset"], 400_000)
         self.assertEqual(patch["subtensorModule"]["balancesIssuance"], 100_000 * GRAIN)
         self.assertEqual(patch["subtensorModule"]["subnetRegistrationStartBlock"], 0)
+        # rc11 (Lee, Dec 11): every v2 genesis writes the 1 SILT registration floor.
+        self.assertEqual(patch["subtensorModule"]["networkBurnFloor"], 1_000_000_000)
         stash = ss58_encode(acct(4))
         self.assertEqual(patch["seats"]["initialSeats"], [{"owner": stash, "key": h(mldsa_key(1))}])
         self.assertEqual(patch["seats"]["guaranteedValidator"], stash)

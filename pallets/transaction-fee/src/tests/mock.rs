@@ -221,7 +221,8 @@ parameter_types! {
     pub const InitialMaxDifficulty: u64 = u64::MAX;
     pub const InitialRAORecycledForRegistration: TaoBalance = TaoBalance::new(0);
     pub const InitialSubnetOwnerCut: u16 = 0; // 0%. 100% of rewards go to validators + miners.
-    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
+    pub const TestNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
+    pub const TestNetworkRegistrationCooldown: u64 = 0; // no cooldown in these mocks.
     pub const InitialKeySwapCost: TaoBalance = TaoBalance::new(1_000_000_000);
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -292,7 +293,8 @@ impl pallet_subtensor::Config for Test {
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
+    type NetworkBurnDecayInterval = TestNetworkBurnDecayInterval;
+    type NetworkRegistrationCooldown = TestNetworkRegistrationCooldown;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;

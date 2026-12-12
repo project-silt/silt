@@ -1158,33 +1158,28 @@ fn test_sudo_set_rao_recycled() {
     });
 }
 
+// rc11 (Lee, Dec 11): the registration decay interval is a fixed constant. The old setter
+// refuses every origin, root included, and the value never moves.
 #[test]
-fn test_sudo_set_network_burn_decay_interval() {
+fn test_sudo_set_network_burn_decay_interval_is_refused() {
     new_test_ext().execute_with(|| {
         let netuid = NetUid::from(1);
-        let to_be_set: u64 = 7200;
         add_network(netuid, 10);
 
         let init_value: u64 = SubtensorModule::get_network_burn_decay_interval();
-        assert_eq!(
-            AdminUtils::sudo_set_lock_reduction_interval(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                to_be_set
-            ),
-            Err(DispatchError::BadOrigin)
-        );
-        assert_eq!(
-            SubtensorModule::get_network_burn_decay_interval(),
-            init_value
-        );
-        assert_ok!(AdminUtils::sudo_set_lock_reduction_interval(
+        for origin in [
+            <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
             <<Test as Config>::RuntimeOrigin>::root(),
-            to_be_set
-        ));
-        assert_eq!(
-            SubtensorModule::get_network_burn_decay_interval(),
-            to_be_set
-        );
+        ] {
+            assert_eq!(
+                AdminUtils::sudo_set_lock_reduction_interval(origin, 7200),
+                Err(Error::<Test>::Deprecated.into())
+            );
+            assert_eq!(
+                SubtensorModule::get_network_burn_decay_interval(),
+                init_value
+            );
+        }
     });
 }
 

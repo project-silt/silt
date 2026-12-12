@@ -148,6 +148,13 @@ substrate-wasm-builder = { workspace = true, optional = true }
 # runtime built without it refuses (UnknownTransaction::CannotLookup).
 default = ["std", "metadata-hash"]
 pow-faucet = ["pallet-subtensor/pow-faucet"]
+# TEST ONLY (W6 stress A4, rc11): lowered limits for a throwaway local stress chain: the
+# stewards' day-90 cutoff at block 200 instead of 2,592,000, the subnet registration cooldown at
+# 20 blocks instead of 28,800 and the registration burn decay over 100 blocks instead of 201,600.
+# The runtime then reports spec_name and impl_name "silt-test-fast-limits", so set_code on a
+# release chain refuses it (InvalidSpecName) and its :code
+# can never be mistaken for a release (releases build default features only; REPRODUCIBLE.md).
+test-fast-limits = []
 fast-runtime = [
 	"pallet-subtensor/fast-runtime",
 	"subtensor-runtime-common/fast-runtime",

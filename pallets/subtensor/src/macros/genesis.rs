@@ -27,6 +27,10 @@ mod genesis {
             // Silt: subnet registration opens at the consensus-switch height.
             SubnetRegistrationStartBlock::<T>::put(self.subnet_registration_start_block);
 
+            // Silt: the subnet registration burn floor; 1 SILT on mainnet (verify_v2 checks it).
+            assert!(self.network_burn_floor.to_u64() > 0, "the registration floor is above 0");
+            NetworkBurnFloor::<T>::put(self.network_burn_floor);
+
             // Silt: SILT's halving schedule continues mainnet's by height.
             SiltHeightOffset::<T>::put(self.silt_height_offset);
 

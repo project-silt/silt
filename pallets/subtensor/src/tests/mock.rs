@@ -326,7 +326,6 @@ parameter_types! {
     // 0%: 100% of rewards go to validators + miners. `static` so emission-weight
     // tests can raise it to the mainnet 18%.
     pub static InitialSubnetOwnerCut: u16 = 0;
-    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
     pub const InitialKeySwapCost: u64 = 1_000_000_000;
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -416,7 +415,8 @@ impl crate::Config for Test {
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
+    type NetworkBurnDecayInterval = TestNetworkBurnDecayInterval;
+    type NetworkRegistrationCooldown = TestNetworkRegistrationCooldown;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -1489,5 +1489,29 @@ pub struct TestIdentityEligible;
 impl frame_support::traits::Contains<U256> for TestIdentityEligible {
     fn contains(who: &U256) -> bool {
         IDENTITY_ELIGIBLE.with(|v| v.borrow().contains(who))
+    }
+}
+
+thread_local! {
+    /// The registration burn decay interval the test runtime reports (default 2 blocks).
+    pub static NETWORK_BURN_DECAY_INTERVAL: core::cell::Cell<u64> = const { core::cell::Cell::new(2) };
+    /// The network-wide subnet registration cooldown the test runtime reports. 0 (off) by
+    /// default so helpers can register several subnets per block; cooldown tests set it.
+    pub static NETWORK_REGISTRATION_COOLDOWN: core::cell::Cell<u64> = const { core::cell::Cell::new(0) };
+}
+
+/// Test stand-in for the runtime's fixed `NETWORK_BURN_DECAY_BLOCKS`.
+pub struct TestNetworkBurnDecayInterval;
+impl Get<u64> for TestNetworkBurnDecayInterval {
+    fn get() -> u64 {
+        NETWORK_BURN_DECAY_INTERVAL.with(|v| v.get())
+    }
+}
+
+/// Test stand-in for the runtime's fixed `NETWORK_REGISTRATION_COOLDOWN`.
+pub struct TestNetworkRegistrationCooldown;
+impl Get<u64> for TestNetworkRegistrationCooldown {
+    fn get() -> u64 {
+        NETWORK_REGISTRATION_COOLDOWN.with(|v| v.get())
     }
 }

@@ -137,12 +137,23 @@ pub mod pallet {
             /// Whether registration and authorization are enabled.
             enabled: bool,
         },
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent6,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent7,
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent8,
         /// The permanent reserve required for future account registrations was set.
         HashedAccountRegistrationDepositSet {
             /// The new reserve amount, in rao; zero disables the reserve.
             value: TaoBalance,
         },
-        // Silt: the TAO/USD oracle and gamma events are removed with gamma credits (Dec 10).
+        /// Retired Dec 10 with gamma credits (no gamma credits; nothing reads the alpha price).
+        /// Never emitted; kept so SCALE event indices stay stable (R10-L4).
+        RetiredEvent10,
 
         /// The subnet emission weight vector owner rate limit was set.
         SubnetEmissionWeightsRateLimitSet {
@@ -1049,7 +1060,8 @@ pub mod pallet {
             Err(Error::<T>::Deprecated.into())
         }
 
-        // Silt: call_index 29 (sudo_set_network_rate_limit) removed: subnet registration has no cooldown.
+        // Silt: call_index 29 (sudo_set_network_rate_limit) removed: the subnet registration
+        // cooldown is a fixed runtime constant (28,800 blocks, rc11), not settable storage.
 
         /// The extrinsic sets the tempo for a subnet.
         /// It is callable by the subnet owner (bounded to `[MinTempo, MaxTempo]` and
@@ -1089,22 +1101,16 @@ pub mod pallet {
 
         // Silt: call_index 37 (sudo_set_subnet_limit) removed: subnets are unlimited.
 
-        /// Silt: sets `NetworkBurnDecayInterval`, the number of blocks over which the subnet
-        /// registration burn decays back to 1 SILT. Root only. The name is kept for wire
-        /// compatibility.
+        /// Deprecated (rc11, Lee Dec 11). The subnet registration burn's decay interval is a
+        /// fixed runtime constant (201,600 blocks), so nothing can change it. The call index is
+        /// kept so callers get a clear refusal. Always returns `Error::Deprecated`.
         #[pallet::call_index(38)]
         #[pallet::weight(<T as Config>::WeightInfo::sudo_set_lock_reduction_interval())]
         pub fn sudo_set_lock_reduction_interval(
-            origin: OriginFor<T>,
-            interval: u64,
+            _origin: OriginFor<T>,
+            _interval: u64,
         ) -> DispatchResult {
-            ensure_root(origin)?;
-
-            pallet_subtensor::Pallet::<T>::set_network_burn_decay_interval(interval);
-
-            log::debug!("NetworkBurnDecayInterval( interval: {interval:?} ) ");
-
-            Ok(())
+            Err(Error::<T>::Deprecated.into())
         }
 
         /// The extrinsic sets the recycled RAO for a subnet.

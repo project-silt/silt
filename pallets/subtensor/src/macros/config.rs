@@ -230,10 +230,16 @@ mod config {
         /// Initial network subnet cut.
         #[pallet::constant]
         type InitialSubnetOwnerCut: Get<u16>;
-        /// Silt: initial number of blocks over which the subnet registration burn decays
-        /// back to 1 SILT.
+        /// Silt: the subnet registration burn starts at twice the last burn and falls by the
+        /// last burn every this many blocks, so it is back at the last price paid after one
+        /// interval and at the floor after at most two. A fixed constant (the runtime uses `NETWORK_BURN_DECAY_BLOCKS`,
+        /// 201_600); there is no storage item and no setter.
         #[pallet::constant]
-        type InitialNetworkBurnDecayInterval: Get<u64>;
+        type NetworkBurnDecayInterval: Get<u64>;
+        /// Silt: at most one subnet registration per this many blocks, network-wide. A fixed
+        /// constant (the runtime uses `NETWORK_REGISTRATION_COOLDOWN`, 28_800); no setter.
+        #[pallet::constant]
+        type NetworkRegistrationCooldown: Get<u64>;
         /// Cost of swapping a hotkey.
         #[pallet::constant]
         type KeySwapCost: Get<TaoBalance>;

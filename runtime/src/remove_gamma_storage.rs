@@ -5,8 +5,9 @@
 //!
 //! It clears every key under each removed item's prefix, and the prefix of the removed
 //! auto-buy pallet (index 40, `AutoBuy`) in case a chain ran it. It is idempotent: on a chain
-//! that never had them (a fresh v2 genesis, mainnet) each prefix costs one read and changes
-//! nothing, so it needs no run marker.
+//! that never had them each prefix costs one read and changes nothing. Since rc11 (R10-L2) it
+//! is also gated by `upgrade_gate::FromSpecBelow<503, ..>`, so it runs only on the upgrade to
+//! spec 503 and can never delete a later item that reuses one of these names.
 
 use frame_support::{
     storage::{storage_prefix, unhashed},

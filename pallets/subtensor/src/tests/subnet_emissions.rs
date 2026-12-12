@@ -253,7 +253,7 @@ fn silt_emission_never_reaches_subnets() {
 fn registration_price_doubles_decays_and_floors_exactly() {
     new_test_ext(1).execute_with(|| {
         let silt = GRAIN_UNIT;
-        NetworkBurnDecayInterval::<Test>::put(DECAY_BLOCKS);
+        NETWORK_BURN_DECAY_INTERVAL.with(|v| v.set(DECAY_BLOCKS));
         // Before any registration: the 1 SILT floor.
         assert_eq!(
             SubtensorModule::get_network_burn_cost(),
