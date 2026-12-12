@@ -26,7 +26,6 @@ PAGES = [
     ("roadmap", "The plan", "Understand Silt"),
     ("stake-day-1", "Stake SILT", "Take part"),
     ("launch", "Run a node", "Take part"),
-    ("silt-grants", "SILT grants", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
     ("wallet-privacy", "Wallet privacy", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
@@ -382,8 +381,7 @@ def main():
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
-    home += ('<h2 class="section-title">Get SILT to stake</h2><p>The founder gives small SILT grants, one per person, to help people take part. '
-             '<a href="silt-grants.html">SILT grants</a> · <a href="silt-consensus.html">How staking works</a></p>'
+    home += ('<h2 class="section-title">Stake SILT</h2><p><a href="stake-day-1.html">How to stake</a> · <a href="silt-consensus.html">How staking works</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'

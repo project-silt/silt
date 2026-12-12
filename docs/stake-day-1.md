@@ -12,7 +12,7 @@ The Silt Wallet is a browser extension that holds your SILT. It works on the tes
 
 ## 2. Get SILT
 
-You can receive SILT from someone who already holds some, or apply for a small SILT grant from the founder, one per person. [SILT grants](silt-grants.md)
+You can receive SILT from someone who already holds some.
 
 ## 3. Stake
 

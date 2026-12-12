@@ -23,7 +23,7 @@ v47 is the release everyone should run today. It replaces v46, which was never a
 
 ## Before Silt v2: nothing to do
 
-Balances and accounts carry over to Silt v2 unchanged. **Don't bond on the current chain**, and don't use `siltcli participate`. It isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches. [SILT grants](silt-grants.md)
+Balances and accounts carry over to Silt v2 unchanged. **Don't bond on the current chain**, and don't use `siltcli participate`. It isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches.
 
 ## At block 400,000: mining ends
 

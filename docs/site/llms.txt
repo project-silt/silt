@@ -6,8 +6,7 @@ Facts as of December 12, 2026. Features that are not built yet are marked "being
 
 ## Key facts
 
-- How to get SILT: receive it from a holder or apply for a SILT grant.
-- SILT grants: the founder sends small SILT grants after Silt v2 is live, for recipients to stake under NPoS (as a nominator or chain validator). Plain SILT with no special role; nothing opens before v2. Amount being decided. One grant per person. https://siltnetwork.org/docs/silt-grants.html
+- How to get SILT: receive it from a holder.
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
 - SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
 - Silt v2 consensus (decided December 9, 2026; being built): nominated proof of stake (NPoS), modeled closely on Polkadot's current staking after its 2026 reforms. "Chain validators" (consensus) are separate from subnet validators. Chain validators run nodes, bond at least 1,000 SILT of their own (being finalized) and set a commission of 0-100%; their own stake is slashed for double-signing by Polkadot's formula min((3(k−1)/n)², 1) (k offenders in the same period, n chain validators; a lone mistake costs nothing; slashed SILT is burned) and has an unbonding delay (being built). Anyone can nominate chain validators with SILT; nominators are NOT slashable and unstake instantly (like TAO), but rewards are paid per era (24 hours), so unstaking mid-era forfeits that era's reward. Phragmén elections pick the chain validator set. Staking rewards are paid in SILT to stakers, with nothing diverted. There is no protocol auto-buy of alpha (removed December 10, 2026); anyone can automate buying with their own bot. Block production and finality use post-quantum ML-DSA-65 keys instead of BABE/GRANDPA keys.
@@ -32,11 +31,10 @@ Facts as of December 12, 2026. Features that are not built yet are marked "being
 ### Take part
 
 - [Run a node](https://siltnetwork.org/docs/launch.html): observer, RPC and chain-validator nodes (the v2 release and bootnode list are being built).
-- [SILT grants](https://siltnetwork.org/docs/silt-grants.html): SILT to stake in Silt v2; who can apply, what recipients do, how to apply.
 
 ### Use Silt
 
-- [Stake SILT](https://siltnetwork.org/docs/stake-day-1.html): install the Silt Wallet (works on the testnet now, in Chrome Web Store review, being built), get SILT (a grant or from a holder), stake at least 1 SILT behind a validator. Rewards are paid per 24-hour round.
+- [Stake SILT](https://siltnetwork.org/docs/stake-day-1.html): install the Silt Wallet (works on the testnet now, in Chrome Web Store review, being built), get SILT (from a holder), stake at least 1 SILT behind a validator. Rewards are paid per 24-hour round.
 - [Silt Wallet](https://siltnetwork.org/docs/browser-wallet.html): create an account, send, stake and trade in the browser.
 - [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills; details being built).
 
