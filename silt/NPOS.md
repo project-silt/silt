@@ -278,6 +278,10 @@ validator.
   `prev` = the count then in force. That is a pure function of chain state, so no governance is
   needed. If the stewards left it at 1 and 4 or more candidates exist, the formula moves to 4,
   then grows by a sixth a day.
+- **How (rc12; being built):** `npos::ValidatorCountFormula` wraps the session manager. In
+  the session where staking is about to elect a new era, it sets `ValidatorCount` first. It
+  applies once per planned era (`LastFormulaEra`), so an election that fails and is retried
+  every session grows the count only once. Below 4 candidates the count goes straight to 1.
 
 ### 2A.5 The vendored `pallet-staking` diff
 
@@ -562,8 +566,8 @@ Tested in `runtime/tests/npos.rs`:
 **Day-90 gates (C-M3).** After block 2,592,000 there are no upgrades, so these must land in
 the last steward upgrade before it. Each is a hard gate for that upgrade, and each needs a test
 that runs at a block of 2,592,000 or later:
-1. The validator-count formula (2A.4, deviation 26). Without it `ValidatorCount` freezes
-   forever.
+1. The validator-count formula (2A.4, deviation 26; rc12, being built). Without it
+   `ValidatorCount` freezes forever.
 2. Automatic stall recovery (deviation 14; rc12, being built). Without it, losing a third of
    the validators stalls finality forever.
 3. Bags-list (deviation 24; rc12, being built). Without it, past 10,000 voters nominators
