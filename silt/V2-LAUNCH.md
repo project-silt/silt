@@ -156,7 +156,9 @@ The v2 genesis hash is signed with the same key and format as the code release:
 1. Before block 400,000: stop the founder validator on the droplet (Lee's OK).
 2. At 400,000: export on several machines and compare the export hashes; build the genesis
    independently and compare the genesis hashes.
-3. **Check the genesis before signing (SG-7).** On the signing machine, start an isolated
+3. **Check the genesis before signing (SG-7). This check MUST NOT be skipped:** wallets
+   already on mainnet switch as soon as they see a valid, higher sequence, so a mistaken
+   signed file takes them offline until a higher one is published. On the signing machine, start an isolated
    node from the raw spec with **no network at all**: a container run with `--network none`
    (the raw spec lists bootnodes, and `--reserved-only` alone may not stop the node dialling
    them), no seat key, a throwaway base path. Query its RPC from inside the container with
@@ -182,7 +184,8 @@ The v2 genesis hash is signed with the same key and format as the code release:
 
 **Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-7 with
 `--sequence` one higher than the highest ever signed (2 for the first relaunch), and replace
-both published files.
+both published files. The relaunch file is signed only after the same isolated-node check
+(step 3) passes on the new genesis.
 
 ## Operator flags (Dec 12)
 
