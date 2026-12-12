@@ -126,8 +126,14 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 The v2 genesis hash is signed with the same key and format as the code release:
 
 - **Key:** the ML-DSA-65 release key (`release-public.pem`, fingerprint `f0dc3f15…690f`).
-- **File:** `mainnet-genesis.json`, one line of JSON plus a newline:
-  `{"format":"silt-mainnet-genesis-v1","sequence":1,"genesis":"0x…","predecessor":"<v1 block 400,000 hash>","height":400000}`
+- **File (final schema, W7 SG-1):** `mainnet-genesis.json`, one line of JSON plus `"\n"`,
+  exactly these keys in this order, hex lowercase:
+  `{"format":"silt-mainnet-genesis-v1","sequence":1,"chain":"silt-mainnet-v2","genesis_hash":"0x<64 hex>","v1_genesis_hash":"0x<64>","v1_height":400000,"v1_block_400000_hash":"0x<64>","export_sha256":"<64 hex, no 0x>","raw_spec_sha256":"<64, no 0x>"}`
+- **Made by a tool, never typed:** `python3 -I silt/genesis/make-genesis-manifest.py --export
+  export.json --raw-spec silt-mainnet-v2.raw.json --report genesis-report.json` recomputes
+  every value from the files (genesis hash from the raw spec, sha256 of the files on disk, v1
+  facts from the export), refuses an export that isn't of v1 block 400,000, checks the
+  genesis report agrees, and writes the exact bytes Lee signs.
 - **Signature:** `mainnet-genesis.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65,
   empty context) over the exact bytes of the file, newline included.
 - **Published:** at the fixed URLs `https://siltnetwork.org/mainnet-genesis.json` and
@@ -136,6 +142,9 @@ The v2 genesis hash is signed with the same key and format as the code release:
   GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt.
 - **Checked by:** Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)` with
   `genesis`.
+- **SG-2: rehearsals are NEVER signed with the release key.** They (H5 included) use a test
+  key and the format `silt-rehearsal-genesis-v1`; the tool picks it for any
+  `silt-v2-rehearsal…` chain and refuses to name the file `mainnet-genesis*`.
 
 ## Dec 19 sequence
 
