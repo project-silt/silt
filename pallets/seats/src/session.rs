@@ -221,8 +221,8 @@ impl<T: Config> Pallet<T> {
     /// returns can't hold the committee.
     ///
     /// Deferred (half or fewer producing): the current committee is renewed under a new set
-    /// id, keeping only members that are still session validators with an unbanned key (W7
-    /// SR-8). So a kept committee's set id is always recent, and its members' double votes
+    /// id, keeping only members that are still session validators, each with its current key,
+    /// and only if that key isn't banned (W7 SR-8, SR-10). So a kept committee's set id is always recent, and its members' double votes
     /// stay reportable and dated to a session in which they were elected; a member that is no
     /// longer elected leaves at the renewal. If no member qualifies, the committee is kept
     /// as it is. The renewal is a scheduled change: the current committee must finalize it.
@@ -257,12 +257,16 @@ impl<T: Config> Pallet<T> {
             DispatchClass::Mandatory,
         );
         if list.is_empty() || producing.saturating_mul(2) <= of {
+            // W7 SR-10: each kept seat with its CURRENT key (a rotation during a deferral takes
+            // effect at the renewal; a replaced key loses its vote), dropped only if that
+            // current key is banned.
             let renewal: Vec<(SeatId, KeyGen)> = current
                 .iter()
-                .copied()
-                .filter(|(s, kg)| {
-                    session.binary_search(s).is_ok()
-                        && SeatKeys::<T>::get(s, kg).is_some_and(|k| !BannedKeys::<T>::contains_key(k.key_hash()))
+                .filter(|(s, _)| session.binary_search(s).is_ok())
+                .filter_map(|(s, _)| {
+                    let kg = Seats::<T>::get(s)?.key_gen;
+                    let key = SeatKeys::<T>::get(s, kg)?;
+                    (!BannedKeys::<T>::contains_key(key.key_hash())).then_some((*s, kg))
                 })
                 .collect();
             return (BoundedVec::truncate_from(renewal), Some((producing, of)));

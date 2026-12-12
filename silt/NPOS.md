@@ -575,6 +575,9 @@ that runs at a block of 2,592,000 or later:
    bags-list, past 10,000 voters the smallest are left out, not arbitrary ones.
 4. A test that no `Root` or `AdminOrigin` path is reachable after the cutoff. Partly built:
    the sudo key is removed, `RootUntilDay90` refuses, and the upgrade path is closed.
+5. Measure the whole session-change block on the release wasm, with 10,000 voters × 16
+   targets, 1,000 candidates and 100 seats, on the smallest recommended validator machine. If
+   it takes more than 2 s, lower the voter bound. (W7 VL-1; this doesn't block launch.)
 
 **Stall recovery (rc12; being built).** `pallet-silt-seats` `recover_stall`, checked in
 every block. Slots are 3 s. A forced change needs all of these:
@@ -602,8 +605,8 @@ Each session's committee is drawn only from validators that produced a block in 
 sessions (9,600 slots); slot leaders are unchanged. If those aren't more than half of the
 session's validators (a validator whose key is banned isn't counted here), the current
 committee is renewed under a new set id, and the next session tries again. The renewal keeps
-only members that are still elected and whose key isn't banned: a member that is no longer
-elected leaves then. Renewing keeps every set's id recent, so its members' double votes stay
+only members that are still elected, each with its current key (a key rotated meanwhile takes
+effect), and only if that key isn't banned: a member that is no longer elected leaves then. Renewing keeps every set's id recent, so its members' double votes stay
 reportable (within 162 sessions) and are dated to a session in which they were elected. Like
 any redraw, the renewal is a scheduled change that the current committee must finalize. A new
 or returning validator joins finality one session after it starts producing.
@@ -613,6 +616,8 @@ Known limits:
   until an election changes the set.
 - A validator that produces blocks but refuses to vote counts as present. Neither rule
   detects it.
+- A renewal can shrink the committee to one member, if the others are no longer elected.
+  That is acceptable: the old committee must finalize the change first.
 
 ### 5.6 Genesis (A8: built)
 
