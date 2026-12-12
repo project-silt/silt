@@ -34,7 +34,7 @@ Facts as of December 12, 2026. Features that are not built yet are marked "being
 
 ### Use Silt
 
-- [Stake SILT](https://siltnetwork.org/docs/stake-day-1.html): install the Silt Wallet (works on the testnet now, in Chrome Web Store review, being built), get SILT (from a holder), stake at least 1 SILT behind a validator. Rewards are paid per 24-hour round.
+- [Stake SILT](https://siltnetwork.org/docs/stake-day-1.html): Staking opens December 19 (try it on https://testnet.siltapp.io first): add the Silt Wallet to Chrome from the Chrome Web Store (https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib; Firefox soon), get SILT (from a holder), stake at least 1 SILT behind a validator. Rewards are paid per 24-hour round.
 - [Silt Wallet](https://siltnetwork.org/docs/browser-wallet.html): create an account, send, stake and trade in the browser.
 - [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills; details being built).
 

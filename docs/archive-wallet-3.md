@@ -6,7 +6,7 @@ For people who held SILT before Silt v2 in Silt Wallet 3 or the v1 command-line 
 
 ## Move your account to the new Silt Wallet
 
-Keep your recovery phrase or backup file. Install the new Silt Wallet (it works on the test network now and connects to Silt by itself on December 19; it is in Chrome Web Store review and should be released in the next few days, being built), then import your account. You get the same address with the same balance. Every account that held SILT, a pending mining reward or a bond at the end of mining carries over.
+Keep your recovery phrase or backup file. Install the new Silt Wallet from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib) (it works on the test network now and connects to Silt by itself on December 19), then import your account. You get the same address with the same balance. Every account that held SILT, a pending mining reward or a bond at the end of mining carries over.
 
 1. Open the new Silt Wallet and choose **Import an account**, then **Silt v1 phrase**. If you have a backup file from Silt Wallet 3 instead, choose **3.x backup file**.
 2. Enter the same 24 words, or choose the same backup file and type its password.
@@ -18,3 +18,12 @@ Accounts from before Silt v2 keep their address that starts with `5`. Both kinds
 ## Accounts made with the command-line tool
 
 An account made with siltcli can be followed in the new wallet: choose **Watch a Silt address** during setup and paste the address shown by `wallet show`. Its private key stays with the command-line tool. To send from it in the wallet, import its recovery phrase or encrypted backup. [siltcli for Silt v1](siltcli.md)
+
+## Installing a wallet ZIP by hand (older method)
+
+Older releases of Silt Wallet 3 were installed from a signed ZIP on GitHub. Don't use this for the current wallet: it installs Silt Wallet 3, which stops showing balances on December 19. Add the current wallet from the Chrome Web Store instead.
+
+1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel, follow the release's verification commands, then extract the verified ZIP.
+2. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Wallet releases](https://github.com/project-silt/wallet/releases)
+3. Updates are manual: verify the new release, replace the files, and choose **Reload** on the extension card.
+

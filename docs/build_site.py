@@ -250,7 +250,7 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=7"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="https://siltnetwork.org/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="https://siltnetwork.org/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="https://siltnetwork.org/assets/apple-touch-icon.png"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=11"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
@@ -320,7 +320,7 @@ def check_site(expected):
 
 def main():
     SITE.mkdir(exist_ok=True)
-    copyfile(ROOT / "assets/brand/silt-logo.svg", SITE / "silt.svg")
+    copyfile(ROOT / "assets/brand/silt-mark-estuary.svg", SITE / "silt.svg")
     copyfile(DOCS / "theme.js", SITE / "theme.js")
     copyfile(DOCS / "llms.txt", SITE / "llms.txt")
     docs, files, checkout, parsed = collect()
@@ -380,7 +380,7 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<p class="notice"><strong>Silt v2 launches December 19.</strong> Until then, try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += ('<h2 class="section-title">Stake SILT</h2><p><a href="stake-day-1.html">How to stake</a> · <a href="silt-consensus.html">How staking works</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
