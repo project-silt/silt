@@ -18,12 +18,13 @@ NETWORK_HOME = "https://siltnetwork.org/"
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
+ARCHIVE = "Archive: Silt v1"  # built and searchable, but not in the sidebar or home cards; linked once from the footer
 PAGES = [
     ("network", "How Silt works", "Understand Silt"),
     ("tokenomics", "SILT supply", "Understand Silt"),
     ("silt-consensus", "Silt v2 consensus", "Understand Silt"),
     ("roadmap", "The plan", "Understand Silt"),
-    ("stake-day-1", "Stake on day 1", "Take part"),
+    ("stake-day-1", "Stake SILT", "Take part"),
     ("launch", "Run a node", "Take part"),
     ("silt-grants", "SILT grants", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
@@ -41,9 +42,13 @@ PAGES = [
     ("archive-v47-node", "v1 node notes", "Archive: Silt v1"),
     ("siltcli", "siltcli for Silt v1", "Archive: Silt v1"),
     ("archive-wallet-3", "Wallet 3 and v1 accounts", "Archive: Silt v1"),
+    ("archive-plan", "The v1 to v2 plan", "Archive: Silt v1"),
+    ("archive-technical", "v1 chain technical notes", "Archive: Silt v1"),
+    ("archive-founding", "The founding software", "Archive: Silt v1"),
 ]
 # Public guides describe current behavior directly. Put Silt release comparisons
 # and pinned reproduction commands in the audit record or linked archives.
+ARCHIVE_SLUGS = {slug for slug, _, section in PAGES if section == ARCHIVE}
 SOURCE = {DOCS / (slug + ".md"): slug + ".html" for slug, _, _ in PAGES}
 SOURCE[ROOT / "OVERVIEW.md"] = "litepaper.html"
 # GOVERNANCE.md lives at the repository root, so GitHub shows it with the project.
@@ -76,6 +81,9 @@ ICONS = {
     "archive-v1": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
     "archive-v47-node": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
     "archive-wallet-3": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
+    "archive-founding": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
+    "archive-technical": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
+    "archive-plan": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
     "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
 }
@@ -230,6 +238,8 @@ def navbar(active):
     nav += '<a class="nav-litepaper" href="litepaper.html">Litepaper</a>'
     group = None
     for slug, label, section in PAGES:
+        if section == ARCHIVE:
+            continue
         if group != section:
             group = section
             nav += f'<p class="nav-group">{escape(group)}</p>'
@@ -330,7 +340,7 @@ def main():
         if slug == "roadmap":
             body = body.replace('<h2 id="timeline">Timeline</h2>', '<h2 id="timeline">Timeline</h2>' + timeline(), 1)
         (SITE / filename).write_text(frame(slug, title, "<article>" + body + "</article>", toc))
-        entries.append({"title": title if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
+        entries.append({"title": ("Archive: " + title.removeprefix("Archive: ") if filename[:-5] in ARCHIVE_SLUGS else title) if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
     for p, filename in files.items():
         copyfile(p, SITE / filename)
     records = "".join(f'<li id="{reference_id(p)}"><code>{escape(p.relative_to(ROOT).as_posix())}</code></li>' for p in sorted(checkout))
@@ -363,18 +373,17 @@ def main():
     }
     tiles, group = "", None
     for slug, _, section in PAGES:
+        if section == ARCHIVE:
+            continue
         if section != group:
             tiles += ("</div>" if group else "") + f'<h3 class="card-group">{escape(section)}</h3><div class="cards">'
             group = section
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Around December 19 Silt moves from mining to staking: validators run the chain, anyone can back them with SILT, and new SILT goes to the people who secure the network. Silt began as a mined chain, and about 100,000 SILT were mined before staking took over.</p><a class="cta" href="stake-day-1.html">Stake on day one</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
-    home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
-    home += ('<h2 class="section-title">Before Silt v2: nothing to do</h2><p>Balances and accounts carry over to Silt v2 unchanged. '
-             'Stake after Silt v2 launches. <a href="silt-consensus.html">How Silt v2 staking works</a></p>'
-             '<p>To help people take part, the founder gives small SILT grants, one per person, to stake in Silt v2. '
-             '<a href="silt-grants.html">SILT grants</a></p>'
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home += ('<h2 class="section-title">Get SILT to stake</h2><p>The founder gives small SILT grants, one per person, to help people take part. '
+             '<a href="silt-grants.html">SILT grants</a> · <a href="silt-consensus.html">How staking works</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'

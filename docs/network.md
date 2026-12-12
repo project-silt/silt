@@ -2,7 +2,7 @@
 
 Silt is a universal incentive layer: a shared blockchain on which anyone can create a **subnet** that pays people for a kind of work. Each subnet pays in its own token, called **alpha**. The native token, **SILT**, pays the people who secure the chain, and every alpha trades against it. The idea comes from Bittensor, and Silt v2 is built on Bittensor's chain software, Subtensor. Silt makes a few deliberate changes, explained below.
 
-**Today:** mainnet is a live CPU-mined chain. You can mine SILT, hold it and send it. **From block 400,001:** Silt v2 adds staking, subnets and the order book described here. [The plan](roadmap.md) · [Mine SILT](join.md)
+[The plan](roadmap.md)
 
 ## Key facts
 
@@ -14,15 +14,14 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Alpha | One token per subnet, held free or staked (staked by default) |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
 | Fees | Paid in SILT only. Keep a little SILT in any account that transacts. |
-| Accounts | Post-quantum signatures (ML-DSA-65) since launch. At the switch to Silt v2, your address, key and balance carry over unchanged. Bittensor and Polkadot keys don't work on Silt. |
+| Accounts | Post-quantum signatures (ML-DSA-65). Bittensor and Polkadot keys don't work on Silt. |
 | Not included | EVM, root network, liquidity pools, subnet removal |
 
 ## Who earns what
 
 | Activity | How it earns | Paid in |
 | --- | --- | --- |
-| Mine (until block 400,000) | Find a valid proof of work for a block | SILT |
-| Chain validator or nominator (from block 400,001) | Chain validators run a node and bond SILT; nominators back them with SILT and can unstake instantly. New SILT is paid per 24-hour era, shared by stake after commission. | SILT |
+| Chain validator or nominator | Chain validators run a node and bond SILT; nominators back them with SILT and can unstake instantly. New SILT is paid per 24-hour era, shared by stake after commission. | SILT |
 | Do subnet work (subnet miner) | Meet the subnet's task and scoring rules | That subnet's alpha |
 | Grade subnet work (subnet validator) | Score miners under the subnet's rules | That subnet's alpha |
 | Stake alpha | Stake with a subnet validator and share its dividends | That subnet's alpha |
@@ -64,7 +63,7 @@ Every transaction pays a small fee in SILT, and only in SILT. An account that ho
 
 ## Accounts are post-quantum
 
-Silt accounts have signed with ML-DSA-65 (FIPS 204), a post-quantum signature, since launch. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. At the switch to Silt v2 you don't need to do anything: your address, key and balance carry over unchanged (these are "v1 accounts", and keep their address that starts with `5`). Accounts made with Silt Wallet 4 have an address that starts with `silt_`. [Two kinds of Silt address](browser-wallet.md#two-kinds-of-silt-address) In Silt v2, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt v2, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A future quantum computer could forge classical signatures and take over accounts. Silt's goal is to be quantum-resistant end to end, so that nobody's SILT or alpha depends on classical cryptography holding up.
 

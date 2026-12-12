@@ -1,6 +1,6 @@
 # Run a node
 
-This page is for people who run a Silt node: one that follows the chain, one that serves RPC, or a chain validator. Silt v2 starts around December 19, 2026, and its node release and bootnode list are published on December 15 (being built). Until then, this page says what to expect; the v2 release's notes have the exact commands.
+This page is for people who run a Silt node: one that follows the chain, one that serves RPC, or a chain validator. The Silt v2 node release lists the exact commands and the bootnodes to sync from (being built).
 
 ## Use an AI agent
 
@@ -21,7 +21,3 @@ Sync a new node from the bootnodes listed in the v2 release, not over RPC and no
 The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. In Silt v2 the keys switch off at v2 block 2,592,000. [Governance](../GOVERNANCE.md)
 
 **Why stewards?** An unscheduled or unsigned change to the rules would be a way to take over the chain. Requiring a signed, published, scheduled upgrade gives every operator time to check the code and decide before it runs.
-
-## Older material
-
-The mined v1 chain's node notes are kept in the [archive](archive-v1.md).

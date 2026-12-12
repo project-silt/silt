@@ -1,6 +1,6 @@
 # Silt Wallet privacy
 
-Effective December 10, 2026 (Silt Wallet 4.0). Project Silt publishes Silt Wallet for Chrome and Firefox. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+Effective December 10, 2026. Project Silt publishes Silt Wallet for Chrome and Firefox. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
 
 ## On your device
 
@@ -10,9 +10,9 @@ You can remove accounts in the wallet or clear the extension's local data by uni
 
 ## When you connect
 
-Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses, and the balances, staking positions or market activity you request. Opening Activity → Mainnet history sends the selected public account ID to the Silt v1 history API at `rpc.siltnetwork.org`, which is also served at `v1-rpc.siltnetwork.org` from launch day. Silt v2 activity comes from Siltapp's own API. Transactions sent from this wallet are remembered in your browser so Activity can list them. A lookup can associate an address with your connection. Your account label and vault password stay in the browser.
+Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses, and the balances, staking positions or market activity you request. Opening Activity → Mainnet history sends the selected public account ID to Siltapp's own API, which provides activity history. Transactions sent from this wallet are remembered in your browser so Activity can list them. A lookup can associate an address with your connection. Your account label and vault password stay in the browser.
 
-The wallet connects to the Silt node you choose in Settings, over an encrypted `wss://` connection unless the node runs on your computer. The v1 history API (`rpc.siltnetwork.org`, and also `v1-rpc.siltnetwork.org` from launch day) uses an encrypted connection. Project Silt runs the endpoint through a public relay hosted by DigitalOcean. The relay and its network provider can see connection details such as an IP address and connection times. The published relay and wallet gateway configurations omit per-request access logs. Infrastructure providers may keep their own operational or security records. If you choose a node on your computer, the extension sends its requests to that local endpoint. [DigitalOcean privacy policy](https://www.digitalocean.com/legal/privacy-policy)
+The wallet connects to the Silt node you choose in Settings, over an encrypted `wss://` connection unless the node runs on your computer. Project Silt runs its public endpoints through a public relay hosted by DigitalOcean. The relay and its network provider can see connection details such as an IP address and connection times. The published relay and wallet gateway configurations omit per-request access logs. Infrastructure providers may keep their own operational or security records. If you choose a node on your computer, the extension sends its requests to that local endpoint. [DigitalOcean privacy policy](https://www.digitalocean.com/legal/privacy-policy)
 
 ## Sites you connect
 

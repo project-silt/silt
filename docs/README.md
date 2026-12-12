@@ -2,7 +2,7 @@
 
 [Read the published handbook](https://siltnetwork.org/docs/) or [open the offline website](site/index.html) from the checkout. The Markdown guides below can also be read on GitHub. Every page starts with a short summary and a **Key facts** table, so it reads well for people and for AI agents. Agents can start from [llms.txt](llms.txt), a plain-text index with the main facts.
 
-**Where Silt is today:** mainnet is a live CPU-mined chain. Anyone can mine SILT on Linux (x86-64 or ARM64) or through Docker with the signed v47 release (required before block 300,000). Mining ends at block 400,000, after about 100,000 SILT. Silt v2, a fork of Bittensor's Subtensor secured by nominated proof of stake, takes over at block 400,001. The only way to get SILT now is to mine it.
+**What Silt is:** a universal incentive layer. Anyone can build a subnet that pays people for a task in its own token. The chain is a fork of Bittensor's Subtensor, secured by nominated proof of stake: chain validators run it, anyone can stake SILT behind them, and every subnet token trades against SILT on an order book.
 
 ## Use an AI agent
 
@@ -15,19 +15,17 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 - [How Silt works, and why](network.md)
 - [SILT supply and rewards](tokenomics.md)
 - [Silt v2 consensus: nominated proof of stake](silt-consensus.md)
-- [The plan: from mining to Silt v2](roadmap.md)
+- [The plan](roadmap.md)
 
 ## Take part
 
-- [Mine SILT on mainnet, step by step](join.md)
-- [Install siltcli (optional)](join.md#install-siltcli-optional)
+- [Stake on day one](stake-day-1.md)
 - [Run a node](launch.md)
-- [SILT grants: SILT to stake in Silt v2](silt-grants.md)
+- [SILT grants: SILT to stake](silt-grants.md)
 
 ## Use Silt
 
 - [Install, recover and use the browser wallet](browser-wallet.md)
-- [siltcli: accounts, balances and transfers](siltcli.md)
 - [The Alpha Market, trading pairs and fees](alpha-markets.md)
 
 ## Build

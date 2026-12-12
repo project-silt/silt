@@ -1,12 +1,10 @@
-# Stake on day one
+# Stake your SILT
 
-Silt's next version starts around December 19, 2026. From then on, all new SILT goes to the validators who run the chain and the people who back them by staking. **Staking** means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. This page takes you from nothing to staking: install the wallet, get SILT, stake.
-
-*Small print: the next version (Silt v2) starts at block 400,001, right after the last mined block, 400,000.*
+**Staking** means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. All new SILT goes to the validators who run the chain and the people who back them by staking. This page takes you from nothing to staking: install the wallet, get SILT, stake.
 
 ## 1. Install the Silt Wallet
 
-The Silt Wallet is a browser extension that holds your SILT. It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon.
+The Silt Wallet is a browser extension that holds your SILT. It works on the testnet now and connects to Silt by itself. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon.
 
 1. Install the wallet from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib) once it is released.
 2. Choose **Create a Silt account**. Write down the **24 recovery words** in order and keep them private. They are the only way to restore the account.
@@ -14,7 +12,7 @@ The Silt Wallet is a browser extension that holds your SILT. It works on the tes
 
 ## 2. Get SILT
 
-You can receive SILT from someone who already holds some, or apply for a small SILT grant from the founder, one per person, sent after Silt v2 is live. [SILT grants](silt-grants.md)
+You can receive SILT from someone who already holds some, or apply for a small SILT grant from the founder, one per person. [SILT grants](silt-grants.md)
 
 ## 3. Stake
 
@@ -33,17 +31,15 @@ When both steps are done, the Stake tab shows your stake and the validator you b
 
 ## When you start earning
 
-Rewards are paid in daily rounds (24 hours each). Your stake counts from the next round, so staking on day one earns from the first round.
+Rewards are paid in daily rounds (24 hours each). Your stake counts from the next round.
 
-People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, you give up that round's reward. [How staking works in the next version](silt-consensus.md)
+People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, you give up that round's reward. [How staking works](silt-consensus.md)
 
 ## Only send to Silt addresses
 
-Silt addresses made with the new wallet start with `silt_`. Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address.
+Silt addresses made with the Silt Wallet start with `silt_`. Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address.
 
 ## Keep your phrase safe
 
 - Never reuse a recovery phrase from another chain.
 - Never share your recovery phrase with anyone. Nobody from Silt will ask for it.
-
-Held SILT before the next version? [Move your account to the new wallet](archive-wallet-3.md).

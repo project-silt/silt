@@ -1,8 +1,6 @@
 # Silt Wallet
 
-> **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
-
-**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon. Guide: [Stake on day one](stake-day-1.md). Held SILT before Silt v2? See [moving a v1 account](archive-wallet-3.md).
+**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon. Guide: [Stake your SILT](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
@@ -10,11 +8,11 @@ Create a Silt account (it uses post-quantum keys, built to resist future quantum
 
 ## Two kinds of Silt address
 
-Accounts made with Silt Wallet 4 have an address that starts with `silt_`. Accounts from before Silt v2 keep their address that starts with `5`. Both work the same way: you can send to, receive at, stake and trade from either one.
+Accounts made with the Silt Wallet have an address that starts with `silt_`. It also has a form that starts with `5`. Both mean the same account, and you can send to, receive at, stake and trade from either one.
 
 ## Only send to Silt addresses
 
-Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use Silt Wallet 4, it starts with `silt_`.
+Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use the Silt Wallet, it starts with `silt_`.
 
 ## Install the extension and create an account
 
@@ -38,21 +36,21 @@ A watch-only account can inspect the ledger and share a Silt address. To send fu
 
 ## Connect to a network
 
-The released wallet connects to Silt mainnet automatically and checks the node against its pinned genesis hash before showing balances. If balances fail to load, choose **Retry**. Open **Silt Network** to see which network is selected.
+The wallet connects to Silt mainnet automatically and checks the node against its pinned genesis hash before showing balances. If balances fail to load, choose **Retry**. Open **Silt Network** to see which network is selected.
 
 For a chain you run locally, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
 
-The released wallet signs transactions only on chains that already have confirmed blocks, so on mainnet it signs from December 19. [Mainnet account history](https://siltapp.io/#accounts)
+The wallet signs transactions only on chains that already have confirmed blocks. [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send SILT or alpha
 
 Open **Send**, choose the asset, choose a saved Silt account or paste a Silt address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until it is confirmed. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
 
-**What you see when you send.** These checks are being built into Silt Wallet; the released wallet shows an earlier version of the warning.
+**What you see when you send.** These checks are being built into Silt Wallet; the wallet today shows an earlier version of the warning.
 
 1. An address that starts with `silt_`: no extra step.
-2. An address that starts with `5` that Silt already knows (a v1 account, or one that has sent something on Silt v2): a small green mark next to it, "✓ Silt account".
-3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as never used on Silt.
+2. An address that starts with `5` that Silt already knows (one that has sent something on Silt): a small green mark next to it, "✓ Silt account".
+3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from the Silt Wallet start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as never used on Silt.
 4. A `tao_` address: blocked. "That's a Bittensor address. Ask for their Silt address instead." An address from another network, such as a Polkadot address starting with `1`, a raw hex ID or an Ethereum-style `0x` address: blocked. "That's an address on another network. Ask for their Silt address instead." The wallet never converts these into a `5` address.
 5. A typo in a `silt_` address: "This address has a typo: its check digits don't match. Copy it again."
 
@@ -72,7 +70,7 @@ Open **Recent transactions** for the selected account to see incoming and outgoi
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards-from-block-400001)
+From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards)
 
 Each side of the market opens with its first 16 funded orders. **Size on page** adds the orders at that price on the displayed page. A price may continue onto the next page. Choose **Next** under Bids, Asks or your own orders to browse that list at the displayed block. Returning to the first page resumes live updates. One immediate buy looks through up to 1,024 asks and can fill up to 256 orders. Your own asks count toward the search and are skipped for payment. To cancel a known order without paging through your offers, choose **Cancel order → Enter order ID**. The wallet checks current ownership, price and remaining quantity before signing.
 
