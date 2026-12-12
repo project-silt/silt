@@ -128,10 +128,10 @@ The v2 genesis hash is signed with the same key and format as the code release:
 - **Key:** the ML-DSA-65 release key (`release-public.pem`, fingerprint `f0dc3f15…690f`).
 - **File:** `mainnet-genesis.json`, one line of JSON plus a newline:
   `{"format":"silt-mainnet-genesis-v1","sequence":1,"genesis":"0x…","predecessor":"<v1 block 400,000 hash>","height":400000}`
-- **Signature:** `mainnet-genesis.json.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65,
+- **Signature:** `mainnet-genesis.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65,
   empty context) over the exact bytes of the file, newline included.
 - **Published:** at the fixed URLs `https://siltnetwork.org/mainnet-genesis.json` and
-  `https://siltnetwork.org/mainnet-genesis.json.sig` (pages repo; Silt Wallet 4.1 has these
+  `https://siltnetwork.org/mainnet-genesis.sig` (pages repo; Silt Wallet 4.1 has these
   URLs built in; siltnetwork.org sends `Access-Control-Allow-Origin: *`), with copies on the
   GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt.
 - **Checked by:** Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)` with
