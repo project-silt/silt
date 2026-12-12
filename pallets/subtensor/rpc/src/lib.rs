@@ -89,6 +89,10 @@ pub trait SubtensorCustomApi<BlockHash> {
     fn get_block_emission(&self, at: Option<BlockHash>) -> RpcResult<TaoBalance>;
     #[method(name = "subnetInfo_getLockCost")]
     fn get_network_lock_cost(&self, at: Option<BlockHash>) -> RpcResult<TaoBalance>;
+    /// Silt (rc11): the first block at which a subnet registration can succeed (network-wide
+    /// cooldown of one per 28,800 blocks). Needs `SubnetRegistrationRuntimeApi` version 3.
+    #[method(name = "subnetInfo_getNextRegistrationBlock")]
+    fn get_next_network_registration_block(&self, at: Option<BlockHash>) -> RpcResult<u64>;
     #[method(name = "subnetInfo_getSelectiveMetagraph")]
     fn get_selective_metagraph(
         &self,
@@ -491,6 +495,19 @@ where
 
         api.get_network_registration_cost(at).map_err(|e| {
             Error::RuntimeError(format!("Unable to get subnet lock cost: {e:?}")).into()
+        })
+    }
+
+    fn get_next_network_registration_block(
+        &self,
+        at: Option<<Block as BlockT>::Hash>,
+    ) -> RpcResult<u64> {
+        let api = self.client.runtime_api();
+        let at = at.unwrap_or_else(|| self.client.info().best_hash);
+
+        api.get_next_network_registration_block(at).map_err(|e| {
+            Error::RuntimeError(format!("Unable to get next subnet registration block: {e:?}"))
+                .into()
         })
     }
 

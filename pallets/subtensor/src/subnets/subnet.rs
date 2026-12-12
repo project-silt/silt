@@ -109,7 +109,8 @@ impl<T: Config> Pallet<T> {
     ///
     /// Silt: subnets are permanent and unlimited. Registration burns SILT (see
     /// [`Self::get_network_burn_cost`]); nothing is locked and nothing is ever refunded. It
-    /// opens at `SubnetRegistrationStartBlock` and has no cooldown.
+    /// opens at `SubnetRegistrationStartBlock`, and at most one subnet is registered per
+    /// `NetworkRegistrationCooldown` blocks (28,800), network-wide.
     ///
     /// # Arguments
     /// * **`origin`** – `T::RuntimeOrigin` &nbsp;Must be **signed** by the coldkey.
@@ -125,6 +126,7 @@ impl<T: Config> Pallet<T> {
     /// * `NonAssociatedColdKey`            – `hotkey` already belongs to another coldkey.
     /// * `MechanismDoesNotExist`           – unsupported `mechid`.
     /// * `SubnetRegistrationNotOpen`       – before `SubnetRegistrationStartBlock`.
+    /// * `SubnetRegistrationCooldown`      – a subnet was registered under 28,800 blocks ago.
     /// * `CannotAffordLockCost`            – caller cannot pay the burn.
     /// * `InvalidIdentity`                 – supplied `identity` failed validation.
     ///
@@ -157,6 +159,12 @@ impl<T: Config> Pallet<T> {
         ensure!(
             Self::get_current_block_as_u64() >= SubnetRegistrationStartBlock::<T>::get(),
             Error::<T>::SubnetRegistrationNotOpen
+        );
+
+        // --- 4b. One subnet registration per `NetworkRegistrationCooldown` blocks, network-wide.
+        ensure!(
+            TransactionType::RegisterNetwork.passes_rate_limit::<T>(&coldkey),
+            Error::<T>::SubnetRegistrationCooldown
         );
 
         if let Some(identity_value) = identity.clone() {

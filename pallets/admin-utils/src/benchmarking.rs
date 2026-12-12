@@ -944,8 +944,16 @@ mod benchmarks {
 
     #[benchmark]
     fn sudo_set_lock_reduction_interval() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u64::MAX);
+        // Silt (rc11): refuses with `Deprecated`; the interval is a runtime constant.
+        let call = Call::<T>::sudo_set_lock_reduction_interval { interval: u64::MAX };
+
+        #[block]
+        {
+            assert_noop!(
+                call.dispatch_bypass_filter(RawOrigin::Root.into()),
+                Error::<T>::Deprecated
+            );
+        }
     }
 
     #[benchmark]

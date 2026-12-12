@@ -135,7 +135,8 @@ impl<T: Config> CheckRateLimits<T> {
                     Error::<T>::SettingWeightsTooFast,
                 )
             }
-            // Silt: subnet registration has no cooldown.
+            // Silt: the subnet registration cooldown (one per 28,800 blocks, network-wide) is
+            // checked when `register_network` dispatches (`SubnetRegistrationCooldown`).
             _ => Ok(()),
         }
     }

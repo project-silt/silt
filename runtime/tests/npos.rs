@@ -806,3 +806,22 @@ fn the_equivocation_slash_is_polkadots_3_k_minus_1_over_n_squared() {
     assert_eq!(fraction(2, 1), Perbill::one(), "capped at 100%");
     assert_eq!(fraction(51, 150), Perbill::one());
 }
+
+// W6 stress A4: the 200-block cutoff exists only behind the test feature, which also renames the
+// runtime. A default (release) build keeps day 90 and the release name.
+#[test]
+#[cfg(not(feature = "test-fast-limits"))]
+fn release_builds_keep_the_day_90_cutoff() {
+    assert_eq!(npos::STEWARD_UNTIL, 2_592_000);
+    assert_eq!(&*node_subtensor_runtime::VERSION.impl_name, "node-subtensor");
+    assert_eq!(&*node_subtensor_runtime::VERSION.spec_name, "node-subtensor");
+}
+
+#[test]
+#[cfg(feature = "test-fast-limits")]
+fn the_test_cutoff_build_is_named_as_a_test() {
+    assert_eq!(npos::STEWARD_UNTIL, 200);
+    assert_eq!(&*node_subtensor_runtime::VERSION.impl_name, "silt-test-fast-limits");
+    // R11-L1: set_code checks spec_name, so a release chain refuses this wasm.
+    assert_eq!(&*node_subtensor_runtime::VERSION.spec_name, "silt-test-fast-limits");
+}

@@ -100,6 +100,10 @@ sp_api::decl_runtime_apis! {
         /// Optional weight delegate query for one validator and mechanism.
         #[api_version(2)]
         fn get_mech_weight_delegate(netuid: NetUid, mecid: MechId, hotkey: AccountId32) -> Option<AccountId32>;
+        /// Silt (rc11): the first block at which a subnet registration can succeed, given the
+        /// network-wide cooldown (one per 28,800 blocks) and `SubnetRegistrationStartBlock`.
+        #[api_version(3)]
+        fn get_next_network_registration_block() -> u64;
     }
 
     pub trait ProxyFilterRuntimeApi {

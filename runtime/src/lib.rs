@@ -16,6 +16,8 @@ pub mod hashed_auth;
 pub mod hashed_extrinsic;
 pub mod npos;
 pub mod remove_gamma_storage;
+pub mod remove_registration_settings;
+pub mod upgrade_gate;
 mod hashed_owner;
 #[cfg(test)]
 mod hashed_tests;
@@ -256,6 +258,10 @@ pub mod opaque {
 
 // To learn more about runtime versioning, see:
 // https://docs.substrate.io/main-docs/build/upgrade#runtime-versioning
+// R11-L1: the test-only build also has its own spec_name, so `set_code` refuses it on a
+// release chain (`InvalidSpecName`); impl_name alone is not checked. Two whole constants,
+// because `runtime_version` does not accept `#[cfg]` on single fields.
+#[cfg(not(feature = "test-fast-limits"))]
 #[sp_version::runtime_version]
 pub const VERSION: RuntimeVersion = RuntimeVersion {
     spec_name: Cow::Borrowed("node-subtensor"),
@@ -266,7 +272,26 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 503,
+    spec_version: 504,
+    impl_version: 1,
+    apis: RUNTIME_API_VERSIONS,
+    transaction_version: 3,
+    system_version: 1,
+};
+
+// The test-only fast cutoff build names itself, so its :code can't pass for a release.
+#[cfg(feature = "test-fast-limits")]
+#[sp_version::runtime_version]
+pub const VERSION: RuntimeVersion = RuntimeVersion {
+    spec_name: Cow::Borrowed("silt-test-fast-limits"),
+    impl_name: Cow::Borrowed("silt-test-fast-limits"),
+    authoring_version: 1,
+    // The version of the runtime specification. A full node will not attempt to use its native
+    //   runtime in substitute for the on-chain Wasm runtime unless all of `spec_name`,
+    //   `spec_version`, and `authoring_version` are the same between Wasm and native.
+    // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
+    //   the compatible custom types.
+    spec_version: 504,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -832,6 +857,24 @@ pub const INITIAL_SUBNET_TEMPO: u16 = prod_or_fast!(72 * MINUTES as u16, 10);
 /// 30 days.
 pub const INITIAL_CHILDKEY_TAKE_RATELIMIT: u64 = prod_or_fast!(30 * DAYS as u64, 5);
 
+// Silt (rc11, Lee Dec 11): subnet registration limits. Fixed runtime constants, not storage;
+// no sudo or admin call changes them. Only the TEST-ONLY `test-fast-limits` build (throwaway
+// local stress chains, spec_name "silt-test-fast-limits") lowers them.
+#[cfg(not(feature = "test-fast-limits"))]
+parameter_types! {
+    /// One subnet registration per 28,800 blocks, network-wide.
+    pub const SubtensorNetworkRegistrationCooldown: u64 = pallet_subtensor::NETWORK_REGISTRATION_COOLDOWN;
+    /// The registration burn starts at twice the last burn and falls linearly by the last
+    /// burn every 201,600 blocks: back to the last price paid after 201,600 blocks (7 days),
+    /// and to the 1 SILT floor after at most 403,200 (14 days).
+    pub const SubtensorNetworkBurnDecayInterval: u64 = pallet_subtensor::NETWORK_BURN_DECAY_BLOCKS;
+}
+#[cfg(feature = "test-fast-limits")]
+parameter_types! {
+    pub const SubtensorNetworkRegistrationCooldown: u64 = 20;
+    pub const SubtensorNetworkBurnDecayInterval: u64 = 100;
+}
+
 // Configure the pallet subtensor.
 parameter_types! {
     pub const SubtensorInitialRho: u16 = 10;
@@ -885,10 +928,6 @@ parameter_types! {
     pub const SubtensorInitialRequiredStakePercentage: u64 = 1; // 1 percent of total stake
     pub const SubtensorInitialMinAllowedUids: u16 = 64;
     pub const SubtensorInitialSubnetOwnerCut: u16 = 11_796; // 18 percent
-    // Silt: blocks over which the subnet registration burn decays back to 1 SILT.
-    /// Silt's `DECAY_BLOCKS`: the subnet registration price falls from twice the last price
-    /// paid by the last price paid every 9_600 blocks, down to 1 SILT.
-    pub const SubtensorInitialNetworkBurnDecayInterval: u64 = pallet_subtensor::coinbase::halving::DECAY_BLOCKS;
     pub const SubtensorInitialKeySwapCost: TaoBalance = TaoBalance::new(100_000_000); // 0.1 TAO
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -968,7 +1007,8 @@ impl pallet_subtensor::Config for Runtime {
     type InitialTxChildKeyTakeRateLimit = SubtensorInitialTxChildKeyTakeRateLimit;
     type InitialMaxChildKeyTake = SubtensorInitialMaxChildKeyTake;
     type InitialRAORecycledForRegistration = SubtensorInitialRAORecycledForRegistration;
-    type InitialNetworkBurnDecayInterval = SubtensorInitialNetworkBurnDecayInterval;
+    type NetworkBurnDecayInterval = SubtensorNetworkBurnDecayInterval;
+    type NetworkRegistrationCooldown = SubtensorNetworkRegistrationCooldown;
     type InitialSubnetOwnerCut = SubtensorInitialSubnetOwnerCut;
     type KeySwapCost = SubtensorInitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
@@ -1254,7 +1294,13 @@ pub type TxExtension<const AUTHORIZED: bool = false> = (
 /// The one Silt runtime migration: gamma credits, the TAO/USD TWAP and the auto-buy pallet were
 /// removed (Lee, Dec 11). It clears their storage so a chain that ran them (the testnet) keeps
 /// no orphaned keys. Idempotent; a no-op on a fresh v2 genesis.
-type Migrations = (remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>,);
+// Each one-shot cleanup runs only on the upgrade from a spec below the one that added it
+// (R10-L2): never again, and never on a chain born with a newer runtime.
+type Migrations = (
+    upgrade_gate::FromSpecBelow<503, remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>, Runtime>,
+    upgrade_gate::FromSpecBelow<504, remove_registration_settings::RemoveRegistrationSettings<Runtime>, Runtime>,
+    upgrade_gate::FromSpecBelow<504, remove_registration_settings::SetNetworkBurnFloor, Runtime>,
+);
 
 // Unchecked extrinsic type as expected by this runtime.
 pub use hashed_extrinsic::UncheckedExtrinsic;
@@ -1983,10 +2029,13 @@ impl_runtime_apis! {
         }
     }
 
-    #[api_version(2)]
+    #[api_version(3)]
     impl subtensor_custom_rpc_runtime_api::SubnetRegistrationRuntimeApi<Block> for Runtime {
         fn get_network_registration_cost() -> TaoBalance {
             SubtensorModule::get_network_burn_cost()
+        }
+        fn get_next_network_registration_block() -> u64 {
+            SubtensorModule::get_next_network_registration_block()
         }
         fn get_commit_burn(netuid: NetUid, mecid: MechId, channel: u8) -> Option<pallet_commitments::CommitBurnParameters> {
             SubtensorModule::get_commit_burn(netuid, mecid, channel)

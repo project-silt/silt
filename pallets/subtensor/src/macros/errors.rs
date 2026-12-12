@@ -412,5 +412,9 @@ mod errors {
         NoAlphaPool,
         /// Silt: subnet registration is not open yet (before `SubnetRegistrationStartBlock`).
         SubnetRegistrationNotOpen,
+        /// Silt: a subnet was registered less than `NetworkRegistrationCooldown` blocks ago
+        /// (one per 28,800 blocks, network-wide). Retry at the block that
+        /// `SubnetRegistrationRuntimeApi::get_next_network_registration_block` returns.
+        SubnetRegistrationCooldown,
     }
 }

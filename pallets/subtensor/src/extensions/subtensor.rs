@@ -58,7 +58,8 @@ impl<T: Config> From<Error<T>> for CustomTransactionError {
             Error::<T>::InvalidRevealRound => Self::InvalidRevealRound,
             Error::<T>::CommittingWeightsTooFast
             | Error::<T>::SettingWeightsTooFast
-            | Error::<T>::NetworkTxRateLimitExceeded => Self::RateLimitExceeded,
+            | Error::<T>::NetworkTxRateLimitExceeded
+            | Error::<T>::SubnetRegistrationCooldown => Self::RateLimitExceeded,
             Error::<T>::HotKeyNotRegisteredInSubNet => Self::UidNotFound,
             Error::<T>::ColdkeySwapAnnounced => Self::ColdkeyInSwapSchedule,
             Error::<T>::ColdkeySwapDisputed => Self::ColdkeySwapDisputed,

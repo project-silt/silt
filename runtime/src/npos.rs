@@ -372,7 +372,11 @@ impl pallet_silt_seats::SeatOffence<AccountId> for ReportEquivocation {
 }
 
 /// The stewards' powers (sudo, deferred-slash cancellation) end at this v2 block (day 90).
+#[cfg(not(feature = "test-fast-limits"))]
 pub const STEWARD_UNTIL: BlockNumber = 2_592_000;
+/// TEST ONLY (W6 stress A4): the cutoff at block 200 on a throwaway chain.
+#[cfg(feature = "test-fast-limits")]
+pub const STEWARD_UNTIL: BlockNumber = 200;
 
 /// Root, but only before [`STEWARD_UNTIL`]: staking's admin origin (cancelling a deferred
 /// slash, restoring a ledger). Root is sudo, the stewards' 2-of-3 multisig.

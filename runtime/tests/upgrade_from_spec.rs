@@ -57,6 +57,8 @@ fn upgrade_may_change(key: &[u8]) -> bool {
         item("SubtensorModule", "ChildkeyThresholdSuspended"),
         // Proxy: announcements made before an upgrade are not valid after it (benign).
         item("Proxy", "AnnouncementValidFrom"),
+        // rc11 (spec 504): the per-chain registration floor (0.01 SILT on the testnet only).
+        item("SubtensorModule", "NetworkBurnFloor"),
     ];
     let version = sp_io::hashing::twox_128(b":__STORAGE_VERSION__:");
     // rc10 (spec 503): RemoveGammaAndTwapStorage deletes the items of gamma credits, the TWAP and
@@ -64,6 +66,12 @@ fn upgrade_may_change(key: &[u8]) -> bool {
     let removed = node_subtensor_runtime::remove_gamma_storage::REMOVED_ITEMS
         .iter()
         .map(|(p, i)| item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap()))
+        // rc11 (spec 504): the registration cooldown and decay settings became constants.
+        .chain(
+            node_subtensor_runtime::remove_registration_settings::REMOVED_ITEMS
+                .iter()
+                .map(|(p, i)| item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap())),
+        )
         .chain(
             node_subtensor_runtime::remove_gamma_storage::REMOVED_PALLETS
                 .iter()
@@ -131,11 +139,13 @@ fn the_first_upgrade_of_a_fresh_v2_genesis_changes_only_allowed_keys() {
 
 #[test]
 fn the_v2_runtime_has_no_migrations_tuple_entries() {
-    // G-C1: Silt v2 migrations run from the pallets' hooks, each with a state test. The one
-    // runtime entry is the idempotent gamma/TWAP/auto-buy storage removal (rc10, Lee Dec 11),
-    // which only deletes the removed items' keys (see `upgrade_may_change`).
-    assert!(include_str!("../src/lib.rs")
-        .contains("\ntype Migrations = (remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>,);\n"));
+    // G-C1: Silt v2 migrations run from the pallets' hooks, each with a state test. The only
+    // runtime entries are spec-gated storage removals (R10-L2): gamma/TWAP/auto-buy (rc10, spec
+    // 503) and the registration settings (rc11, spec 504). Each only deletes its removed items'
+    // keys (see `upgrade_may_change`).
+    assert!(include_str!("../src/lib.rs").contains(
+        "\ntype Migrations = (\n    upgrade_gate::FromSpecBelow<503, remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::RemoveRegistrationSettings<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::SetNetworkBurnFloor, Runtime>,\n);\n"
+    ));
 }
 
 fn produce_led_block(n: u32, first_slot: u64) -> u64 {
@@ -229,6 +239,17 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
         for (p, i) in node_subtensor_runtime::remove_gamma_storage::REMOVED_ITEMS {
             let prefix = item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap());
             assert!(sp_io::storage::next_key(&prefix).is_none_or(|k| !k.starts_with(&prefix)), "removed item left");
+        }
+        // rc11 (spec 504): the registration settings are gone; the constants rule.
+        for (p, i) in node_subtensor_runtime::remove_registration_settings::REMOVED_ITEMS {
+            let prefix = item(core::str::from_utf8(p).unwrap(), core::str::from_utf8(i).unwrap());
+            assert!(sp_io::storage::get(&prefix).is_none(), "rc11 removed item left");
+        }
+        let genesis = frame_system::BlockHash::<Runtime>::get(0);
+        let floor = subtensor_runtime_common::Token::to_u64(&pallet_subtensor::NetworkBurnFloor::<Runtime>::get());
+        eprintln!("registration floor after the upgrade: {floor} rao (genesis 0x{})", hex::encode(genesis));
+        if genesis.as_ref() == pallet_subtensor::TESTNET_GENESIS_HASH.as_slice() {
+            assert_eq!(floor, pallet_subtensor::TESTNET_NETWORK_BURN_FLOOR);
         }
         assert_eq!(after.spec_version.0, VERSION.spec_version, "the upgrade was recorded");
         assert!(pallet_subtensor::HasMigrationRun::<Runtime>::get(b"migrate_recheck_child_thresholds_r_m4".to_vec()));

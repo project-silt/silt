@@ -132,8 +132,24 @@ pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
 /// charging the full per-row admission + re-check + purge + aggregate path
 /// (independent of source positions). See `coldkey_swap_weight`.
 pub const MAX_COLDKEY_SWAP_DEST_LOCKS: u32 = 128;
-/// Silt: the subnet registration burn starts at, and decays back to, 1 SILT.
+/// Silt: the subnet registration burn starts at, and decays back to, 1 SILT: mainnet's floor
+/// (`NetworkBurnFloor`'s default and the v2 genesis value).
 pub const NETWORK_BURN_FLOOR: u64 = 1_000_000_000;
+/// Silt (Lee, Dec 11): the public testnet's floor, 0.01 SILT. Set only by rc11's upgrade on the
+/// chain whose genesis hash is [`TESTNET_GENESIS_HASH`]; mainnet never sees it.
+pub const TESTNET_NETWORK_BURN_FLOOR: u64 = 10_000_000;
+/// The public testnet's genesis hash (testnet-rpc.siltnetwork.org, block 0).
+pub const TESTNET_GENESIS_HASH: [u8; 32] =
+    hex_literal::hex!("7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534");
+/// Silt (Lee, Dec 11): at most one subnet registration per this many blocks, network-wide
+/// (one day at 3 s blocks). Fixed: no storage item and no sudo or admin setter.
+pub const NETWORK_REGISTRATION_COOLDOWN: u64 = 28_800;
+/// Silt (Lee, Dec 11): the subnet registration burn's decay interval. The price starts at twice
+/// the last burn and falls by the last burn every this many blocks (one week at 3 s blocks):
+/// back to the last price paid after one interval, and to the floor after at most two. Fixed
+/// like the cooldown. Not
+/// v1's `DECAY_BLOCKS` (9_600), which stays a record of the founding chain.
+pub const NETWORK_BURN_DECAY_BLOCKS: u64 = 201_600;
 /// Most subnet legs one `unstake_all` call will validate or
 /// unstake. Each successful leg is one `remove_stake` plus a [`MAX_STAKING_HOTKEYS`]
 /// walk (~9.3e10 ref-time at RocksDbWeight). The normal-class `max_extrinsic` is
@@ -791,12 +807,6 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn DefaultNetworkBurnFloor<T: Config>() -> TaoBalance {
         crate::NETWORK_BURN_FLOOR.into()
-    }
-
-    /// Default value for the subnet registration burn decay interval.
-    #[pallet::type_value]
-    pub fn DefaultNetworkBurnDecayInterval<T: Config>() -> u64 {
-        T::InitialNetworkBurnDecayInterval::get()
     }
 
     /// Default value for subnet owner cut.
@@ -1819,18 +1829,20 @@ pub mod pallet {
     #[pallet::storage]
     pub type StartCallDelay<T: Config> = StorageValue<_, u64, ValueQuery, T::InitialStartCallDelay>;
 
-    // Silt: `NetworkMinLockCost` removed. The burn floor is the constant `NETWORK_BURN_FLOOR`.
+    /// ITEM( network_burn_floor ) Silt: the lowest subnet registration burn, and the price
+    /// before the first registration. Set per chain at genesis (1 SILT on mainnet; v2
+    /// genesis.py writes it and verify_v2 checks it) and by rc11's one-time upgrade (0.01 SILT
+    /// on the public testnet only). No call sets it. Absent, it reads 1 SILT.
+    #[pallet::storage]
+    pub type NetworkBurnFloor<T> = StorageValue<_, TaoBalance, ValueQuery, DefaultNetworkBurnFloor<T>>;
 
     /// ITEM( last_network_burn_cost ) SILT burned by the most recent subnet registration.
     #[pallet::storage]
     pub type NetworkLastBurnCost<T> =
         StorageValue<_, TaoBalance, ValueQuery, DefaultNetworkBurnFloor<T>>;
 
-    /// ITEM( network_burn_decay_interval ) Blocks over which the registration burn decays
-    /// linearly from twice the last burn back to the 1 SILT floor.
-    #[pallet::storage]
-    pub type NetworkBurnDecayInterval<T> =
-        StorageValue<_, u64, ValueQuery, DefaultNetworkBurnDecayInterval<T>>;
+    // Silt (rc11): `NetworkBurnDecayInterval` removed. The decay interval is the runtime
+    // constant `Config::NetworkBurnDecayInterval`; nothing on chain can change it.
 
     /// ITEM( subnet_owner_cut )
     ///
@@ -1872,7 +1884,8 @@ pub mod pallet {
         DefaultSubnetEmissionWeights<T>,
     >;
 
-    // Silt: `NetworkRateLimit` removed. Subnet registration has no cooldown.
+    // Silt: `NetworkRateLimit` storage removed. Subnet registration's network-wide cooldown is
+    // the runtime constant `Config::NetworkRegistrationCooldown` (rc11, Lee Dec 11).
 
     /// ITEM( nominator_min_required_stake ) --- Factor of DefaultMinStake in per-mill format.
     #[pallet::storage]
@@ -2901,6 +2914,8 @@ pub mod pallet {
         pub subnet_registration_start_block: u64,
         /// Silt: the mainnet height of this chain's block 0, for SILT's halving schedule.
         pub silt_height_offset: u64,
+        /// Silt: the subnet registration burn floor (`NetworkBurnFloor`). 1 SILT on mainnet.
+        pub network_burn_floor: TaoBalance,
     }
 
     impl<T: Config> Default for GenesisConfig<T> {
@@ -2911,6 +2926,7 @@ pub mod pallet {
                 start_call_delay: None,
                 subnet_registration_start_block: 0,
                 silt_height_offset: 0,
+                network_burn_floor: TaoBalance::from(crate::NETWORK_BURN_FLOOR),
             }
         }
     }

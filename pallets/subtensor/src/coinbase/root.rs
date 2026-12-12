@@ -22,22 +22,24 @@ impl<T: Config> Pallet<T> {
 
     /// Silt: the SILT burned to register a subnet, as Silt's `registration_price`:
     ///
-    /// `cost = max(2 * paid - paid * elapsed / interval, NETWORK_BURN_FLOOR)`
+    /// `cost = max(2 * paid - paid * elapsed / interval, floor)`
     ///
     /// where `paid` is the last registration's burn, `elapsed` the blocks since it, and
-    /// `interval` is `NetworkBurnDecayInterval` (the runtime uses Silt's `DECAY_BLOCKS`,
-    /// 9_600). Integer math, floor division. Before the first registration the cost is the
-    /// floor (1 SILT). An interval of 0 means the cost is back at the floor one block after
-    /// a registration.
+    /// `interval` is the constant `Config::NetworkBurnDecayInterval` (the runtime uses
+    /// `NETWORK_BURN_DECAY_BLOCKS`, 201_600). Integer math, floor division. `floor` is
+    /// `NetworkBurnFloor` (1 SILT on mainnet, 0.01 SILT on the public testnet). Before the
+    /// first registration the cost is the floor. An interval of 0 means the cost is back at
+    /// the floor one block after a registration.
     pub fn get_network_burn_cost() -> TaoBalance {
-        let floor: u128 = NETWORK_BURN_FLOOR as u128;
+        let floor_balance = NetworkBurnFloor::<T>::get();
+        let floor: u128 = floor_balance.to_u64() as u128;
         let last_block = Self::get_network_last_registered_block();
         if last_block == 0 {
-            return NETWORK_BURN_FLOOR.into();
+            return floor_balance;
         }
         let paid: u128 = NetworkLastBurnCost::<T>::get().to_u64() as u128;
         let elapsed: u128 = Self::get_current_block_as_u64().saturating_sub(last_block) as u128;
-        let interval: u128 = NetworkBurnDecayInterval::<T>::get() as u128;
+        let interval: u128 = T::NetworkBurnDecayInterval::get() as u128;
         let decay: u128 = if interval == 0 {
             if elapsed == 0 { 0 } else { u128::MAX }
         } else {
@@ -71,12 +73,24 @@ impl<T: Config> Pallet<T> {
     pub fn set_network_last_registered_block(block: u64) {
         Self::set_rate_limited_last_block(&RateLimitKey::NetworkLastRegistered, block);
     }
-    pub fn set_network_burn_decay_interval(interval: u64) {
-        NetworkBurnDecayInterval::<T>::set(interval);
-        Self::deposit_event(Event::NetworkLockCostReductionIntervalSet(interval));
-    }
     pub fn get_network_burn_decay_interval() -> u64 {
-        NetworkBurnDecayInterval::<T>::get()
+        T::NetworkBurnDecayInterval::get()
+    }
+    pub fn get_network_registration_cooldown() -> u64 {
+        T::NetworkRegistrationCooldown::get()
+    }
+    /// Silt: the first block at which a subnet registration can succeed: the later of
+    /// `SubnetRegistrationStartBlock` and the last registration's block plus the network-wide
+    /// cooldown. Before any registration only the start block applies. Clients (siltcli,
+    /// siltapp) read it through `SubnetRegistrationRuntimeApi`.
+    pub fn get_next_network_registration_block() -> u64 {
+        let start = SubnetRegistrationStartBlock::<T>::get();
+        let last = Self::get_network_last_registered_block();
+        if last == 0 {
+            return start;
+        }
+        last.saturating_add(Self::get_network_registration_cooldown())
+            .max(start)
     }
     pub fn get_rate_limited_last_block(rate_limit_key: &RateLimitKey<T::AccountId>) -> u64 {
         LastRateLimitedBlock::<T>::get(rate_limit_key)

@@ -60,6 +60,8 @@ POT_ACCOUNT = b"modl" + b"silt/sts" + b"\0" * 20  # PalletId(*b"silt/sts").into_
 V2_STATE_VERSION = 1  # runtime system_version 1
 
 SILT_MINTED_KEY = storage_prefix("SubtensorModule", "SiltMinted")
+# The subnet registration burn floor every v2 genesis writes: 1 SILT (rc11, Lee Dec 11).
+NETWORK_BURN_FLOOR = 1_000_000_000
 # The legacy signer and every hashed-account call are refused while this is false
 # (it defaults to false and no pallet genesis config writes it), so a v2 genesis
 # with legacy accounts must switch it on or no migrated wallet can sign anything.
@@ -137,6 +139,8 @@ GENESIS_STORAGE_ALLOW = {
                 "Validators", "ChillThreshold", "MinCommission"],
     # I-4 (Lee, Dec 11): no subnet at genesis, so none of the subnet-1 items may appear.
     "SubtensorModule": ["SiltHeightOffset", "SubnetRegistrationStartBlock", "TotalIssuance", "SiltMinted",
+                        # rc11 (Lee, Dec 11): the registration floor, 1 SILT on every chain this builds.
+                        "NetworkBurnFloor",
                         # G-C1: every migration stamped done, so none runs on v2 state.
                         "HasMigrationRun"],
     "Sudo": ["Key"],
@@ -479,6 +483,8 @@ def make_patch(export: dict, params: dict, plan: dict) -> dict:
             "siltHeightOffset": export["source"]["block_number"],
             "subnetRegistrationStartBlock": 0,
             "balancesIssuance": plan["supply"],
+            # rc11 (Lee, Dec 11): 1 SILT, fixed; no call changes it. verify_v2 checks it.
+            "networkBurnFloor": NETWORK_BURN_FLOOR,
         },
         "sudo": {"key": plan["sudo"]["account"] if plan["sudo"] else None},
         "hashedAccounts": {"legacyAccounts": [ss58_encode(account_hex(a)) for a in plan["legacy_accounts"]]},

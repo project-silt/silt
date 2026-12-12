@@ -389,7 +389,7 @@ fn subnet_registration_cost_doubles_per_registration() {
 #[test]
 fn subnet_registration_cost_decays_to_the_floor_like_silt() {
     new_test_ext(1).execute_with(|| {
-        NetworkBurnDecayInterval::<Test>::put(100);
+        NETWORK_BURN_DECAY_INTERVAL.with(|v| v.set(100));
         let cold = U256::from(1);
         add_balance_to_coldkey_account(&cold, TaoBalance::from(100 * ONE_SILT));
         // Two registrations: the last burn is 2 SILT, so the next peak is 4 SILT.
@@ -515,7 +515,7 @@ fn subnet_registrations_are_unlimited() {
         let count: u16 = 200;
         let cold = U256::from(1);
         add_balance_to_coldkey_account(&cold, TaoBalance::from(ONE_SILT * (count as u64 + 1)));
-        let interval = NetworkBurnDecayInterval::<Test>::get();
+        let interval = SubtensorModule::get_network_burn_decay_interval();
         let mut seen = sp_std::collections::btree_set::BTreeSet::new();
         for i in 0..count {
             let netuid = SubtensorModule::get_next_netuid();

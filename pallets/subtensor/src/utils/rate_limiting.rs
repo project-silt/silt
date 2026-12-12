@@ -26,7 +26,8 @@ impl TransactionType {
         match self {
             Self::SetChildren => 30 * subtensor_runtime_common::time::MINUTES as u64, // 30 minutes
             Self::SetChildkeyTake => TxChildkeyTakeRateLimit::<T>::get(),
-            // Silt: subnet registration has no cooldown (`RegisterNetwork` falls through to 0).
+            // Silt (rc11, Lee Dec 11): one subnet registration per cooldown, network-wide.
+            Self::RegisterNetwork => T::NetworkRegistrationCooldown::get(),
             Self::MechanismCountUpdate => MechanismCountSetRateLimit::<T>::get(),
             Self::MechanismEmission => MechanismEmissionRateLimit::<T>::get(),
             Self::MaxUidsTrimming => MaxUidsTrimmingRateLimit::<T>::get(),
