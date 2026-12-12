@@ -36,6 +36,10 @@ The chain validator set is chosen by **sequential Phragmén**, the same election
 
 **Why Phragmén?** A simple "most stake wins" election lets one large holder fill many places. Phragmén balances backing across the chosen chain validators, which makes it harder for any one party to control a large share of the set.
 
+**When a new chain validator is picked.** *Being built.* A chain validator is chosen at the next era's election. An era is 24 hours, made of six 4-hour sessions, and the election runs 20 hours into the era. So the bond, the validator key, the "validate" call and any change to the validator count must all be on chain before that point. If they aren't, the validator waits a whole extra era. The new set takes effect 4 hours after the election.
+
+Mainnet Silt v2 starts with a validator count of 1 (the founder's). More are added after multi-validator testing.
+
 ## Launch: one chain validator first
 
 Silt v2 starts at block 400,001 with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
