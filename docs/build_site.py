@@ -26,10 +26,8 @@ PAGES = [
     ("stake-day-1", "Stake on day 1", "Take part"),
     ("launch", "Run a node", "Take part"),
     ("silt-grants", "SILT grants", "Take part"),
-    ("join", "Mine SILT", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
     ("wallet-privacy", "Wallet privacy", "Use Silt"),
-    ("siltcli", "siltcli", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
     ("subnet-guide", "Subnet participants", "Build"),
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build"),
@@ -38,6 +36,11 @@ PAGES = [
     ("governance", "Governance", "Trust and governance"),
     ("security", "Security model", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
+    ("archive-v1", "Archive: Silt v1", "Archive: Silt v1"),
+    ("join", "Mine SILT (archive)", "Archive: Silt v1"),
+    ("archive-v47-node", "v1 node notes", "Archive: Silt v1"),
+    ("siltcli", "siltcli for Silt v1", "Archive: Silt v1"),
+    ("archive-wallet-3", "Wallet 3 and v1 accounts", "Archive: Silt v1"),
 ]
 # Public guides describe current behavior directly. Put Silt release comparisons
 # and pinned reproduction commands in the audit record or linked archives.
@@ -70,6 +73,9 @@ ICONS = {
     "governance": "M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z",
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",
+    "archive-v1": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
+    "archive-v47-node": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
+    "archive-wallet-3": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
     "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
 }
@@ -255,7 +261,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -336,13 +342,16 @@ def main():
         "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how stakers are paid."),
         "silt-consensus": ("Silt v2 consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
         "roadmap": ("The plan", "Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
-        "join": ("Mine SILT", "Install v47 (required before block 300,000), sync a node and mine SILT on Linux or with Docker, step by step."),
-        "launch": ("Run a node", "Run an observer, miner or RPC node: v47 upgrades, checkpoints and backups."),
+        "join": ("Mine SILT (archive)", "How mining worked on the v1 chain: download, sync and upgrade steps."),
+        "archive-v1": ("Archive: Silt v1", "Mining, v1 node notes, the founding command-line tool and Wallet 3, kept for reference."),
+        "archive-v47-node": ("v1 node notes", "What a v47 node did at each height, upgrades, checkpoints and how upgrades were approved."),
+        "archive-wallet-3": ("Wallet 3 and v1 accounts", "What happens to Silt Wallet 3 on December 19 and how to import a v1 account."),
+        "launch": ("Run a node", "Run an observer, RPC node or chain validator for Silt v2."),
         "silt-grants": ("SILT grants", "Small SILT grants, one per person, to stake in Silt v2. Who can apply."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
         "wallet-privacy": ("Wallet privacy", "What Silt Wallet stores, what it sends, and to whom."),
-        "stake-day-1": ("Stake on day 1", "Move your SILT to Silt Wallet 4 and start staking when Silt v2 goes live."),
-        "siltcli": ("Use siltcli", "Create an account, check balances and mining rewards, and send SILT from a terminal."),
+        "stake-day-1": ("Stake on day 1", "Install the wallet, get SILT and start staking when the next version of Silt starts."),
+        "siltcli": ("siltcli for Silt v1", "The founding command-line tool for the v1 chain. A Silt v2 tool is being built."),
         "alpha-markets": ("The Alpha Market", "Use a practice market to learn how bids, asks and trades work."),
         "subnet-guide": ("Subnet participation", "Create a practice subnet and follow a miner’s work from grade to payout."),
         "bittensor-pilot": ("Bring a Bittensor subnet", "Run one of your subnet’s jobs on a local Silt network and verify the payout."),
@@ -360,11 +369,10 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor secured by nominated proof of stake. Chain validators run nodes, anyone can nominate them with SILT, and new SILT goes to the people who secure the network.</p><a class="cta" href="network.html">How Silt works</a> <a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Around December 19 Silt moves from mining to staking: validators run the chain, anyone can back them with SILT, and new SILT goes to the people who secure the network. Silt began as a mined chain, and about 100,000 SILT were mined before staking took over.</p><a class="cta" href="stake-day-1.html">Stake on day one</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Timeline</h2>' + timeline() + '<p class="tl-more">Heights are fixed; dates are estimates. <a href="roadmap.html">Read the plan</a></p>'
     home += ('<h2 class="section-title">Before Silt v2: nothing to do</h2><p>Balances and accounts carry over to Silt v2 unchanged. '
-             '<strong>Don’t bond on the current chain</strong> and don’t use <code>siltcli participate</code>: it isn’t needed and won’t carry over as anything special. '
-             'Stake or nominate after Silt v2 launches. <a href="silt-consensus.html">How Silt v2 staking works</a></p>'
+             'Stake after Silt v2 launches. <a href="silt-consensus.html">How Silt v2 staking works</a></p>'
              '<p>To help people take part, the founder gives small SILT grants, one per person, to stake in Silt v2. '
              '<a href="silt-grants.html">SILT grants</a></p>'
              '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '

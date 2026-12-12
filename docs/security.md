@@ -29,7 +29,7 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 **Rewards mature after 100 blocks.** A mining reward becomes spendable 100 blocks after its block.
 
-**Why?** Two miners sometimes find a block at almost the same moment, and the network drops one of them. The wait means nobody can spend a reward from a block that is later dropped. [Run a node](launch.md#mined-history-checkpoints-and-the-reorg-limit)
+**Why?** Two miners sometimes find a block at almost the same moment, and the network drops one of them. The wait means nobody can spend a reward from a block that is later dropped. [Run a node](archive-v47-node.md#mined-history-checkpoints-and-the-reorg-limit)
 
 ## Consensus (Silt v2)
 
