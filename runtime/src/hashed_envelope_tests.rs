@@ -292,12 +292,15 @@ fn account_metadata_uses_scheme_names_and_contiguous_call_indices() {
 }
 
 #[test]
-// Silt (3-C6): the recorded vectors are signed for spec 499 / transaction version 2, and
-// the signed payload carries both. Spec 500 / transaction version 3 needs a re-recording
-// with `sdk/python/scripts/record_hashed_vectors.py --spec-version 500
-// --transaction-version 3` (needs the SDK's `bittensor-core`, not built here).
-#[ignore = "fixture signed for spec 499 / tx 2; re-record for spec 500 / tx 3"]
+// Silt (3-C6, R11-T4): the vectors are signed for one spec and transaction version, and the
+// signed payload carries both, so each spec bump needs a re-recording:
+// `sdk/python/scripts/record_hashed_vectors.py http://127.0.0.1:9944` against a dev node
+// built from this tree. Recorded for spec 504 / transaction version 3 (rc11).
+// The recorder signs with the classical hashed profiles (sr25519 and ed25519 behind a hash),
+// which Silt v2 refuses with `Custom(28)` (`pq_only_tests`). This test checks the SDK's wire
+// encoding, so it opts in like the other envelope tests.
 fn python_sdk_v4_vectors_execute_rotate_and_preserve_account_identity() {
+    crate::hashed_extrinsic::allow_classical_signers_in_this_test();
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("../tests/fixtures/hashed-python-v4.json")).unwrap();
     assert_eq!(fixture["spec_version"], VERSION.spec_version);
