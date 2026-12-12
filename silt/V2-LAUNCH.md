@@ -130,10 +130,15 @@ The v2 genesis hash is signed with the same key and format as the code release:
   exactly these keys in this order, hex lowercase:
   `{"format":"silt-mainnet-genesis-v1","sequence":1,"chain":"silt-mainnet-v2","genesis_hash":"0x<64 hex>","v1_genesis_hash":"0x<64>","v1_height":400000,"v1_block_400000_hash":"0x<64>","export_sha256":"<64 hex, no 0x>","raw_spec_sha256":"<64, no 0x>"}`
 - **Made by a tool, never typed:** `python3 -I silt/genesis/make-genesis-manifest.py --export
-  export.json --raw-spec silt-mainnet-v2.raw.json --report genesis-report.json` recomputes
-  every value from the files (genesis hash from the raw spec, sha256 of the files on disk, v1
-  facts from the export), refuses an export that isn't of v1 block 400,000, checks the
+  export.json --raw-spec silt-mainnet-v2.raw.json --report genesis-report.json --sequence 1`
+  recomputes every value from the files (genesis hash from the raw spec, sha256 of the files
+  on disk, v1 facts from the export), refuses an export that isn't of v1 block 400,000 or of
+  v1 mainnet (genesis `0x3ba972a4…3b0b` pinned, SG-8), requires the raw spec's predecessor
+  record to name the same v1 genesis, height, block hash and export sha256 (SG-8), checks the
   genesis report agrees, and writes the exact bytes Lee signs.
+- **Sequence (SG-6):** `--sequence` is required. The first launch is 1. **A relaunch** (a new
+  genesis after a failed start) uses a number higher than any sequence ever signed, so a
+  wallet that saw the old manifest accepts the new one and nobody can replay the old one.
 - **Signature:** `mainnet-genesis.sig` = `openssl pkeyutl -sign -rawin` (pure ML-DSA-65,
   empty context) over the exact bytes of the file, newline included.
 - **Published:** at the fixed URLs `https://siltnetwork.org/mainnet-genesis.json` and
@@ -151,10 +156,20 @@ The v2 genesis hash is signed with the same key and format as the code release:
 1. Before block 400,000: stop the founder validator on the droplet (Lee's OK).
 2. At 400,000: export on several machines and compare the export hashes; build the genesis
    independently and compare the genesis hashes.
-3. **Lee signs `mainnet-genesis.json`** (he types the passphrase himself).
+3. **Check the genesis before signing (SG-7).** On the signing machine, start an isolated
+   node from the raw spec (no peers: `--reserved-only` with no reserved nodes, no bootnodes,
+   no seat key, a throwaway base path), check that `chain_getBlockHash(0)` equals the
+   genesis hash, then run `verify_v2.py` against it with the independently rebuilt spec
+   (`--rebuilt-spec`) and the expected genesis, code and params hashes. Stop the node and
+   delete its base path. Then write the manifest with `make-genesis-manifest.py --sequence 1`.
+   **Lee signs `mainnet-genesis.json`** (he types the passphrase himself).
 4. **Publish both files** on siltnetwork.org (pages repo) and on the GitHub release
    `silt-mainnet-v2-genesis` (plus the raw spec). Check both copies verify with
    `release-public.pem`. This must happen **before `rpc.siltnetwork.org` points at v2**.
 5. Start v2; wait for block 1 to be finalized.
 6. Endpoint switch steps 1-3 above (each with Lee's OK); step 3 only after step 4 here.
 7. **Only then** the public announcement.
+
+**Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-7 with
+`--sequence` one higher than the highest ever signed (2 for the first relaunch), and replace
+both published files.
