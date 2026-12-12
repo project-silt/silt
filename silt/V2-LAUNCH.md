@@ -165,9 +165,17 @@ The v2 genesis hash is signed with the same key and format as the code release:
    (`--rebuilt-spec`) and the expected genesis, code and params hashes. Stop the node and
    delete its base path. Then write the manifest with `make-genesis-manifest.py --sequence 1`.
    **Lee signs `mainnet-genesis.json`** (he types the passphrase himself).
-4. **Publish both files** on siltnetwork.org (pages repo) and on the GitHub release
-   `silt-mainnet-v2-genesis` (plus the raw spec). Check both copies verify with
-   `release-public.pem`. This must happen **before `rpc.siltnetwork.org` points at v2**.
+4. **Publish both files, byte for byte**, before `rpc.siltnetwork.org` points at v2:
+   - Publish the EXACT signed bytes: no editor, formatter or git line-ending conversion. Add
+     `.gitattributes` with `mainnet-genesis.* -text` to the pages repo beforehand (a commit
+     ahead of launch day).
+   - The files go in the top folder of `project-silt.github.io` `main`, which serves
+     siltnetwork.org and the wallet's backup address (raw.githubusercontent.com); copies (plus
+     the raw spec) go on the GitHub release `silt-mainnet-v2-genesis`.
+   - After publishing, download both files from `https://siltnetwork.org/` AND from
+     `raw.githubusercontent.com`, compare their sha256 with the signed originals, and verify
+     each with `openssl pkeyutl -verify -rawin -pubin -inkey release-public.pem`. Only then
+     may rpc move (endpoint step 3).
 5. Start v2; wait for block 1 to be finalized.
 6. Endpoint switch steps 1-3 above (each with Lee's OK); step 3 only after step 4 here.
 7. **Only then** the public announcement.
@@ -175,3 +183,14 @@ The v2 genesis hash is signed with the same key and format as the code release:
 **Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-7 with
 `--sequence` one higher than the highest ever signed (2 for the first relaunch), and replace
 both published files.
+
+## Operator flags (Dec 12)
+
+- **Archive, RPC and indexer nodes:** `--runtime-cache-size 8`. From the v2 release this is
+  also the node's minimum (it keeps at least 8 compiled runtimes; the upstream default is 2),
+  so the flag only matters for older binaries. Without it the testnet archive node recompiled
+  the wasm continuously at the #10,246 upgrade (740% CPU); with it, 6%.
+- **New validators syncing from far behind:** sync first as a plain full node from the public
+  bootnodes and RPC nodes (not from other fresh validators), then restart at the tip with
+  `--validator --reserved-only --reserved-nodes …`. If a node sits "Idle" well behind the tip,
+  recreate it rather than restart it (stage T, Dec 11).
