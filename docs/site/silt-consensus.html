@@ -91,7 +91,7 @@
 <h2 id="starting-a-new-validator">Starting a new validator</h2>
 <p><em>Being built.</em> A new chain validator's node has to catch up to the tip before it can take part. Follow these rules so it catches up quickly:</p>
 <ul>
-<li><strong>Sync from nodes at the tip.</strong> Sync a new node from the public bootnodes or <code>wss://rpc.siltnetwork.org</code>, not from other new validators.</li>
+<li><strong>Sync from nodes at the tip.</strong> Nodes sync over peer-to-peer connections, not over RPC. Sync a new node from the bootnodes listed in the v2 release (published with the release on December 15, being built), not from other new validators. Bootnodes are written as peer-to-peer addresses, for example <code>/dns/boot.siltnetwork.org/tcp/30333/p2p/&lt;peer id&gt;</code>.</li>
 <li><strong>Don't start many new validators from genesis at the same moment.</strong> If you must, give each one the tip nodes as reserved peers.</li>
 <li><strong>Lock peers once you're at the tip.</strong> Restart with <code>--validator --reserved-only --reserved-nodes …</code>, listing the nodes you trust.</li>
 <li><strong>If a node sits &quot;Idle&quot; far behind the tip, recreate it.</strong> Start a fresh container or process instead of just restarting the old one.</li>
