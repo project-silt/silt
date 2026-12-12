@@ -289,6 +289,9 @@ validators by first use at the same time.
   instead of first use. That is 24 zero bytes in `mldsa65-<hash>.watermark` (mode 600), the
   same file `seat-key generate` writes.
   - It is safe for the same reason: no signature from the old chain verifies on the new one.
+  - **(H5-7) Use it ONLY for a key's first start on a NEW genesis. NEVER use it on a chain
+    where that key has already signed.** There it removes the double-signing protection and
+    risks slashing.
   - Each key must still run on exactly one node.
   - It has not been rehearsed. Rehearse it on a multi-validator test chain before relying on
     it.
