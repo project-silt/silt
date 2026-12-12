@@ -321,6 +321,8 @@ fn closed_calls_stay_closed_inside_every_wrapper() {
             }),
             RuntimeCall::System(frame_system::Call::set_storage { items: vec![] }),
             RuntimeCall::System(frame_system::Call::kill_prefix { prefix: vec![], subkeys: 0 }),
+            // R11-L5: no upgrade without set_code's spec_name / spec_version checks.
+            RuntimeCall::System(frame_system::Call::set_code_without_checks { code: vec![] }),
         ];
         for w in wrapped {
             assert!(npos::contains_closed(&w), "{w:?}");
@@ -330,6 +332,10 @@ fn closed_calls_stay_closed_inside_every_wrapper() {
         let remark = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
         let ww = RuntimeCall::Utility(pallet_subtensor_utility::Call::with_weight { call: b(remark.clone()), weight: Default::default() });
         assert!(!npos::NposCallFilter::contains(&ww));
+        // R11-L5: set_code (with its checks) stays open to sudo before day 90.
+        let set_code = RuntimeCall::System(frame_system::Call::set_code { code: vec![] });
+        assert!(!npos::contains_closed(&set_code));
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(set_code) })));
         // An ordinary sudo call still runs before day 90.
         let count = staking(pallet_staking::Call::set_validator_count { new: 2 });
         assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(count) })));
