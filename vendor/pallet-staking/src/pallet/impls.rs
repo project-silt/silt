@@ -432,6 +432,10 @@ impl<T: Config> Pallet<T> {
 					let _ = ledger
 						.update()
 						.defensive_proof("ledger fetched from storage, so it exists; qed.");
+					// Silt (rc12): a restaked reward moves the voter in the list too.
+					if T::VoterList::contains(stash) {
+						let _ = T::VoterList::on_update(stash, Self::weight_of(stash)).defensive();
+					}
 
 					Ok(r)
 				})

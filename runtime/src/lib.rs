@@ -15,9 +15,11 @@ mod fee_filters;
 pub mod hashed_auth;
 pub mod hashed_extrinsic;
 pub mod npos;
+pub mod populate_voter_list;
 pub mod remove_gamma_storage;
 pub mod remove_registration_settings;
 pub mod upgrade_gate;
+pub mod voter_bags;
 mod hashed_owner;
 #[cfg(test)]
 mod hashed_tests;
@@ -272,7 +274,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 504,
+    spec_version: 506,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -291,7 +293,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 504,
+    spec_version: 506,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -1291,6 +1293,8 @@ construct_runtime!(
         Historical: pallet_session::historical = 37,
         Offences: pallet_offences = 39,
         // Index 40 was AutoBuy (removed Dec 10, silt/AUTOBUY-REMOVAL.md); never reuse it.
+        // rc12 (spec 506): staking's voter list, sorted by stake (silt/NPOS.md deviation 24).
+        VoterList: pallet_bags_list::<Instance1> = 41,
     }
 );
 
@@ -1338,6 +1342,7 @@ type Migrations = (
     upgrade_gate::FromSpecBelow<503, remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>, Runtime>,
     upgrade_gate::FromSpecBelow<504, remove_registration_settings::RemoveRegistrationSettings<Runtime>, Runtime>,
     upgrade_gate::FromSpecBelow<504, remove_registration_settings::SetNetworkBurnFloor, Runtime>,
+    upgrade_gate::FromSpecBelow<506, populate_voter_list::PopulateVoterList, Runtime>,
 );
 
 // Unchecked extrinsic type as expected by this runtime.

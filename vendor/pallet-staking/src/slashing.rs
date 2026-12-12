@@ -54,6 +54,7 @@ use crate::{
 	Perbill, SpanSlash, UnappliedSlash, ValidatorSlashInEra,
 };
 use alloc::vec::Vec;
+use frame_election_provider_support::SortedListProvider;
 use codec::{Decode, Encode, MaxEncodedLen};
 use frame_support::{
 	ensure,
@@ -586,6 +587,11 @@ pub fn do_slash<T: Config>(
 	let _ = ledger
 		.update()
 		.defensive_proof("ledger fetched from storage so it exists in storage; qed.");
+	// Silt (rc12): keep the voter list in step with the slashed stake (silt/NPOS.md deviation
+	// 24), as staking already does for bond, unbond, rebond and chill.
+	if T::VoterList::contains(stash) {
+		let _ = T::VoterList::on_update(stash, Pallet::<T>::weight_of(stash)).defensive();
+	}
 
 	// trigger the event
 	<Pallet<T>>::deposit_event(super::Event::<T>::Slashed { staker: stash.clone(), amount: value });

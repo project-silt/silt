@@ -144,6 +144,8 @@ GENESIS_STORAGE_ALLOW = {
                         # G-C1: every migration stamped done, so none runs on v2 state.
                         "HasMigrationRun"],
     "Sudo": ["Key"],
+    # rc12 (spec 506): staking's voter list (bags-list); genesis puts the validator in it.
+    "VoterList": ["CounterForListNodes", "ListBags", "ListNodes"],
     "System": ["Account", "BlockHash", "BlockWeight", "LastRuntimeUpgrade", "ParentHash",
                "UpgradedToTripleRefCount", "UpgradedToU32RefCount", "Number", "ExtrinsicCount"],
     "TransactionPayment": ["NextFeeMultiplier", "StorageVersion"],
