@@ -87,6 +87,9 @@ pub fn is_real_network(spec: &dyn sc_service::ChainSpec) -> bool {
             .map_or(true, |s| s.top.contains_key(pallet_silt_seats::PREDECESSOR_KEY))
 }
 
+/// The fewest compiled runtimes the node keeps cached (`--runtime-cache-size` raises it).
+pub const MIN_RUNTIME_CACHE_SIZE: u8 = 8;
+
 pub fn new_partial(
     config: &Configuration,
     options: Option<&SiltOptions>,
@@ -112,7 +115,13 @@ pub fn new_partial(
         })
         .transpose()?;
 
-    let executor = sc_service::new_wasm_executor::<HostFunctions>(&config.executor);
+    // Silt: keep at least `MIN_RUNTIME_CACHE_SIZE` compiled runtimes (upstream default 2). An
+    // archive or RPC node re-executing across several runtime upgrades otherwise recompiles the
+    // wasm over and over (testnet archive at #10,246: 740% CPU, "Ran out of free WASM
+    // instances"; with 8 it passed at 6%).
+    let mut executor_config = config.executor.clone();
+    executor_config.runtime_cache_size = executor_config.runtime_cache_size.max(MIN_RUNTIME_CACHE_SIZE);
+    let executor = sc_service::new_wasm_executor::<HostFunctions>(&executor_config);
     let (client, backend, keystore_container, task_manager) =
         sc_service::new_full_parts::<Block, RuntimeApi, RuntimeExecutor>(
             config,

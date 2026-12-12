@@ -109,7 +109,9 @@ Then run it with the same flags the compose services use. Mainnet lite:
 ```
 
 For an **archive node**, replace `--sync warp --database paritydb --db-cache 4096 --trie-cache-size 2048`
-with `--pruning archive`. For **testnet**, use
+with `--pruning archive`. Silt nodes keep at least 8 compiled runtimes (`--runtime-cache-size 8`) so an
+archive node re-executing across runtime upgrades doesn't recompile the wasm repeatedly; pass
+the flag explicitly on older binaries. For **testnet**, use
 `--chain ./chainspecs/raw_spec_testfinney.json` and the testnet bootnode
 `/dns/bootnode.test.finney.opentensor.ai/tcp/30333/p2p/12D3KooWPM4mLcKJGtyVtkggqdG84zWrd7Rij6PGQDoijh1X86Vr`.
 
