@@ -2155,6 +2155,66 @@ fn the_renewal_drops_members_no_longer_elected_or_banned() {
     });
 }
 
+/// Rotate `seat` to a new key generation now (as the epoch boundary does), returning it.
+fn rotate_now(seat: SeatId, name: &str) -> KeyGen {
+    let kg = Seats::<Test>::get(seat).unwrap().key_gen + 1;
+    SeatKeys::<Test>::insert(seat, kg, mk_signer(name).public());
+    Seats::<Test>::mutate(seat, |s| s.as_mut().unwrap().key_gen = kg);
+    kg
+}
+
+/// W7 SR-10: a key rotated during a deferral takes effect at the next renewal. The replaced
+/// key loses its vote.
+#[test]
+fn a_key_rotated_during_a_deferral_is_used_by_the_next_renewal() {
+    redraw_chain().execute_with(|| {
+        run_until(S0 + 45, &[2, 3, 4]);
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        let before = CurrentSetId::<Test>::get();
+        let old = Committee::<Test>::get(before).unwrap();
+        let old_kg = old.iter().find(|m| m.0 == 2).unwrap().1;
+        let new_kg = rotate_now(2, "sr10-rotated");
+        assert_ne!(old_kg, new_kg);
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().expect("renewed");
+        let renewed = Committee::<Test>::get(next).unwrap();
+        assert_eq!(members(next), vec![0, 1, 2, 3, 4]);
+        assert!(renewed.contains(&(2, new_kg)), "the renewal uses seat 2's current key");
+        assert!(!renewed.contains(&(2, old_kg)), "the replaced key has no vote");
+        // The other members keep their (unchanged) keys.
+        for m in old.iter().filter(|m| m.0 != 2) {
+            assert!(renewed.contains(m));
+        }
+    });
+}
+
+/// W7 SR-10: a member whose OLD key is banned but whose current key isn't stays in the
+/// renewal, with its current key. Only a banned current key drops it.
+#[test]
+fn a_banned_old_key_does_not_drop_a_member_with_a_new_key() {
+    redraw_chain().execute_with(|| {
+        run_until(S0 + 45, &[2, 3, 4]);
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        let old_kg = Seats::<Test>::get(3).unwrap().key_gen;
+        let old_key = SeatKeys::<Test>::get(3, old_kg).unwrap();
+        let new_kg = rotate_now(3, "sr10-replacement");
+        BannedKeys::<Test>::insert(old_key.key_hash(), ());
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().expect("renewed");
+        assert_eq!(members(next), vec![0, 1, 2, 3, 4]);
+        assert!(Committee::<Test>::get(next).unwrap().contains(&(3, new_kg)));
+        // Banning the current key too drops it at the next renewal.
+        PendingChange::<Test>::kill();
+        CurrentSetId::<Test>::put(next);
+        let new_key = SeatKeys::<Test>::get(3, new_kg).unwrap();
+        BannedKeys::<Test>::insert(new_key.key_hash(), ());
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        SiltSeats::redraw_committee();
+        let (later, _) = PendingChange::<Test>::get().expect("renewed again");
+        assert_eq!(members(later), vec![0, 1, 2, 4]);
+    });
+}
+
 /// SR-8: a committee kept by deferral for more than 162 sessions (27 days) stays
 /// slashable: each session renews it under a new set id, dated to that session.
 #[test]

@@ -175,15 +175,30 @@ impl ValidatorCountFormula {
     }
 
     pub fn apply(session: SessionIndex) {
-        if System::block_number() < STEWARD_UNTIL || !Self::election_due(session) {
+        if System::block_number() < STEWARD_UNTIL {
+            return;
+        }
+        // W7 VC-3: the session-change block pays for what this reads and writes. The election
+        // check reads CurrentEra, ErasStartSessionIndex, ForceEra.
+        let db = <Runtime as frame_system::Config>::DbWeight::get();
+        let charge = |w: Weight| {
+            System::register_extra_weight_unchecked(w, frame_support::dispatch::DispatchClass::Mandatory)
+        };
+        if !Self::election_due(session) {
+            charge(db.reads(3));
             return;
         }
         let planned = pallet_staking::CurrentEra::<Runtime>::get().unwrap_or(0).saturating_add(1);
         if LastFormulaEra::get().is_some_and(|e| e >= planned) {
+            charge(db.reads(4));
             return;
         }
         let prev = pallet_staking::ValidatorCount::<Runtime>::get();
         let c = formula_candidates();
+        // formula_candidates: MinValidatorBond, then per validator its Validators entry,
+        // NextKeys, Bonded and Ledger (at most 4 reads each).
+        let n = pallet_staking::Validators::<Runtime>::count() as u64;
+        charge(db.reads_writes(6 + 1 + 4 * n, 2));
         let target = validator_count_target(c, prev);
         pallet_staking::ValidatorCount::<Runtime>::put(target);
         LastFormulaEra::put(planned);
