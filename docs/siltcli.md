@@ -1,4 +1,6 @@
-# Use siltcli
+# Archive: siltcli for Silt v1
+
+> **Archive.** This is the founding command-line tool for the v1 chain. A command-line tool for Silt v2, with staking commands, is being built. New users: see [Stake on day one](stake-day-1.md). [All archived v1 pages](archive-v1.md)
 
 > **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
 

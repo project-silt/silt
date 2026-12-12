@@ -2,7 +2,7 @@
 
 **Status: decided, being built.**
 
-From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** instead of miners. The design is modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT. Anyone can back chain validators with their own SILT by nominating them. Regular elections pick the chain validator set. The new SILT from each block goes to the chain validators and nominators who secure the network. Every consensus signature is post-quantum. [The plan and timeline](roadmap.md)
+Silt is secured by **nominated proof of stake (NPoS)**. The design is modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT. Anyone can back chain validators with their own SILT by nominating them. Regular elections pick the chain validator set. The new SILT from each block goes to the chain validators and nominators who secure the network. Every consensus signature is post-quantum. [The plan and timeline](roadmap.md)
 
 ## Key facts
 
@@ -13,7 +13,7 @@ From block 400,001, Silt is secured by **nominated proof of stake (NPoS)** inste
 | Nominators | Back one or more chain validators with at least 1 SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
 | Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
-| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving by block height, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
+| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Paid per era (24 hours), shared by stake after the chain validator's commission. |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but you forfeit the current era's reward. Chain validators: an unbonding delay (being built). |
 | Double-signing | A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed. |
@@ -42,7 +42,7 @@ Mainnet Silt v2 starts with a validator count of 1 (the founder's). More are add
 
 ## Launch: one chain validator first
 
-Silt v2 starts at block 400,001 with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
+Silt v2 launches with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 
@@ -63,7 +63,7 @@ Silt v2 starts at block 400,001 with **one chain validator, run by the founder**
 
 ## Rewards
 
-All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
+All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves every 42 million blocks, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
 
 **No auto-buy.** Silt v2 has no protocol rule that spends staking rewards on alpha. Anyone who wants to buy a subnet's alpha regularly can automate it with their own bot.
 
@@ -95,13 +95,9 @@ Block production and finality use **ML-DSA-65**, the post-quantum signature stan
 
 **Why?** A large enough quantum computer could forge classical signatures. In consensus, that would mean forging blocks or votes, which breaks the chain whatever the account keys use. Silt aims to be quantum-resistant end to end.
 
-## Before Silt v2: don't bond
-
-**You don't need to do anything before Silt v2.** Balances and accounts carry over unchanged at block 400,001. Don't use `siltcli participate` or bond on the current chain. It isn't needed and won't carry over as anything special. Stake or nominate after v2 launches.
-
 ## Why not the Stellar Consensus Protocol?
 
-Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works for Stellar's known institutions, but it is hard to combine with open entry. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. NPoS is well understood and lets anyone take part. Silt still credits Stellar for the design of its order book. [How the order book works](alpha-markets.md)
+Earlier Silt plans used the Stellar Consensus Protocol (SCP). Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works for Stellar's known institutions, but it is hard to combine with open entry. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. NPoS is well understood and lets anyone take part. Silt still credits Stellar for the design of its order book. [How the order book works](alpha-markets.md)
 
 ## Credits
 

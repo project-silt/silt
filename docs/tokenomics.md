@@ -1,6 +1,6 @@
 # SILT supply and rewards
 
-SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero on December 4, 2026. There was no presale and there is no founder allocation. Today the only way to get SILT is to mine it. [Mine SILT](join.md)
+SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero, with no presale and no founder allocation. All new SILT goes to the chain validators and nominators who secure the chain. Silt began as a mined chain; about 100,000 SILT were mined before staking took over in December 2026.
 
 ## Key facts
 
@@ -9,10 +9,9 @@ SILT is Silt's native token. It pays the people who secure the chain, it pays tr
 | Supply cap | 21,000,000 SILT |
 | Decimals | 9. The smallest unit, one grain, is 0.000000001 SILT. |
 | Starting supply | 0 |
-| Block subsidy | 0.25 SILT per block, from block 1 |
+| Block subsidy | 0.25 SILT per block |
 | Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
-| Mined before Silt v2 | About 100,000 SILT (blocks 1 to 400,000) |
-| Who earns new SILT | Miners until block 400,000. Then the chain validators and nominators who secure Silt v2, by stake. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is. |
+| Who earns new SILT | The chain validators and nominators who secure Silt, by stake |
 | Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration. The quote then falls back to the last price paid after 7 days and to the 1 SILT floor after at most 14 days. At most one per day. |
 
 ## Issuance and halvings
@@ -21,17 +20,9 @@ Every block creates a fixed subsidy, starting at 0.25 SILT. The subsidy halves e
 
 **Why halvings by block height?** The schedule depends only on the block number, which everyone can see and nobody can change. It doesn't depend on how much SILT has been burned, on prices or on any vote. Burning SILT never delays a halving and never frees up room for new SILT to be issued again. Anyone can work out the total supply at any future block.
 
-**Why the same schedule through the switch?** Silt v2 continues counting from mainnet's block height. Moving from miners to staking doesn't reset or change the schedule. Only who receives the subsidy changes.
+**Why a fixed schedule?** Silt v2 continues counting from Silt's block height, so the schedule never resets. Only who receives the subsidy changed when staking took over.
 
-## Mining (blocks 1 to 400,000)
-
-Each node hashes with SHA-384 on one CPU thread until it finds a block that meets the current difficulty. The miner who finds an accepted block earns its 0.25 SILT subsidy plus its fees. The reward becomes spendable after 100 more blocks. Difficulty is recalculated every 16 blocks to keep the average at 3 seconds. One adjustment can raise or lower it by up to a factor of four.
-
-Mining ends permanently after block 400,000. By then miners will have earned about 100,000 SILT (400,000 × 0.25). [Why mining ends](roadmap.md#at-block-400000-mining-ends)
-
-**Why CPU mining first?** A fair start. Anyone with an ordinary computer could earn the first SILT, without buying in or being chosen. Silt v2 needs SILT to be spread among many people before staking can secure the chain. Mining does that.
-
-## Staking rewards (from block 400,001)
+## Staking rewards
 
 In Silt v2, all new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Rewards are paid per era (24 hours). Each chain validator's rewards are shared between it and its nominators by stake, after the chain validator's commission. Silt v2 uses nominated proof of stake, modeled closely on Polkadot's current staking. Being built.
 

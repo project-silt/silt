@@ -47,7 +47,7 @@ After sudo is gone, a change to Silt works like a change to Bitcoin:
 3. Each operator reads the release notes and decides whether to install it.
 4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the chain validators, so a change that most chain validators reject can't finalize blocks.
 
-If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow. Silt has used this method once already: the v47 release carried new rules that switch on at block 300,000.
+If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow.
 
 **Why?** Nobody can change your node's rules without your consent. The software you run is the software you chose to install.
 

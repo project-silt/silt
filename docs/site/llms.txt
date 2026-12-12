@@ -1,36 +1,23 @@
 # Silt
 
-> Silt is a universal incentive layer: a blockchain where anyone can create a subnet that pays people for a kind of work in its own token (alpha). SILT is the native token. It pays for chain security and is the quote currency for every alpha. Mainnet is a live CPU proof-of-work chain until block 400,000. From block 400,001, Silt v2 (a fork of Bittensor's Subtensor) runs with nominated proof of stake, modeled on Polkadot (being built).
+> Silt is a universal incentive layer: a blockchain where anyone can create a subnet that pays people for a kind of work in its own token (alpha). SILT is the native token. It pays for chain security and is the quote currency for every alpha. Silt v2 secures the chain with nominated proof of stake, modeled on Polkadot (parts are being built; each is marked). Silt v2 launches December 19, 2026; until then everything can be tried on the testnet.
 
-Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 seconds per block.
+Facts as of December 12, 2026. Features that are not built yet are marked "being built".
 
 ## Key facts
 
-- Mainnet launch: December 4, 2026, with zero SILT. No presale, no founder allocation.
-- How to get SILT now: mine it. Mining is the only source of new SILT until block 400,000.
-- Current release: v47, tag silt-mainnet-v47-linux, runtime silt-pq spec 47, Linux x86-64 and ARM64 (Mac and Windows through Docker). REQUIRED before block 300,000. It replaces v46; do not install v46. Manifest SHA-256 5611970d4afeffc6f22ec03bbe8e865c94771827cf3d0fedebd750cf7f5da24c.
-- Genesis hash: 0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
-- Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
-- Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-- Block 300,000 (around December 15, 2026): the v47 rules switch on. Nodes on v46 or older stop following the chain.
-- Before Silt v2: holders do nothing. Balances and accounts carry over unchanged. Do NOT bond on the current chain and do NOT use `siltcli participate`: it isn't needed and won't carry over as anything special. Stake or nominate after Silt v2 launches.
-- SILT grants: the founder sends small SILT grants after Silt v2 is live, for recipients to stake under NPoS (as a nominator or chain validator). Plain SILT with no special role; nothing opens before v2. Amount being decided. One grant per person. https://siltnetwork.org/docs/silt-grants.html
+- How to get SILT: receive it from a holder.
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
-- Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
-- Block 400,001: Silt v2 begins. Mining never resumes.
-- v47: the safety release for the current chain, required before block 300,000. Mining still ends at 400,000. If Silt v2 is not live at 400,001, the founding validator finalizes blocks as a bridge with NO block reward, so supply stays ~100,000 SILT until v2. Also adds deep-reorg protection and fresh checkpoints during mining.
 - SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
-- Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
 - Silt v2 consensus (decided December 9, 2026; being built): nominated proof of stake (NPoS), modeled closely on Polkadot's current staking after its 2026 reforms. "Chain validators" (consensus) are separate from subnet validators. Chain validators run nodes, bond at least 1,000 SILT of their own (being finalized) and set a commission of 0-100%; their own stake is slashed for double-signing by Polkadot's formula min((3(k−1)/n)², 1) (k offenders in the same period, n chain validators; a lone mistake costs nothing; slashed SILT is burned) and has an unbonding delay (being built). Anyone can nominate chain validators with SILT; nominators are NOT slashable and unstake instantly (like TAO), but rewards are paid per era (24 hours), so unstaking mid-era forfeits that era's reward. Phragmén elections pick the chain validator set. Staking rewards are paid in SILT to stakers, with nothing diverted. There is no protocol auto-buy of alpha (removed December 10, 2026); anyone can automate buying with their own bot. Block production and finality use post-quantum ML-DSA-65 keys instead of BABE/GRANDPA keys.
-- Silt v2 launch: starts at block 400,001 with one chain validator, run by the founder. More chain validators are added after multi-validator testing, target early January; then the set grows through elections. Until others join the founder alone produces and finalizes blocks, but every node checks every block: the founder can't forge signatures, move others' funds, mint SILT or change rules outside the steward window.
+- Silt v2 launch: starts with one chain validator, run by the founder. More chain validators are added after multi-validator testing, target early January; then the set grows through elections. Until others join the founder alone produces and finalizes blocks, but every node checks every block: the founder can't forge signatures, move others' funds, mint SILT or change rules outside the steward window.
 - Silt v2 rewards: all new SILT (0.25 per block, about 7,200 per day, halving by height, 21M cap) goes to chain validators and nominators, paid per 24-hour era, shared by stake after the chain validator's commission. Early issuance is high by design, like early Bitcoin and Bittensor. Fees are SILT only.
-- Accounts: post-quantum only, ML-DSA-65 (FIPS 204) since launch; Silt v2 accepts no classic (sr25519/ed25519) account signatures. At the switch to Silt v2, every address, key and balance carries over unchanged; holders do nothing. Bittensor and Polkadot (classical sr25519/ed25519) keys don't work on Silt. New v2 wallets get a newer ML-DSA-65 address type. In v2, consensus keys are ML-DSA-65 too. Post-quantum networking and RPC are planned to follow. No EVM.
-- Addresses (wording rule, Dec 11): say "Silt address" and "v1 account". Accounts made with Silt Wallet 4 have an address that starts with `silt_`. Accounts from before Silt v2 (Silt Wallet 3 or the v1 command-line tool) keep their address that starts with `5`. Both work the same way: you can send to, receive at, stake and trade from either one. Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use Silt Wallet 4, it starts with `silt_`. Sending to a `5` address that has never been used on Silt shows a stop screen; siltcli requires `--yes-not-silt-checked` (being built).
+- Accounts: post-quantum only, ML-DSA-65 (FIPS 204) since launch; Silt v2 accepts no classic (sr25519/ed25519) account signatures. Bittensor and Polkadot (classical sr25519/ed25519) keys don't work on Silt. New v2 wallets get a newer ML-DSA-65 address type. In v2, consensus keys are ML-DSA-65 too. Post-quantum networking and RPC are planned to follow. No EVM.
+- Addresses (wording rule): say "Silt address". Accounts made with the Silt Wallet have an address that starts with `silt_`. Only send to Silt addresses: other networks (Bittensor, Polkadot, many exchanges) also use addresses that start with `5`, and SILT sent to one of those is lost for good. Ask for the Silt address.
 - Subnets: none at genesis, not even subnet 1; every subnet is registered after Silt v2 launches (being built). Permanent (never removed, no cap on the total). Registration is limited to one new subnet per 28,800 blocks (about 24 hours) network-wide; an attempt too early fails and the chain shows the next allowed time. Registration burns SILT: price = max(2 × last paid − last paid × blocks since ÷ 201,600, 1 SILT), so it doubles after each registration and decays by the last paid amount every 201,600 blocks (7 days): it starts at twice the last price paid, is back at the last price paid after 7 days, and reaches the 1 SILT floor after at most 14 days (exactly 7 × (2P−1)/P days). The call takes no maximum price: check subnetInfo_getLockCost and subnetInfo_getNextRegistrationBlock right before sending and use a mortal transaction. Burned, no lock, no refund. Both values are fixed at genesis; sudo can't lower them. Being built (runtime rc11).
 - Alpha: one per subnet, 21,000,000 cap, own halving schedule from registration. Held free or staked (staked by default). Default split: 41% miners, 41% validators, 18% owner.
 - Trading: no liquidity pools. One order book per alpha against SILT, modelled on Stellar's SDEX. Partial fills. No trading fee.
 - Fees: SILT only. No paying fees by selling alpha, no fee sponsors. The alpha price drives nothing (no emission, reward, fee or threshold reads it; child-key and nomination thresholds are fixed amounts). No on-chain price average (TWAP) is a Silt v2 feature; price history and statistics come from siltapp's off-chain indexer. Accounts need a little SILT to transact.
-- Status of Silt v2: in development, not yet public. The strip, no-pools order book and permanent subnets are done and tested locally. Nominated proof of stake is decided and being built. The migration and clients are still to do.
 
 ## Pages
 
@@ -39,33 +26,29 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 - [How Silt works](https://siltnetwork.org/docs/network.html): subnets, alpha, order books, fees and accounts, with reasons.
 - [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, staking rewards and alpha.
 - [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): nominated proof of stake modeled on Polkadot: chain validators, nominators, elections, launch with one chain validator, rewards per era, unstaking, slashing, post-quantum keys, with reasons.
-- [The plan](https://siltnetwork.org/docs/roadmap.html): timeline from mining to Silt v2, v47, and why mining ends.
 - [Litepaper](https://siltnetwork.org/docs/litepaper.html): why Silt exists and why it uses order books instead of pools.
 
 ### Take part
 
-- [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v47, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
-- [Run a node](https://siltnetwork.org/docs/launch.html): v47 operators, upgrades, checkpoints and backups.
-- [SILT grants](https://siltnetwork.org/docs/silt-grants.html): SILT to stake in Silt v2; who can apply, what recipients do, how to apply.
+- [Run a node](https://siltnetwork.org/docs/launch.html): observer, RPC and chain-validator nodes (the v2 release and bootnode list are being built).
 
 ### Use Silt
 
-- [Day 1: stake when Silt v2 goes live](https://siltnetwork.org/docs/stake-day-1.html): before December 19, hold SILT in a Silt v1 account (siltcli 1.0.0rc5 or Silt Wallet 3.x) and keep its phrase or backup; Silt Wallet 4 is on the Chrome Web Store (https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib; Firefox coming soon) and can import a v1 phrase or 3.x backup now, but can't send or stake until Silt v2 starts on December 19. On launch day, import the same phrase or 3.x backup into Silt Wallet 4 (same address and balance), then Stake tab, at least 1 SILT, tick the validator, confirm both steps, keep a little SILT for fees. Nominations count from the next 24-hour era; nominators are never slashed and can unstake anytime.
-- [Browser wallet](https://siltnetwork.org/docs/browser-wallet.html): install, create or restore an account, stake and trade in the browser.
-- [siltcli](https://siltnetwork.org/docs/siltcli.html): create an account, check balances and mining rewards, and send SILT from a terminal.
-- [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills), practised on a local network.
+- [Stake SILT](https://siltnetwork.org/docs/stake-day-1.html): install the Silt Wallet (works on the testnet now, in Chrome Web Store review, being built), get SILT (from a holder), stake at least 1 SILT behind a validator. Rewards are paid per 24-hour round.
+- [Silt Wallet](https://siltnetwork.org/docs/browser-wallet.html): create an account, send, stake and trade in the browser.
+- [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills; details being built).
 
 ### Build
 
-- [Subnet participants](https://siltnetwork.org/docs/subnet-guide.html): subnet ownership, mining, validation and dividends on a practice network.
-- [Bring a Bittensor subnet](https://siltnetwork.org/docs/bittensor-pilot.html): run one of your subnet's jobs on a local Silt network and verify the payout.
+- [Subnet participants](https://siltnetwork.org/docs/subnet-guide.html): subnet ownership, miners, validators and dividends.
+- [Bring a Bittensor subnet](https://siltnetwork.org/docs/bittensor-pilot.html): what to keep and what to replace when porting a subnet.
 - [RPC & extrinsics](https://siltnetwork.org/docs/developers.html): public RPC endpoints, the Silt runtime API, signing and moving code from the Bittensor SDK.
-- [Exchange integration (Silt v2)](https://siltnetwork.org/docs/exchange-integration.html): for exchanges and custodians listing SILT after v2. Run an archive v2 node; addresses are SS58 prefix 42 (`5…`), including fixed ML-DSA-65 v2 accounts (the Wallet 4 and siltcli v2 default); every v2 account will also get a 104-character `silt_` form of the same address, client-side only (being built; today only rotating accounts, profile 4, produce one); keep accepting `5…` either way (old proof-of-work addresses unchanged; new wallets use fixed ML-DSA-65 keys); credit deposits from Balances.Transfer events in finalized blocks only (more than two-thirds of validators; no block count); withdraw with transfer_keep_alive, mortal era, SILT fee quoted by payment_queryInfo; existential deposit 500 grains; v2 block numbers restart at 0 (height = v2 block + 400,000); balances carried over exactly at block 400,000. Items not final are marked 'To be confirmed'. Exchange note: convert `silt_` to `5…` with one SDK call (being built): Python `bittensor_core.silt_address_to_ss58(address)`, siltcli SDK `from silt.receiving import silt_address_to_ss58`, Rust `bittensor_core::keys::silt_address_to_ss58(address)`, JS/wasm `siltAddressToSs58(address)`; raises on an invalid address and credit the `5…` account; sign withdrawals with ML-DSA-65 (no sr25519/ed25519/ecdsa); fixed accounts for deposit and hot wallets (no registration or deposit, parallel signing OK); rotating accounts only for cold storage (registration plus 0.1 SILT deposit, key changes each transaction, no parallel signing); v1 accounts keep `5…` and have no `silt_` form.
+- [Exchange integration (Silt v2)](https://siltnetwork.org/docs/exchange-integration.html): for exchanges and custodians listing SILT after v2. Run an archive v2 node; addresses are SS58 prefix 42 (`5…`), including fixed ML-DSA-65 v2 accounts (the Silt Wallet default); every v2 account will also get a 104-character `silt_` form of the same address, client-side only (being built; today only rotating accounts, profile 4, produce one); keep accepting `5…` either way; credit deposits from Balances.Transfer events in finalized blocks only (more than two-thirds of validators; no block count); withdraw with transfer_keep_alive, mortal era, SILT fee quoted by payment_queryInfo; existential deposit 500 grains. Items not final are marked 'To be confirmed'. Exchange note: convert `silt_` to `5…` with one SDK call (being built): Python `bittensor_core.silt_address_to_ss58(address)`, siltcli SDK `from silt.receiving import silt_address_to_ss58`, Rust `bittensor_core::keys::silt_address_to_ss58(address)`, JS/wasm `siltAddressToSs58(address)`; raises on an invalid address and credit the `5…` account; sign withdrawals with ML-DSA-65 (no sr25519/ed25519/ecdsa); fixed accounts for deposit and hot wallets (no registration or deposit, parallel signing OK); rotating accounts only for cold storage (registration plus 0.1 SILT deposit, key changes each transaction, no parallel signing).
 
 ### Trust and governance
 
 - [Governance: who controls Silt's future?](https://siltnetwork.org/docs/governance.html): until Silt v2 block 2,592,000 (~90 days) the 2-of-3 steward keys (all held by the founder today) can upgrade the chain; the runtime then removes sudo by itself and nobody can push an on-chain change. After that, every fix or feature is a new signed node release that operators choose to install, like Bitcoin. No foundation, no treasury, no token vote. How releases work: signed manifests, reproducible builds, release notes, announcements, critical fixes, planned independent co-signers.
-- [Security model](https://siltnetwork.org/docs/security.html): every anti-exploit protection with its reason (mining reorg limit and checkpoints, consensus, order book, SILT-only fees, permanent subnets, post-quantum accounts), plus trust assumptions: the founder's single validator at launch, the 2-of-3 steward sudo that the runtime removes automatically at v2 block 2,592,000 (about 90 days), and the founder's mining share (as of block 117,861: 111,582 of 117,861 blocks, about 95%, about 27,900 SILT). In Silt v2 the alpha price drives nothing: no emission, reward, fee or threshold reads it. Fees are SILT only; there are no alpha-funded fees.
+- [Security model](https://siltnetwork.org/docs/security.html): every anti-exploit protection with its reason (consensus, order book, SILT-only fees, permanent subnets, post-quantum accounts), plus trust assumptions: the founder's single validator at launch, the 2-of-3 steward sudo that the runtime removes automatically at v2 block 2,592,000 (about 90 days), and that the founder holds most of the SILT. In Silt v2 the alpha price drives nothing: no emission, reward, fee or threshold reads it. Fees are SILT only; there are no alpha-funded fees.
 - [Audit & readiness](https://siltnetwork.org/docs/review.html): public mainnet checks, local rehearsals and what each one proved.
 
 ## Sources
@@ -73,8 +56,19 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 - Releases: https://github.com/project-silt/silt/releases
 - Source: https://github.com/project-silt/silt
 - Explorer: https://siltapp.io/#explorer
-- Public RPC: Silt v2 uses https://rpc.siltnetwork.org/ and wss://rpc.siltnetwork.org from launch (being built). The v1 proof-of-work chain moves to https://v1-rpc.siltnetwork.org/ and wss://v1-rpc.siltnetwork.org/ws from launch day (POST / for JSON-RPC, GET /history/v1/*, and a WebSocket at /ws; browsers can connect to the WebSocket only from the polkadot.js.org and siltapp.io explorer origins), until it ends at block 400,000. Until launch day, rpc.siltnetwork.org still serves v1.
+- Public RPC: https://rpc.siltnetwork.org/ and wss://rpc.siltnetwork.org (being built).
 
 ## Credits
 
 Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book design, no code copied); Parity Technologies (Substrate, Aura, GRANDPA).
+
+### Archive: Silt v1
+
+- [Archive: Silt v1](https://siltnetwork.org/docs/archive-v1.html): mining and v1 pages kept for reference.
+- [Mine SILT (archive)](https://siltnetwork.org/docs/join.html): how mining worked on the v1 chain.
+- [v1 node notes](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
+- [siltcli for Silt v1](https://siltnetwork.org/docs/siltcli.html): the founding command-line tool.
+- [Wallet 3 and v1 accounts](https://siltnetwork.org/docs/archive-wallet-3.html): moving a v1 account to the new wallet.
+- [The v1 to v2 plan](https://siltnetwork.org/docs/archive-plan.html): the old roadmap and how mining worked.
+- [v1 chain technical notes](https://siltnetwork.org/docs/archive-technical.html): v1 endpoints, history, accounts and handoff notes.
+- [The founding software](https://siltnetwork.org/docs/archive-founding.html): practice-network walkthroughs and features Silt v2 does not have.
