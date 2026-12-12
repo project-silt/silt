@@ -113,6 +113,9 @@ pub enum Output {
     CannotBurnOrRecycleOnRootSubnet = 21,
     /// Subtoken is disabled for this subnet
     SubtokenDisabled = 22,
+    /// Silt (rc11, R10-L3): the chain has no alpha price. `get_alpha_price` (function 15)
+    /// always answers this and writes no output, so a contract can't mistake it for 0.
+    NoAlphaPrice = 23,
 }
 
 impl From<DispatchError> for Output {

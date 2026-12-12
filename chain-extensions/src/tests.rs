@@ -723,7 +723,7 @@ fn get_stake_info_returns_encoded_runtime_value() {
 }
 
 #[test]
-fn get_alpha_price_returns_zero() {
+fn get_alpha_price_answers_no_price() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(8001);
         let owner_coldkey = U256::from(8002);
@@ -731,24 +731,20 @@ fn get_alpha_price_returns_zero() {
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        // Silt (Dec 10): no alpha price is exposed on chain; the function returns 0 even
-        // when a test price is set.
+        // Silt (rc11, R10-L3): no alpha price is exposed on chain. The function answers
+        // `NoAlphaPrice` and writes nothing, even when a test price is set.
         mock::set_mock_alpha_price(netuid, U64F64::from_num(1.5));
-        let expected_price_u64: u64 = 0;
 
         let mut env = MockEnv::new(FunctionId::GetAlphaPriceV1, caller, netuid.encode());
 
         let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
+        match ret {
+            RetVal::Converging(code) => assert_eq!(code, Output::NoAlphaPrice as u32),
+            _ => panic!("unexpected return value"),
+        }
+        assert!(env.output().is_empty(), "no price is written");
         assert!(env.charged_weight().is_none());
-
-        // Decode the output
-        let output_price: u64 = Decode::decode(&mut &env.output()[..]).unwrap();
-
-        assert_eq!(
-            output_price, expected_price_u64,
-            "Price should match expected value"
-        );
+        assert_eq!(Output::NoAlphaPrice as u32, 23);
     });
 }
 

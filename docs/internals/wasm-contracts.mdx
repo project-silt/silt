@@ -46,7 +46,7 @@ Subtensor provides a custom chain extension that allows smart contracts to inter
 | 12 | `set_coldkey_auto_stake_hotkey` | Configure automatic stake destination | `(NetUid, AccountId)` | Error code |
 | 13 | `add_proxy` | Add a staking proxy for the contract's account | `(AccountId)` | Error code |
 | 14 | `remove_proxy` | Remove a staking proxy for the contract's account | `(AccountId)` | Error code |
-| 15 | `get_alpha_price` | Query the current alpha price for a subnet | `(NetUid)` | `u64` (price × 10⁹) |
+| 15 | `get_alpha_price` | Silt has no on-chain alpha price. Always answers error code `NoAlphaPrice` (23) and writes no output (spec 504+; spec 503 answered 0) | `(NetUid)` | Error code `23` |
 | 16 | `recycle_alpha` | Recycle alpha stake, reducing SubnetAlphaOut (supply reduction) | `(AccountId, NetUid, AlphaBalance)` | `u64` (actual amount recycled) |
 | 17 | `burn_alpha` | Burn alpha stake without reducing SubnetAlphaOut (supply neutral) | `(AccountId, NetUid, AlphaBalance)` | `u64` (actual amount burned) |
 | 18 | `add_stake_recycle` | Atomically add stake then recycle the resulting alpha | `(AccountId, NetUid, TaoBalance)` | `u64` (alpha amount recycled) |
@@ -108,6 +108,7 @@ Chain extension functions that modify state return error codes as `u32` values. 
 | 20 | `CannotUseSystemAccount` | A system account cannot be used in this operation |
 | 21 | `CannotBurnOrRecycleOnRootSubnet` | Cannot burn or recycle on the root subnet |
 | 22 | `SubtokenDisabled` | Subtoken is not enabled for the specified subnet |
+| 23 | `NoAlphaPrice` | Silt has no on-chain alpha price; `get_alpha_price` (15) always answers this |
 
 ### Call Filter
 
