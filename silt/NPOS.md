@@ -278,6 +278,9 @@ validator.
   `prev` = the count then in force. That is a pure function of chain state, so no governance is
   needed. If the stewards left it at 1 and 4 or more candidates exist, the formula moves to 4,
   then grows by a sixth a day.
+- So after day 90, a chain with only 2 or 3 eligible validators drops to 1 validator at the
+  next era (the guaranteed seat while it lasts, otherwise the best-backed). A set of 2 or 3
+  can't exist then; once 4 candidates exist, the count goes straight back to 4.
 - **How (rc12; being built):** `npos::ValidatorCountFormula` wraps the session manager. In
   the session where staking is about to elect a new era, it sets `ValidatorCount` first. It
   applies once per planned era (`LastFormulaEra`), so an election that fails and is retried

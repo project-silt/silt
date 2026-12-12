@@ -20,6 +20,8 @@ use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
 use pallet_silt_seats::Call as SeatsCall;
 use pallet_session::Call as SessionCall;
+// The voter list is an instance (`Instance1`); the call-group macro supplies only `<Runtime>`.
+type VoterListCall<T> = pallet_bags_list::Call<T, pallet_bags_list::Instance1>;
 use pallet_staking::Call as StakingCall;
 use pallet_silt_orderbook::Call as OrderBookCall;
 use pallet_subtensor::Call as SubtensorCall;
@@ -118,6 +120,11 @@ call_filter_group!(
         RuntimeCall::Staking(StakingCall::update_payee),
         RuntimeCall::Staking(StakingCall::validate),
         RuntimeCall::Staking(StakingCall::withdraw_unbonded),
+        // rc12: the voter list's maintenance calls (anyone may rebag or reorder by stake).
+        // They move no value, but stay inventory-only like the rest of staking.
+        RuntimeCall::VoterList(VoterListCall::put_in_front_of),
+        RuntimeCall::VoterList(VoterListCall::put_in_front_of_other),
+        RuntimeCall::VoterList(VoterListCall::rebag),
     ]
 );
 

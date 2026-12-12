@@ -142,11 +142,12 @@ fn the_first_upgrade_of_a_fresh_v2_genesis_changes_only_allowed_keys() {
 #[test]
 fn the_v2_runtime_has_no_migrations_tuple_entries() {
     // G-C1: Silt v2 migrations run from the pallets' hooks, each with a state test. The only
-    // runtime entries are spec-gated storage removals (R10-L2): gamma/TWAP/auto-buy (rc10, spec
-    // 503) and the registration settings (rc11, spec 504). Each only deletes its removed items'
-    // keys (see `upgrade_may_change`).
+    // runtime entries are spec-gated (R10-L2): the storage removals of gamma/TWAP/auto-buy (rc10,
+    // spec 503) and the registration settings (rc11, spec 504), and the one-time fill of the new
+    // voter list (rc12, spec 506). Each changes only its own items' keys (see
+    // `upgrade_may_change`).
     assert!(include_str!("../src/lib.rs").contains(
-        "\ntype Migrations = (\n    upgrade_gate::FromSpecBelow<503, remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::RemoveRegistrationSettings<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::SetNetworkBurnFloor, Runtime>,\n);\n"
+        "\ntype Migrations = (\n    upgrade_gate::FromSpecBelow<503, remove_gamma_storage::RemoveGammaAndTwapStorage<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::RemoveRegistrationSettings<Runtime>, Runtime>,\n    upgrade_gate::FromSpecBelow<504, remove_registration_settings::SetNetworkBurnFloor, Runtime>,\n    upgrade_gate::FromSpecBelow<506, populate_voter_list::PopulateVoterList, Runtime>,\n);\n"
     ));
 }
 
