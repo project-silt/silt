@@ -66,7 +66,7 @@ impl pallet_session::Config for Runtime {
     type ValidatorIdOf = sp_runtime::traits::ConvertInto;
     type ShouldEndSession = Seats;
     type NextSessionRotation = Seats;
-    type SessionManager = pallet_session::historical::NoteHistoricalRoot<Self, Staking>;
+    type SessionManager = ValidatorCountFormula;
     type SessionHandler = Seats;
     type Keys = pallet_silt_seats::SiltSessionKeys;
     type DisablingStrategy = pallet_session::disabling::UpToLimitWithReEnablingDisablingStrategy;
@@ -120,6 +120,91 @@ impl pallet_staking::Config for Runtime {
     type BenchmarkingConfig = StakingBenchmarkingConfig;
     type Filter = frame_support::traits::Nothing;
     type MaxValidatorSet = MaxValidatorSet;
+}
+
+// ---------------------------------------------------------------- validator count (rc12, 2A.4)
+
+/// The last era the validator-count formula was applied for (rc12). Read before each election
+/// so that one era grows the count once, however many sessions its election takes.
+#[frame_support::storage_alias]
+pub type LastFormulaEra = StorageValue<SiltNpos, EraIndex, frame_support::storage::types::OptionQuery>;
+
+/// Eligible candidates for the formula: validators (not chilled) with an active self-bond of
+/// at least `MinValidatorBond` (1,000 SILT) and a registered session key.
+pub fn formula_candidates() -> u32 {
+    let min = pallet_staking::MinValidatorBond::<Runtime>::get();
+    pallet_staking::Validators::<Runtime>::iter_keys()
+        .filter(|v| {
+            has_session_keys(v)
+                && Staking::ledger(sp_staking::StakingAccount::Stash(v.clone())).is_ok_and(|l| l.active >= min)
+        })
+        .count() as u32
+}
+
+/// silt/NPOS.md 3.2: 1 below 4 candidates, else `min(c, 100, max(4, prev + ceil(prev / 6)))`.
+pub fn validator_count_target(c: u32, prev: u32) -> u32 {
+    if c < 4 {
+        return 1;
+    }
+    c.min(MaxValidatorSet::get()).min(4u32.max(prev.saturating_add(prev.div_ceil(6))))
+}
+
+/// From block [`STEWARD_UNTIL`] (when sudo is gone), sets `ValidatorCount` by the formula
+/// (silt/NPOS.md 2A.4, 3.2) just before each era's election, then hands the session to staking
+/// (through `NoteHistoricalRoot`, as before).
+///
+/// W7 VC-1: staking's `new_session` runs every session, and after an empty or failed election
+/// it retries at the next session. Growth is tied to the era being planned (`CurrentEra + 1`),
+/// recorded in [`LastFormulaEra`] before the election, so a retry never grows the count again.
+/// VC-2: below 4 candidates the count drops straight to 1.
+pub struct ValidatorCountFormula;
+type HistoricalSessions = pallet_session::historical::NoteHistoricalRoot<Runtime, Staking>;
+
+impl ValidatorCountFormula {
+    /// Will staking's `new_session` try to elect a new era now? (Its own rule.)
+    fn election_due(session: SessionIndex) -> bool {
+        let Some(era) = pallet_staking::CurrentEra::<Runtime>::get() else { return false };
+        let start = pallet_staking::ErasStartSessionIndex::<Runtime>::get(era).unwrap_or(0);
+        match pallet_staking::ForceEra::<Runtime>::get() {
+            pallet_staking::Forcing::ForceNew | pallet_staking::Forcing::ForceAlways => true,
+            pallet_staking::Forcing::NotForcing => {
+                session.saturating_sub(start) >= <Runtime as pallet_staking::Config>::SessionsPerEra::get()
+            }
+            pallet_staking::Forcing::ForceNone => false,
+        }
+    }
+
+    pub fn apply(session: SessionIndex) {
+        if System::block_number() < STEWARD_UNTIL || !Self::election_due(session) {
+            return;
+        }
+        let planned = pallet_staking::CurrentEra::<Runtime>::get().unwrap_or(0).saturating_add(1);
+        if LastFormulaEra::get().is_some_and(|e| e >= planned) {
+            return;
+        }
+        let prev = pallet_staking::ValidatorCount::<Runtime>::get();
+        let c = formula_candidates();
+        let target = validator_count_target(c, prev);
+        pallet_staking::ValidatorCount::<Runtime>::put(target);
+        LastFormulaEra::put(planned);
+        log::info!(target: "runtime::npos", "era {planned}: validator count {prev} -> {target} ({c} candidates)");
+    }
+}
+
+impl pallet_session::SessionManager<AccountId> for ValidatorCountFormula {
+    fn new_session(new_index: SessionIndex) -> Option<alloc::vec::Vec<AccountId>> {
+        Self::apply(new_index);
+        <HistoricalSessions as pallet_session::SessionManager<AccountId>>::new_session(new_index)
+    }
+    fn new_session_genesis(new_index: SessionIndex) -> Option<alloc::vec::Vec<AccountId>> {
+        <HistoricalSessions as pallet_session::SessionManager<AccountId>>::new_session_genesis(new_index)
+    }
+    fn start_session(start_index: SessionIndex) {
+        <HistoricalSessions as pallet_session::SessionManager<AccountId>>::start_session(start_index)
+    }
+    fn end_session(end_index: SessionIndex) {
+        <HistoricalSessions as pallet_session::SessionManager<AccountId>>::end_session(end_index)
+    }
 }
 
 // ---------------------------------------------------------------- the voter list (rc12)

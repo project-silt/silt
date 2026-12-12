@@ -1137,3 +1137,114 @@ fn the_migration_fills_the_list_once_and_fits_a_block() {
     });
 }
 
+// ---------------------------------------------------------------- validator count (rc12, 2A.4)
+
+#[test]
+fn the_validator_count_formula() {
+    use npos::validator_count_target as t;
+    assert_eq!(t(0, 1), 1);
+    assert_eq!(t(3, 1), 1);
+    assert_eq!(t(20, 1), 4, "from 1, the formula moves to 4");
+    assert_eq!(t(20, 4), 5);
+    assert_eq!(t(20, 6), 7);
+    assert_eq!(t(20, 18), 20, "never above the candidates");
+    assert_eq!(t(500, 99), 100, "never above 100");
+    assert_eq!(t(10, 12), 10);
+    // W7 VC-2 (NPOS.md 3.2): below 4 candidates, straight to 1, even from 20.
+    assert_eq!(t(3, 20), 1);
+}
+
+/// Run blocks (any leader) until the active era is at least `era`.
+fn run_led_to_era(era: u32) {
+    let mut n = 0;
+    while ActiveEra::<Runtime>::get().map(|e| e.index).unwrap_or(0) < era {
+        produce_led();
+        n += 1;
+        assert!(n < 5_000, "era {era} never came");
+    }
+}
+
+fn keyed_candidates(tag: &str, count: u32) -> Vec<AccountId> {
+    (0..count)
+        .map(|i| {
+            let who = candidate(&format!("//{tag}{i}"), 2_000, false);
+            set_key(&who, &dev_signer(&format!("//{tag}{i}-seat")));
+            who
+        })
+        .collect()
+}
+
+fn era_now() -> u32 {
+    ActiveEra::<Runtime>::get().map(|e| e.index).unwrap_or(0)
+}
+
+#[test]
+fn after_day_90_the_formula_sets_the_count_once_per_era() {
+    ext().execute_with(|| {
+        run_to(1);
+        keyed_candidates("Grow", 9);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 1);
+        // Before day 90 the stewards set it; the formula does nothing.
+        run_led_to_era(2);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 1);
+        assert!(npos::LastFormulaEra::get().is_none());
+        System::set_block_number(npos::STEWARD_UNTIL);
+        assert_eq!(npos::formula_candidates(), 10);
+        let e = era_now();
+        run_led_to_era(e + 1);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 4, "1 -> 4");
+        run_led_to_era(e + 2);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 5, "4 -> 5");
+        run_led_to_era(e + 3);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 6, "5 -> 6");
+        assert_eq!(Session::validators().len(), 6, "each era's election uses the count set just before it");
+    });
+}
+
+/// W7 VC-1: an election that fails is retried every session. The count grows once for the
+/// era being planned, never once per retry.
+#[test]
+fn a_failed_election_retried_over_several_sessions_grows_the_count_once() {
+    ext().execute_with(|| {
+        run_to(1);
+        keyed_candidates("Retry", 9);
+        System::set_block_number(npos::STEWARD_UNTIL);
+        let e = era_now();
+        run_led_to_era(e + 1);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 4);
+        // The guaranteed validator chills: every election fails (staking keeps the set).
+        assert!(signed(&alice(), staking(pallet_staking::Call::chill {})).is_ok());
+        let failed_era = pallet_staking::CurrentEra::<Runtime>::get().unwrap();
+        let planned = failed_era + 1;
+        let start = Session::current_index();
+        while Session::current_index() < start + 12 {
+            produce_led();
+        }
+        assert_eq!(pallet_staking::CurrentEra::<Runtime>::get().unwrap(), failed_era, "elections failed");
+        assert_eq!(npos::LastFormulaEra::get(), Some(planned), "applied for the planned era");
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 5, "4 -> 5 once, not once per retry");
+        // It validates again: the next election succeeds with that count; then growth resumes.
+        assert!(signed(&alice(), staking(pallet_staking::Call::validate { prefs: Default::default() })).is_ok());
+        run_led_to_era(era_now() + 1);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 5);
+        run_led_to_era(era_now() + 1);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 6);
+    });
+}
+
+/// W7 VC-2: from 20, below 4 candidates the count goes straight to 1.
+#[test]
+fn the_count_drops_straight_to_1_below_4_candidates() {
+    ext().execute_with(|| {
+        run_to(1);
+        let others = keyed_candidates("Drop", 19);
+        pallet_staking::ValidatorCount::<Runtime>::put(20);
+        System::set_block_number(npos::STEWARD_UNTIL);
+        for who in others.iter().skip(2) {
+            assert!(signed(who, staking(pallet_staking::Call::chill {})).is_ok());
+        }
+        assert_eq!(npos::formula_candidates(), 3);
+        run_led_to_era(era_now() + 1);
+        assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 1);
+    });
+}
