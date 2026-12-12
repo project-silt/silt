@@ -137,7 +137,11 @@ fn price_never_falls_below_the_1_silt_floor() {
         assert_eq!(Subtensor::get_network_burn_cost().to_u64(), SILT);
         Subtensor::set_network_last_burn(TaoBalance::new(4 * SILT));
         Subtensor::set_network_last_registered_block(1_000);
-        for elapsed in [302_400, 403_200, 806_400, 100_000_000] {
+        // 8 SILT falls by 4 SILT per 201,600 blocks: 2 SILT after 302,400, the floor from
+        // 352,800 on, and never below it.
+        at(1_000 + 302_400);
+        assert_eq!(Subtensor::get_network_burn_cost().to_u64(), 2 * SILT);
+        for elapsed in [352_800, 403_200, 806_400, 100_000_000] {
             at(1_000 + elapsed);
             assert_eq!(Subtensor::get_network_burn_cost().to_u64(), SILT);
         }

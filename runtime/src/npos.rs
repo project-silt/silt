@@ -451,11 +451,17 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
         RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { .. })
         // The authorize/apply upgrade path (C-H1): `apply_authorized_upgrade` needs no origin, so
         // an upgrade authorized before day 90 could be applied after it. Upgrades before day 90
-        // go through `sudo(System::set_code)` only.
+        // go through `sudo(System::set_code)` only, with its checks (below).
             | RuntimeCall::System(
                 frame_system::Call::authorize_upgrade { .. }
                     | frame_system::Call::authorize_upgrade_without_checks { .. }
                     | frame_system::Call::apply_authorized_upgrade { .. }
+                    // R11-L5 (coordinator, for mainnet): no upgrade skips set_code's checks
+                    // (spec_name, and a spec_version above the current one). A rollback
+                    // re-releases the old code under a higher spec_version through
+                    // `sudo(System::set_code)`. Closed in every build, the testnet's included:
+                    // it runs the release wasm.
+                    | frame_system::Call::set_code_without_checks { .. }
                     // Raw storage writes could switch any rule off behind every filter (A-H1).
                     | frame_system::Call::set_storage { .. }
                     | frame_system::Call::kill_storage { .. }
