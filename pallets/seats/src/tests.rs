@@ -1759,3 +1759,460 @@ fn a_banned_key_leaves_its_slots_empty_unless_every_key_is_banned() {
         assert_eq!(keyed[0].2, SeatKeys::<Test>::get(1, kg).unwrap());
     });
 }
+
+// ------------------------------------------------------------------ automatic stall recovery
+// silt/NPOS.md deviation 14, W7 SR-1 to SR-5 (rc12).
+
+const STALL: u64 = 60;
+const WINDOW: u64 = 40;
+const LONG: u64 = 300;
+const GAP: u64 = 100;
+
+fn rules() -> crate::StallRules {
+    crate::StallRules {
+        stall_slots: STALL,
+        long_stall_slots: LONG,
+        window_slots: WINDOW,
+        min_blocks_since_noted: 30,
+        min_blocks_in_window: 10,
+        repeat_gap_slots: GAP,
+    }
+}
+
+/// `seats` validators in session-driven mode (as `on_new_session` sets them), stall recovery
+/// on with `r`, starting at block `from` (2,592,000 = day 90).
+fn stall_chain_with(seats: u64, from: u64, r: crate::StallRules) -> sp_io::TestExternalities {
+    let mut ext = ExtBuilder { seats, committee: seats as u32, epoch: 10_000, emergency: false, ..Default::default() }.build();
+    ext.execute_with(|| {
+        AutoStall::set(Some(r));
+        RecentSessions::set(None);
+        System::set_block_number(from);
+        start();
+        SessionMode::set(true);
+        let owners: Vec<AccountId> = (1..=seats).collect();
+        SiltSeats::set_session_validators(&owners);
+    });
+    ext
+}
+
+fn stall_chain(seats: u64, from: u64) -> sp_io::TestExternalities {
+    stall_chain_with(seats, from, rules())
+}
+
+/// A new session of `owners`, with seats `sit_out` sitting it out (C-M2: as if they kept
+/// missing slots). The session's validators are still all of `owners`.
+fn new_session(owners: &[AccountId], sit_out: &[SeatId]) {
+    let _ = SitOutNextSession::<Test>::clear(u32::MAX, None);
+    for s in sit_out {
+        SitOutNextSession::<Test>::insert(s, ());
+    }
+    SiltSeats::set_session_validators(owners);
+}
+
+fn stall_events() -> Vec<Event<Test>> {
+    System::events()
+        .into_iter()
+        .filter_map(|r| match r.event {
+            RuntimeEvent::SiltSeats(
+                e @ (Event::StallRecovered { .. }
+                | Event::StallRecoveryRefused { .. }
+                | Event::StallRecoveryCancelled { .. }
+                | Event::RedrawDeferred { .. }),
+            ) => Some(e),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Produce every slot from the next one up to (not including) `to` whose leader is not
+/// offline, collecting the stall events of every block.
+fn run_until(to: u64, offline: &[SeatId]) -> Vec<(u64, Event<Test>)> {
+    let mut seen = Vec::new();
+    for s in last_slot() + 1..to {
+        if offline.contains(&SiltSeats::slot_leader(s).unwrap().0) {
+            continue;
+        }
+        produce_at(s);
+        seen.extend(stall_events().into_iter().map(|e| (s, e)));
+    }
+    seen
+}
+
+/// Produce blocks until block `n`, skipping offline leaders' slots.
+fn run_to_block(n: u64, offline: &[SeatId]) {
+    let mut s = last_slot() + 1;
+    while System::block_number() < n {
+        if !offline.contains(&SiltSeats::slot_leader(s).unwrap().0) {
+            produce_at(s);
+        }
+        s += 1;
+    }
+}
+
+fn recoveries(seen: &[(u64, Event<Test>)]) -> Vec<(u64, Event<Test>)> {
+    seen.iter().filter(|(_, e)| matches!(e, Event::StallRecovered { .. })).cloned().collect()
+}
+
+fn refusals(seen: &[(u64, Event<Test>)]) -> Vec<(u64, Event<Test>)> {
+    seen.iter().filter(|(_, e)| matches!(e, Event::StallRecoveryRefused { .. })).cloned().collect()
+}
+
+fn members(set: SetId) -> Vec<SeatId> {
+    let mut m: Vec<SeatId> = Committee::<Test>::get(set).unwrap().iter().map(|m| m.0).collect();
+    m.sort_unstable();
+    m
+}
+
+#[test]
+fn stall_recovery_is_off_without_the_setting() {
+    ExtBuilder { seats: 5, committee: 5, epoch: 10_000, emergency: false, ..Default::default() }.build().execute_with(|| {
+        AutoStall::set(None);
+        start();
+        SessionMode::set(true);
+        SiltSeats::set_session_validators(&[1, 2, 3, 4, 5]);
+        let seen = run_until(S0 + 3 * STALL, &[3, 4]);
+        assert!(seen.is_empty());
+        assert!(PendingForced::<Test>::get().is_none());
+    });
+}
+
+#[test]
+fn stall_recovery_is_off_outside_session_mode() {
+    ExtBuilder { seats: 5, committee: 5, epoch: 10_000, emergency: false, ..Default::default() }.build().execute_with(|| {
+        AutoStall::set(Some(rules()));
+        start();
+        let seen = run_until(S0 + 3 * STALL, &[3, 4]);
+        assert!(seen.is_empty(), "{seen:?}");
+    });
+}
+
+#[test]
+fn stall_recovery_forces_the_recent_producers_after_the_stall_at_day_90() {
+    stall_chain(5, 2_592_000).execute_with(|| {
+        let set_before = CurrentSetId::<Test>::get();
+        let (num, hash, noted_slot) = LastNoted::<Test>::get();
+        assert_eq!(noted_slot, S0);
+        // Seats 3 and 4 are offline: 3 of 5 can't reach the 2/3 finality threshold.
+        let seen = run_until(S0 + STALL + 1, &[3, 4]);
+        let rec = recoveries(&seen);
+        assert_eq!(rec.len(), 1, "exactly one recovery: {seen:?}");
+        let (at, event) = rec[0].clone();
+        assert!(at >= S0 + STALL && at < S0 + STALL + 5, "at the stall, slot {at}");
+        let Event::StallRecovered { set_id, size, recent, of, committee_recent, committee_size } = event else { panic!() };
+        assert_eq!((size, recent, of, committee_recent, committee_size), (3, 3, 5, 3, 5));
+        assert_eq!(set_id, set_before + 1);
+        assert_eq!(members(set_id), vec![0, 1, 2]);
+        let (pending, enact_at, base) = PendingForced::<Test>::get().unwrap();
+        assert_eq!((pending, base), (set_id, (num, hash)));
+        assert!(PendingChange::<Test>::get().is_none());
+        let log = sp_silt_consensus::find_consensus_log(System::digest().logs()).unwrap();
+        assert!(matches!(log, sp_silt_consensus::ConsensusLog::ForcedChange { set_id: s, base: b, .. } if s == set_id && b == (num, hash)));
+        assert!(System::block_number() >= 2_592_000);
+        // Enacted FORCED_CHANGE_DELAY blocks later.
+        run_to_block(enact_at as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), set_id);
+        assert!(PendingForced::<Test>::get().is_none());
+        assert_eq!(LastForced::<Test>::get().unwrap().0, set_id);
+    });
+}
+
+#[test]
+fn stall_recovery_waits_for_the_full_stall() {
+    stall_chain(5, 0).execute_with(|| {
+        let seen = run_until(S0 + STALL, &[3, 4]);
+        assert!(seen.is_empty(), "{seen:?}");
+        assert!(PendingForced::<Test>::get().is_none());
+    });
+}
+
+/// SR-3: slots alone don't make a stall.
+#[test]
+fn stall_recovery_needs_blocks_since_the_last_checkpoint() {
+    stall_chain_with(5, 0, crate::StallRules { min_blocks_since_noted: 1_000, ..rules() }).execute_with(|| {
+        let seen = run_until(S0 + 3 * STALL, &[3, 4]);
+        assert!(seen.is_empty(), "{seen:?}");
+        assert!(PendingForced::<Test>::get().is_none());
+    });
+}
+
+/// SR-3: and enough blocks in the window.
+#[test]
+fn stall_recovery_needs_blocks_in_the_window() {
+    // 3 of 5 leaders produce: fewer than 40 blocks in 40 slots.
+    stall_chain_with(5, 0, crate::StallRules { min_blocks_in_window: 40, ..rules() }).execute_with(|| {
+        let seen = run_until(S0 + 3 * STALL, &[3, 4]);
+        assert!(recoveries(&seen).is_empty(), "{seen:?}");
+        let refused = refusals(&seen);
+        assert!(!refused.is_empty());
+        for (_, e) in refused {
+            let Event::StallRecoveryRefused { recent, of, blocks, .. } = e else { unreachable!() };
+            assert_eq!((recent, of), (3, 5));
+            assert!(blocks < 40 && blocks > 10, "{blocks}");
+        }
+    });
+}
+
+#[test]
+fn stall_recovery_refuses_half_or_fewer_and_checks_again_a_window_later() {
+    for (seats, offline) in [(4u64, vec![2u32, 3]), (5, vec![2, 3, 4])] {
+        stall_chain(seats, 0).execute_with(|| {
+            let seen = run_until(S0 + STALL + 2 * WINDOW + 5, &offline);
+            assert!(recoveries(&seen).is_empty(), "{seen:?}");
+            let refused = refusals(&seen);
+            assert!(refused.len() >= 2, "{seen:?}");
+            assert!(refused[1].0 - refused[0].0 >= WINDOW);
+            let Event::StallRecoveryRefused { recent, of, .. } = refused[0].1.clone() else { unreachable!() };
+            assert_eq!((recent, of), (seats as u32 - offline.len() as u32, seats as u32));
+            assert!(PendingForced::<Test>::get().is_none());
+        });
+    }
+}
+
+/// SR-1: "more than half" counts all of the session's validators, not just the eligible
+/// seats. In a split, the side whose list dropped the other side's seats (they missed their
+/// slots) produces every slot of its own list, yet is not a majority; the other side is.
+#[test]
+fn in_a_split_only_the_side_with_more_than_half_of_the_session_forces() {
+    // Side A: seats 0 and 1; seats 2, 3, 4 sit out (unreachable).
+    stall_chain(5, 0).execute_with(|| {
+        new_session(&[1, 2, 3, 4, 5], &[2, 3, 4]);
+        assert_eq!(EligibleCount::<Test>::get(), 2);
+        let seen = run_until(S0 + 3 * STALL, &[]);
+        assert!(recoveries(&seen).is_empty(), "{seen:?}");
+        let Event::StallRecoveryRefused { recent, of, .. } = refusals(&seen)[0].1.clone() else { unreachable!() };
+        assert_eq!((recent, of), (2, 5));
+    });
+    // Side B: seats 2, 3, 4; seats 0 and 1 sit out.
+    stall_chain(5, 0).execute_with(|| {
+        new_session(&[1, 2, 3, 4, 5], &[0, 1]);
+        let seen = run_until(S0 + STALL + 5, &[]);
+        let rec = recoveries(&seen);
+        assert_eq!(rec.len(), 1, "{seen:?}");
+        let Event::StallRecovered { set_id, recent, of, .. } = rec[0].1.clone() else { unreachable!() };
+        assert_eq!((recent, of), (3, 5));
+        assert_eq!(members(set_id), vec![2, 3, 4]);
+    });
+}
+
+/// SR-7: producers are a majority, but those that can be drawn are not. Seats 0-2 produced
+/// last session but sit this one out, so the force could only draw seats 3 and 4: refused.
+#[test]
+fn the_forced_committee_must_itself_be_more_than_half() {
+    stall_chain(5, 0).execute_with(|| {
+        run_until(S0 + STALL - 5, &[]);
+        new_session(&[1, 2, 3, 4, 5], &[0, 1, 2]);
+        assert_eq!(EligibleCount::<Test>::get(), 2);
+        let seen = run_until(S0 + STALL + 10, &[]);
+        assert!(recoveries(&seen).is_empty(), "{seen:?}");
+        let refused = refusals(&seen);
+        let Event::StallRecoveryRefused { recent, of, drawn, drawn_in_committee, .. } = refused[0].1.clone() else { unreachable!() };
+        assert_eq!((recent, of, drawn, drawn_in_committee), (5, 5, 2, 2));
+        assert!(PendingForced::<Test>::get().is_none());
+    });
+}
+
+/// SR-2: a new election during the stall. The producers are all of the new session's
+/// validators but only half of the stalled committee: no force at the stall, only after the
+/// long stall.
+#[test]
+fn stall_recovery_needs_the_stalled_committee_too_until_the_long_stall() {
+    stall_chain(6, 0).execute_with(|| {
+        assert_eq!(members(CurrentSetId::<Test>::get()).len(), 6);
+        new_session(&[3, 4, 5], &[]);
+        let seen = run_until(S0 + LONG + 5, &[]);
+        let rec = recoveries(&seen);
+        assert_eq!(rec.len(), 1, "{seen:?}");
+        assert!(rec[0].0 >= S0 + LONG, "forced at slot {}, before the long stall", rec[0].0);
+        let refused = refusals(&seen);
+        assert!(!refused.is_empty());
+        let Event::StallRecoveryRefused { recent, of, committee_recent, committee_size, .. } = refused[0].1.clone() else { unreachable!() };
+        assert_eq!((recent, of, committee_recent, committee_size), (3, 3, 3, 6));
+        assert!(refused.iter().all(|(s, _)| *s < S0 + LONG));
+        let Event::StallRecovered { set_id, .. } = rec[0].1.clone() else { unreachable!() };
+        assert_eq!(members(set_id), vec![2, 3, 4]);
+    });
+}
+
+/// SR-3: no second force within `repeat_gap_slots`; a second stall after a force is
+/// recovered after the gap.
+#[test]
+fn a_second_stall_after_a_force_waits_for_the_repeat_gap() {
+    stall_chain(5, 0).execute_with(|| {
+        let seen = run_until(S0 + STALL + 2 * GAP, &[3, 4]);
+        let rec = recoveries(&seen);
+        assert_eq!(rec.len(), 2, "{seen:?}");
+        assert!(rec[1].0 - rec[0].0 >= GAP, "{rec:?}");
+        assert!(rec[1].0 - rec[0].0 < GAP + 5, "{rec:?}");
+        let (Event::StallRecovered { set_id: a, .. }, Event::StallRecovered { set_id: b, .. }) = (rec[0].1.clone(), rec[1].1.clone()) else { unreachable!() };
+        assert!(b > a);
+        assert_eq!(LastStallForce::<Test>::get(), Some(rec[1].0));
+    });
+}
+
+/// SR-5: the stalled set finalizes again before the force takes effect: the force is
+/// cancelled, and its set id is never used for another committee.
+#[test]
+fn a_checkpoint_noted_while_the_force_is_pending_cancels_it() {
+    stall_chain(5, 0).execute_with(|| {
+        run_until(S0 + STALL + 1, &[3, 4]);
+        let (forced, _, _) = PendingForced::<Test>::get().expect("forced");
+        let number = System::block_number() as u32;
+        assert_ok!(note(cert_for(0, number, &[0, 1, 2, 3])));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: forced }));
+        assert!(PendingForced::<Test>::get().is_none());
+        run_to_block(System::block_number() + 2 * FORCED_CHANGE_DELAY as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), 0);
+        assert!(LastForced::<Test>::get().is_none());
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().unwrap();
+        assert_eq!(next, forced + 1);
+    });
+}
+
+#[test]
+fn a_noted_checkpoint_restarts_the_stall_clock() {
+    stall_chain(5, 0).execute_with(|| {
+        run_until(S0 + STALL - 10, &[3, 4]);
+        let number = System::block_number() as u32;
+        assert_ok!(note(cert_for(0, number, &[0, 1, 2, 3])));
+        let restarted = last_slot();
+        let seen = run_until(restarted + STALL - 1, &[3, 4]);
+        assert!(seen.is_empty(), "{seen:?}");
+        let seen = run_until(restarted + STALL + 5, &[3, 4]);
+        assert_eq!(recoveries(&seen).len(), 1, "{seen:?}");
+    });
+}
+
+// ------------------------------------------------------------------ recent-producer redraw
+// W7 SR-4: each session's committee comes from validators producing in the last 2 sessions.
+
+fn redraw_chain() -> sp_io::TestExternalities {
+    let mut ext = ExtBuilder { seats: 5, committee: 5, epoch: 20, emergency: false, ..Default::default() }.build();
+    ext.execute_with(|| {
+        AutoStall::set(None);
+        RecentSessions::set(Some(2));
+        start();
+        SessionMode::set(true);
+        SiltSeats::set_session_validators(&[1, 2, 3, 4, 5]);
+    });
+    ext
+}
+
+#[test]
+fn the_session_committee_takes_only_validators_producing_in_the_last_two_sessions() {
+    redraw_chain().execute_with(|| {
+        // Two sessions (40 slots) with seats 3 and 4 offline.
+        run_until(S0 + 45, &[3, 4]);
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        assert_eq!(EligibleCount::<Test>::get(), 5);
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().unwrap();
+        assert_eq!(members(next), vec![0, 1, 2]);
+        // Seat 3 returns and produces (it still leads its slots): it joins at the next redraw.
+        let slot = (last_slot() + 1..last_slot() + 200).find(|s| SiltSeats::slot_leader(*s).unwrap().0 == 3).unwrap();
+        run_until(slot, &[3, 4]);
+        produce_at(slot);
+        // (Set `next` took effect meanwhile.)
+        PendingChange::<Test>::kill();
+        CurrentSetId::<Test>::put(next);
+        SiltSeats::redraw_committee();
+        let (later, _) = PendingChange::<Test>::get().unwrap();
+        assert_eq!(later, next + 1);
+        assert_eq!(members(later), vec![0, 1, 2, 3]);
+    });
+}
+
+#[test]
+fn the_redraw_renews_the_committee_when_half_or_fewer_are_producing() {
+    redraw_chain().execute_with(|| {
+        run_until(S0 + 45, &[2, 3, 4]);
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        let before = CurrentSetId::<Test>::get();
+        let kept = Committee::<Test>::get(before).unwrap();
+        SiltSeats::redraw_committee();
+        // W7 SR-8: the same committee, under a new set id (a scheduled change).
+        let (next, _) = PendingChange::<Test>::get().expect("renewed");
+        assert_eq!(next, before + 1);
+        assert_eq!(Committee::<Test>::get(next).unwrap(), kept);
+        assert!(stall_events().contains(&Event::RedrawDeferred { producing: 2, of: 5, set_id: next }));
+    });
+}
+
+/// SR-8: a kept member that is no longer elected (not a session validator) leaves at the
+/// renewal; one whose key is banned too.
+#[test]
+fn the_renewal_drops_members_no_longer_elected_or_banned() {
+    redraw_chain().execute_with(|| {
+        // Only seat 0 produces: 1 of the 3 counted (seats 0-2; 3 is banned, 4 not elected).
+        run_until(S0 + 45, &[1, 2, 3, 4]);
+        // Seat 4's owner (5) is no longer elected; seat 3's key is banned.
+        let key = SeatKeys::<Test>::get(3, Seats::<Test>::get(3).unwrap().key_gen).unwrap();
+        BannedKeys::<Test>::insert(key.key_hash(), ());
+        new_session(&[1, 2, 3, 4], &[]);
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().expect("renewed");
+        assert_eq!(members(next), vec![0, 1, 2]);
+    });
+}
+
+/// SR-8: a committee kept by deferral for more than 162 sessions (27 days) stays
+/// slashable: each session renews it under a new set id, dated to that session.
+#[test]
+fn a_committee_kept_past_162_sessions_stays_reportable() {
+    redraw_chain().execute_with(|| {
+        run_until(S0 + 45, &[2, 3, 4]);
+        let first = CurrentSetId::<Test>::get();
+        let first_members = members(first);
+        for _ in 0..(OFFENCE_MAX_AGE_SESSIONS + 10) {
+            let owners = [1, 2, 3, 4, 5];
+            SiltSeats::set_session_validators(&owners);
+            SiltSeats::note_session(owners.len() as u32);
+            SiltSeats::redraw_committee();
+            // Seats 0 and 1 keep producing; the whole committee keeps voting.
+            run_to_block(System::block_number() + 1, &[2, 3, 4]);
+            let set = CurrentSetId::<Test>::get();
+            let number = System::block_number() as u32;
+            assert_ok!(note(cert_for(set, number, &members(set))));
+        }
+        let set = CurrentSetId::<Test>::get();
+        assert!(set > first + OFFENCE_MAX_AGE_SESSIONS as u64);
+        assert_eq!(members(set), first_members);
+        let (session, _) = SiltSeats::offence_session(OffenceTime::Set(set)).expect("reportable");
+        assert_eq!(session, SiltSeats::current_session());
+        assert!(matches!(SiltSeats::offence_session(OffenceTime::Set(first)), Err(Error::<Test>::ProofTooOld)));
+    });
+}
+
+#[test]
+fn without_the_setting_the_redraw_takes_every_eligible_seat() {
+    redraw_chain().execute_with(|| {
+        RecentSessions::set(None);
+        run_until(S0 + 45, &[3, 4]);
+        new_session(&[1, 2, 3, 4, 5], &[]);
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().unwrap();
+        assert_eq!(members(next), vec![0, 1, 2, 3, 4]);
+    });
+}
+
+/// R-M6 with SR-4: of two validators, one's key is banned. The other alone is more than half
+/// of the session's unbanned validators, so it becomes the committee.
+#[test]
+fn the_redraw_does_not_count_a_validator_whose_key_is_banned() {
+    let mut ext = ExtBuilder { seats: 2, committee: 2, epoch: 20, emergency: false, ..Default::default() }.build();
+    ext.execute_with(|| {
+        AutoStall::set(None);
+        RecentSessions::set(Some(2));
+        start();
+        SessionMode::set(true);
+        SiltSeats::set_session_validators(&[1, 2]);
+        run_until(S0 + 45, &[0]);
+        let key = SeatKeys::<Test>::get(0, Seats::<Test>::get(0).unwrap().key_gen).unwrap();
+        BannedKeys::<Test>::insert(key.key_hash(), ());
+        new_session(&[1, 2], &[]);
+        assert_eq!(EligibleCount::<Test>::get(), 1);
+        SiltSeats::redraw_committee();
+        let (next, _) = PendingChange::<Test>::get().expect("a redraw, not deferred");
+        assert_eq!(members(next), vec![1]);
+    });
+}

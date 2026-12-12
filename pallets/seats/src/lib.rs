@@ -81,6 +81,32 @@ pub const PREDECESSOR_KEY: &[u8] = b"silt:v2:predecessor";
 pub const MAX_MISSED_VOTE_SETS: u8 = 2;
 pub const MAX_SKIPPED_SLOTS_COUNTED: u64 = 64;
 pub const FORCED_CHANGE_DELAY: u32 = 10;
+/// Seed domain of the automatic stall recovery's committee draw.
+pub const AUTO_STALL_DOMAIN: &[u8] = b"silt/auto-stall-recovery/v1";
+/// Buckets the stall rule's block count is kept in (`window_slots / STALL_BUCKETS` slots each).
+pub const STALL_BUCKETS: u64 = 10;
+
+/// Automatic stall recovery (silt/NPOS.md deviation 14; W7 SR-1 to SR-3). All in slots (3 s)
+/// or blocks. A forced change needs every one of these:
+/// - no checkpoint noted for `stall_slots`, and at least `min_blocks_since_noted` blocks built
+///   on the last noted one (slots alone don't make a stall: a node whose clock jumped, or a
+///   chain that barely moves, sees many slots and few blocks);
+/// - at least `min_blocks_in_window` blocks in the last `window_slots` slots;
+/// - the session's validators (all of them, `SessionSeats`) that produced a block in the last
+///   `window_slots` are more than half of them (in a split at most one side can have that);
+/// - those producers are also more than half of the current (stalled) committee, or else the
+///   stall has lasted `long_stall_slots` (the two sides of a long split may have elected
+///   different validator sets; only the committee both sides share decides early);
+/// - no forced change in the last `repeat_gap_slots`.
+#[derive(Clone, Copy, PartialEq, Eq, RuntimeDebug, Encode, Decode, TypeInfo, MaxEncodedLen)]
+pub struct StallRules {
+    pub stall_slots: u64,
+    pub long_stall_slots: u64,
+    pub window_slots: u64,
+    pub min_blocks_since_noted: u32,
+    pub min_blocks_in_window: u32,
+    pub repeat_gap_slots: u64,
+}
 pub const PAYOUT_BATCH: u32 = 256;
 pub const COMMITTEE_HISTORY: u64 = 168;
 pub const KEY_ROTATION_COOLDOWN: u64 = 1;
@@ -153,6 +179,16 @@ pub mod pallet {
         type OnAuthor: OnSeatAuthor<Self::AccountId>;
         /// Session-driven: sets the session keys after `set_validator_key`.
         type OnValidatorKey: OnValidatorKey<Self::AccountId>;
+        /// Automatic stall recovery (silt/NPOS.md deviation 14), session-driven mode only:
+        /// see [`StallRules`]. `None` turns it off.
+        #[pallet::constant]
+        type StallRecovery: Get<Option<StallRules>>;
+        /// Session-driven redraw (W7 SR-4): `Some(n)` draws each session's committee only from
+        /// the eligible seats that produced a block in the last `n` sessions, and keeps the
+        /// current committee (retrying next session) unless those are more than half of the
+        /// session's validators. `None`: the plain draw from every eligible seat.
+        #[pallet::constant]
+        type RecentProducerSessions: Get<Option<u32>>;
         type WeightInfo: WeightInfo;
     }
 
@@ -392,6 +428,26 @@ pub mod pallet {
     #[pallet::storage]
     pub type LastEmergencySlot<T> = StorageValue<_, u64, ValueQuery>;
 
+    /// Automatic stall recovery: after a refusal, the first slot it is checked again
+    /// (`window_slots` later). 0 = no refusal yet.
+    #[pallet::storage]
+    pub type NextStallCheck<T> = StorageValue<_, u64, ValueQuery>;
+
+    /// The slot of the last automatic forced change (cancelled ones included).
+    #[pallet::storage]
+    pub type LastStallForce<T> = StorageValue<_, u64>;
+
+    /// Blocks built per bucket of `window_slots / STALL_BUCKETS` slots (bucket = slot /
+    /// bucket length), for the stall rule's "blocks in the window". Old buckets are pruned.
+    #[pallet::storage]
+    pub type WindowBlocks<T> = StorageMap<_, Twox64Concat, u64, u32, ValueQuery>;
+
+    /// The id of the last cancelled forced set (W7 SR-5). It keeps its id: the next draw
+    /// takes a higher one, so a set id never names two committees. (A scheduled change a
+    /// force replaces is below the forced id already.)
+    #[pallet::storage]
+    pub type LastDrawnSetId<T> = StorageValue<_, SetId, ValueQuery>;
+
     // ---------------------------------------------------------------- genesis
 
     #[derive(Clone, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
@@ -491,6 +547,31 @@ pub mod pallet {
         SeatSlashed { seat: SeatId, owner: T::AccountId, kind: EquivocationKind, burned: BalanceOf<T> },
         EmergencyRedraw { set_id: SetId, nonce: u32, size: u32 },
         EpochRewarded { epoch: u64, seats: u32, per_seat: BalanceOf<T>, dust: BalanceOf<T> },
+        // rc12 (W7 SR-9): new events go last, so existing event indices stay.
+        /// Finality stalled: the validators that produced recently (`recent` of the session's
+        /// `of`; `committee_recent` of the stalled committee's `committee_size`) became
+        /// finality set `set_id` by a forced change (deviation 14).
+        StallRecovered { set_id: SetId, size: u32, recent: u32, of: u32, committee_recent: u32, committee_size: u32 },
+        /// Finality stalled, but a rule refused the forced change (checked again
+        /// `window_slots` later): see [`StallRules`]. `blocks` = blocks in the window;
+        /// `drawn` = seats the force would have drawn, `drawn_in_committee` of them in the
+        /// stalled committee.
+        StallRecoveryRefused {
+            recent: u32,
+            of: u32,
+            committee_recent: u32,
+            committee_size: u32,
+            blocks: u32,
+            drawn: u32,
+            drawn_in_committee: u32,
+        },
+        /// A checkpoint was noted while forced set `set_id` was pending: the stalled set
+        /// recovered by itself, so the force is cancelled (W7 SR-5).
+        StallRecoveryCancelled { set_id: SetId },
+        /// The session redraw found only `producing` of the session's `of` validators
+        /// producing: the current committee's members that are still session validators are
+        /// renewed as set `set_id` (W7 SR-4, SR-8), and the next session tries again.
+        RedrawDeferred { producing: u32, of: u32, set_id: SetId },
     }
 
     #[pallet::error]
@@ -1352,10 +1433,149 @@ impl<T: Config> Pallet<T> {
             }
         }
 
+        weight = weight.saturating_add(Self::recover_stall(n));
         weight = weight.saturating_add(Self::process_founding());
         weight = weight.saturating_add(Self::process_admissions());
         weight = weight.saturating_add(Self::process_payouts());
         weight.saturating_add(db.reads_writes(8, 8))
+    }
+
+    /// Every validator of the session with a seat, sorted (W7 SR-1: never just the eligible
+    /// seats, which already leave out the seats that missed slots: in a split each side
+    /// would see all of its own list producing).
+    pub(crate) fn session_set() -> Vec<SeatId> {
+        let mut set: Vec<SeatId> = SessionSeats::<T>::get().iter().flatten().copied().collect();
+        set.sort_unstable();
+        set.dedup();
+        set
+    }
+
+    /// The next unused set id.
+    pub(crate) fn next_set_id() -> SetId {
+        let pending = PendingChange::<T>::get().map(|(s, _)| s).unwrap_or_default();
+        let forced = PendingForced::<T>::get().map(|(s, _, _)| s).unwrap_or_default();
+        CurrentSetId::<T>::get().max(pending).max(forced).max(LastDrawnSetId::<T>::get()).saturating_add(1)
+    }
+
+    fn stall_bucket_len(r: &StallRules) -> u64 {
+        (r.window_slots / STALL_BUCKETS).max(1)
+    }
+
+    /// Count this block in its bucket; on a new bucket, drop the ones out of the window.
+    fn count_window_block(r: &StallRules, slot: u64) -> u64 {
+        let len = Self::stall_bucket_len(r);
+        let bucket = slot / len;
+        let mut ops = 2u64;
+        if !WindowBlocks::<T>::contains_key(bucket) {
+            let keep_from = bucket.saturating_sub(STALL_BUCKETS.saturating_add(1));
+            let old: Vec<u64> = WindowBlocks::<T>::iter_keys().filter(|b| *b < keep_from).collect();
+            ops = ops.saturating_add(STALL_BUCKETS.saturating_add(2)).saturating_add(old.len() as u64);
+            for b in old {
+                WindowBlocks::<T>::remove(b);
+            }
+        }
+        WindowBlocks::<T>::mutate(bucket, |c| *c = c.saturating_add(1));
+        ops
+    }
+
+    /// Blocks in the whole buckets inside the last `window_slots` (and the current one): an
+    /// undercount by at most one bucket, which only makes the rule stricter.
+    pub fn blocks_in_window(r: &StallRules, slot: u64) -> u32 {
+        let len = Self::stall_bucket_len(r);
+        let first = slot.saturating_sub(r.window_slots).div_ceil(len);
+        (first..=slot / len).fold(0u32, |n, b| n.saturating_add(WindowBlocks::<T>::get(b)))
+    }
+
+    /// Automatic stall recovery (silt/NPOS.md deviation 14; replaces the emergency key).
+    ///
+    /// When every rule of [`StallRules`] holds, the session's validators that produced a block
+    /// in the last `window_slots` (and are eligible) become the finality set by a forced change,
+    /// enacted `FORCED_CHANGE_DELAY` blocks later from the last noted checkpoint. A standard
+    /// change can't help: the stalled set would have to finalize it. A refusal is checked
+    /// again `window_slots` later. A checkpoint noted before enactment cancels the force.
+    ///
+    /// Limits (documented in NPOS.md): 2 of 4 validators lost is not "more than half", so it
+    /// waits for an election to change the set; validators that produce blocks but refuse to
+    /// vote are counted as present.
+    pub(crate) fn recover_stall(n: u32) -> Weight {
+        let db = T::DbWeight::get();
+        let Some(r) = T::StallRecovery::get() else {
+            return Weight::zero();
+        };
+        if !T::SessionDriven::get() {
+            return db.reads(1);
+        }
+        let now = CurrentSlot::<T>::get();
+        let mut ops = Self::count_window_block(&r, now);
+        if PendingForced::<T>::get().is_some() {
+            return db.reads_writes(ops.saturating_add(1), 1);
+        }
+        let (num, hash, noted_slot) = LastNoted::<T>::get();
+        ops = ops.saturating_add(4);
+        if now < noted_slot.saturating_add(r.stall_slots)
+            || n.saturating_sub(num) < r.min_blocks_since_noted
+            || now < NextStallCheck::<T>::get()
+            || LastStallForce::<T>::get().is_some_and(|f| now < f.saturating_add(r.repeat_gap_slots))
+        {
+            return db.reads_writes(ops, 1);
+        }
+        let set = Self::session_set();
+        let floor = now.saturating_sub(r.window_slots);
+        let produced = |s: &SeatId| LastProduced::<T>::get(s).is_some_and(|at| at >= floor);
+        let recent: Vec<SeatId> = set.iter().copied().filter(produced).collect();
+        let committee: Vec<SeatId> = Committee::<T>::get(CurrentSetId::<T>::get())
+            .map(|m| m.iter().map(|(s, _)| *s).collect())
+            .unwrap_or_default();
+        let committee_recent = committee.iter().filter(|s| produced(s)).count() as u32;
+        let committee_size = committee.len() as u32;
+        let (recent_n, of) = (recent.len() as u32, set.len() as u32);
+        let blocks = Self::blocks_in_window(&r, now);
+        // The draw takes only seats that may sit on a committee now (no banned key).
+        let count = EligibleCount::<T>::get();
+        let eligible: Vec<SeatId> = (0..count).filter_map(Eligible::<T>::get).filter(|s| recent.contains(s)).collect();
+        ops = ops
+            .saturating_add(4)
+            .saturating_add(u64::from(of).saturating_mul(2))
+            .saturating_add(u64::from(committee_size))
+            .saturating_add(u64::from(count))
+            .saturating_add(STALL_BUCKETS.saturating_add(1));
+        let long = now >= noted_slot.saturating_add(r.long_stall_slots);
+        let committee_ok = committee_recent.saturating_mul(2) > committee_size || long;
+        let mut buf = AUTO_STALL_DOMAIN.to_vec();
+        buf.extend_from_slice(hash.as_bytes());
+        buf.extend_from_slice(&now.encode());
+        let seed = sp_io::hashing::blake2_256(&buf);
+        let members = Self::draw_from(&eligible, Self::params().committee_size, &seed);
+        // W7 SR-7: the seats actually drawn (not just the producers) must be more than half
+        // of all the session's validators and, before the long stall, more than half of the
+        // stalled committee. Producers that sit this session out, or whose key is banned,
+        // can't be drawn, so a majority of producers alone could hand finality to a few keys.
+        let drawn = members.len() as u32;
+        let drawn_in_committee = members.iter().filter(|(s, _)| committee.contains(s)).count() as u32;
+        let drawn_ok = drawn.saturating_mul(2) > of
+            && (drawn_in_committee.saturating_mul(2) > committee_size || long);
+        if blocks < r.min_blocks_in_window || recent_n.saturating_mul(2) <= of || !committee_ok || !drawn_ok {
+            NextStallCheck::<T>::put(now.saturating_add(r.window_slots.max(1)));
+            Self::deposit_event(Event::StallRecoveryRefused {
+                recent: recent_n,
+                of,
+                committee_recent,
+                committee_size,
+                blocks,
+                drawn,
+                drawn_in_committee,
+            });
+            return db.reads_writes(ops, 3);
+        }
+        let set_id = Self::next_set_id();
+        let enact_at = Self::now().saturating_add(FORCED_CHANGE_DELAY);
+        let size = members.len() as u32;
+        Self::store_new_set(set_id, members, Some((enact_at, (num, hash))));
+        PendingChange::<T>::kill();
+        PendingForced::<T>::put((set_id, enact_at, (num, hash)));
+        LastStallForce::<T>::put(now);
+        Self::deposit_event(Event::StallRecovered { set_id, size, recent: recent_n, of, committee_recent, committee_size });
+        db.reads_writes(ops.saturating_add(8), 10)
     }
 
     /// First block of epoch `epoch` (coming from `prev`).
@@ -1414,7 +1634,7 @@ impl<T: Config> Pallet<T> {
 
         // Committee draw (set 0 comes from genesis).
         if epoch > 0 && PendingChange::<T>::get().is_none() && PendingForced::<T>::get().is_none() {
-            let set_id = CurrentSetId::<T>::get().saturating_add(1);
+            let set_id = Self::next_set_id();
             let seed = Self::committee_seed(set_id, epoch);
             let members = Self::draw_committee(EligibleCount::<T>::get(), &seed);
             if !members.is_empty() {
@@ -1643,8 +1863,7 @@ impl<T: Config> Pallet<T> {
         buf.extend_from_slice(noted_hash.as_bytes());
         let seed = sp_io::hashing::blake2_256(&buf);
         let members = Self::draw_from(&recent, p.committee_size, &seed);
-        let pending_id = PendingChange::<T>::get().map(|(s, _)| s).unwrap_or_default();
-        let set_id = CurrentSetId::<T>::get().max(pending_id).saturating_add(1);
+        let set_id = Self::next_set_id();
         let enact_at = Self::now().saturating_add(FORCED_CHANGE_DELAY);
         let (num, hash, _) = LastNoted::<T>::get();
         let size = members.len() as u32;

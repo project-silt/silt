@@ -190,20 +190,84 @@ impl<T: Config> Pallet<T> {
         EligibleCount::<T>::put(position);
     }
 
-    /// Redraw the committee from the eligible seats (a scheduled change), as an epoch start
-    /// does in seat mode. Skipped while a change is pending.
+    /// Redraw the committee (a scheduled change), as an epoch start does in seat mode.
+    /// Skipped while a change is pending.
     pub(crate) fn redraw_committee() {
         if PendingChange::<T>::get().is_some() || PendingForced::<T>::get().is_some() {
             return;
         }
         let epoch = CurrentEpoch::<T>::get();
-        let set_id = CurrentSetId::<T>::get().saturating_add(1);
+        let set_id = Self::next_set_id();
         let seed = Self::committee_seed(set_id, epoch);
-        let members = Self::draw_committee(EligibleCount::<T>::get(), &seed);
-        if !members.is_empty() {
+        let (members, deferred) = Self::session_committee(&seed);
+        let drawn = !members.is_empty();
+        if drawn {
             Self::store_new_set(set_id, members, None);
             PendingChange::<T>::put((set_id, Self::now()));
         }
+        if let Some((producing, of)) = deferred {
+            let set_id = if drawn { set_id } else { CurrentSetId::<T>::get() };
+            Self::deposit_event(Event::RedrawDeferred { producing, of, set_id });
+        }
+    }
+
+    /// The session committee (W7 SR-4), and `Some((producing, of))` if the redraw was deferred.
+    ///
+    /// With `RecentProducerSessions = Some(k)`: drawn only from the eligible seats that
+    /// produced a block in the last `k` sessions (slot leaders are unchanged), and only if
+    /// those are more than half of the session's validators (a validator whose key is banned
+    /// is not counted). A validator that was offline joins finality one session after it
+    /// produces again, so a returning validator can't stall finality, and one that never
+    /// returns can't hold the committee.
+    ///
+    /// Deferred (half or fewer producing): the current committee is renewed under a new set
+    /// id, keeping only members that are still session validators with an unbanned key (W7
+    /// SR-8). So a kept committee's set id is always recent, and its members' double votes
+    /// stay reportable and dated to a session in which they were elected; a member that is no
+    /// longer elected leaves at the renewal. If no member qualifies, the committee is kept
+    /// as it is. The renewal is a scheduled change: the current committee must finalize it.
+    ///
+    /// With `None`: every eligible seat, as before.
+    pub(crate) fn session_committee(seed: &[u8; 32]) -> (CommitteeOf, Option<(u32, u32)>) {
+        let count = EligibleCount::<T>::get();
+        let Some(k) = T::RecentProducerSessions::get() else {
+            return (Self::draw_committee(count, seed), None);
+        };
+        let floor = CurrentSlot::<T>::get()
+            .saturating_sub(Self::params().epoch_length.saturating_mul(u64::from(k)));
+        let list: Vec<SeatId> = (0..count)
+            .filter_map(Eligible::<T>::get)
+            .filter(|s| LastProduced::<T>::get(s).is_some_and(|at| at >= floor))
+            .collect();
+        // The session's validators, less those whose current key is banned (R-M6: they can sit
+        // on no committee). Safe for this rule, unlike the forced change: this is a scheduled
+        // change, so the current committee must still finalize it.
+        let session = Self::session_set();
+        let unbanned = session.iter().filter(|s| !Self::current_key_banned(**s)).count() as u32;
+        let of = if unbanned == 0 { session.len() as u32 } else { unbanned };
+        let producing = list.len() as u32;
+        let current = Committee::<T>::get(CurrentSetId::<T>::get()).unwrap_or_default();
+        let reads = u64::from(count)
+            .saturating_mul(2)
+            .saturating_add((session.len() as u64).saturating_mul(3))
+            .saturating_add((current.len() as u64).saturating_mul(2))
+            .saturating_add(8);
+        frame_system::Pallet::<T>::register_extra_weight_unchecked(
+            T::DbWeight::get().reads_writes(reads, 4),
+            DispatchClass::Mandatory,
+        );
+        if list.is_empty() || producing.saturating_mul(2) <= of {
+            let renewal: Vec<(SeatId, KeyGen)> = current
+                .iter()
+                .copied()
+                .filter(|(s, kg)| {
+                    session.binary_search(s).is_ok()
+                        && SeatKeys::<T>::get(s, kg).is_some_and(|k| !BannedKeys::<T>::contains_key(k.key_hash()))
+                })
+                .collect();
+            return (BoundedVec::truncate_from(renewal), Some((producing, of)));
+        }
+        (Self::draw_from(&list, Self::params().committee_size, seed), None)
     }
 }
 

@@ -455,7 +455,45 @@ impl pallet_silt_seats::Config for Runtime {
     type OnOffence = npos::ReportEquivocation;
     type OnAuthor = npos::EraPoints;
     type OnValidatorKey = npos::SetSessionKeys;
+    type StallRecovery = StallRecovery;
+    type RecentProducerSessions = RecentProducerSessions;
     type WeightInfo = pallet_silt_seats::weights::SubstrateWeight<Runtime>;
+}
+
+parameter_types! {
+    /// W7 SR-4: each session's committee comes only from validators that produced a block in
+    /// the last 2 sessions (9,600 slots on mainnet). Always on, so it runs every session.
+    pub const RecentProducerSessions: Option<u32> = Some(2);
+}
+#[cfg(not(feature = "test-fast-limits"))]
+parameter_types! {
+    /// Automatic stall recovery (silt/NPOS.md deviation 14, W7 SR-1 to SR-3), 3 s slots:
+    /// 48 h (57,600 slots) and 14,400 blocks with no noted checkpoint; 1,600 blocks in the
+    /// last 4 h (4,800 slots); the producers of those 4 h more than half of the session's
+    /// validators and of the stalled committee (after 14 days, 403,200 slots, of the session's
+    /// validators only); at most one force per 48 h.
+    pub const StallRecovery: Option<pallet_silt_seats::StallRules> = Some(pallet_silt_seats::StallRules {
+        stall_slots: 57_600,
+        long_stall_slots: 403_200,
+        window_slots: 4_800,
+        min_blocks_since_noted: 14_400,
+        min_blocks_in_window: 1_600,
+        repeat_gap_slots: 57_600,
+    });
+}
+/// TEST ONLY (test-fast-limits), for the multi-validator localnet tests: 200 slots (10 min)
+/// and 60 blocks with no checkpoint; 13 blocks in the last 40 slots; 800 slots (40 min) for
+/// the committee rule; one force per 200 slots.
+#[cfg(feature = "test-fast-limits")]
+parameter_types! {
+    pub const StallRecovery: Option<pallet_silt_seats::StallRules> = Some(pallet_silt_seats::StallRules {
+        stall_slots: 200,
+        long_stall_slots: 800,
+        window_slots: 40,
+        min_blocks_since_noted: 60,
+        min_blocks_in_window: 13,
+        repeat_gap_slots: 200,
+    });
 }
 
 impl pallet_timestamp::Config for Runtime {
