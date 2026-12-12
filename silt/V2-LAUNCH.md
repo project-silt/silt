@@ -124,6 +124,16 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 - **Browser wallets:** the v2 RPC on `rpc.siltnetwork.org` must accept WebSocket connections
   from `chrome-extension://` and `moz-extension://` origins (Silt Wallet).
 
+**The silt-observer front: Caddy rules (W6, Dec 12).** The testnet's WebSocket drops came
+from the Caddy container being recreated during deploys. That is fixed:
+`deploy/v2-front/v2rpc.caddy` now sets `stream_close_delay 30m`. From now on:
+- **Change Caddy's config only with `caddy reload`.** Never restart or recreate the container
+  to change it.
+- **Make no config change in the launch window.** A reload that really changes the config
+  still closes every old stream at once, 30 minutes after the reload.
+- **Don't restart the node behind Caddy once the Dec 19 announcement is out.** A restart
+  drops every client's stream. The one exception is the documented recovery.
+
 ## Signed genesis (Lee, Dec 11)
 
 The v2 genesis hash is signed with the same key and format as the code release:
