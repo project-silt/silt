@@ -2,15 +2,13 @@
 
 > **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
 
-**Silt Wallet 4 is out** on the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox is coming soon.
+**The new Silt Wallet is out** on the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox is coming soon. It can't send or stake until the next version of Silt starts on December 19, so keep Silt Wallet 3 for sending SILT until then.
 
-**Silt Wallet 4.1 is coming before December 19; install it when it's released** (being built). Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to Silt v2 on December 19. Your keys and recovery phrases are not affected. Import them into Silt Wallet 4.
-
-**Using Silt Wallet 3?** It won't update itself. Keep your recovery phrase or backup file. You can install Silt Wallet 4 now and import it: same address, same balance. Silt Wallet 4 can't send or stake until Silt v2 starts on December 19, so keep Silt Wallet 3 for sending SILT until then. Guide: [Day 1: stake when Silt v2 goes live](stake-day-1.md).
+**Using Silt Wallet 3?** It won't update itself. Keep your recovery phrase or backup file, then import it into the new wallet: same address, same balance. Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to the next version on December 19. Your keys and recovery phrases are not affected. **Silt Wallet 4.1 is coming before December 19; install it when it's released** (being built). Guide: [Stake on day one](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
-Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password encrypts the local vault and the recovery phrase restores the key. An old Bittensor recovery phrase belongs in its original wallet.
+Create a Silt account (it uses post-quantum keys, built to resist future quantum computers) to receive SILT or alpha on Silt. A password encrypts the local vault and the recovery phrase restores the key. An old Bittensor recovery phrase belongs in its original wallet.
 
 ## Two kinds of Silt address
 
@@ -24,7 +22,7 @@ Some other networks also use addresses that start with `5`, such as Bittensor, P
 
 1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel. Follow the release’s verification commands, then extract the verified ZIP. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Latest signed wallet and verification commands](https://github.com/project-silt/wallet/releases/latest)
 2. In the welcome tab, select **Get Started**. Choose a password and confirm it. To follow an existing mining account, choose **Watch a Silt address** when you reach account setup, paste its Silt address and open its portfolio. To create an account that can sign, continue below.
-3. Choose **Create a Silt account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.
+3. Choose **Create a Silt account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses post-quantum keys. Someone who knows the recovery words can restore and spend from it.
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
 5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete Silt address with the first profile before funding either one.
 
@@ -47,11 +45,11 @@ The released wallet connects to Silt mainnet automatically and checks the node a
 
 For a chain you run locally, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
 
-During mining, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet signs transactions only on chains that already have finalized blocks, so on mainnet it signs from Silt v2 onward. Until then, use siltcli to send SILT. [Mine SILT](join.md) · [siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
+During mining, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet signs transactions only on chains that already have confirmed blocks, so on mainnet it signs from the next version of Silt (December 19) onward. Until then, use siltcli to send SILT. [Mine SILT](join.md) · [siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send SILT or alpha
 
-Open **Send**, choose the asset, choose a saved Silt account or paste a Silt address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until finalization. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
+Open **Send**, choose the asset, choose a saved Silt account or paste a Silt address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until it is confirmed. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
 
 *Founding software only:* this practice build also offers a **Fee source** option that sells alpha to pay the fee. Silt v2 removed it: fees are SILT only, because alpha-funded fees relied on a market price that is easy to push. [Why](network.md#fees-are-paid-in-silt)
 
@@ -78,12 +76,12 @@ Open **Recent transactions** for the selected account to see incoming and outgoi
 | **Assets** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. **Pending mining rewards** shows the total awaiting maturity and the next unlock amount and height. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
 | **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** quotes the available asks for your quantity and shows the highest price you will sign for. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
 | **Staking** | On a local practice network running the founding software, select SILT to nominate a chain validator or unstake (*founding software only*; Silt v2 staking, with nominations and elections, is being built). Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
-| **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
+| **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the confirmed block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
 | **Plans** (*founding software only*) | Not in Silt v2 at launch. Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan (founding software only) can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to chain validators and their nominators through nominated proof of stake. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards-from-block-400001)
+On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan (founding software only) can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from December 19, SILT rewards go to validators and the people who back them by staking. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards-from-block-400001)
 
 Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under **Receive**. [Mine with siltcli](siltcli.md)
 

@@ -341,7 +341,7 @@ def main():
         "silt-grants": ("SILT grants", "Small SILT grants, one per person, to stake in Silt v2. Who can apply."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
         "wallet-privacy": ("Wallet privacy", "What Silt Wallet stores, what it sends, and to whom."),
-        "stake-day-1": ("Stake on day 1", "Move your SILT to Silt Wallet 4 and start staking when Silt v2 goes live."),
+        "stake-day-1": ("Stake on day 1", "Move your SILT to the new Silt Wallet and start staking when the next version of Silt starts."),
         "siltcli": ("Use siltcli", "Create an account, check balances and mining rewards, and send SILT from a terminal."),
         "alpha-markets": ("The Alpha Market", "Use a practice market to learn how bids, asks and trades work."),
         "subnet-guide": ("Subnet participation", "Create a practice subnet and follow a miner’s work from grade to payout."),
