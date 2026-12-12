@@ -42,6 +42,17 @@ Silt v2 starts at block 400,001 with **one chain validator, run by the founder**
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 
+## Starting a new validator
+
+*Being built.* A new chain validator's node has to catch up to the tip before it can take part. Follow these rules so it catches up quickly:
+
+- **Sync from nodes at the tip.** Sync a new node from the public bootnodes or `wss://rpc.siltnetwork.org`, not from other new validators.
+- **Don't start many new validators from genesis at the same moment.** If you must, give each one the tip nodes as reserved peers.
+- **Lock peers once you're at the tip.** Restart with `--validator --reserved-only --reserved-nodes …`, listing the nodes you trust.
+- **If a node sits "Idle" far behind the tip, recreate it.** Start a fresh container or process instead of just restarting the old one.
+
+**Why?** A node's sync target is the median of its peers' best blocks. New nodes that peer mostly with each other see a low median, so they crawl and can stay stuck far behind the tip.
+
 ## Rewards
 
 All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves by block height on the same schedule as mining, up to the 21 million cap. Rewards are paid **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
