@@ -157,9 +157,11 @@ The v2 genesis hash is signed with the same key and format as the code release:
 2. At 400,000: export on several machines and compare the export hashes; build the genesis
    independently and compare the genesis hashes.
 3. **Check the genesis before signing (SG-7).** On the signing machine, start an isolated
-   node from the raw spec (no peers: `--reserved-only` with no reserved nodes, no bootnodes,
-   no seat key, a throwaway base path), check that `chain_getBlockHash(0)` equals the
-   genesis hash, then run `verify_v2.py` against it with the independently rebuilt spec
+   node from the raw spec with **no network at all**: a container run with `--network none`
+   (the raw spec lists bootnodes, and `--reserved-only` alone may not stop the node dialling
+   them), no seat key, a throwaway base path. Query its RPC from inside the container with
+   `docker exec`. Check that `chain_getBlockHash(0)` equals the genesis hash, then run
+   `verify_v2.py` against it (also inside the container, or through `docker exec`) with the independently rebuilt spec
    (`--rebuilt-spec`) and the expected genesis, code and params hashes. Stop the node and
    delete its base path. Then write the manifest with `make-genesis-manifest.py --sequence 1`.
    **Lee signs `mainnet-genesis.json`** (he types the passphrase himself).
