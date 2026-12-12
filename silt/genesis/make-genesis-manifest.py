@@ -3,7 +3,7 @@
 
     python3 -I silt/genesis/make-genesis-manifest.py \
         --export export.json --raw-spec out/silt-mainnet-v2.raw.json \
-        --report out/genesis-report.json --out mainnet-genesis.json
+        --report out/genesis-report.json --sequence 1 --out mainnet-genesis.json
 
 Lee signs the bytes this tool writes, never hand-typed ones. Every value is recomputed from
 the files given: the genesis hash from the raw spec (genesis.py's `genesis_hash_of`), the
@@ -32,13 +32,15 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "migration"))
 
-from genesis import genesis_hash_of  # noqa: E402
+from genesis import PREDECESSOR_KEY, decode_predecessor, genesis_hash_of  # noqa: E402
 
 MAINNET_CHAIN = "silt-mainnet-v2"
 MAINNET_FORMAT = "silt-mainnet-genesis-v1"
 REHEARSAL_PREFIX = "silt-v2-rehearsal"
 REHEARSAL_FORMAT = "silt-rehearsal-genesis-v1"
 V1_SWITCH_HEIGHT = 400_000
+# SG-8: v1 mainnet's genesis hash. A mainnet manifest for any other predecessor is refused.
+V1_MAINNET_GENESIS = "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b"
 HASH = re.compile(r"^0x[0-9a-f]{64}$")
 SHA = re.compile(r"^[0-9a-f]{64}$")
 
@@ -52,7 +54,20 @@ def sha256_file(path: str) -> str:
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def manifest(export: dict, export_sha256: str, raw_spec: dict, raw_sha256: str, report: dict) -> dict:
+def predecessor_in(raw_spec: dict) -> dict:
+    """The predecessor record genesis.py wrote into the raw spec (`silt:v2:predecessor`)."""
+    top = raw_spec["genesis"]["raw"]["top"]
+    value = top.get("0x" + PREDECESSOR_KEY.hex())
+    if value is None:
+        raise ManifestError("the raw spec has no predecessor record")
+    return decode_predecessor(bytes.fromhex(value.removeprefix("0x")))
+
+
+def manifest(export: dict, export_sha256: str, raw_spec: dict, raw_sha256: str, report: dict,
+             sequence: int) -> dict:
+    # SG-6: a relaunch must use a number higher than any ever signed; there is no default.
+    if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:
+        raise ManifestError(f"sequence must be an integer >= 1, not {sequence!r}")
     chain = raw_spec.get("id")
     if chain == MAINNET_CHAIN:
         fmt = MAINNET_FORMAT
@@ -64,9 +79,20 @@ def manifest(export: dict, export_sha256: str, raw_spec: dict, raw_sha256: str, 
     height = int(src["block_number"])
     if fmt == MAINNET_FORMAT and height != V1_SWITCH_HEIGHT:
         raise ManifestError(f"the mainnet export is of v1 block {height}, not {V1_SWITCH_HEIGHT}")
+    if fmt == MAINNET_FORMAT and src["genesis_hash"].lower() != V1_MAINNET_GENESIS:
+        raise ManifestError(f"the export is not of v1 mainnet (genesis {src['genesis_hash']})")
+    # SG-8: the genesis state itself must name the same predecessor as the export.
+    pred = predecessor_in(raw_spec)
+    want = {"old_genesis": src["genesis_hash"].lower(), "height": height,
+            "block_hash": src["block_hash"].lower(), "export_sha256": export_sha256.lower()}
+    if fmt == MAINNET_FORMAT:
+        want["old_genesis"] = V1_MAINNET_GENESIS
+    bad = [k for k, v in want.items() if (pred[k].lower() if isinstance(pred[k], str) else pred[k]) != v]
+    if bad:
+        raise ManifestError(f"the raw spec's predecessor record disagrees on {bad}")
     out = {
         "format": fmt,
-        "sequence": 1,
+        "sequence": sequence,
         "chain": chain,
         "genesis_hash": genesis_hash_of(raw_spec).lower(),
         "v1_genesis_hash": src["genesis_hash"].lower(),
@@ -107,6 +133,8 @@ def main(argv=None) -> int:
     p.add_argument("--export", required=True)
     p.add_argument("--raw-spec", required=True)
     p.add_argument("--report", required=True, help="genesis-report.json from genesis.py build")
+    p.add_argument("--sequence", required=True, type=int,
+                   help="1 for the first launch; a relaunch uses a number higher than any ever signed")
     p.add_argument("--out", help="default: mainnet-genesis.json or rehearsal-genesis.json")
     a = p.parse_args(argv)
     with open(a.export, "rb") as f:
@@ -116,7 +144,7 @@ def main(argv=None) -> int:
     with open(a.report, "rb") as f:
         report = json.loads(f.read())
     try:
-        m = manifest(export, sha256_file(a.export), raw_spec, sha256_file(a.raw_spec), report)
+        m = manifest(export, sha256_file(a.export), raw_spec, sha256_file(a.raw_spec), report, a.sequence)
     except ManifestError as e:
         print(f"make-genesis-manifest: {e}", file=sys.stderr)
         return 1
