@@ -89,6 +89,9 @@ v2 mainnet keeps **rpc.siltnetwork.org** (wss and https). The v1 chain moves to
   from **silt-relay-admin** to **silt-observer's reserved IP**, which runs the v2 RPC. v1
   stays on **silt-relay-admin**, served as `v1-rpc.siltnetwork.org`; its DNS record and
   certificate are added now, before the launch.
+- **Today's public v1 front is NOT the Mac gateway.** The certificate served publicly differs
+  from the Mac gateway's, so the public traffic ends somewhere else. Where it ends is being
+  confirmed; the switch steps below assume silt-relay-admin until then.
 - **rpc.siltnetwork.org never points at a test or rehearsal chain.** The rehearsals (for
   example `silt-v2-rehearsal-h5`) and the public testnet use their own names
   (`testnet-rpc.siltnetwork.org` and rehearsal-specific names), never `rpc`.
@@ -180,16 +183,30 @@ The v2 genesis hash is signed with the same key and format as the code release:
      may rpc move (endpoint step 3).
 5. Start v2; wait for block 1 to be finalized.
 6. Endpoint switch steps 1-3 above (each with Lee's OK); step 3 only after step 4 here.
-7. **Market indexer** (W6, with Lee's OK), after v2 block 1 is finalized:
+7. **Browser wallet check** (W3), right after `rpc.siltnetwork.org` is switched to
+   silt-observer:
+   - W3 connects the packaged wallet 4.1 (the shipping build) in Chrome through the public
+     `wss://rpc.siltnetwork.org`.
+   - **Pass:** the wallet, by itself, does all of the following:
+     - fetches `https://siltnetwork.org/mainnet-genesis.json` and `.sig`;
+     - passes the signed-genesis check;
+     - moves to mainnet without help;
+     - shows a known v1 balance (for example Lee's mining account) and its v1 history.
+   - Firefox is a separate check, done once its package is released.
+   - **On failure:** point the `rpc.siltnetwork.org` DNS record back (Lee's OK) and don't
+     announce.
+   - Browsers always send an extension Origin on WebSockets, so the front must accept
+     `chrome-extension://` and `moz-extension://` origins.
+8. **Market indexer** (W6, with Lee's OK), after v2 block 1 is finalized:
    - Start the mainnet siltapp indexer on silt-observer with a **fresh database** and
      `SILTAPP_INDEX_GENESIS` set to the signed genesis hash (`genesis_hash` in
      `mainnet-genesis.json`).
    - Enable the route `https://siltapp.io/market/v1/*`. Wallet 4.1 has it built in.
    - Check that `https://siltapp.io/market/v1/status` reports the v2 genesis hash.
    - Send W4 the genesis hash.
-8. **Only then** the public announcement.
+9. **Only then** the public announcement.
 
-**Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-8 with
+**Relaunch (SG-6).** If v2 has to start again from a new genesis, repeat steps 2-9 with
 `--sequence` one higher than the highest ever signed (2 for the first relaunch), and replace
 both published files. The relaunch file is signed only after the same isolated-node check
 (step 3) passes on the new genesis.
