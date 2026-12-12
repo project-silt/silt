@@ -409,17 +409,11 @@ where
                     .read_as()
                     .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
 
-                // Silt (Dec 10): always 0. The order book's TWAP and the price oracle are
+                // Silt (Dec 10; rc11, R10-L3): the order book's TWAP and the price oracle are
                 // removed, and nothing on chain exposes an alpha price to contract logic. The
-                // function id stays so existing contracts decode a result.
-                let price: u64 = 0;
-
-                let encoded_result = price.encode();
-
-                env.write_output(&encoded_result)
-                    .map_err(|_| DispatchError::Other("Failed to write output"))?;
-
-                Ok(RetVal::Converging(Output::Success as u32))
+                // function id stays, but it answers `NoAlphaPrice` with no output: a silent 0
+                // would make a contract that values alpha by it undervalue it or divide by 0.
+                Ok(RetVal::Converging(Output::NoAlphaPrice as u32))
             }
             FunctionId::RecycleAlphaV1 => {
                 let weight =
