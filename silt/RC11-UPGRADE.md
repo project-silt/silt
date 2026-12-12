@@ -16,8 +16,25 @@ mainnet v2 genesis embeds (H5-8).
     the node step, at the runtime's fat-LTO link. Both resumed the same run
     (`REPRO_RUN=20261212T013006Z-da8a6e25efe`) on its own volumes. The wasm in the table comes
     from the resumed run.
-  - A second, independent build from new, empty volumes (`--clean`, 3 GB) must produce the same
-    `1387fdc6…` before mainnet.
+  - **A second, independent build reproduced both hashes (Dec 12).** It ran from new, empty
+    volumes (`--clean --vendor ... node`, 3 GB, `JOBS=1`), run `20261212T090033Z-da8a6e25efe`;
+    its volumes were created at 09:00:34Z, at the run's start. It gave `:code` `1387fdc6…`,
+    uncompressed `cf553322…` and node `a7b15078…`, byte-identical to the first build. Like the
+    first build, it ran out of memory twice (signal 9) and resumed on the same volumes with
+    `REPRO_RUN`:
+    - attempt 1 at `staging-xcm-executor`, in the wasm build;
+    - attempt 2 at `node-subtensor-runtime-blob`, in the node step;
+    - attempt 3 finished.
+  - **Its two archives have different hashes from the first build's** (sources `d675b29d…`
+    against `944bbfd3…`, image `b2b158bc…` against `fa1b59f7…`). That is expected: git packs
+    polkadot-sdk differently on each fetch, the crates.io index cache changes, and the
+    rebuilt image has new times. Every source file is identical. Only the wasm and node
+    hashes are reproducible. The release publishes one fixed pair of archives with their
+    hashes (`silt/REPRODUCIBLE.md` 5).
+  - **Outside builders:** at 3 GB with `JOBS=1`, expect the same two memory kills and resume
+    with `REPRO_RUN` (`silt/REPRODUCIBLE.md` 1), or give the build 4 GB or more.
+  - Still open before mainnet: RB-5 (an offline rebuild from the published sources archive)
+    and one build on a different machine (waiting for Lee).
 
 | What | Hash | Covers |
 |---|---|---|

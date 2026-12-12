@@ -39,10 +39,24 @@ cat ~/silt-out/SHA256SUMS
   bytes as a native x86_64 machine.
 - linux/arm64 is **not** reproducible against amd64 (section 4, known limitation). An arm64
   build gives a hash that can't be compared with the published one.
-- Memory: **3 GB is the minimum** for the build container, and **4 GB is recommended**.
-  - The wasm compile of `staging-xcm-executor` peaked at about 2.9 GB of 3.
-  - At 3 GB, most from-scratch runs were killed there once. Re-running `build.sh` resumes from
-    its volumes and finishes; the resume does not change the output.
+- Memory: **3 GB is the minimum** for the build container, and **4 GB or more is
+  recommended**.
+  - **At 3 GB with `JOBS=1`, both rc11 release builds ran out of memory twice** (signal 9):
+    first in the wasm build at `staging-xcm-executor`, then in the node step at
+    `node-subtensor-runtime-blob` (the node's embedded runtime). Each finished after two
+    resumes, with the published hashes.
+  - **How to resume.** `build.sh` prints `clean run <RUN> (resume with REPRO_RUN=<RUN>)`
+    at the start. If the build stops with exit 101 and `signal: 9, SIGKILL` in the log, run
+    the same command again with that value, from the same clean checkout:
+    ```
+    REPRO_RUN=<RUN> REPRO_MEM=3g JOBS=1 silt/repro/build.sh --clean --vendor linux/amd64 ~/silt-out/ node
+    ```
+    It reuses that run's volumes (`silt-repro-{cargo,git,target}-<arch>-<RUN>`) and goes on
+    from the crate that was killed. Repeat until it ends with exit 0. On success, `--clean`
+    deletes those volumes. A resume doesn't change the output: the rc11 hashes came from
+    resumed runs and match a separate build.
+  - With more memory you avoid the resumes. Docker Desktop's own memory limit must be above
+    `REPRO_MEM`.
 - `JOBS` (default 2) sets cargo's parallelism. It does not change the output.
 - Set `REPRO_MEM` to cap the container's memory.
 - `SHA256SUMS` in the output directory lists two files:
@@ -186,6 +200,18 @@ since rc9 (spec 502). "Clean" means the cargo and target volumes were deleted fi
   - `silt-repro-image.tar.gz`: the exact build image, from `docker save`. It holds the
     toolchain from rustup and g++ from the Debian snapshot.
   - Both sha256s go into `SHA256SUMS`.
+  - **Only the wasm and node hashes are reproducible. These two archive hashes are not.**
+    The two rc11 builds gave different archive hashes from the same commit:
+    - The sources archive: all 2,723 entries, including every `.crate`, were identical.
+      But git packed polkadot-sdk differently (the same 451,029 objects in a different pack),
+      and two crates.io index cache files changed (new versions were published between the
+      builds).
+    - The image archive: `--clean` rebuilds the image. The base image is pinned by digest,
+      but the new image's creation and file times differ.
+  - **So a release publishes ONE fixed sources archive and ONE image archive, each with its
+    sha256**: the pair from the build that produced the release. They are the inputs for an
+    offline rebuild, not something a second build should match. A second build compares only
+    the wasm and the node.
   - For now the archives stay local. Publishing them waits for Lee.
 - To rebuild offline:
   - `docker load` the image.
