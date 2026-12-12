@@ -35,6 +35,7 @@
 <li>Open <strong>Receive</strong> and copy the address under <strong>Receive on Silt</strong>. The same address receives SILT and subnet alpha. In the toolbar popup choose <strong>Fullscreen</strong> to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.</li>
 <li>In the popup choose <strong>More → Lock Wallet</strong>. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose <strong>Restore a recovery phrase</strong>. Compare the complete Silt address with the first profile before funding either one.</li>
 </ol>
+<p><img src="ref-7bd3794df4b4.png" alt="Silt Wallet 4.3 Portfolio" /></p>
 <p>The store updates the wallet for you. Back up the recovery phrase before replacing a profile or removing the extension.</p>
 <h2 id="choose-the-account-that-holds-your-funds">Choose the account that holds your funds</h2>
 <table>
@@ -64,6 +65,9 @@
 </tbody>
 </table>
 <p>A watch-only account can inspect the ledger and share a Silt address. To send funds from that address, restore its recovery phrase or encrypted backup as a signing account. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots.</p>
+<h2 id="wallet-colours">Wallet colours</h2>
+<p>Open <strong>Settings → Appearance</strong> to choose the wallet's colours: Estuary, Opal or Lagoon.</p>
+<p><img src="ref-931306a7d440.png" alt="Settings, Appearance: Estuary, Opal and Lagoon" /></p>
 <h2 id="connect-to-a-network">Connect to a network</h2>
 <p>The wallet connects to Silt mainnet automatically and checks the node against its pinned genesis hash before showing balances. If balances fail to load, choose <strong>Retry</strong>. Open <strong>Silt Network</strong> to see which network is selected.</p>
 <p>For a chain you run locally, open <strong>Silt Network → Advanced</strong>. Choose <strong>Personal localnet</strong> for port 9944, <strong>Private testnet</strong> for port 19945, or <strong>Custom local node</strong> for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose <strong>Connect local node</strong>. Each chain has its own balances. To switch back, open <strong>Silt Network</strong> and choose <strong>Use Silt mainnet</strong>.</p>
@@ -81,25 +85,25 @@
 <p>The same checks apply to SILT and alpha sends, to staking rewards paid to another account, to child hotkeys and to adding a proxy, because giving rewards or control to an address nobody can use loses them. They apply on every path, not just the Send screen: requests from websites and dApps, and transfers wrapped inside batch, proxy or multisig calls, however deeply nested.</p>
 <p>If a request's recipient can't be read, the wallet refuses it: &quot;This call's recipient can't be read. Silt Wallet can't check who this pays, so it won't sign it.&quot; There is no Continue.</p>
 <h2 id="read-the-portfolio">Read the portfolio</h2>
-<p>Open <strong>Recent transactions</strong> for the selected account to see incoming and outgoing SILT and subnet-token transfers. Open a transfer to check the sender, amount, block and chain status. <strong>All Accounts</strong> lists your signing and watched accounts. Select one to inspect its balances and history.</p>
+<p>The wallet has three tabs at the top: <strong>Portfolio</strong>, <strong>Activity</strong> and <strong>Settings</strong>. <strong>Portfolio</strong> shows your accounts on the left. <strong>All Accounts</strong> adds them together, or select one account to see just its balance. Under the balance are <strong>Send</strong>, <strong>Receive</strong>, <strong>Swap</strong> and <strong>Trade SILT</strong>, and below them your tokens: SILT first, then each subnet token you hold with its price in SILT. <strong>Activity</strong> lists incoming and outgoing SILT and subnet-token transfers for the selected account. Open a transfer to check the sender, amount, block and chain status.</p>
 <table>
 <thead>
 <tr>
-<th>Page</th>
+<th>Where</th>
 <th>What you can do</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Assets</strong></td>
+<td><strong>Portfolio</strong></td>
 <td><strong>Free balance</strong> is available to spend. <strong>Bonded</strong> is a validator’s own stake. <strong>Nominated</strong> is SILT backing a validator. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition.</td>
 </tr>
 <tr>
-<td><strong>Markets</strong></td>
-<td>Select an alpha/SILT trading pair to see its funded bids and asks. <strong>Buy now</strong> quotes the available asks for your quantity and shows the highest price you will sign for. <strong>Place bid</strong> and <strong>Place ask</strong> let you post at a chosen price. <strong>Cancel order</strong> releases the unfilled funds after finalization.</td>
+<td><strong>Swap</strong> and <strong>Trade SILT</strong></td>
+<td><strong>Swap</strong> trades SILT for a subnet token or back. Choose <strong>Now, best price</strong> to buy from the cheapest funded offers, or <strong>At my price</strong> to leave your own offer on the book. Select a token to open its subnet page, with the price chart, buy and sell form and your orders. See <a href="alpha-markets.html">The Alpha Market</a>.</td>
 </tr>
 <tr>
-<td><strong>Staking</strong></td>
+<td><strong>Stake</strong> (on a subnet page and in Portfolio)</td>
 <td>Stake SILT behind a validator you trust, or take it back (SILT staking starts on December 19). Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance.</td>
 </tr>
 </tbody>
@@ -108,4 +112,4 @@
 <p>From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. <a href="tokenomics.html#staking-rewards">Staking rewards</a></p>
 <p>Each side of the market opens with its first 16 funded orders. <strong>Size on page</strong> adds the orders at that price on the displayed page. A price may continue onto the next page. Choose <strong>Next</strong> under Bids, Asks or your own orders to browse that list at the displayed block. Returning to the first page resumes live updates. One immediate buy looks through up to 1,024 asks and can fill up to 256 orders. Your own asks count toward the search and are skipped for payment. To cancel a known order without paging through your offers, choose <strong>Cancel order → Enter order ID</strong>. The wallet checks current ownership, price and remaining quantity before signing.</p>
 <p>The extension build instructions, release inventory and third-party notices accompany the fork. <a href="https://github.com/project-silt/wallet/blob/main/SILT.md" target="_blank" rel="noopener" aria-description="Opens in a new tab">Source and build guide</a></p>
-</article><footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#two-kinds-of-silt-address">Two kinds of Silt address</a><a href="#only-send-to-silt-addresses">Only send to Silt addresses</a><a href="#install-the-extension-and-create-an-account">Install the extension and create an account</a><a href="#choose-the-account-that-holds-your-funds">Choose the account that holds your funds</a><a href="#connect-to-a-network">Connect to a network</a><a href="#send-silt-or-alpha">Send SILT or alpha</a><a href="#read-the-portfolio">Read the portfolio</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#two-kinds-of-silt-address">Two kinds of Silt address</a><a href="#only-send-to-silt-addresses">Only send to Silt addresses</a><a href="#install-the-extension-and-create-an-account">Install the extension and create an account</a><a href="#choose-the-account-that-holds-your-funds">Choose the account that holds your funds</a><a href="#wallet-colours">Wallet colours</a><a href="#connect-to-a-network">Connect to a network</a><a href="#send-silt-or-alpha">Send SILT or alpha</a><a href="#read-the-portfolio">Read the portfolio</a></aside></div></body></html>

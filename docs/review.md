@@ -12,9 +12,9 @@ Anything not listed as done is **being built** or being checked:
 - **Public trading load.** Sustained public trading on the Alpha Market has not been tested.
 - **Independent security review.** Not yet done. [Security model](security.md) · [Security reporting](../SECURITY.md)
 
-## Earlier audits
+## Earlier internal reviews
 
-The three audits below were done on the founding (pre-v2) software. Features they mention that Silt v2 doesn't have are marked in each one. They show how the code was reviewed, not what Silt v2 does.
+The three internal reviews below were done on the founding (pre-v2) software. Features they mention that Silt v2 doesn't have are marked in each one. They show how the code was reviewed, not what Silt v2 does.
 
 - [Protocol and validator audit](audit-protocol.md)
 - [Practice networks, market demo and reference ledger](audit-reference.md)

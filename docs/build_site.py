@@ -368,7 +368,7 @@ def main():
         "exchange-integration": ("Exchange integration", "List SILT after Silt v2: nodes, addresses, deposits on finality and withdrawals."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
-        "review": ("Audit & readiness", "Public mainnet checks, local rehearsals and what each one proved."),
+        "review": ("Audit & readiness", "What has been checked and what is still open."),
     }
     tiles, group = "", None
     for slug, _, section in PAGES:
@@ -381,14 +381,13 @@ def main():
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
     home = '''<p class="notice"><strong>Silt v2 launches December 19.</strong> Until then, try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
-    home += ('<h2 class="section-title">Stake SILT</h2><p><a href="stake-day-1.html">How to stake</a> · <a href="silt-consensus.html">How staking works</a></p>'
-             '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
+    ai_note = ('<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'
              '<p><strong>Never paste a seed phrase, password or key file into an agent</strong>, or into any chat. When a step asks for a '
              'password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything '
              'you paste can be stored or logged.</p>')
-    home += '<h2 class="section-title">Explore the docs</h2>'+tiles
+    home += '<h2 class="section-title">Explore the docs</h2>'+tiles+ai_note
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"llms.txt", "notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
     expected.update(keep_published_links())

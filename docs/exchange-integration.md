@@ -188,14 +188,14 @@ For an exchange this means: watch `spec_version`, refresh metadata after each up
 
 ## Integration checklist
 
-- [ ] Node from the signed v2 release, archive mode, genesis hash checked against the signed value (`mainnet-genesis.json` and its `.sig`)
-- [ ] Address validation: `5…` (SS58 prefix 42, 32 bytes, checksum) or `silt_` converted to `5…`; reject `tao_`, other prefixes, hex and `0x`
-- [ ] Deposit addresses and hot wallet: fixed ML-DSA-65 accounts
-- [ ] Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
-- [ ] Alert and pause crediting when the finalized head lags by more than 10 minutes
-- [ ] Withdrawals: `transfer_keep_alive`, mortal era, fee quoted with `payment_queryInfo`, completed only when finalized
-- [ ] Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum
-- [ ] Runtime upgrade monitoring through `spec_version`
+- Node from the signed v2 release, archive mode, genesis hash checked against the signed value (`mainnet-genesis.json` and its `.sig`)
+- Address validation: `5…` (SS58 prefix 42, 32 bytes, checksum) or `silt_` converted to `5…`; reject `tao_`, other prefixes, hex and `0x`
+- Deposit addresses and hot wallet: fixed ML-DSA-65 accounts
+- Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
+- Alert and pause crediting when the finalized head lags by more than 10 minutes
+- Withdrawals: `transfer_keep_alive`, mortal era, fee quoted with `payment_queryInfo`, completed only when finalized
+- Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum
+- Runtime upgrade monitoring through `spec_version`
 
 ## Credits
 
