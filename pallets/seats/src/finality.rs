@@ -46,6 +46,12 @@ impl<T: Config> Pallet<T> {
     pub(crate) fn apply_certificate(cert: &FinalityCertificate, signers: &[SeatId]) {
         let slot = CurrentSlot::<T>::get();
         LastNoted::<T>::put((cert.target_number, cert.target_hash, slot));
+        // W7 SR-5: the stalled set finalized again before a forced change took effect, so
+        // the force is no longer needed. Its set id stays used (`LastDrawnSetId`).
+        if let Some((set_id, _, _)) = PendingForced::<T>::take() {
+            LastDrawnSetId::<T>::mutate(|l| *l = (*l).max(set_id));
+            Self::deposit_event(Event::StallRecoveryCancelled { set_id });
+        }
         let epoch = CurrentEpoch::<T>::get();
         if let Some(members) = Committee::<T>::get(cert.set_id) {
             let mut bits = SetParticipation::<T>::get(cert.set_id)

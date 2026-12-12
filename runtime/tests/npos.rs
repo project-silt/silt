@@ -734,10 +734,18 @@ fn of_two_validators_the_banned_one_leads_nothing_and_the_next_set_is_the_other_
             tries += 1;
             assert!(tries < 40, "Bob never became eligible");
         }
-        // Let the committee with both seats become the current set.
-        finish_session_finalizing(&both);
-        let set_before = pallet_silt_seats::CurrentSetId::<Runtime>::get();
-        assert_eq!(pallet_silt_seats::Committee::<Runtime>::get(set_before).unwrap().len(), 2);
+        // Let the committee with both seats become the current set. Bob joins the committee
+        // only once he has produced (W7 SR-4: a new validator joins finality a session later).
+        let mut tries = 0;
+        let set_before = loop {
+            finish_session_finalizing(&both);
+            let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+            if pallet_silt_seats::Committee::<Runtime>::get(set).unwrap().len() == 2 {
+                break set;
+            }
+            tries += 1;
+            assert!(tries < 4, "the two-member set never took over");
+        };
 
         let schedule: Vec<_> = (1..=40u64)
             .map(|d| Seats::slot_leader(pallet_silt_seats::CurrentSlot::<Runtime>::get() + d).map(|l| l.0))
@@ -830,4 +838,92 @@ fn the_test_cutoff_build_is_named_as_a_test() {
     assert_eq!(&*node_subtensor_runtime::VERSION.impl_name, "silt-test-fast-limits");
     // R11-L1: set_code checks spec_name, so a release chain refuses this wasm.
     assert_eq!(&*node_subtensor_runtime::VERSION.spec_name, "silt-test-fast-limits");
+}
+
+// ---------------------------------------------------------------- stall recovery (rc12)
+
+/// Produce the next block at least `gap` slots after the last one, in the first slot whose
+/// leader is not in `offline`.
+fn produce_led_skipping(gap: u64, offline: &[SeatId]) -> SeatId {
+    let n = System::block_number() + 1;
+    let mut slot = pallet_silt_seats::CurrentSlot::<Runtime>::get().max(S0) + gap;
+    let (seat, key_gen, _) = loop {
+        if let Some(l) = Seats::slot_leader(slot) {
+            if !offline.contains(&l.0) {
+                break l;
+            }
+        }
+        slot += 1;
+    };
+    let parent = System::parent_hash();
+    let digest = sp_runtime::Digest { logs: vec![SiltPreDigest { slot, seat, key_gen }.to_digest_item()] };
+    Executive::initialize_block(&Header::new(n, Default::default(), Default::default(), parent, digest));
+    RuntimeCall::Timestamp(pallet_timestamp::Call::set { now: slot * SLOT_DURATION })
+        .dispatch(RuntimeOrigin::none())
+        .unwrap();
+    Executive::finalize_block();
+    seat
+}
+
+#[test]
+fn after_day_90_a_stall_with_one_of_three_offline_is_recovered_by_the_two_that_produce() {
+    // Day-90 gate 2 (deviation 14): three validators, Carol goes offline after day 90, so
+    // 2 of 3 can't reach the 3-of-3 threshold. After 48 h (57,600 slots) and 14,400 blocks
+    // with no checkpoint, Alice and Bob become the finality set by a forced change, and
+    // finalize alone.
+    ext().execute_with(|| {
+        run_to(1);
+        let one = dev_signer("//One");
+        let (bob_signer, carol_signer) = (dev_signer("//Bob-seat"), dev_signer("//Carol-seat"));
+        let bob = candidate("//Bob", 5_000, false);
+        let carol = candidate("//Carol", 5_000, false);
+        set_key(&bob, &bob_signer);
+        set_key(&carol, &carol_signer);
+        pallet_staking::ValidatorCount::<Runtime>::put(3);
+        let seat = |a: &AccountId| pallet_silt_seats::SeatOf::<Runtime>::get(a).unwrap();
+        let (a, b, c) = (seat(&alice()), seat(&bob), seat(&carol));
+        let all = [(a, 0, &one), (b, 0, &bob_signer), (c, 0, &carol_signer)];
+        let mut tries = 0;
+        loop {
+            finish_session_finalizing(&all);
+            let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+            if pallet_silt_seats::Committee::<Runtime>::get(set).unwrap().len() == 3 {
+                break;
+            }
+            tries += 1;
+            assert!(tries < 40, "the three-member set never took over");
+        }
+        let stalled = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+        assert_eq!(sp_silt_consensus::threshold(3), 3);
+
+        // Day 90: no upgrade can add this any more. Carol goes offline; nothing is noted.
+        System::set_block_number(npos::STEWARD_UNTIL);
+        let (noted, _, noted_slot) = pallet_silt_seats::LastNoted::<Runtime>::get();
+        let mut blocks = 0u32;
+        while pallet_silt_seats::PendingForced::<Runtime>::get().is_none() {
+            produce_led_skipping(2, &[c]);
+            blocks += 1;
+            assert!(blocks < 40_000, "no forced change");
+        }
+        let now = pallet_silt_seats::CurrentSlot::<Runtime>::get();
+        assert!(now >= noted_slot + 57_600, "not before 48 h: slot {now}");
+        assert!(System::block_number() as u32 >= npos::STEWARD_UNTIL as u32);
+        assert!(System::block_number() as u32 - noted >= 14_400);
+        let (forced, enact_at, base) = pallet_silt_seats::PendingForced::<Runtime>::get().unwrap();
+        assert!(forced > stalled);
+        assert_eq!(base.0, noted);
+        let mut members: Vec<SeatId> =
+            pallet_silt_seats::Committee::<Runtime>::get(forced).unwrap().iter().map(|m| m.0).collect();
+        members.sort();
+        let mut expected = vec![a, b];
+        expected.sort();
+        assert_eq!(members, expected);
+        while (System::block_number() as u32) < enact_at {
+            produce_led_skipping(1, &[c]);
+        }
+        assert_eq!(pallet_silt_seats::CurrentSetId::<Runtime>::get(), forced);
+        // Alice and Bob alone now finalize.
+        produce_led_skipping(1, &[c]);
+        assert_eq!(finalize_previous(&[(a, 0, &one), (b, 0, &bob_signer)]), 2);
+    });
 }

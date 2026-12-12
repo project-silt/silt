@@ -52,6 +52,14 @@ pub const BOND: Balance = 10_000_000_000;
 pub const SLOT_MS: u64 = 3_000;
 
 parameter_types! {
+    /// Automatic stall recovery in tests: off unless a test sets it.
+    pub static AutoStall: Option<crate::StallRules> = None;
+    pub static RecentSessions: Option<u32> = None;
+    /// Session-driven mode in tests: off unless a test sets it.
+    pub static SessionMode: bool = false;
+}
+
+parameter_types! {
     pub const ExistentialDeposit: Balance = ED;
     pub const SeatBond: Balance = BOND;
     pub const SlotDuration: u64 = SLOT_MS;
@@ -100,10 +108,12 @@ impl pallet_silt_seats::Config for Test {
     type SeatBond = SeatBond;
     type SlotDuration = SlotDuration;
     type OnBurn = RecordBurn;
-    type SessionDriven = frame_support::traits::ConstBool<false>;
+    type SessionDriven = SessionMode;
     type OnOffence = ();
     type OnAuthor = ();
     type OnValidatorKey = ();
+    type StallRecovery = AutoStall;
+    type RecentProducerSessions = RecentSessions;
     type WeightInfo = ();
 }
 
