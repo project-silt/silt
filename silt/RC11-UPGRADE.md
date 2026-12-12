@@ -34,7 +34,14 @@ mainnet v2 genesis embeds (H5-8).
   - **Outside builders:** at 3 GB with `JOBS=1`, expect the same two memory kills and resume
     with `REPRO_RUN` (`silt/REPRODUCIBLE.md` 1), or give the build 4 GB or more.
   - Still open before mainnet: RB-5 (an offline rebuild from the published sources archive)
-    and one build on a different machine (waiting for Lee).
+    and one build on a different machine (approved by Lee Dec 12, on a throwaway droplet).
+- **Python SDK (R10-M1), deferred until after launch.** sdk/python is not a Silt v2 client
+  yet; use siltcli. Regenerating its bindings from spec 504 drops the Swap, BetaBasket,
+  Crowdloan, EVM and other removed APIs that the SDK still uses (409 SDK tests fail, and two
+  PROTECTED_REGRESSION files stop importing). The binding gate (`runtime/tests/sdk_bindings.rs`,
+  which compares the bindings' `SPEC_VERSION` with the runtime) is **pending**: it's written
+  but not committed, and it lands with the SDK rework, after Lee approves the protected test
+  changes.
 
 | What | Hash | Covers |
 |---|---|---|

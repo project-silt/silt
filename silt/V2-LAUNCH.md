@@ -48,6 +48,7 @@ The **genesis file** comes after 400,000, built and checked by everyone.
 | Emission continuity: halving schedule offset so v2 continues at old height 400,000 | **Decide and build** |
 | Mainnet v2 chain spec, bootnodes, release packaging (signed, Linux x86-64 and ARM64) | **Missing** |
 | siltcli and wallet against v2 | Partly (siltcli-v2 branch) |
+| Python SDK (`sdk/python`) against v2 | **Not yet.** sdk/python is not a Silt v2 client yet; use siltcli. Its bindings predate the v2 strip (R10-M1); the rework comes after launch |
 | Docs and site: "v2 starts after block 400,000; install by Dec 18" | **Missing** |
 
 ## Day-by-day
@@ -116,6 +117,8 @@ The switch goes in this order. **Each droplet step needs Lee's OK at the time.**
 - **Clients:** siltcli's mainnet network entry uses `wss://rpc.siltnetwork.org` as its
   primary. siltapp, the wallet and the docs say `rpc.siltnetwork.org` is v2 from block 400,001
   and point v1 history to `v1-rpc.siltnetwork.org`.
+- **Python SDK:** sdk/python is not a Silt v2 client yet; use siltcli. Its generated
+  bindings still describe removed pallets (R10-M1, after launch).
 - **Rollback:** if v2 is no-go after the cut-over, move the `rpc.siltnetwork.org` DNS record
   back to silt-relay-admin (v1), with Lee's OK.
 
