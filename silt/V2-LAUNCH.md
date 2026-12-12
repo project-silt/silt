@@ -196,7 +196,11 @@ both published files. The relaunch file is signed only after the same isolated-n
 
 **Relaunch: the old database and the signing watermark (H5-3).**
 
-Why the watermark must be set aside, from the code:
+**These steps are for ONE genesis validator (H5-6).** That is v2's launch set: the founder's
+validator only. A relaunch with several genesis validators needs its own procedure, decided
+and rehearsed before such a relaunch: see the end of this section.
+
+Why the watermark is set aside, from the code:
 - Every signature a seat key makes commits to the chain's genesis hash, so signatures from
   two chains can't be confused:
   - block seals sign `("silt/seal/v1", genesis, pre-seal hash)`
@@ -218,9 +222,16 @@ Why the watermark must be set aside, from the code:
   the key, not for a chain.
   - Seal slots are wall-clock time, so they keep rising across chains.
   - Set and round start again at `(0, 1)` on the new chain.
-  - **Keeping the old watermark therefore stops the key from voting on the new chain.** The
-    node logs "not voting in set 0 round N: the key's watermark is at or above it". It still
-    seals blocks, but nothing finalizes.
+  - **Keeping the old watermark (H5-5)** is safe, but how the key behaves depends on the
+    old set:
+    - If the old set is **above 0**, the key gets **no voter** on the new chain. The node logs
+      "seat N: its key's watermark is in a later set than 0; not voting in this set". It
+      still seals blocks, but nothing finalizes until the new chain reaches that set, which
+      may be never.
+    - If the old set is **0**, the voter starts above the old round and does vote. Finality
+      works.
+  - The procedure moves the watermark aside in both cases, so the new chain starts from a
+    known state.
 - Resetting it for the new chain is safe for the reasons above, as long as the key never
   signs on the old chain again.
 
@@ -238,6 +249,19 @@ The steps:
 3. **Start on a fresh base path.**
    - Make the new keystore folder `<new base>/chains/<chain id>/seat-keys` (mode 700).
    - Copy only the key file `mldsa65-<hash>.json` (mode 600), **not** the `.watermark`.
+   - **Copy the network key as well (H5-4).** Without `--node-key` or `--node-key-file`, the
+     node's libp2p identity is `<base>/chains/<chain id>/network/secret_ed25519`, so it
+     moved with the base path.
+     - A node started with `--validator` **refuses to start** without that file
+       (`NetworkKeyNotFound`, sc-cli `node_key_params.rs`). Every other role silently makes
+       a new one, which gives it a new peer ID.
+     - The peer ID is not tied to a chain, so copy the file (mode 600) to
+       `<new base>/chains/<chain id>/network/secret_ed25519`. The validator keeps its peer
+       ID, and every peer's `--reserved-nodes` and `--bootnodes` still work.
+     - Do the same for each rpc or observer node that others name as a boot node.
+     - If the network key is missing, start with `--unsafe-force-node-key-generation` once,
+       then update every peer that names the old peer ID.
+     - On a node started with `--node-key-file <path>`, nothing moves: keep the flag.
 4. **Start once with `--first-use-of-key=i-have-fenced-the-primary`.** "Fenced" here means
    step 1.
    - The key listens for 65 s, then sets its floor at the highest slot and round it has seen
@@ -247,9 +271,27 @@ The steps:
      so the flag no longer matters, but it must not stay in the unit.
 5. **Check:**
    - `chain_getBlockHash(0)` is the new genesis.
+   - The local peer ID in the log is unchanged.
+   - The log shows "First use of a key without a watermark", then no "not voting" and no
+     "later set" line.
    - The finalized height rises.
-   - The new watermark shows set 0 and a small round.
+   - The new watermark shows set 0 and a small round. For one validator, W7 checked the
+     floor is set 0 round 2, and the voter starts at round 3.
    - Restart once without the flag and check finality continues.
+
+**Several genesis validators (to be decided before such a relaunch).** Don't start several
+validators by first use at the same time.
+- A first-use key raises its floor with every verified vote it sees until its own first
+  vote, and adds a margin of 2 rounds.
+- So one validator's vote can push another's floor past the round it is in, and they can
+  stall each other.
+- The likely procedure is to give every key a **zero watermark** before the first start,
+  instead of first use. That is 24 zero bytes in `mldsa65-<hash>.watermark` (mode 600), the
+  same file `seat-key generate` writes.
+  - It is safe for the same reason: no signature from the old chain verifies on the new one.
+  - Each key must still run on exactly one node.
+  - It has not been rehearsed. Rehearse it on a multi-validator test chain before relying on
+    it.
 
 ## Operator flags (Dec 12)
 
