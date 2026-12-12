@@ -141,7 +141,7 @@ The v2 genesis hash is signed with the same key and format as the code release:
   URLs built in; siltnetwork.org sends `Access-Control-Allow-Origin: *`), with copies on the
   GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt.
 - **Checked by:** Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)` with
-  `genesis`.
+  `genesis_hash`.
 - **SG-2: rehearsals are NEVER signed with the release key.** They (H5 included) use a test
   key and the format `silt-rehearsal-genesis-v1`; the tool picks it for any
   `silt-v2-rehearsal…` chain and refuses to name the file `mainnet-genesis*`.
