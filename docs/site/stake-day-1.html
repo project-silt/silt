@@ -23,13 +23,12 @@
 <p>Silt's next version starts around December 19, 2026. From then on, all new SILT goes to the validators who run the chain and the people who back them by staking. <strong>Staking</strong> means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. Here's how to be staking from the first day.</p>
 <p><em>Small print: the next version (Silt v2) starts at block 400,001, right after the last mined block, 400,000.</em></p>
 <h2 id="before-december-19-keep-your-silt-in-an-account-you-control">Before December 19: keep your SILT in an account you control</h2>
-<p>Mine or hold your SILT in an account made with today's tools: <a href="join.html#install-siltcli-optional">siltcli 1.0.0rc5</a> (the command-line tool) or <a href="browser-wallet.html">Silt Wallet 3.x</a>. These are Silt v1 accounts. Keep the account's recovery phrase or backup file safe. You'll need it on launch day.</p>
-<p><strong>Silt Wallet 4.1 is coming before December 19; install it when it's released</strong> (being built). Silt Wallet 3 can only connect to <code>rpc.siltnetwork.org</code>, so it stops showing balances when that address switches to the next version on December 19. Your keys and recovery phrases are not affected. Import them into the new Silt Wallet (version 4).</p>
-<p>The new Silt Wallet is out now on the <a href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chrome Web Store</a> (Firefox coming soon). You can install it early and import your account to check the address. It can't send or stake until the next version of Silt starts on December 19, so keep using Silt Wallet 3 or siltcli to send SILT until then.</p>
+<p>Mine or hold your SILT in an account made with your current Silt Wallet or the <a href="join.html#install-siltcli-optional">command-line tool</a>. Keep the account's recovery phrase or backup file safe. You'll need it on launch day.</p>
+<p><strong>Get the new Silt Wallet.</strong> It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Your current Silt Wallet stops showing balances on December 19, so install the new one before then. Your keys and recovery phrases are not affected: you import them into the new wallet.</p>
 <h2 id="launch-day-open-your-account-in-the-new-silt-wallet">Launch day: open your account in the new Silt Wallet</h2>
 <ol>
-<li>Install the new Silt Wallet from the <a href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chrome Web Store</a>. Firefox is coming soon. If you already imported your account early, skip to <a href="#stake">Stake</a>.</li>
-<li>Choose <strong>Import an account</strong>, then <strong>Silt v1 phrase</strong>. If you have a Silt Wallet 3.x backup file instead, choose <strong>3.x backup file</strong>.</li>
+<li>Install the new Silt Wallet from the <a href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chrome Web Store</a> if you haven't yet. Firefox is coming soon. If you already imported your account, skip to <a href="#stake">Stake</a>.</li>
+<li>Choose <strong>Import an account</strong>, then <strong>Silt v1 phrase</strong>. If you have a backup file from your current wallet instead, choose <strong>3.x backup file</strong>.</li>
 <li>Enter the same 24 words, or choose the same backup file and type its password.</li>
 </ol>
 <p>You get the same address with the same balance. Every account that held SILT, a pending mining reward or a bond at the end of mining carries over.</p>
@@ -48,9 +47,9 @@
 <p>Rewards are paid in daily rounds (24 hours each). Your stake counts from the next round, so staking on day one earns from the first round.</p>
 <p>People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, you give up that round's reward. <a href="silt-consensus.html">How staking works in the next version</a></p>
 <h2 id="two-kinds-of-silt-address">Two kinds of Silt address</h2>
-<p>Accounts made with Silt Wallet 4 have an address that starts with <code>silt_</code>. Accounts from before Silt v2 (Silt Wallet 3 or the v1 command-line tool) keep their address that starts with <code>5</code>. Both work the same way: you can send to, receive at, stake and trade from either one.</p>
+<p>Accounts made with the new Silt Wallet have an address that starts with <code>silt_</code>. Accounts from before the next version (your current Silt Wallet or the command-line tool) keep their address that starts with <code>5</code>. Both work the same way: you can send to, receive at, stake and trade from either one.</p>
 <h2 id="only-send-to-silt-addresses">Only send to Silt addresses</h2>
-<p>Some other networks also use addresses that start with <code>5</code>, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use Silt Wallet 4, it starts with <code>silt_</code>.</p>
+<p>Some other networks also use addresses that start with <code>5</code>, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address. If they use the new Silt Wallet, it starts with <code>silt_</code>.</p>
 <h2 id="keep-your-phrase-safe">Keep your phrase safe</h2>
 <ul>
 <li>Never reuse a recovery phrase from another chain.</li>

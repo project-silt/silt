@@ -2,9 +2,7 @@
 
 > **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet v2 and siltcli v2 before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
 
-**The new Silt Wallet is out** on the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox is coming soon. It can't send or stake until the next version of Silt starts on December 19, so keep Silt Wallet 3 for sending SILT until then.
-
-**Using Silt Wallet 3?** It won't update itself. Keep your recovery phrase or backup file, then import it into the new wallet: same address, same balance. Silt Wallet 3 can only connect to `rpc.siltnetwork.org`, so it stops showing balances when that address switches to the next version on December 19. Your keys and recovery phrases are not affected. **Silt Wallet 4.1 is coming before December 19; install it when it's released** (being built). Guide: [Stake on day one](stake-day-1.md).
+**Get the new Silt Wallet.** It works on the test network now and connects to Silt by itself on December 19. It is in Chrome Web Store review and should be released in the next few days (being built). Firefox is coming soon. Your current Silt Wallet can't send or stake on the new version, and it stops showing balances on December 19, because it can only connect to `rpc.siltnetwork.org`. Your keys and recovery phrases are not affected: keep your recovery phrase or backup file, then import it into the new wallet (same address, same balance). Guide: [Stake on day one](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
