@@ -7,7 +7,7 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 ## Key facts
 
 - Mainnet launch: December 4, 2026, with zero SILT. No presale, no founder allocation.
-- How to get SILT now: mine it. Mining is the only source of new SILT until block 400,000.
+- How to get SILT: receive it from a holder or apply for a SILT grant. Silt began as a mined chain; about 100,000 SILT were mined before staking took over.
 - Current release: v47, tag silt-mainnet-v47-linux, runtime silt-pq spec 47, Linux x86-64 and ARM64 (Mac and Windows through Docker). REQUIRED before block 300,000. It replaces v46; do not install v46. Manifest SHA-256 5611970d4afeffc6f22ec03bbe8e865c94771827cf3d0fedebd750cf7f5da24c.
 - Genesis hash: 0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 - Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
@@ -44,15 +44,13 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 
 ### Take part
 
-- [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v47, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
-- [Run a node](https://siltnetwork.org/docs/launch.html): v47 operators, upgrades, checkpoints and backups.
+- [Run a node](https://siltnetwork.org/docs/launch.html): Silt v2 observer, RPC and chain-validator nodes (v2 release and bootnodes published December 15, being built).
 - [SILT grants](https://siltnetwork.org/docs/silt-grants.html): SILT to stake in Silt v2; who can apply, what recipients do, how to apply.
 
 ### Use Silt
 
-- [Stake on day one](https://siltnetwork.org/docs/stake-day-1.html): before December 19, hold SILT in a Silt v1 account (siltcli 1.0.0rc5 or Silt Wallet 3.x) and keep its phrase or backup; Silt Wallet 4 is on the Chrome Web Store (https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib; Firefox coming soon) and can import a v1 phrase or 3.x backup now, but can't send or stake until Silt v2 starts on December 19. On launch day, import the same phrase or 3.x backup into Silt Wallet 4 (same address and balance), then Stake tab, at least 1 SILT, tick the validator, confirm both steps, keep a little SILT for fees. Nominations count from the next 24-hour era; nominators are never slashed and can unstake anytime.
+- [Stake on day one](https://siltnetwork.org/docs/stake-day-1.html): for someone new to Silt: install the new Silt Wallet (works on the test network now, connects to Silt by itself on December 19, in Chrome Web Store review, being built), get SILT (a grant or from a holder), stake at least 1 SILT behind a validator. Staking starts when Silt v2 is live on December 19.
 - [Browser wallet](https://siltnetwork.org/docs/browser-wallet.html): install, create or restore an account, stake and trade in the browser.
-- [siltcli](https://siltnetwork.org/docs/siltcli.html): create an account, check balances and mining rewards, and send SILT from a terminal.
 - [Alpha Market](https://siltnetwork.org/docs/alpha-markets.html): how alpha/SILT order books work (bids, asks, partial fills), practised on a local network.
 
 ### Build
@@ -78,3 +76,11 @@ Facts as of December 9, 2026. Heights are fixed. Dates are estimates at 3 second
 ## Credits
 
 Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book design, no code copied); Parity Technologies (Substrate, Aura, GRANDPA).
+
+### Archive: Silt v1
+
+- [Archive: Silt v1](https://siltnetwork.org/docs/archive-v1.html): mining and v1 pages kept for reference.
+- [Mine SILT (archive)](https://siltnetwork.org/docs/join.html): how mining worked on the v1 chain.
+- [v1 node notes](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
+- [siltcli for Silt v1](https://siltnetwork.org/docs/siltcli.html): the founding command-line tool.
+- [Wallet 3 and v1 accounts](https://siltnetwork.org/docs/archive-wallet-3.html): moving a v1 account to the new wallet.

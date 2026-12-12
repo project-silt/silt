@@ -1,0 +1,8 @@
+# Archive: Silt v1
+
+Silt began as a mined chain. About 100,000 SILT were mined before staking took over on December 19, and everyone's SILT and address carried over. These pages are kept for reference. A new visitor doesn't need them: start with [Stake on day one](stake-day-1.md) and [Silt Wallet](browser-wallet.md).
+
+- [Mine SILT (archive)](join.md): how to run a miner on the v1 chain, with the v47 download, sync and upgrade steps.
+- [v1 node notes (v47)](archive-v47-node.md): what a v47 node did at each block height, upgrading an older node, checkpoints and how node upgrades were approved.
+- [siltcli for Silt v1](siltcli.md): the founding command-line tool. A new command-line tool for Silt v2 is being built.
+- [Silt Wallet 3 and moving a v1 account](archive-wallet-3.md): what happens to Wallet 3 on December 19 and how to import a v1 account into the new wallet.

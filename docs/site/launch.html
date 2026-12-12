@@ -19,108 +19,21 @@
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Understand Silt</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="silt-consensus.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><p class="nav-group">Take part</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="launch.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><a href="silt-grants.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg>SILT grants</a><p class="nav-group">Use Silt</p><a href="stake-day-1.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 20h16 M7 16V9 M12 16V5 M17 16v-4"/></svg>Stake on day 1</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="wallet-privacy.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Wallet privacy</a><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><a href="exchange-integration.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 8h14l-3-3 M20 16H6l3 3"/></svg>Exchange integration</a><p class="nav-group">Trust and governance</p><a href="governance.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z"/></svg>Governance</a><a href="security.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>Run a node</span></div><article><h1 id="run-a-node">Run a node</h1>
-<p>This page is for people who run a Silt mainnet node: an observer that follows the chain, a miner, or a node that serves RPC. To start mining from scratch, follow <a href="join.html">Mine SILT</a>. It covers download, verification and the first sync step by step.</p>
-<p><strong>Silt Wallet 4.1 is coming before December 19; install it when it's released</strong> (being built). Silt Wallet 3 can only connect to <code>rpc.siltnetwork.org</code>, so it stops showing balances when that address switches to Silt v2 on December 19. Your keys and recovery phrases are not affected. Import them into Silt Wallet 4.</p>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Understand Silt</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="silt-consensus.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><p class="nav-group">Take part</p><a href="stake-day-1.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 20h16 M7 16V9 M12 16V5 M17 16v-4"/></svg>Stake on day 1</a><a href="launch.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><a href="silt-grants.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg>SILT grants</a><p class="nav-group">Use Silt</p><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="wallet-privacy.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Wallet privacy</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><a href="exchange-integration.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 8h14l-3-3 M20 16H6l3 3"/></svg>Exchange integration</a><p class="nav-group">Trust and governance</p><a href="governance.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z"/></svg>Governance</a><a href="security.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg>Security model</a><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a><p class="nav-group">Archive: Silt v1</p><a href="archive-v1.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v4H3z M5 9v10h14V9 M9 13h6"/></svg>Archive: Silt v1</a><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT (archive)</a><a href="archive-v47-node.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v4H3z M5 9v10h14V9 M9 13h6"/></svg>v1 node notes</a><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli for Silt v1</a><a href="archive-wallet-3.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v4H3z M5 9v10h14V9 M9 13h6"/></svg>Wallet 3 and v1 accounts</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>Run a node</span></div><article><h1 id="run-a-node">Run a node</h1>
+<p>This page is for people who run a Silt node: one that follows the chain, one that serves RPC, or a chain validator. Silt v2 starts around December 19, 2026, and its node release and bootnode list are published on December 15 (being built). Until then, this page says what to expect; the v2 release's notes have the exact commands.</p>
 <h2 id="use-an-ai-agent">Use an AI agent</h2>
-<p>You can have an AI coding agent, such as <a href="https://claude.com/claude-code" target="_blank" rel="noopener" aria-description="Opens in a new tab">Claude Code</a>, walk through running and upgrading your node with you. It can run the commands, read the output and fix problems as they come up. Point it at <a href="https://siltnetwork.org/llms.txt">siltnetwork.org/llms.txt</a> first. That file lists Silt's key facts and pages in plain text.</p>
+<p>You can have an AI coding agent, such as <a href="https://claude.com/claude-code" target="_blank" rel="noopener" aria-description="Opens in a new tab">Claude Code</a>, walk through running your node with you. It can run the commands, read the output and fix problems as they come up. Point it at <a href="https://siltnetwork.org/llms.txt">siltnetwork.org/llms.txt</a> first. That file lists Silt's key facts and pages in plain text.</p>
 <p><strong>Never paste a seed phrase, password or key file into an agent</strong>, or into any chat. When a step asks for a password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything you paste can be stored or logged.</p>
-<h2 id="key-facts">Key facts</h2>
-<table>
-<thead>
-<tr>
-<th>Item</th>
-<th>Value</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Current release</td>
-<td>v47 (<code>silt-mainnet-v47-linux</code>), runtime <code>silt-pq</code> spec 47, source commit <code>f6e9248b1289ce44056b0a1a029842596264f07a</code>. Required before block 300,000. It replaces v46.</td>
-</tr>
-<tr>
-<td>Platforms</td>
-<td>Linux x86-64 and ARM64. The launcher picks the right binary.</td>
-</tr>
-<tr>
-<td>Launcher</td>
-<td><code>python3 artifacts/run-scp-node.py --base-path DB --state STATE [--mine-to ADDRESS]</code></td>
-</tr>
-<tr>
-<td>Requirements</td>
-<td>Python 3.9 or later. OpenSSL 3.5 or later to verify the release.</td>
-</tr>
-<tr>
-<td>Database</td>
-<td>Archive mode (full state history and all block bodies)</td>
-</tr>
-<tr>
-<td>Ports</td>
-<td>TCP 30333 for peers. RPC on loopback port 9944.</td>
-</tr>
-<tr>
-<td>Upgrade deadline</td>
-<td>Block 300,000, around December 15, 2026</td>
-</tr>
-<tr>
-<td>Checkpoints</td>
-<td>Blocks 61,233, 80,000, 82,000, 100,000 and 105,000. Reorganizations deeper than 100 blocks are refused.</td>
-</tr>
-</tbody>
-</table>
 <h2 id="kinds-of-node">Kinds of node</h2>
 <ul>
-<li><strong>Observer.</strong> Follows and checks the chain and serves RPC on your machine. Start the launcher without <code>--mine-to</code>.</li>
-<li><strong>Miner.</strong> An observer that also mines until block 400,000. Add <code>--mine-to ADDRESS</code>.</li>
-<li><strong>Founding validator.</strong> In v47, only the founding validator votes after block 400,001. Joining is closed until a later upgrade. In v47, <code>--join</code> and new bonds don't add a voter.</li>
-<li><strong>Don't bond.</strong> Don't use <code>siltcli participate</code> on the current chain. A bond gives no vote under v47, isn't needed and won't carry over to Silt v2 as anything special. Stake or nominate after Silt v2 launches. <a href="silt-consensus.html">Silt v2 consensus</a></li>
+<li><strong>Observer.</strong> Follows and checks the chain and serves RPC on your machine.</li>
+<li><strong>Archive, RPC and indexer node.</strong> Keeps full history for others to query. Run it with <code>--runtime-cache-size 8</code>. <a href="silt-consensus.html#archive-rpc-and-indexer-nodes">Details</a></li>
+<li><strong>Chain validator.</strong> Runs the chain and earns SILT for itself and the people who stake behind it. Silt v2 starts with one chain validator, run by the founder, and more join after testing. <a href="silt-consensus.html#starting-a-new-validator">How to start one safely</a> · <a href="silt-consensus.html">How validators are chosen</a></li>
 </ul>
-<p><strong>The founding validator</strong> is on the v46 roster, and its node keeps running with the founding key. Joining stays closed, so after block 400,001 it is the only voter until Silt v2. This was rehearsed on a local copy of the chain running the real v46 runtime: the founder finalized past block 400,012.</p>
-<p><strong>Why is joining closed in v47?</strong> An audit found that, with joining open, a single newcomer could stall finality on the current chain permanently. Closing it keeps the handoff safe. Open participation arrives with Silt v2's nominated proof of stake. <a href="silt-consensus.html">Silt v2 consensus</a></p>
-<h2 id="what-v47-does-at-each-height">What v47 does at each height</h2>
-<table>
-<thead>
-<tr>
-<th>Height</th>
-<th>What the node does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Up to 299,999</td>
-<td>Normal proof-of-work mining</td>
-</tr>
-<tr>
-<td>300,000</td>
-<td>The bridge: the chain installs the v47 runtime. Nodes on v46 or older stop following the chain here.</td>
-</tr>
-<tr>
-<td>400,000</td>
-<td>The last mined block. The launcher reads this block's hash from your own node, checks its proof of work and the founding commitment, then saves it.</td>
-</tr>
-<tr>
-<td>400,001 onward</td>
-<td>Blocks are finalized by validators instead of being mined, on the same database. The plan is for Silt v2 to take over here. If v2 isn't live yet, the founding validator finalizes as a bridge with no block reward, so supply stays at 100,000 SILT. <a href="roadmap.html">The plan</a></td>
-</tr>
-</tbody>
-</table>
-<h2 id="upgrade-an-older-node">Upgrade an older node</h2>
-<ol>
-<li>Verify the v47 release as in <a href="join.html#step-1-download-and-verify-the-release">Step 1 of the mining guide</a>.</li>
-<li>Stop your old node cleanly. Keep its database.</li>
-<li>Start v47 with the same database folder: <code>python3 artifacts/run-scp-node.py --base-path &quot;$OLD_DB&quot; --state &quot;$STATE&quot;</code>. Add <code>--mine-to</code> with your existing address if you mine.</li>
-<li>Check that the genesis hash and peer count are right, as shown in <a href="join.html#step-3-sync-the-chain">Step 3</a>.</li>
-</ol>
-<p>If you move a database to a new machine and the node is a bootnode, keep its network identity so others can still reach it.</p>
-<h2 id="mined-history-checkpoints-and-the-reorg-limit">Mined-history checkpoints and the reorg limit</h2>
-<p>v47 rejects any chain that disagrees with blocks 61,233, 80,000, 82,000, 100,000 and 105,000. It also refuses any branch that would replace more than its last 100 blocks.</p>
-<p><strong>Why?</strong> In proof of work, the chain with the most work wins. Someone with a lot of rented CPU could mine a longer chain in private and publish it, which would erase blocks and rewards that everyone else considered settled. Checkpoints make the history up to those heights final for every v47 node, and the reorg limit caps how much recent history a private chain could replace.</p>
-<p><strong>If your node was cut off.</strong> 100 blocks is about 5 minutes. A node that was cut off for longer while it kept mining, or while it followed a small group of peers, can end up on its own branch, and it will then refuse the network's branch. To recover, stop it and run <code>silt-sdk-node revert --chain &lt;spec&gt; --base-path &lt;db&gt; &lt;N&gt;</code>, with N larger than the number of blocks it added on its own. Then start it again. It resyncs from peers.</p>
-<h2 id="restarts-and-backups">Restarts and backups</h2>
-<p>The launcher restarts the node if it crashes. Keep <code>--base-path</code> and <code>--state</code> on persistent storage and use the same folders each time. To back up, stop the node, copy both folders together, then start it again. A fresh node can always resync from peers, so the database is a convenience, not a secret. Your wallet key is the thing that must be backed up. <a href="join.html#step-2-get-a-payout-address">Wallet backups</a></p>
+<p>Sync a new node from the bootnodes listed in the v2 release, not over RPC and not from other new nodes. Keep your database and node key on persistent storage, and back up your wallet's recovery phrase: that is the one thing that can't be recovered from the network.</p>
 <h2 id="how-upgrades-are-approved">How upgrades are approved</h2>
-<p>The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code (today the founder holds all three, and in Silt v2 the keys switch off at v2 block 2,592,000; <a href="governance.html">Governance</a>), and the upgrade activates at a fixed height announced in advance. Block 300,000 is the exception: during mining, the signed node release itself carries the new runtime and installs it at that height, which is why every node must run v47 before then. Node releases are signed by the release key. Before installing one, check its signature and manifest hash. <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux" target="_blank" rel="noopener" aria-description="Opens in a new tab">v47 release notes</a></p>
+<p>The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. In Silt v2 the keys switch off at v2 block 2,592,000. <a href="governance.html">Governance</a></p>
 <p><strong>Why stewards?</strong> An unscheduled or unsigned change to the rules would be a way to take over the chain. Requiring a signed, published, scheduled upgrade gives every operator time to check the code and decide before it runs.</p>
-<h2 id="history">History</h2>
-<p>Mainnet's genesis, its original launch procedure and the founding release (v1) are kept for reference. <a href="https://github.com/project-silt/silt/blob/182fb6f6ba62049ae593bd4d335210d4679f2ebf/docs/launch.md" target="_blank" rel="noopener" aria-description="Opens in a new tab">Original launch procedure</a> · <a href="https://github.com/project-silt/silt/releases" target="_blank" rel="noopener" aria-description="Opens in a new tab">All releases</a></p>
-</article><footer><a href="notices.html">Licenses and notices</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#key-facts">Key facts</a><a href="#kinds-of-node">Kinds of node</a><a href="#what-v47-does-at-each-height">What v47 does at each height</a><a href="#upgrade-an-older-node">Upgrade an older node</a><a href="#mined-history-checkpoints-and-the-reorg-limit">Mined-history checkpoints and the reorg limit</a><a href="#restarts-and-backups">Restarts and backups</a><a href="#how-upgrades-are-approved">How upgrades are approved</a><a href="#history">History</a></aside></div></body></html>
+<h2 id="older-material">Older material</h2>
+<p>The mined v1 chain's node notes are kept in the <a href="archive-v1.html">archive</a>.</p>
+</article><footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#kinds-of-node">Kinds of node</a><a href="#how-upgrades-are-approved">How upgrades are approved</a><a href="#older-material">Older material</a></aside></div></body></html>
