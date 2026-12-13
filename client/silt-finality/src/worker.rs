@@ -1165,6 +1165,7 @@ mod behind_tests {
             .collect()
     }
 
+    // PROTECTED_REGRESSION: W7 KR-1, a key rotation must not stop the seat voting in the set that still holds its old key (finality stops); changes require explicit human approval.
     #[test]
     fn kr1_the_old_key_votes_in_the_old_set_after_the_new_key_is_active() {
         let (old, new, old_set, new_set) = key_change_sets();
@@ -1179,6 +1180,7 @@ mod behind_tests {
         assert_eq!(voting_in(&mine, &new_set), vec![(1, new.key_hash())]);
     }
 
+    // PROTECTED_REGRESSION: W7 KR-2, with both key files a seat signs once per set with the matching key (duplicate signer, invalid certificate); changes require explicit human approval.
     #[test]
     fn kr2_with_both_key_files_each_set_gets_one_vote_from_the_right_key() {
         let (old, new, old_set, new_set) = key_change_sets();
