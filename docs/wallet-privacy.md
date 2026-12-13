@@ -8,7 +8,7 @@ The extension stores account names, public addresses, network settings and pendi
 
 You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing an account with a private key. An exported backup remains wherever you saved it until you delete it.
 
-If you press Copy the words while creating an account, the browser asks whether the wallet may read and change what you copy. If you allow it, the wallet checks your clipboard once, 60 seconds later, and clears it if the recovery phrase is still there. It then gives the permission back. It doesn't store or send what it finds. If you refuse, or close the browser before the 60 seconds are up, the words stay on the clipboard until you clear it. Other apps can read what you copy, and clipboard history or sync may keep a copy that the wallet can't clear.
+If you press Copy the words, the wallet puts your recovery phrase on the clipboard, as any copy does. It can't read your clipboard and doesn't clear it, so clear it yourself after pasting. Other apps can read what you copy, and clipboard history or sync may keep a copy.
 
 ## When you connect
 
