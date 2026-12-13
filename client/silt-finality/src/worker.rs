@@ -24,7 +24,7 @@ use sp_blockchain::HeaderMetadata;
 use sp_core::H256;
 use sp_runtime::traits::{Block as BlockT, Header as HeaderT};
 use sp_silt_consensus::{
-    FinalityCertificate, KeyGen, SeatId, SeatState, SiltConsensusApi, Signer, check_in_payload, context,
+    FinalityCertificate, KeyGen, KeyHash, SeatId, SeatState, SiltConsensusApi, Signer, check_in_payload, context,
 };
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
@@ -143,6 +143,29 @@ pub fn seats_in_set<T>(mine: &[(SeatId, KeyGen, T, SeatState)], set: &SetInfo) -
         .collect()
 }
 
+/// W7 KR-1/KR-2: the local keys that are members of `set`, matched by **key hash**, each
+/// tagged with that member's key generation. `seats_for_keys` reports a seat's *current*
+/// generation for every key the node holds, so after a key change the old key (still a member
+/// of the old committee, which must finalize the change block) looked like the new
+/// generation and never voted; with both key files present, both looked like it and the seat
+/// voted twice. Here a key belongs to a member only if it is that member's key, so each
+/// member has at most one local signer.
+pub fn members_by_key<K: Clone>(
+    mine: &[(SeatId, KeyGen, K, SeatState)],
+    set: &SetInfo,
+    key_hash: impl Fn(&K) -> KeyHash,
+) -> Vec<(SeatId, KeyGen, K, SeatState)> {
+    set.members
+        .iter()
+        .filter_map(|(ms, mkg, mkey)| {
+            let want = mkey.key_hash();
+            mine.iter()
+                .find(|(s, _, k, _)| s == ms && key_hash(k) == want)
+                .map(|(s, _, k, st)| (*s, *mkg, k.clone(), *st))
+        })
+        .collect()
+}
+
 /// Convert a certificate to a GRANDPA compact commit.
 pub fn cert_to_compact(cert: &FinalityCertificate) -> CompactCommit<H256, Number, sp_silt_consensus::Signature, SeatId> {
     CompactCommit {
@@ -154,7 +177,8 @@ pub fn cert_to_compact(cert: &FinalityCertificate) -> CompactCommit<H256, Number
 }
 
 /// Local seats: `(seat, key_gen, signer, state)` for every key in the keystore that the
-/// chain knows.
+/// chain knows. `key_gen` is the seat's *current* generation, whichever key it is: to vote,
+/// match keys to a set with [`members_by_key`] (W7 KR-1).
 pub fn local_seats<B, C>(client: &C, at: H256, keystore: &SeatKeystore) -> Vec<(SeatId, KeyGen, Arc<Signer>, SeatState)>
 where
     B: BlockT<Hash = H256>,
@@ -313,7 +337,9 @@ where
             api.committee(info.best_hash, n).ok().flatten().and_then(|m| SetInfo::new(n, m)).map(Arc::new)
         });
 
-        let mine = local_seats(&*client, info.best_hash, &keystore);
+        // W7 KR-1/KR-2: by key hash, with each member's own key generation (see
+        // `members_by_key`); the generation filters below then match exactly these.
+        let mine = members_by_key(&local_seats(&*client, info.best_hash, &keystore), &set, |s| s.key_hash());
         // Only seats of this set: a node with keys but no seat here only observes, and an
         // observer asks for no catch-ups (val8 asked every peer, every few seconds).
         net.validator.set_own_seats(seats_in_set(&mine, &set));
@@ -1084,5 +1110,96 @@ mod behind_tests {
         assert!(seats_in_set(&[(7, 0, (), st)], &set).is_empty(), "a seat outside the set");
         assert!(seats_in_set(&[(0, 1, (), st)], &set).is_empty(), "an old key generation");
         assert_eq!(seats_in_set(&[(0, 0, (), st)], &set), [0].into());
+    }
+
+    /// W7 KR-1/KR-2: seat 1 changes its key from generation 0 (`old`) to 1 (`new`). Set 3 is
+    /// the old committee (it must still finalize the change block), set 4 the new one.
+    /// `seats_for_keys` reports generation 1 for every key of seat 1 the node holds.
+    fn key_change_sets() -> (Arc<Signer>, Arc<Signer>, SetInfo, SetInfo) {
+        let (s0, s2, old, new) = (kr_key("//kr-0"), kr_key("//kr-2"), kr_key("//kr-1-old"), kr_key("//kr-1-new"));
+        let old_set = SetInfo::new(3, vec![(0, 0, s0.public()), (1, 0, old.public()), (2, 0, s2.public())]).unwrap();
+        let new_set = SetInfo::new(4, vec![(0, 0, s0.public()), (1, 1, new.public()), (2, 0, s2.public())]).unwrap();
+        (Arc::new(old), Arc::new(new), old_set, new_set)
+    }
+
+    fn kr_key(tag: &str) -> Signer {
+        Signer::from_seed(sp_silt_consensus::dev_seed(tag))
+    }
+
+    /// The node's view as the worker builds it: who votes in `set`, and with which key.
+    fn voting_in(mine: &[(SeatId, KeyGen, Arc<Signer>, SeatState)], set: &SetInfo) -> Vec<(SeatId, KeyHash)> {
+        let in_set = members_by_key(mine, set, |s| s.key_hash());
+        assert_eq!(seats_in_set(&in_set, set).len(), in_set.len(), "one entry per seat");
+        in_set
+            .iter()
+            .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
+            .map(|(s, _, k, _)| (*s, k.key_hash()))
+            .collect()
+    }
+
+    /// One precommit per voting entry of this node plus seats 0 and 2 (other nodes); the
+    /// certificate must pass the runtime's check (no seat twice, every signature by that
+    /// member's key).
+    fn certificate_checks(set: &SetInfo, voters: &[(SeatId, Arc<Signer>)]) -> Result<Vec<SeatId>, sp_silt_consensus::CertError> {
+        use sp_silt_consensus::{CertPrecommit, VoteMessage, vote_payload};
+        let (h, n) = (H256::repeat_byte(7), 9u32);
+        let others = [(0, Arc::new(kr_key("//kr-0"))), (2, Arc::new(kr_key("//kr-2")))];
+        let precommits = others
+            .iter()
+            .chain(voters.iter())
+            .map(|(seat, k)| CertPrecommit {
+                seat: *seat,
+                target_hash: h,
+                target_number: n,
+                signature: k.sign(context::FINALITY_VOTE, &vote_payload(&H256::zero(), set.set_id, 1, &VoteMessage::Precommit(h, n))),
+            })
+            .collect();
+        let cert = FinalityCertificate { set_id: set.set_id, round: 1, target_hash: h, target_number: n, precommits };
+        cert.check(&H256::zero(), &set.keyed(), |_, _| true)
+    }
+
+    fn signers_voting(mine: &[(SeatId, KeyGen, Arc<Signer>, SeatState)], set: &SetInfo) -> Vec<(SeatId, Arc<Signer>)> {
+        let v = voting_in(mine, set);
+        v.iter()
+            .map(|(s, kh)| (*s, mine.iter().find(|(_, _, k, _)| k.key_hash() == *kh).unwrap().2.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn kr1_the_old_key_votes_in_the_old_set_after_the_new_key_is_active() {
+        let (old, new, old_set, new_set) = key_change_sets();
+        let st = SeatState::Active;
+        // Only the old key file (the new one is loaded at the next restart).
+        let mine = vec![(1, 1, old.clone(), st)];
+        assert_eq!(voting_in(&mine, &old_set), vec![(1, old.key_hash())], "the old committee keeps seat 1's vote");
+        assert!(voting_in(&mine, &new_set).is_empty(), "the old key never votes in the new set");
+        // Only the new key file (the old one removed): it votes in the new set only.
+        let mine = vec![(1, 1, new.clone(), st)];
+        assert!(voting_in(&mine, &old_set).is_empty(), "the new key never votes in the old set");
+        assert_eq!(voting_in(&mine, &new_set), vec![(1, new.key_hash())]);
+    }
+
+    #[test]
+    fn kr2_with_both_key_files_each_set_gets_one_vote_from_the_right_key() {
+        let (old, new, old_set, new_set) = key_change_sets();
+        let st = SeatState::Active;
+        for mine in [
+            vec![(1, 1, old.clone(), st), (1, 1, new.clone(), st)],
+            vec![(1, 1, new.clone(), st), (1, 1, old.clone(), st)],
+        ] {
+            assert_eq!(voting_in(&mine, &old_set), vec![(1, old.key_hash())], "never [1, 1]");
+            assert_eq!(voting_in(&mine, &new_set), vec![(1, new.key_hash())], "never [1, 1]");
+            for set in [&old_set, &new_set] {
+                assert_eq!(seats_in_set(&members_by_key(&mine, set, |s| s.key_hash()), set), [1].into());
+                let mut signed = certificate_checks(set, &signers_voting(&mine, set)).expect("the certificate checks");
+                signed.sort_unstable();
+                assert_eq!(signed, vec![0, 1, 2], "set {}", set.set_id);
+            }
+        }
+        // The old matching (generation only) put both keys in both sets: two seat-1 signatures,
+        // which the certificate check refuses.
+        let both = vec![(1, 0, old.clone(), st), (1, 0, new.clone(), st)];
+        let by_gen: Vec<(SeatId, Arc<Signer>)> = both.iter().map(|(s, _, k, _)| (*s, k.clone())).collect();
+        assert_eq!(certificate_checks(&old_set, &by_gen), Err(sp_silt_consensus::CertError::DuplicateSigner));
     }
 }
