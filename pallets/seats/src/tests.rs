@@ -2276,3 +2276,286 @@ fn the_redraw_does_not_count_a_validator_whose_key_is_banned() {
         assert_eq!(members(next), vec![1]);
     });
 }
+
+// ------------------------------------------------------------------ W7 SR-12
+//
+// A standard change pending when a force is drawn (stall recovery or emergency re-draw) is
+// kept until the force takes effect. A checkpoint noted before then cancels the force: below
+// the change block the change stays pending; at or past it the change is enacted. Only the
+// force taking effect replaces the change.
+
+type States = std::collections::BTreeMap<u32, sp_silt_consensus::FinalityState>;
+
+fn record(rec: &mut States) {
+    rec.insert(System::block_number() as u32, SiltSeats::finality_state());
+}
+
+/// Like [`run_until`], recording the finality state of every block.
+fn run_until_recording(to: u64, offline: &[SeatId], rec: &mut States) {
+    for s in last_slot() + 1..to {
+        if offline.contains(&SiltSeats::slot_leader(s).unwrap().0) {
+            continue;
+        }
+        produce_at(s);
+        record(rec);
+    }
+}
+
+/// Like [`run_to_block`], recording the finality state of every block.
+fn run_to_block_recording(n: u64, offline: &[SeatId], rec: &mut States) {
+    let mut s = last_slot() + 1;
+    while System::block_number() < n {
+        if !offline.contains(&SiltSeats::slot_leader(s).unwrap().0) {
+            produce_at(s);
+            record(rec);
+        }
+        s += 1;
+    }
+}
+
+/// Note `cert` in a new block and record its state. The result is checked by the caller.
+fn note_recording(cert: FinalityCertificate, rec: &mut States) -> DispatchResult {
+    let r = note(cert);
+    record(rec);
+    r
+}
+
+/// The stall chain with a standard change `(p, at)` pending when stall recovery forces
+/// `(f, enact_at)`. Returns `(p, at, f, enact_at)`.
+fn stall_with_pending_change(rec: &mut States) -> (SetId, u32, SetId, u32) {
+    let r = stall_with_pending_change_unchecked(rec);
+    assert_eq!(PendingChange::<Test>::get(), Some((r.0, r.1)), "the pending change is kept");
+    r
+}
+
+/// [`stall_with_pending_change`] without asserting that the pending change was kept, so the
+/// client-rule test checks the derived sets themselves.
+fn stall_with_pending_change_unchecked(rec: &mut States) -> (SetId, u32, SetId, u32) {
+    record(rec);
+    run_until_recording(S0 + 10, &[], rec);
+    SiltSeats::redraw_committee();
+    record(rec);
+    let (p, at) = PendingChange::<Test>::get().expect("a standard change pending");
+    assert!(at >= 2);
+    assert_eq!(CurrentSetId::<Test>::get(), 0);
+    run_until_recording(S0 + STALL + 1, &[3, 4], rec);
+    let (f, enact_at, _) = PendingForced::<Test>::get().expect("forced");
+    assert!(f > p);
+    assert_eq!(CurrentSetId::<Test>::get(), 0);
+    (p, at, f, enact_at)
+}
+
+/// Set 0 signers enough for a certificate (4 of the 5 in the stall chain, 4 of 4 otherwise).
+fn set0_signers() -> Vec<SeatId> {
+    members(0).into_iter().take(4).collect()
+}
+
+#[test]
+fn sr12_stall_force_then_checkpoint_below_the_change_block_keeps_the_change() {
+    stall_chain(5, 0).execute_with(|| {
+        let mut rec = States::new();
+        let (p, at, f, enact_at) = stall_with_pending_change(&mut rec);
+        assert_ok!(note(cert_for(0, at - 1, &set0_signers())));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: f }));
+        assert!(PendingForced::<Test>::get().is_none());
+        assert_eq!(PendingChange::<Test>::get(), Some((p, at)));
+        assert_eq!(CurrentSetId::<Test>::get(), 0);
+        run_to_block(enact_at as u64 + FORCED_CHANGE_DELAY as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), 0);
+        assert!(LastForced::<Test>::get().is_none());
+        assert_eq!(PendingChange::<Test>::get(), Some((p, at)));
+        // The change block noted later enacts the change as usual.
+        assert_ok!(note(cert_for(0, at, &set0_signers())));
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        assert!(PendingChange::<Test>::get().is_none());
+    });
+}
+
+#[test]
+fn sr12_stall_force_then_checkpoint_at_the_change_block_enacts_the_change() {
+    stall_chain(5, 0).execute_with(|| {
+        let mut rec = States::new();
+        let (p, at, f, enact_at) = stall_with_pending_change(&mut rec);
+        assert_ok!(note(cert_for(0, at, &set0_signers())));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: f }));
+        assert!(PendingForced::<Test>::get().is_none());
+        assert!(PendingChange::<Test>::get().is_none());
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        run_to_block(enact_at as u64 + FORCED_CHANGE_DELAY as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        assert!(LastForced::<Test>::get().is_none());
+    });
+}
+
+/// The SR-12 localnet order: the new set's voters finalized past the change block, and the
+/// checkpoint noted is theirs (a certificate of set `p` past the change block).
+// PROTECTED_REGRESSION: W7 SR-12, a cancelled force must not lose a pending set change (finality stops for good); changes require explicit human approval.
+#[test]
+fn sr12_stall_force_then_checkpoint_of_the_new_set_past_the_change_block_enacts_it() {
+    stall_chain(5, 0).execute_with(|| {
+        let mut rec = States::new();
+        let (p, at, f, enact_at) = stall_with_pending_change(&mut rec);
+        let target = System::block_number() as u32 - 1;
+        assert!(target > at);
+        assert_ok!(note(cert_for(p, target, &members(p))));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: f }));
+        assert!(PendingForced::<Test>::get().is_none());
+        assert!(PendingChange::<Test>::get().is_none());
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        run_to_block(enact_at as u64 + FORCED_CHANGE_DELAY as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        assert!(LastForced::<Test>::get().is_none());
+    });
+}
+
+#[test]
+fn sr12_stall_force_enacted_replaces_the_pending_change() {
+    stall_chain(5, 0).execute_with(|| {
+        let mut rec = States::new();
+        let (p, _, f, enact_at) = stall_with_pending_change(&mut rec);
+        run_to_block(enact_at as u64, &[3, 4]);
+        assert_eq!(CurrentSetId::<Test>::get(), f);
+        assert!(PendingForced::<Test>::get().is_none());
+        assert!(PendingChange::<Test>::get().is_none());
+        assert_eq!(LastForced::<Test>::get().unwrap().0, f);
+        // The replaced change's set can no longer note a checkpoint.
+        produce_at(last_slot() + 1);
+        let target = System::block_number() as u32 - 1;
+        assert_err!(note(cert_for(p, target, &members(p))), Error::<Test>::CertWrongSet);
+        // A later redraw takes a new id.
+        SiltSeats::redraw_committee();
+        assert!(PendingChange::<Test>::get().unwrap().0 > f);
+    });
+}
+
+/// Emergency chain: set 1 pending (epoch 1), then a re-draw after the stall forces set 2.
+/// Returns `(p, at, f, enact_at)`.
+fn emergency_with_pending_change() -> (SetId, u32, SetId, u32) {
+    start();
+    run_to_epoch(1);
+    let (p, at) = PendingChange::<Test>::get().expect("a standard change pending");
+    assert!(at >= 2);
+    produce_range(last_slot() + 1, S0 + 51);
+    assert_eq!(PendingChange::<Test>::get(), Some((p, at)));
+    assert_ok!(redraw());
+    let (f, enact_at, _) = PendingForced::<Test>::get().expect("forced");
+    assert!(f > p);
+    assert_eq!(PendingChange::<Test>::get(), Some((p, at)), "the pending change is kept");
+    assert_eq!(CurrentSetId::<Test>::get(), 0);
+    (p, at, f, enact_at)
+}
+
+fn emergency_ext() -> sp_io::TestExternalities {
+    ExtBuilder { seats: 6, committee: 4, epoch: 40, ..Default::default() }.build()
+}
+
+#[test]
+fn sr12_emergency_force_then_checkpoint_below_the_change_block_keeps_the_change() {
+    emergency_ext().execute_with(|| {
+        let (p, at, f, enact_at) = emergency_with_pending_change();
+        assert_ok!(note(cert_for(0, at - 1, &set0_signers())));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: f }));
+        assert!(PendingForced::<Test>::get().is_none());
+        assert_eq!(PendingChange::<Test>::get(), Some((p, at)));
+        produce_range(last_slot() + 1, last_slot() + 1 + 2 * FORCED_CHANGE_DELAY as u64);
+        assert!(System::block_number() > enact_at as u64);
+        assert_eq!(CurrentSetId::<Test>::get(), 0);
+        assert!(LastForced::<Test>::get().is_none());
+        assert_ok!(note(cert_for(0, at, &set0_signers())));
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        assert!(PendingChange::<Test>::get().is_none());
+    });
+}
+
+// PROTECTED_REGRESSION: W7 SR-12, a cancelled force must not lose a pending set change (finality stops for good); changes require explicit human approval.
+#[test]
+fn sr12_emergency_force_then_checkpoint_at_the_change_block_enacts_the_change() {
+    emergency_ext().execute_with(|| {
+        let (p, at, f, _) = emergency_with_pending_change();
+        assert_ok!(note(cert_for(0, at, &set0_signers())));
+        assert!(stall_events().contains(&Event::StallRecoveryCancelled { set_id: f }));
+        assert!(PendingForced::<Test>::get().is_none());
+        assert!(PendingChange::<Test>::get().is_none());
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        produce_range(last_slot() + 1, last_slot() + 1 + 2 * FORCED_CHANGE_DELAY as u64);
+        assert_eq!(CurrentSetId::<Test>::get(), p);
+        assert!(LastForced::<Test>::get().is_none());
+    });
+}
+
+#[test]
+fn sr12_emergency_force_enacted_replaces_the_pending_change() {
+    emergency_ext().execute_with(|| {
+        let (p, _, f, enact_at) = emergency_with_pending_change();
+        produce_range(last_slot() + 1, last_slot() + 1 + enact_at as u64 - System::block_number());
+        assert_eq!(System::block_number(), enact_at as u64);
+        assert_eq!(CurrentSetId::<Test>::get(), f);
+        assert!(PendingForced::<Test>::get().is_none());
+        assert!(PendingChange::<Test>::get().is_none());
+        assert_eq!(LastForced::<Test>::get().unwrap().0, f);
+        produce_at(last_slot() + 1);
+        let target = System::block_number() as u32 - 1;
+        assert_err!(note(cert_for(p, target, &members(p))), Error::<Test>::CertWrongSet);
+    });
+}
+
+/// The set the node's voters derive (`FinalityState::derived_set`, as `ChainAccess::derived_set`
+/// computes it) at every block of `rec`, given the finalized number `fin(b)` when block `b`
+/// is best. Uses the state of the newest recorded block at or below the finalized one.
+fn derived_along(rec: &States, fin: impl Fn(u32) -> u32) -> Vec<(u32, SetId)> {
+    rec.iter()
+        .map(|(b, best)| {
+            let f = fin(*b).min(*b);
+            let (_, at_f) = rec.range(..=f).next_back().expect("a recorded state");
+            (*b, at_f.derived_set(f, best.last_forced))
+        })
+        .collect()
+}
+
+fn assert_never_down(d: &[(u32, SetId)]) {
+    for w in d.windows(2) {
+        assert!(w[1].1 >= w[0].1, "derived set went down at #{}: {d:?}", w[1].0);
+    }
+}
+
+/// W7 SR-12 client rule: along one chain, the set the voters derive never goes down, in every
+/// order of events. Up to the force the nodes have finalized only what was noted; from then on
+/// (the split heals) they finalize up to the block before the best one, past the change block.
+// PROTECTED_REGRESSION: W7 SR-12, a cancelled force must not lose a pending set change (finality stops for good); changes require explicit human approval.
+#[test]
+fn sr12_derived_set_never_goes_down_along_the_chain() {
+    // 0: checkpoint of set p past the change block (the localnet order); 1: checkpoint below
+    // the change block, then at it; 2: the force takes effect.
+    for case in 0..3 {
+        stall_chain(5, 0).execute_with(|| {
+            let mut rec = States::new();
+            let (p, at, f, enact_at) = stall_with_pending_change_unchecked(&mut rec);
+            let heal = System::block_number() as u32;
+            run_to_block_recording(System::block_number() + 2, &[], &mut rec);
+            // Checked after the derived sets, so the derived-set check is what fails first.
+            let mut noted_ok = Vec::new();
+            match case {
+                0 => {
+                    let target = System::block_number() as u32 - 1;
+                    noted_ok.push(note_recording(cert_for(p, target, &members(p)), &mut rec));
+                }
+                1 => {
+                    noted_ok.push(note_recording(cert_for(0, at - 1, &set0_signers()), &mut rec));
+                    run_to_block_recording(enact_at as u64 + 2, &[], &mut rec);
+                    noted_ok.push(note_recording(cert_for(0, at, &set0_signers()), &mut rec));
+                }
+                _ => {}
+            }
+            run_to_block_recording(enact_at as u64 + FORCED_CHANGE_DELAY as u64, &[], &mut rec);
+            let noted: std::collections::BTreeMap<u32, u32> =
+                rec.iter().map(|(b, st)| (*b, st.last_noted.0)).collect();
+            let d = derived_along(&rec, |b| if b < heal { noted[&b].max(1) } else { b - 1 });
+            assert_never_down(&d);
+            let last = d.last().unwrap().1;
+            assert_eq!(last, if case == 2 { f } else { p }, "case {case}: {d:?}");
+            // Once the nodes finalized past the change block they are in set p (or later).
+            assert!(d.iter().filter(|(b, _)| *b > heal).all(|(_, s)| *s >= p), "case {case}: {d:?}");
+            assert!(noted_ok.iter().all(|r| r.is_ok()), "case {case}: {noted_ok:?}");
+        });
+    }
+}

@@ -105,17 +105,9 @@ where
     pub fn derived_set(&self, hash: H256, number: Number) -> Option<SetId> {
         // One `ApiRef` per block: sp_api refuses calls at a second block on the same handle.
         let st = self.client.runtime_api().finality_state(hash).ok()?;
-        let mut set = match st.pending_change {
-            Some((s, b)) if b <= number => s,
-            _ => st.current_set_id,
-        };
         let best = self.client.info().best_hash;
-        if let Ok(b) = self.client.runtime_api().finality_state(best) {
-            if let Some((s, _, _)) = b.last_forced {
-                set = set.max(s);
-            }
-        }
-        Some(set)
+        let forced = self.client.runtime_api().finality_state(best).ok().and_then(|b| b.last_forced);
+        Some(st.derived_set(number, forced))
     }
 
     /// Store the newest certificate in aux.

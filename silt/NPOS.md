@@ -602,7 +602,11 @@ every block. Slots are 3 s. A forced change needs all of these:
 
 The forced set is drawn from those producers and takes effect 10 blocks later, from the last
 noted checkpoint. If a checkpoint is noted before then, the stalled set has recovered by
-itself and the force is cancelled. A refusal is checked again 4,800 slots later.
+itself and the force is cancelled. A scheduled change still pending when the force is drawn
+is kept (W7 SR-12): a checkpoint at or past its change block, noted before the force takes
+effect, cancels the force and enacts that change as usual; only the force taking effect
+replaces it. Its validators may already have finalized its change block and moved to it.
+A refusal is checked again 4,800 slots later.
 
 Each session's committee is drawn only from validators that produced a block in the last 2
 sessions (9,600 slots); slot leaders are unchanged. If those aren't more than half of the

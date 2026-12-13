@@ -301,6 +301,10 @@ where
             futures_timer::Delay::new(Duration::from_secs(1)).await;
             continue;
         };
+        // With a standard change and a force both pending (W7 SR-12), the standard change is
+        // the next set; once this node votes in it, a pending force is not shown as next. That
+        // only hides the forced set's commits until its enactment block is imported, which
+        // restarts the voters in it (`derived_set` reads `last_forced` at the best block).
         let next_set = api.finality_state(info.best_hash).ok().and_then(|st| {
             let next = st.pending_change.map(|p| p.0).or(st.pending_forced.map(|p| p.0))?;
             (next != set_id).then_some(next)
