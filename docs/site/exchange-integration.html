@@ -192,6 +192,7 @@
 <h2 id="send-withdrawals">Send withdrawals</h2>
 <p>Send SILT with <code>Balances.transfer_keep_alive(dest, value)</code>. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.</p>
 <ol>
+<li><strong>Check <code>5…</code> destinations.</strong> If the destination is a <code>5…</code> address, read its account at the latest finalized block (<code>System.Account</code> through <code>state_getStorage(key, at)</code>). If it has no nonce and no balance, the chain has never seen it. Bittensor, Polkadot and other exchanges' addresses also start with <code>5</code>, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send. <code>silt_</code> addresses need no such check: the checksum proves it is a Silt address.</li>
 <li><strong>Build the call</strong> from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch <code>spec_version</code> from <code>state_getRuntimeVersion</code>).</li>
 <li><strong>Get the nonce</strong> with <code>system_accountNextIndex(address)</code>. Track pending nonces yourself if you send several withdrawals per block.</li>
 <li><strong>Make it mortal.</strong> Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.</li>
@@ -201,7 +202,7 @@
 </ol>
 <p><strong>Nonces don't reset.</strong> Fixed ML-DSA-65 accounts keep their nonce even if their balance drops to zero. An old signed transaction can never be replayed after an account is emptied and refunded.</p>
 <p><strong>Sweeping.</strong> Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.</p>
-<p><strong>Withdrawal address checks.</strong> Accept Silt addresses in either form: a <code>5…</code> address (SS58 prefix 42 with a valid checksum), or a <code>silt_</code> address converted to its <code>5…</code> account (see the <a href="#exchange-note-silt-addresses-and-signing">exchange note</a>). Reject <code>tao_</code> addresses, other networks' prefixes (such as Polkadot <code>1…</code>), raw hex IDs and <code>0x…</code> addresses, and never convert them into a <code>5…</code> address. Before paying a <code>5…</code> address that has never been used on Silt, confirm with the customer that it came from a Silt wallet. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).</p>
+<p><strong>Withdrawal address checks.</strong> Accept Silt addresses in either form: a <code>5…</code> address (SS58 prefix 42 with a valid checksum), or a <code>silt_</code> address converted to its <code>5…</code> account (see the <a href="#exchange-note-silt-addresses-and-signing">exchange note</a>). Reject <code>tao_</code> addresses, other networks' prefixes (such as Polkadot <code>1…</code>), raw hex IDs and <code>0x…</code> addresses, and never convert them into a <code>5…</code> address. For a <code>5…</code> address the chain has never seen, follow step 1 above. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).</p>
 <h2 id="fees-silt-only">Fees (SILT only)</h2>
 <p><strong>Fees are paid in SILT by the account that signs the transaction.</strong> Use <code>payment_queryInfo(extrinsic)</code> (or the runtime API <code>TransactionPaymentApi_query_info</code>) to quote the fee for the exact signed bytes before you submit.</p>
 <ul>
@@ -292,6 +293,7 @@
 <li>Deposits read from <code>Balances.Transfer</code> events in finalized blocks only, idempotent by (block hash, extrinsic, event)</li>
 <li>Alert and pause crediting when the finalized head lags by more than 10 minutes</li>
 <li>Withdrawals: <code>transfer_keep_alive</code>, mortal era, fee quoted with <code>payment_queryInfo</code>, completed only when finalized</li>
+<li>Withdrawals to a <code>5…</code> address the chain has never seen (no nonce, no balance at the finalized block): warn or require confirmation</li>
 <li>Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum</li>
 <li>Runtime upgrade monitoring through <code>spec_version</code></li>
 </ul>
