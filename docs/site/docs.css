@@ -1009,3 +1009,20 @@ input, button { font-family: inherit; }
 .hero h1 { font-size: clamp(2rem, 3.1vw, 2.9rem); }
 .notice { margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 article table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* Tables: keep columns readable, scroll sideways instead of stacking word by word */
+article table th, article table td { min-width: 8rem; }
+article table td:nth-child(2) { min-width: 15rem; }
+article table th:last-child, article table td:last-child { min-width: 6rem; }
+article table th { white-space: normal; }
+
+/* Smooth page-to-page transitions, same feel as siltnetwork.org */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  header { view-transition-name: site-header; }
+  ::view-transition-group(site-header) { animation-duration: 0s; }
+  ::view-transition-old(root) { animation: 160ms ease-out both silt-fade-out; }
+  ::view-transition-new(root) { animation: 260ms ease-out both silt-fade-in; }
+  @keyframes silt-fade-out { to { opacity: 0; } }
+  @keyframes silt-fade-in { from { opacity: 0; transform: translateY(8px); } }
+}

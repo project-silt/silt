@@ -22,10 +22,10 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 | Activity | How it earns | Paid in |
 | --- | --- | --- |
 | Chain validator or nominator | Chain validators run a node and bond SILT; nominators back them with SILT and can unstake instantly. New SILT is paid per 24-hour era, shared by stake after commission. | SILT |
-| Do subnet work (subnet miner) | Meet the subnet's task and scoring rules | That subnet's alpha |
-| Grade subnet work (subnet validator) | Score miners under the subnet's rules | That subnet's alpha |
-| Stake alpha | Stake with a subnet validator and share its dividends | That subnet's alpha |
-| Own a subnet | Receive the owner's share, 18% by default and adjustable down to zero | That subnet's alpha |
+| Do subnet work (subnet miner) | Meet the subnet's task and scoring rules | Alpha |
+| Grade subnet work (subnet validator) | Score miners under the subnet's rules | Alpha |
+| Stake alpha | Stake with a subnet validator and share its dividends | Alpha |
+| Own a subnet | Receive the owner's share, 18% by default and adjustable down to zero | Alpha |
 
 A chain validator secures the whole chain. A subnet validator grades work for one subnet. They are different jobs, and one person can do both.
 
