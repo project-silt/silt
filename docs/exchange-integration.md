@@ -11,7 +11,7 @@ Anything marked **To be confirmed** may change. The final values are in the sign
 | Item | Value |
 | --- | --- |
 | Token | SILT. 9 decimals: 1 SILT = 1,000,000,000 grains (siltcli calls a grain a "rao"). Cap 21,000,000. |
-| Supply | Cap 21,000,000. Silt started with 100,000 SILT, and new SILT is issued only as the block subsidy. |
+| Supply | Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so were mined openly before staking took over ([How Silt started](https://siltnetwork.org/how-silt-started)). |
 | Address format | SS58, prefix **42**, 32-byte account IDs. |
 | Account keys | ML-DSA-65 (FIPS 204). No EVM. |
 | Block time | 3 seconds |
@@ -40,11 +40,11 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a plain `5…` address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a `silt_` form. Every post-quantum Silt account also has a second, 104-character form of the same address that starts with `silt_`, and Silt Wallet shows it. Accounts made before launch keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
+Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a `silt_` address, which Silt Wallet shows, and its `5…` form. Treat either as a normal deposit and withdrawal address. Every post-quantum Silt account also has a second, 104-character form of the same address that starts with `silt_`, and Silt Wallet shows it. Accounts made before launch keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
-| **Fixed ML-DSA-65** (profile 5) | New wallets; the recommended default | One SS58 address, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
+| **Fixed ML-DSA-65** (profile 5) | New wallets; the recommended default | A `silt_` address (shown by Silt Wallet) and its `5…` form, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
 | **Rotating ML-DSA-65** (profile 4) | Optional, for cold storage | Needs a one-time registration and a 0.1 SILT deposit; the key changes with each transaction | Don't use for deposit addresses or hot wallets. See the note below. |
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
