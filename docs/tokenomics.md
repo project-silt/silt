@@ -1,6 +1,6 @@
 # SILT supply and rewards
 
-SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero, with no presale and no founder allocation. All new SILT goes to the chain validators and nominators who secure the chain. Silt began as a mined chain; about 100,000 SILT were mined before staking takes over on December 19, 2026.
+SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. Every SILT ever issued came from the block subsidy, with no presale and nothing set aside. The first 100,000 or so were mined openly before staking took over on December 19. [How Silt started](https://siltnetwork.org/how-silt-started) Since then, all new SILT goes to the chain validators and nominators who secure the chain.
 
 ## Key facts
 

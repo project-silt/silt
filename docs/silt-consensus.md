@@ -44,7 +44,7 @@ Mainnet Silt starts with a validator count of 1 (the founder's). More are added 
 
 Silt launches with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
 
-**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It has one vote, like any other chain validator, and it can be slashed. The founder can give up this guarantee at any time. Once given up, it can't be restored, and the seat is elected like any other. Nobody else can end it, including the steward keys.
+**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It has one vote, like any other chain validator, and it can be slashed. The guarantee is planned to end after about 90 days, once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can also give it up earlier. Once given up, it can't be restored, and the seat is elected like any other. Nobody else can end it, including the steward keys. The founder's stake stays slashable throughout.
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 
