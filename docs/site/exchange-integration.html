@@ -105,7 +105,7 @@
 </ol>
 <p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
 <h2 id="addresses-and-account-types">Addresses and account types</h2>
-<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a plain <code>5…</code> address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a <code>silt_</code> form. Every Silt account will also get a second, 104-character form of the same address that starts with <code>silt_</code> (<strong>being built</strong>; today only rotating accounts, profile 4, produce one). It is a client-side encoding: the chain sees the same account. Keep accepting <code>5…</code> deposits either way. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
+<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a plain <code>5…</code> address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a <code>silt_</code> form. Every post-quantum Silt account also has a second, 104-character form of the same address that starts with <code>silt_</code>, and Silt Wallet shows it. Accounts made before launch keep their <code>5…</code> address and have no <code>silt_</code> form. It is a client-side encoding: the chain sees the same account. Keep accepting <code>5…</code> deposits either way. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
 <table>
 <thead>
 <tr>
@@ -138,7 +138,7 @@
 <h2 id="exchange-note-silt-addresses-and-signing">Exchange note: Silt addresses and signing</h2>
 <p>A short summary for exchanges and custodians. In user-facing text, say &quot;Silt address&quot;.</p>
 <ol>
-<li><strong><code>silt_</code> addresses (being built).</strong> Converting a <code>silt_</code> address to its <code>5…</code> form takes one SDK call, which returns the <code>5…</code> string or raises an error for an invalid address. Credit and pay the <code>5…</code> account. Both forms name the same account.
+<li><strong><code>silt_</code> addresses.</strong> Converting a <code>silt_</code> address to its <code>5…</code> form takes one SDK call, which returns the <code>5…</code> string or raises an error for an invalid address. Credit and pay the <code>5…</code> account. Both forms name the same account.
 <ul>
 <li>Python (bittensor-core): <code>bittensor_core.silt_address_to_ss58(address)</code></li>
 <li>siltcli SDK: <code>from silt.receiving import silt_address_to_ss58</code></li>

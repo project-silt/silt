@@ -73,7 +73,6 @@ ICONS = {
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
     "subnet-guide": "M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4",
     "bittensor-pilot": "M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3",
-    "silt-grants": "M4 11h16v10H4z M2 7h20v4H2z M12 7v14 M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1",
     "governance": "M3 21h18 M5 21V10 M19 21V10 M9 21v-7 M15 21v-7 M2 10l10-7 10 7z",
     "security": "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
     "review": "M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8",

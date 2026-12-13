@@ -40,7 +40,7 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a plain `5…` address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a `silt_` form. Every Silt account will also get a second, 104-character form of the same address that starts with `silt_` (**being built**; today only rotating accounts, profile 4, produce one). It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
+Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a plain `5…` address today: treat it as a normal deposit and withdrawal address, and don't reject it for lacking a `silt_` form. Every post-quantum Silt account also has a second, 104-character form of the same address that starts with `silt_`, and Silt Wallet shows it. Accounts made before launch keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte a
 
 A short summary for exchanges and custodians. In user-facing text, say "Silt address".
 
-1. **`silt_` addresses (being built).** Converting a `silt_` address to its `5…` form takes one SDK call, which returns the `5…` string or raises an error for an invalid address. Credit and pay the `5…` account. Both forms name the same account.
+1. **`silt_` addresses.** Converting a `silt_` address to its `5…` form takes one SDK call, which returns the `5…` string or raises an error for an invalid address. Credit and pay the `5…` account. Both forms name the same account.
    - Python (bittensor-core): `bittensor_core.silt_address_to_ss58(address)`
    - siltcli SDK: `from silt.receiving import silt_address_to_ss58`
    - Rust: `bittensor_core::keys::silt_address_to_ss58(address)`
