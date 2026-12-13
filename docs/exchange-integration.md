@@ -115,18 +115,19 @@ How finality works: chain validators sign finality votes with post-quantum ML-DS
 
 Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.
 
-1. **Build the call** from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch `spec_version` from `state_getRuntimeVersion`).
-2. **Get the nonce** with `system_accountNextIndex(address)`. Track pending nonces yourself if you send several withdrawals per block.
-3. **Make it mortal.** Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.
-4. **Sign with ML-DSA-65.** Silt keeps Substrate's standard signed transaction format. The ML-DSA-65 proof travels in the address field (`MultiAddress::Raw`), and the signature field holds a fixed placeholder, which is never an authorization. The signed payload includes the genesis hash, the spec version and the era. Use siltcli or its SDK as the reference.
-5. **Submit** with `author_submitAndWatchExtrinsic` or `author_submitExtrinsic`.
-6. **Confirm** that the extrinsic is in a **finalized** block and emitted `System.ExtrinsicSuccess`, and that a matching `Balances.Transfer` event exists. Only then mark the withdrawal complete.
+1. **Check `5…` destinations.** If the destination is a `5…` address, read its account at the latest finalized block (`System.Account` through `state_getStorage(key, at)`). If it has no nonce and no balance, the chain has never seen it. Bittensor, Polkadot and other exchanges' addresses also start with `5`, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send. `silt_` addresses need no such check: the checksum proves it is a Silt address.
+2. **Build the call** from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch `spec_version` from `state_getRuntimeVersion`).
+3. **Get the nonce** with `system_accountNextIndex(address)`. Track pending nonces yourself if you send several withdrawals per block.
+4. **Make it mortal.** Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.
+5. **Sign with ML-DSA-65.** Silt keeps Substrate's standard signed transaction format. The ML-DSA-65 proof travels in the address field (`MultiAddress::Raw`), and the signature field holds a fixed placeholder, which is never an authorization. The signed payload includes the genesis hash, the spec version and the era. Use siltcli or its SDK as the reference.
+6. **Submit** with `author_submitAndWatchExtrinsic` or `author_submitExtrinsic`.
+7. **Confirm** that the extrinsic is in a **finalized** block and emitted `System.ExtrinsicSuccess`, and that a matching `Balances.Transfer` event exists. Only then mark the withdrawal complete.
 
 **Nonces don't reset.** Fixed ML-DSA-65 accounts keep their nonce even if their balance drops to zero. An old signed transaction can never be replayed after an account is emptied and refunded.
 
 **Sweeping.** Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.
 
-**Withdrawal address checks.** Accept Silt addresses in either form: a `5…` address (SS58 prefix 42 with a valid checksum), or a `silt_` address converted to its `5…` account (see the [exchange note](#exchange-note-silt-addresses-and-signing)). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. Before paying a `5…` address that has never been used on Silt, confirm with the customer that it came from a Silt wallet. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
+**Withdrawal address checks.** Accept Silt addresses in either form: a `5…` address (SS58 prefix 42 with a valid checksum), or a `silt_` address converted to its `5…` account (see the [exchange note](#exchange-note-silt-addresses-and-signing)). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. For a `5…` address the chain has never seen, follow step 1 above. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
 
 ## Fees (SILT only)
 
@@ -194,6 +195,7 @@ For an exchange this means: watch `spec_version`, refresh metadata after each up
 - Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
 - Alert and pause crediting when the finalized head lags by more than 10 minutes
 - Withdrawals: `transfer_keep_alive`, mortal era, fee quoted with `payment_queryInfo`, completed only when finalized
+- Withdrawals to a `5…` address the chain has never seen (no nonce, no balance at the finalized block): warn or require confirmation
 - Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum
 - Runtime upgrade monitoring through `spec_version`
 
