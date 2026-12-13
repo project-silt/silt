@@ -1429,6 +1429,9 @@ impl<T: Config> Pallet<T> {
             if n >= enact_at {
                 Self::enact_set(set_id);
                 PendingForced::<T>::kill();
+                // W7 SR-12: a standard change still pending is replaced only now, when the
+                // force takes effect (a checkpoint before this cancels the force instead).
+                PendingChange::<T>::kill();
                 LastForced::<T>::put((set_id, n, base));
             }
         }
@@ -1571,7 +1574,10 @@ impl<T: Config> Pallet<T> {
         let enact_at = Self::now().saturating_add(FORCED_CHANGE_DELAY);
         let size = members.len() as u32;
         Self::store_new_set(set_id, members, Some((enact_at, (num, hash))));
-        PendingChange::<T>::kill();
+        // W7 SR-12: keep any pending standard change. Its nodes may already have finalized
+        // its change block and moved to it; a checkpoint noted before the force takes effect
+        // cancels the force and then enacts this change as usual. Deleting it here left the
+        // chain on the old set while every voter's watermark was already on the new one.
         PendingForced::<T>::put((set_id, enact_at, (num, hash)));
         LastStallForce::<T>::put(now);
         Self::deposit_event(Event::StallRecovered { set_id, size, recent: recent_n, of, committee_recent, committee_size });
@@ -1868,7 +1874,8 @@ impl<T: Config> Pallet<T> {
         let (num, hash, _) = LastNoted::<T>::get();
         let size = members.len() as u32;
         Self::store_new_set(set_id, members, Some((enact_at, (num, hash))));
-        PendingChange::<T>::kill();
+        // W7 SR-12: as in `recover_stall`, a pending standard change is kept until the force
+        // takes effect.
         PendingForced::<T>::put((set_id, enact_at, (num, hash)));
         EmergencyNonce::<T>::put(msg.nonce.saturating_add(1));
         LastEmergencySlot::<T>::put(now_slot);

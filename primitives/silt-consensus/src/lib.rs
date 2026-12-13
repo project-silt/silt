@@ -547,6 +547,24 @@ pub struct FinalityState {
     pub last_noted: (BlockNumber, H256, u64),
 }
 
+impl FinalityState {
+    /// The set that votes after finalized block `finalized` when `self` is the state at that
+    /// block: the pending set if its change block is final, else the current one; a forced
+    /// change enacted on the best chain (`best_last_forced`, from the best block's state)
+    /// wins. The node's voters follow this (W7 SR-12: it must never go down along a chain).
+    pub fn derived_set(
+        &self,
+        finalized: BlockNumber,
+        best_last_forced: Option<(SetId, BlockNumber, (BlockNumber, H256))>,
+    ) -> SetId {
+        let set = match self.pending_change {
+            Some((s, b)) if b <= finalized => s,
+            _ => self.current_set_id,
+        };
+        best_last_forced.map_or(set, |(s, _, _)| set.max(s))
+    }
+}
+
 sp_api::decl_runtime_apis! {
     /// Silt slots and Silt finality.
     pub trait SiltConsensusApi {

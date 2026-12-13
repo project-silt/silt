@@ -597,7 +597,9 @@ A seat is marked seen in epoch `e` (`LastSeenEpoch[seat] = e`, appended once to
   `blake2_256("silt/emergency-committee/v1" ‖ nonce ‖ LastNoted.hash)`. It cannot move funds,
   change seats, change parameters or touch anything else.
 - **Replay protection:** `EmergencyNonce += 1`; `LastEmergencySlot = CurrentSlot`, so at most
-  one re-draw per 24 h of continued stall. Any pending standard change is dropped.
+  one re-draw per 24 h of continued stall. A pending standard change is kept until the forced
+  change takes effect, and is dropped then (W7 SR-12: dropping it at the re-draw left voters
+  that had already moved to it with no set to vote in once a checkpoint cancelled the force).
 - Event `EmergencyRedraw { set_id, nonce, size }`. Errors `NotStalled`, `BadNonce`,
   `StaleFinalized`, `BadEmergencySignature`, `NoEmergencyKey`, `NoRecentProducers`.
 - **Tooling:** `node-subtensor emergency keygen --out <file>` (prints the public key for
