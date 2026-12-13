@@ -12,6 +12,8 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 2. Choose **Create a Silt account**. Write down the **24 recovery words** in order and keep them private. They are the only way to restore the account.
 3. Open **Receive** and copy your address. It starts with `silt_`.
 
+![Silt Wallet 4.3 Portfolio: your accounts on the left, your SILT balance with Send, Receive, Swap and Trade SILT, and your tokens below](images/wallet-portfolio.png)
+
 ## 2. Get SILT
 
 - **On the testnet:** connect the wallet to [testnet.siltapp.io](https://testnet.siltapp.io) and use its faucet to get free test SILT. Test SILT has no value.
@@ -24,13 +26,9 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 3. Tick the validator you want to back.
 4. Select **Review: stake, then nominate**, and confirm both steps. Step 1 stakes your SILT. Step 2 backs the validator you ticked (the wallet calls this "nominating").
 
-![The Stake tab with 50 SILT entered and the validator ticked](images/day1-stake-form.png)
-
-![Step 1 of 2: review the stake, then confirm and sign](images/day1-stake-review.png)
 
 When both steps are done, the Stake tab shows your stake and the validator you back.
 
-![The Stake tab after staking: 50 SILT staked, nominating 1 validator](images/day1-staking-summary.png)
 
 ## When you start earning
 

@@ -10,10 +10,18 @@ Each subnet has a permanent number (its **netuid**) and an alpha ticker. If some
 
 ## Make your first trade
 
-1. Open **Markets** in the Silt Wallet. Choose a signing account, then select a subnet ticker to open its alpha/SILT pair. Both sides quote prices in SILT per whole token.
-2. Choose **Buy now** and enter how much alpha you want. The wallet checks funded asks from other accounts, starting with the cheapest. Review the estimated cost, maximum price and network fee. This action requires enough depth for the entire quantity.
-3. To name your own price, choose **Place bid** or **Place ask**. Enter the alpha quantity and the price per whole alpha. The wallet accepts a bid at or below the current best ask and an ask at or above the current best bid. An equal-priced passive order can wait on the book.
-4. Review the SILT network fee, sign and check the finalized receipt. An open order reserves the unfilled quantity or its SILT value. Use **Cancel order** to release the remaining funds. A signed cancellation can race another person's fill.
+1. In the Silt Wallet, open **Portfolio** and choose **Swap**. Choose the account that pays, SILT as the token you spend, and the subnet token you want. Both sides quote prices in SILT per whole token.
+2. Pick how to trade. **Now, best price** buys from the cheapest funded offers from other accounts, and shows the average price and the network fee. This needs enough offers for the whole amount. **At my price** lets you name your own price and leave an offer on the book.
+3. Select **Review**. The next screen shows what you spend, about what you get, the network fee and any refundable deposit. Select **Confirm Swap** and sign.
+4. Check the finalized receipt in **Activity**. An open offer reserves the unfilled amount or its SILT. Cancel it to release the remaining funds. A signed cancellation can race another person's fill.
+
+![The Swap screen: spend 0.5 SILT, get about 0.232 ORCA, with price impact and fee](images/wallet-swap.png)
+
+![The review screen before you confirm: the order, the account and network, the fee and the total with deposit](images/wallet-swap-review.png)
+
+To see a market before you trade, select a token in **Portfolio**. Its subnet page shows the price, 24-hour volume, a chart, a **Buy** and **Sell** form, and your transactions.
+
+![A subnet page: the price chart, buy and sell form, your positions and the validators list](images/wallet-subnet.png)
 
 A quote describes the book at a particular block. Others can trade before the chain includes the transaction. If the full quantity is no longer available within the signed price limit, the purchase fails. An included transaction can still incur its network fee. [Browser wallet guide](browser-wallet.md)
 

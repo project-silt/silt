@@ -22,6 +22,8 @@ Some other networks also use addresses that start with `5`, such as Bittensor, P
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
 5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete Silt address with the first profile before funding either one.
 
+![Silt Wallet 4.3 Portfolio](images/wallet-portfolio.png)
+
 The store updates the wallet for you. Back up the recovery phrase before replacing a profile or removing the extension.
 
 ## Choose the account that holds your funds
@@ -33,6 +35,12 @@ The store updates the wallet for you. Back up the recovery phrase before replaci
 | Moving from Bittensor | **Create a Silt account** | Share the new Silt address. Your Finney account and balances stay on Finney. |
 
 A watch-only account can inspect the ledger and share a Silt address. To send funds from that address, restore its recovery phrase or encrypted backup as a signing account. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots.
+
+## Wallet colours
+
+Open **Settings → Appearance** to choose the wallet's colours: Estuary, Opal or Lagoon.
+
+![Settings, Appearance: Estuary, Opal and Lagoon](images/wallet-appearance.png)
 
 ## Connect to a network
 
@@ -60,13 +68,13 @@ If a request's recipient can't be read, the wallet refuses it: "This call's reci
 
 ## Read the portfolio
 
-Open **Recent transactions** for the selected account to see incoming and outgoing SILT and subnet-token transfers. Open a transfer to check the sender, amount, block and chain status. **All Accounts** lists your signing and watched accounts. Select one to inspect its balances and history.
+The wallet has three tabs at the top: **Portfolio**, **Activity** and **Settings**. **Portfolio** shows your accounts on the left. **All Accounts** adds them together, or select one account to see just its balance. Under the balance are **Send**, **Receive**, **Swap** and **Trade SILT**, and below them your tokens: SILT first, then each subnet token you hold with its price in SILT. **Activity** lists incoming and outgoing SILT and subnet-token transfers for the selected account. Open a transfer to check the sender, amount, block and chain status.
 
-| Page | What you can do |
+| Where | What you can do |
 | --- | --- |
-| **Assets** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
-| **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** quotes the available asks for your quantity and shows the highest price you will sign for. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
-| **Staking** | Stake SILT behind a validator you trust, or take it back (SILT staking starts on December 19). Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
+| **Portfolio** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
+| **Swap** and **Trade SILT** | **Swap** trades SILT for a subnet token or back. Choose **Now, best price** to buy from the cheapest funded offers, or **At my price** to leave your own offer on the book. Select a token to open its subnet page, with the price chart, buy and sell form and your orders. See [The Alpha Market](alpha-markets.md). |
+| **Stake** (on a subnet page and in Portfolio) | Stake SILT behind a validator you trust, or take it back (SILT staking starts on December 19). Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 

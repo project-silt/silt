@@ -286,14 +286,14 @@
 <p>For an exchange this means: watch <code>spec_version</code>, refresh metadata after each upgrade, and follow the release announcements. <strong>To be confirmed:</strong> the date of the first v2 runtime upgrade, if any, and an announcement channel for integrators.</p>
 <h2 id="integration-checklist">Integration checklist</h2>
 <ul>
-<li>[ ] Node from the signed v2 release, archive mode, genesis hash checked against the signed value (<code>mainnet-genesis.json</code> and its <code>.sig</code>)</li>
-<li>[ ] Address validation: <code>5…</code> (SS58 prefix 42, 32 bytes, checksum) or <code>silt_</code> converted to <code>5…</code>; reject <code>tao_</code>, other prefixes, hex and <code>0x</code></li>
-<li>[ ] Deposit addresses and hot wallet: fixed ML-DSA-65 accounts</li>
-<li>[ ] Deposits read from <code>Balances.Transfer</code> events in finalized blocks only, idempotent by (block hash, extrinsic, event)</li>
-<li>[ ] Alert and pause crediting when the finalized head lags by more than 10 minutes</li>
-<li>[ ] Withdrawals: <code>transfer_keep_alive</code>, mortal era, fee quoted with <code>payment_queryInfo</code>, completed only when finalized</li>
-<li>[ ] Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum</li>
-<li>[ ] Runtime upgrade monitoring through <code>spec_version</code></li>
+<li>Node from the signed v2 release, archive mode, genesis hash checked against the signed value (<code>mainnet-genesis.json</code> and its <code>.sig</code>)</li>
+<li>Address validation: <code>5…</code> (SS58 prefix 42, 32 bytes, checksum) or <code>silt_</code> converted to <code>5…</code>; reject <code>tao_</code>, other prefixes, hex and <code>0x</code></li>
+<li>Deposit addresses and hot wallet: fixed ML-DSA-65 accounts</li>
+<li>Deposits read from <code>Balances.Transfer</code> events in finalized blocks only, idempotent by (block hash, extrinsic, event)</li>
+<li>Alert and pause crediting when the finalized head lags by more than 10 minutes</li>
+<li>Withdrawals: <code>transfer_keep_alive</code>, mortal era, fee quoted with <code>payment_queryInfo</code>, completed only when finalized</li>
+<li>Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum</li>
+<li>Runtime upgrade monitoring through <code>spec_version</code></li>
 </ul>
 <h2 id="credits">Credits</h2>
 <p>Silt v2 is built on Subtensor by the Opentensor Foundation and Bittensor contributors (Apache-2.0), and on Substrate by Parity Technologies, including the Aura and GRANDPA designs. The ML-DSA account format comes from upstream Subtensor's hashed accounts. The Alpha Market follows the design of Stellar's SDEX; no Stellar code is used.</p>
