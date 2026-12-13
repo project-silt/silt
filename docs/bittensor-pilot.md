@@ -2,7 +2,7 @@
 
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
-Silt v2 is a fork of Subtensor itself, so subnet code written for Bittensor maps over closely. Subnet registration is being built; try your port on the testnet first. [The plan](roadmap.md)
+Silt is a fork of Subtensor itself, so subnet code written for Bittensor maps over closely. Try your port on the testnet first. [The plan](roadmap.md)
 
 ## Start here with your own subnet
 
@@ -25,4 +25,4 @@ Make a list of the Finney calls your worker, grader and monitoring service use. 
 
 For several miners, submit the actual scored row through `chain.set_weights`. If your scoring pipeline should clear an empty result, use `graph.prepare_weights(..., on_empty="clear")`. The default normalization can assign equal weights when all scores are zero. Subnets using commit/reveal must publish their commitment and deliver the reveal in its window. On Null, the highest-backed eligible validator’s row sets the miner weights. [Scoring modes](subnet-guide.md#enroll-grade-and-read-the-payout) · [Grade commitments and delivery](../substrate/clients/TIMED-GRADES.md)
 
-The command-line tool for Silt v2 is being built. Until it ships, use the Python adapter above for each step.
+The command-line tool for Silt is being built. Until it ships, use the Python adapter above for each step.

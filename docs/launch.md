@@ -1,6 +1,6 @@
 # Run a node
 
-This page is for people who run a Silt node: one that follows the chain, one that serves RPC, or a chain validator. The Silt v2 node release lists the exact commands and the bootnodes to sync from (being built).
+This page is for people who run a Silt node: one that follows the chain, one that serves RPC, or a chain validator. The Silt node release lists the exact commands and the bootnodes to sync from (being built).
 
 ## Use an AI agent
 
@@ -12,12 +12,12 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 
 - **Observer.** Follows and checks the chain and serves RPC on your machine.
 - **Archive, RPC and indexer node.** Keeps full history for others to query. Run it with `--runtime-cache-size 8`. [Details](silt-consensus.md#archive-rpc-and-indexer-nodes)
-- **Chain validator.** Runs the chain and earns SILT for itself and the people who stake behind it. Silt v2 starts with one chain validator, run by the founder, and more join after testing. [How to start one safely](silt-consensus.md#starting-a-new-validator) · [How validators are chosen](silt-consensus.md)
+- **Chain validator.** Runs the chain and earns SILT for itself and the people who stake behind it. Silt starts with one chain validator, run by the founder, and more join after testing. [How to start one safely](silt-consensus.md#starting-a-new-validator) · [How validators are chosen](silt-consensus.md)
 
-Sync a new node from the bootnodes listed in the v2 release, not over RPC and not from other new nodes. Keep your database and node key on persistent storage, and back up your wallet's recovery phrase: that is the one thing that can't be recovered from the network.
+Sync a new node from the bootnodes listed in the release, not over RPC and not from other new nodes. Keep your database and node key on persistent storage, and back up your wallet's recovery phrase: that is the one thing that can't be recovered from the network.
 
 ## How upgrades are approved
 
-The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. In Silt v2 the keys switch off at v2 block 2,592,000. [Governance](../GOVERNANCE.md)
+The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. In Silt the keys switch off at block 2,592,000. [Governance](../GOVERNANCE.md)
 
 **Why stewards?** An unscheduled or unsigned change to the rules would be a way to take over the chain. Requiring a signed, published, scheduled upgrade gives every operator time to check the code and decide before it runs.

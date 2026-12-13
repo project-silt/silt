@@ -232,18 +232,6 @@ One SILT and one whole alpha each contain 1,000,000,000 grains of their respecti
 For example, on the founding software, suppose GAMMA has a lot size of 1,000 GAMMA grains. A lot is 0.000001 GAMMA. Raw exchange calls sign the price as an integer number of SILT grains **per lot**. Divide that number by the lot size in alpha grains to get the displayed price in SILT per whole alpha. A raw price of 100 means 0.10 SILT per GAMMA. One price tick is 0.001 SILT per GAMMA for this pair.
 
 
-### Automatic buy plans (founding software only)
-
-Automatic buy plans aren't in Silt v2. Staking rewards are paid in SILT, and anyone who wants to buy alpha regularly can automate it with their own bot. On the founding practice software, a chain staker can sign a plan once to spend a share of future SILT staking income on alpha. For the 1,000-grain GAMMA lot above, this plan reserves 10%, caps the price at 0.10 SILT per GAMMA and caps each purchase at 0.25 SILT. Set up the RPC, genesis and wallet first. [CLI guide](siltcli.md)
-
-```sh
-./siltcli subnet set-buy-plan GAMMA 10 --max-price 100 --max-spend 0.25
-./siltcli subnet buy-plan
-```
-
-The standard interval is 28,800 produced blocks from the first reserved grain. The wallet can stay offline. One due plan executes per block. If another plan has already consumed the affordable asks, the unspent SILT returns to you. The bought alpha becomes spendable. Run `./siltcli --json subnet buy-plan` for the latest fill and refund, or `./siltcli subnet cancel-buy-plan` to cancel and release pending SILT. Selling alpha requires a separate signed trade.
-
-
 ### Path payments (founding software only)
 
 | Exact-receive path payment (*founding software only*) | The payer sells source alpha for SILT and buys another subnet's alpha for the recipient. The payer caps the source amount. The recipient gets the exact destination amount, down to a grain. Destination lot change goes to the payer. |

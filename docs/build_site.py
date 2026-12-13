@@ -22,7 +22,7 @@ ARCHIVE = "Archive: Silt v1"  # built and searchable, but not in the sidebar or 
 PAGES = [
     ("network", "How Silt works", "Understand Silt"),
     ("tokenomics", "SILT supply", "Understand Silt"),
-    ("silt-consensus", "Silt v2 consensus", "Understand Silt"),
+    ("silt-consensus", "Consensus", "Understand Silt"),
     ("roadmap", "The plan", "Understand Silt"),
     ("stake-day-1", "Stake SILT", "Take part"),
     ("launch", "Run a node", "Take part"),
@@ -217,12 +217,12 @@ def render(path, tokens, destinations, checkout):
                 child.attrSet("aria-description", "Opens in a new tab")
     return title, toc, READER.renderer.render(tokens, READER.options, {}), " ".join(body)
 
-# One shared picture of the launch plan: mining, the v47 switch, the end of mining, Silt v2.
+# One shared picture of the launch plan: mining, the v47 switch, the end of mining, staking.
 STAGES = [
     ("mine", "Block 0", "Mining", "Anyone can mine SILT with a CPU.", "Dec 4"),
     ("v47", "Block 300,000", "v47 rules", "Install v47 before this block.", "About Dec 15"),
     ("end", "Block 400,000", "Mining ends", "About 100,000 SILT mined in total.", "About Dec 19"),
-    ("v2", "Block 400,001", "Silt v2", "Staking (NPoS) secures the chain.", "Right after"),
+    ("v2", "Block 400,001", "Staking", "Staking (NPoS) secures the chain.", "Right after"),
 ]
 
 def timeline():
@@ -245,12 +245,27 @@ def navbar(active):
         nav += f'<a href="{slug}.html" '+('class="active" aria-current="page"' if active == slug else '')+f'>{icon(slug)}{escape(label)}</a>'
     return nav
 
+def pager(slug):
+    order = [(s, l) for s, l, sec in PAGES if sec != ARCHIVE]
+    names = [s for s, _ in order]
+    if slug not in names:
+        return ""
+    i = names.index(slug)
+    out = '<nav class="pager" aria-label="Previous and next page">'
+    if i > 0:
+        s, l = order[i - 1]
+        out += f'<a class="pager-prev" href="{s}.html"><span class="pager-dir"><span aria-hidden="true">←</span> Previous</span><span class="pager-title">{escape(l)}</span></a>'
+    if i < len(order) - 1:
+        s, l = order[i + 1]
+        out += f'<a class="pager-next" href="{s}.html"><span class="pager-dir">Next <span aria-hidden="true">→</span></span><span class="pager-title">{escape(l)}</span></a>'
+    return out + '</nav>'
+
 def frame(slug, title, content, toc=()):
     right = ""
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="https://siltnetwork.org/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="https://siltnetwork.org/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="https://siltnetwork.org/assets/apple-touch-icon.png"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=12"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="https://siltnetwork.org/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="https://siltnetwork.org/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="https://siltnetwork.org/assets/apple-touch-icon.png"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=13"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
@@ -270,7 +285,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}{pager(slug)}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -349,23 +364,22 @@ def main():
     cards = {
         "network": ("How Silt works", "Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
         "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how stakers are paid."),
-        "silt-consensus": ("Silt v2 consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
-        "roadmap": ("The plan", "What Silt v2 is, what is built and what is still being built."),
+        "silt-consensus": ("Consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
+        "roadmap": ("The plan", "What Silt is, what is built and what is still being built."),
         "join": ("Mine SILT (archive)", "How mining worked on the v1 chain: download, sync and upgrade steps."),
         "archive-v1": ("Archive: Silt v1", "Mining, v1 node notes, the founding command-line tool and Wallet 3, kept for reference."),
         "archive-v47-node": ("v1 node notes", "What a v47 node did at each height, upgrades, checkpoints and how upgrades were approved."),
         "archive-wallet-3": ("Wallet 3 and v1 accounts", "What happens to Silt Wallet 3 on December 19 and how to import a v1 account."),
-        "launch": ("Run a node", "Run an observer, RPC node or chain validator for Silt v2."),
-        "silt-grants": ("SILT grants", "Small SILT grants, one per person, to stake in Silt v2. Who can apply."),
+        "launch": ("Run a node", "Run an observer, RPC node or chain validator."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
         "wallet-privacy": ("Wallet privacy", "What Silt Wallet stores, what it sends, and to whom."),
         "stake-day-1": ("Stake SILT", "Install the wallet, get SILT and stake it behind a validator."),
-        "siltcli": ("siltcli for Silt v1", "The founding command-line tool for the v1 chain. A Silt v2 tool is being built."),
+        "siltcli": ("siltcli for Silt v1", "The founding command-line tool for the v1 chain. A tool for Silt is being built."),
         "alpha-markets": ("The Alpha Market", "How bids, asks and trades work in the built-in order book."),
         "subnet-guide": ("Subnet participation", "How subnets work: the roles, rewards and registration."),
         "bittensor-pilot": ("Bring a Bittensor subnet", "What to keep and what to replace when porting a subnet to Silt."),
         "developers": ("RPC & extrinsics", "Public RPC endpoints, the Silt runtime API, signing, and moving code from the Bittensor SDK."),
-        "exchange-integration": ("Exchange integration", "List SILT after Silt v2: nodes, addresses, deposits on finality and withdrawals."),
+        "exchange-integration": ("Exchange integration", "List SILT on Silt: nodes, addresses, deposits on finality and withdrawals."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),
@@ -380,7 +394,7 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<p class="notice"><strong>Silt v2 launches December 19.</strong> Until then, try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<p class="notice">Until Silt goes live, try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, run a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     ai_note = ('<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'

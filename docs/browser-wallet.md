@@ -78,7 +78,7 @@ The wallet has three tabs at the top: **Portfolio**, **Activity** and **Settings
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards)
+From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT. [Staking rewards](tokenomics.md#staking-rewards)
 
 Each side of the market opens with its first 16 funded orders. **Size on page** adds the orders at that price on the displayed page. A price may continue onto the next page. Choose **Next** under Bids, Asks or your own orders to browse that list at the displayed block. Returning to the first page resumes live updates. One immediate buy looks through up to 1,024 asks and can fill up to 256 orders. Your own asks count toward the search and are skipped for payment. To cancel a known order without paging through your offers, choose **Cancel order → Enter order ID**. The wallet checks current ownership, price and remaining quantity before signing.
 

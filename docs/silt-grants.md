@@ -1,6 +1,6 @@
 # SILT grants
 
-Silt v2 is safer when many independent people stake. To help people take part, the founder sends **small SILT grants**, one per person, for you to stake under nominated proof of stake. A grant is plain SILT with no special role. [How Silt v2 staking works](silt-consensus.md)
+Silt is safer when many independent people stake. To help people take part, the founder sends **small SILT grants**, one per person, for you to stake under nominated proof of stake. A grant is plain SILT with no special role. [How Silt staking works](silt-consensus.md)
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ Silt v2 is safer when many independent people stake. To help people take part, t
 
 1. **Create your own account.** You hold its key yourself. The founder never sees, holds or recovers it.
 2. **Receive the grant.**
-3. **Stake it.** Nominate one or more chain validators you trust, or run a chain validator yourself. [Staking in Silt v2](silt-consensus.md#chain-validators-and-nominators)
+3. **Stake it.** Nominate one or more chain validators you trust, or run a chain validator yourself. [Staking in Silt](silt-consensus.md#chain-validators-and-nominators)
 
 **Never send anyone your seed phrase, password or key file**, including the founder. Applying needs only your public address.
 

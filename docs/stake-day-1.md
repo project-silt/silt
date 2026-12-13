@@ -1,6 +1,6 @@
 # Stake your SILT
 
-> **Opens December 19.** Staking on mainnet starts with Silt v2 on December 19. Until then, you can try every step on the [testnet](https://testnet.siltapp.io).
+> **Opens December 19.** Staking on mainnet starts with Silt on December 19. Until then, you can try every step on the [testnet](https://testnet.siltapp.io).
 
 **Staking** means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. All new SILT goes to the validators who run the chain and the people who back them by staking. This page takes you from nothing to staking: install the wallet, get SILT, stake.
 

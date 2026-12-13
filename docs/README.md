@@ -14,7 +14,7 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 
 - [How Silt works, and why](network.md)
 - [SILT supply and rewards](tokenomics.md)
-- [Silt v2 consensus: nominated proof of stake](silt-consensus.md)
+- [Silt consensus: nominated proof of stake](silt-consensus.md)
 - [The plan](roadmap.md)
 
 ## Take part
@@ -32,7 +32,7 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 - [Subnet ownership, mining, validation and dividends (practice network)](subnet-guide.md)
 - [Pilot an existing Bittensor subnet on Silt](bittensor-pilot.md)
 - [Developer guide to RPC, pallets, signing and Bittensor SDK migration](developers.md)
-- [Exchange integration guide for Silt v2: nodes, addresses, deposits, finality, withdrawals](exchange-integration.md)
+- [Exchange integration guide for Silt: nodes, addresses, deposits, finality, withdrawals](exchange-integration.md)
 
 ## Trust and governance
 

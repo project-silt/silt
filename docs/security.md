@@ -4,30 +4,30 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 ## Key facts
 
-| Area | Protection | Applies |
-| --- | --- | --- |
-| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of chain validators to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. Being built | Silt v2 |
-| Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account | Silt v2 |
-| Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it | Silt v2 |
-| Fees | Every fee is in SILT | Silt v2 |
-| Subnets | Permanent. Registration burns SILT, doubling with each registration, and is limited to one per day | Silt v2 |
-| Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. Bittensor and Polkadot keys don't work on Silt. No EVM. | Silt v2 |
-| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at v2 block 2,592,000. The founder's single chain validator at launch, until more are added (target early January). [Governance](../GOVERNANCE.md) | Silt v2 |
+| Area | Protection |
+| --- | --- |
+| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of chain validators to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. |
+| Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account |
+| Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it |
+| Fees | Every fee is in SILT |
+| Subnets | Permanent. Registration burns SILT, doubling with each registration, and is limited to one per day |
+| Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. Bittensor and Polkadot keys don't work on Silt. No EVM. |
+| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at block 2,592,000. The founder's single chain validator at launch, until more are added (target early January). [Governance](../GOVERNANCE.md) |
 
-## Consensus (Silt v2)
+## Consensus
 
-Nominated proof of stake secures the chain. It is modeled closely on Polkadot and is being built:
+Nominated proof of stake secures the chain. It is modeled closely on Polkadot:
 
 - chain validators run nodes and bond at least 1,000 SILT of their own (being finalized); anyone can nominate them with their SILT;
 - Phragmén elections pick the chain validator set, spreading backing as evenly as possible;
 - a block is final with votes from more than two-thirds of the chain validators;
-- a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (*k* offenders out of *n* chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay (being built) so it stays at risk long enough to be slashed;
+- a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (*k* offenders out of *n* chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay of 28 eras (28 days) so it stays at risk long enough to be slashed;
 - nominators can't double-sign, so they aren't slashed and can unstake instantly;
 - post-quantum ML-DSA-65 signatures for blocks and finality votes.
 
-[Silt v2 consensus, with the reasons](silt-consensus.md)
+[Silt consensus, with the reasons](silt-consensus.md)
 
-## Order book (Silt v2)
+## Order book
 
 Each alpha has one order book against SILT, modelled on Stellar's decentralized exchange. [How order books work](network.md#why-order-books-instead-of-pools)
 
@@ -47,23 +47,23 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 **Why?** Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.
 
-**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as child-key and nomination minimums, are fixed amounts, not values converted at the market price. Staking rewards are never spent on alpha automatically. No chain rule reads the price at all, so Silt v2 needs no on-chain price average; price history and statistics come from siltapp's off-chain indexer.
+**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as child-key and nomination minimums, are fixed amounts, not values converted at the market price. Staking rewards are never spent on alpha automatically. No chain rule reads the price at all, so Silt needs no on-chain price average; price history and statistics come from siltapp's off-chain indexer.
 
 **Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
 
 ## Fees are in SILT
 
-Every transaction fee is set and paid in SILT. There is no paying a fee by selling alpha and no fee sponsor. An account that holds only alpha needs a little SILT before it can transact, and Silt Wallet v2 and siltcli v2 warn when SILT is too low for fees.
+Every transaction fee is set and paid in SILT. There is no paying a fee by selling alpha and no fee sponsor. An account that holds only alpha needs a little SILT before it can transact, and Silt Wallet and siltcli warn when SILT is too low for fees.
 
 **Why?** An earlier design let the chain sell an account's alpha to cover its fee, with a price floor read from the market. A thin alpha market's price is easy to push, so that floor could be gamed. Removing alpha-funded fees takes the alpha price out of every rule. One fee currency also means one price for block space, and the people who secure the chain are paid in SILT. [Fees are paid in SILT](network.md#fees-are-paid-in-silt)
 
-## Subnets (Silt v2)
+## Subnets
 
 **Subnets are permanent.** A subnet can never be dissolved, deregistered or pruned, and there is no limit on the number of subnets.
 
 **Why?** If subnets can be removed, someone can try to get a rival removed, or a subnet's users can lose their alpha and stake overnight. Permanent subnets remove that whole class of attack. Anyone building on a subnet knows it will still exist next year.
 
-**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are fixed at genesis, and sudo can't lower them. The SILT is burned, not locked, and is never refunded. *Being built.*
+**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are fixed at genesis, and sudo can't lower them. The SILT is burned, not locked, and is never refunded.
 
 **Why?** Subnets are unlimited and permanent, so something has to stop someone registering thousands of them. The daily limit caps how fast anyone can register, and a doubling price makes a burst very expensive while keeping a single registration cheap. Burning instead of locking means there is no deposit to reclaim, so creating a subnet is a real, one-way cost.
 
@@ -73,7 +73,7 @@ Every transaction fee is set and paid in SILT. There is no paying a fee by selli
 
 ## Post-quantum accounts
 
-Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt v2, block production and finality votes use it too. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt, block production and finality votes use it too. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using one post-quantum scheme everywhere means no part of the chain depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
 
@@ -81,18 +81,16 @@ Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt 
 
 These are the places where Silt relies on people instead of rules. Each one is limited and public.
 
-**The founder's power ends quickly by design.** Every special power below either expires at a fixed block or can only do one narrow thing. After about 90 days of Silt v2, nobody, including the founder, can change the rules on the chain. [Governance: who controls Silt's future?](../GOVERNANCE.md)
+**The founder's power ends quickly by design.** Every special power below either expires at a fixed block or can only do one narrow thing. After about 90 days of Silt, nobody, including the founder, can change the rules on the chain. [Governance: who controls Silt's future?](../GOVERNANCE.md)
 
 **Steward keys (sudo): can change the rules; switch off by themselves after about 90 days.**
 
-Silt v2 has a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three steward keys, and any two must sign. **The chain removes it by itself** at v2 block 2,592,000, about 90 days after Silt v2 started. Nobody has to act, and nobody can delay it except by a sudo upgrade, which would be public. After that block, the power is gone for good: no call can create a new sudo key.
+Silt has a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three steward keys, and any two must sign. **The chain removes it by itself** at block 2,592,000, about 90 days after Silt started. Nobody has to act, and nobody can delay it except by a sudo upgrade, which would be public. After that block, the power is gone for good: no call can create a new sudo key.
 
-**Today, the founder holds all three steward keys.** So for now, 2-of-3 protects against one key being lost or stolen, not against the founder. Until v2 block 2,592,000, you are trusting the founder not to misuse sudo. Because sudo can change the runtime, a dishonest key holder could also change the removal rule before it runs, so this trust lasts the full 90 days. Every sudo call is public on the chain.
+**Today, the founder holds all three steward keys.** So for now, 2-of-3 protects against one key being lost or stolen, not against the founder. Until block 2,592,000, you are trusting the founder not to misuse sudo. Because sudo can change the runtime, a dishonest key holder could also change the removal rule before it runs, so this trust lasts the full 90 days. Every sudo call is public on the chain.
 
 **Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest way to ship one. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.
 
 **One chain validator at launch: the founder's.**
 
-Silt v2 runs with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January, and then through elections. **What you trust:** until other chain validators join, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt v2 consensus](silt-consensus.md#launch-one-chain-validator-first)
-
-**The founder holds most of the SILT.** Silt started with zero supply, with no presale and no founder allocation, but the founder ran a miner from the first block, when few others were mining. At the last public count the founder's address had earned about 95% of the SILT created so far. In Silt v2, staked SILT elects validators, so a holder this large could decide much of the validator set. **What you trust:** that the founder doesn't use that stake to control the validator set as it grows. The founder's address is `5EPaWFdCGgWT3hmSVRZvguH5PtpwhhqvjrEFpxCnEs3kA3Yo`. Every bond and nomination is public on the chain. [Live network status](https://siltapp.io/#explorer)
+Silt runs with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January, and then through elections. **What you trust:** until other chain validators join, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt consensus](silt-consensus.md#launch-one-chain-validator-first)

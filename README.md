@@ -10,14 +10,14 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 
 Silt is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain behind Bittensor.
 
-- **Nominated proof of stake.** Modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond at least 1,000 SILT of their own (being finalized), anyone can nominate them with their SILT, and Phragmén elections pick the chain validator set. Nominators aren't slashable and unstake instantly; a chain validator's own stake is slashed for double-signing. It starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. *Why:* anyone can help secure the chain, with or without running a node, and it's a model with years of real-world use. Being built. [Consensus](docs/silt-consensus.md)
+- **Nominated proof of stake.** Modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond at least 1,000 SILT of their own (being finalized), anyone can nominate them with their SILT, and Phragmén elections pick the chain validator set. Nominators aren't slashable and unstake instantly; a chain validator's own stake is slashed for double-signing. It starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. *Why:* anyone can help secure the chain, with or without running a node, and it's a model with years of real-world use. [Consensus](docs/silt-consensus.md)
 - **Rewards for securing the chain.** All new SILT, 0.25 per block (about 7,200 a day), goes to chain validators and nominators, paid per 24-hour era and shared by stake after the chain validator's commission (0–100%). Early issuance is high by design, like early Bitcoin and Bittensor. Fees are paid in SILT only. *Why:* the people who secure the network should earn the new coins.
-- **No pools: an order book per alpha.** Alpha is held free or staked (staked by default) and trades against SILT on its own order book, modelled on Stellar's. *Why:* buyers and sellers set the prices, instead of a protocol pool that falls apart when many holders sell. [How Silt works](docs/network.md)
-- **Permanent subnets.** No deregistration, no pruning and no cap on the number. Registration is paced at one new subnet per day across the network, and it burns SILT: 1 SILT at first, doubling with each registration. After a registration the price starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days (being built). *Why:* real work takes time, and contributors should be able to trust that their subnet will still exist.
+- **No pools: an order book per alpha.** Alpha is held free or staked (alpha you earn is staked automatically) and trades against SILT on its own order book, modelled on Stellar's. *Why:* buyers and sellers set the prices, instead of a protocol pool that falls apart when many holders sell. [How Silt works](docs/network.md)
+- **Permanent subnets.** No deregistration, no pruning and no cap on the number. Registration is paced at one new subnet per day across the network, and it burns SILT: 1 SILT at first, doubling with each registration. After a registration the price starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. *Why:* real work takes time, and contributors should be able to trust that their subnet will still exist.
 - **Post-quantum throughout.** Accounts and consensus use ML-DSA-65. No EVM. *Why:* a future quantum computer shouldn't be able to forge blocks or take over accounts.
 - **Halvings by block height.** SILT keeps its 21M cap and its 0.25-per-block, 4-year halving schedule. Each subnet's alpha has the same schedule, counted from its own registration. *Why:* anyone can work out the supply at any block, and burns never delay a halving. [Supply and rewards](docs/tokenomics.md)
 
-The v2 code is in development and not yet public. It will be released, signed and tested, before it runs on mainnet.
+The Silt chain code is not public yet. It will be released, signed and tested, before it runs on mainnet.
 
 ## Start here
 
@@ -26,7 +26,7 @@ The v2 code is in development and not yet public. It will be released, signed an
 | Stake SILT | [Stake on day one](docs/stake-day-1.md) |
 | Run a node | [Run a node](docs/launch.md) |
 | Understand the plan | [The plan](docs/roadmap.md) |
-| Understand staking and finality | [Silt v2 consensus](docs/silt-consensus.md) |
+| Understand staking and finality | [Silt consensus](docs/silt-consensus.md) |
 | Understand the supply | [SILT supply and rewards](docs/tokenomics.md) |
 | Use a wallet | [Silt Wallet](docs/browser-wallet.md) |
 | Try subnets and trading on a practice network | [Subnet guide](docs/subnet-guide.md) · [Alpha Market](docs/alpha-markets.md) · [Bring a Bittensor subnet](docs/bittensor-pilot.md) |
@@ -47,7 +47,7 @@ The JavaScript in `src/` is an executable economic model. Run its tests with `np
 
 ## Credits
 
-- **Bittensor and Subtensor** by the Opentensor Foundation, for the idea of subnets that reward different kinds of work, and for the chain software Silt v2 is forked from (Apache-2.0).
+- **Bittensor and Subtensor** by the Opentensor Foundation, for the idea of subnets that reward different kinds of work, and for the chain software Silt is forked from (Apache-2.0).
 - **Stellar**, for the design of the decentralized exchange that Silt's order book is modelled on. Silt uses none of Stellar's code.
 - **Parity Technologies**, for Substrate, Aura and the GRANDPA finality voter.
 
