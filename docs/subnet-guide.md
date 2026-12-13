@@ -45,6 +45,8 @@ A successful registration burns the actual price and pays its separate transacti
 
 **Admission.** Enrollment can be open to anyone. The runtime also supports a published fee in SILT or the subnet's alpha and a proof-of-work admission challenge. These terms apply to entrants on that subnet. The code supports bounded on-chain task checks, named review panels and periodic scoring with off-chain task protocols. An owner who needs custom computation can put it in the worker and validator software.
 
+**Subnet profile.** The owner can publish the subnet's public profile: its name, website, GitHub repository, Discord, contact, description and logo. With siltcli 2.0 (being released), use `siltcli hparams set-identity --netuid N --name "My subnet" --url https://example.org --github-repo https://github.com/org/repo --discord https://discord.gg/invite --contact team@example.org --description "What the subnet does" --logo-url https://example.org/logo.png`. `siltcli sudo set-identity` is the same command. Only the subnet owner's coldkey can set it. The chain replaces the whole profile at once. In a terminal, siltcli asks for any field you leave out; press Enter to keep its current value. In a script, fields you leave out keep their current value. Anyone can read the profile with `siltcli hparams get-identity N`.
+
 ## Enroll, grade and read the payout
 
 Miners and validators enroll in the subnet's roster and are assigned numbered slots (UIDs). A validator needs a grading permit before its weights count. Publish the scoring criteria before collecting answers, then run the grader and submit its scores. Verify the current miner UID against its work key each time a roster changes.
