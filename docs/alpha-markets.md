@@ -1,12 +1,14 @@
 # The Alpha Market
 
-The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading pair against SILT, for example GAMMA/SILT and VECTOR/SILT (GAMMA and VECTOR are example names). Each pair has its own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller. In Silt v2, every network fee is paid in SILT.
+The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading pair against SILT, for example GAMMA/SILT and VECTOR/SILT (GAMMA and VECTOR are example names). Each pair has its own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller. In Silt, every network fee is paid in SILT.
 
 Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.
 
 Each subnet has a permanent number (its **netuid**) and an alpha ticker. If someone gives you a subnet number, look up its ticker, then select that ticker in Markets. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote, open the trading simulation and choose a pair. It uses recorded practice orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Why order books](network.md#why-order-books-instead-of-pools)
 
-**Silt v2 order book details (being built).** One book per alpha against SILT, funded offers and no pools. Prices are exact ratios. Each open offer holds a small refundable deposit (as on Stellar). There is no trading fee. An order that crosses more offers than one block can handle is partly filled instead of rejected. Network fees are SILT only: you can't pay a fee by selling alpha, and there are no fee sponsors.
+**Order book details.** One book per alpha against SILT, funded offers and no pools. Prices are exact ratios. Each open offer holds a small refundable deposit (as on Stellar). There is no trading fee. An order that crosses more offers than one block can handle is partly filled instead of rejected. Network fees are SILT only: you can't pay a fee by selling alpha, and there are no fee sponsors. Each open offer holds a refundable deposit of 0.01 SILT, the smallest offer is 0.001, an account can have at most 64 open offers, and one order crosses at most 32 offers before the rest is partly filled.
+
+**Staking what you buy.** Alpha you buy is free unless you tell the chain to stake it. Name a validator on the order, or choose an auto-stake validator for the subnet once, and everything you buy there is staked to that validator automatically, so it starts earning dividends right away. Unstaking is instant.
 
 ## Make your first trade
 
@@ -47,7 +49,7 @@ The highest price you accept is 0.11, so the buy requires up to 0.11 SILT plus i
 
 Every transaction, including placing or cancelling an order, pays its network fee in SILT. Keep a little SILT in any account that trades. A bid already needs SILT to fund it. An account that holds only alpha can't place an ask until it has SILT for the fee, so send it a small amount of SILT first. The wallet shows the fee before you sign and stops if the account's SILT can't cover it.
 
-**Why?** A market price is easy to push when little is traded, so a fee rule that reads it can be gamed. In Silt v2 fees are SILT only and the alpha price drives no chain rule. [Fees are paid in SILT](network.md#fees-are-paid-in-silt)
+**Why?** A market price is easy to push when little is traded, so a fee rule that reads it can be gamed. In Silt fees are SILT only and the alpha price drives no chain rule. [Fees are paid in SILT](network.md#fees-are-paid-in-silt)
 
 
 ## Orders available to applications

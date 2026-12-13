@@ -1,34 +1,34 @@
 # Governance: who controls Silt's future?
 
-**The short answer.** For about the first 90 days of Silt v2, the steward keys can upgrade the chain. Today the founder holds all of them. At v2 block 2,592,000 that power switches off by itself, for good. After that, nobody can push a change onto the chain. Every fix or new feature is a new release of the node software, and each operator decides whether to install it. That is how Bitcoin works. There is no foundation, no treasury and no token vote. Separately, Silt v2 starts with one validator, run by the founder, and more validators join through staking elections over time. **In short: governance is decentralized after about 90 days, and chain security spreads as more validators are elected.**
+**The short answer.** For about the first 90 days of Silt, the steward keys can upgrade the chain. Today the founder holds all of them. At block 2,592,000 that power switches off by itself, for good. After that, nobody can push a change onto the chain. Every fix or new feature is a new release of the node software, and each operator decides whether to install it. That is how Bitcoin works. There is no foundation, no treasury and no token vote. Separately, Silt starts with one validator, run by the founder, and more validators join through staking elections over time. **In short: governance is decentralized after about 90 days, and chain security spreads as more validators are elected.**
 
 ## Key facts
 
 | Question | Answer |
 | --- | --- |
 | Who can change the rules on the chain today? | The steward keys (2-of-3). The founder holds all three. |
-| Until when? | Silt v2 block 2,592,000, about 90 days after Silt v2 starts. The chain removes the key by itself. |
+| Until when? | Silt block 2,592,000, about 90 days after Silt starts. The chain removes the key by itself. |
 | Who can change the rules after that? | Nobody, on the chain. A change needs a new node release that operators choose to install. |
-| Who runs the chain validators at launch? | One chain validator, run by the founder. More are added after multi-validator testing, target early January, then through NPoS elections. [Silt v2 consensus](docs/silt-consensus.md#launch-one-chain-validator-first) |
+| Who runs the chain validators at launch? | One chain validator, run by the founder. More are added after multi-validator testing, target early January, then through NPoS elections. [Silt consensus](docs/silt-consensus.md#launch-one-chain-validator-first) |
 | Can the steward keys do anything after 90 days? | No. Until then they can also cancel a slash made by mistake. |
 | Is there a foundation or treasury? | No. New SILT pays only the chain validators and nominators who secure the chain. |
 | Is there a token vote? | No. Staked SILT elects chain validators, but gives no say over the rules. |
 | Who signs releases today? | The founder, with the Silt release key. |
 | Must I install a release? | No. Nobody can force an install. |
 | Planned | Independent reviewers co-sign releases. |
-| Status | Automatic sudo removal is being built in Silt v2 before the December 14 rehearsal. Nominated proof of stake is being built. |
+| Status | Sudo removal at block 2,592,000 is built into the runtime. Nominated proof of stake is built and tested locally; testing with more than one chain validator comes next. |
 
 ## In detail
 
-### Now, and the first 90 days of Silt v2
+### Now, and the first 90 days
 
 The chain's rules live in its runtime, a program stored on the chain itself. A **sudo** key can replace the runtime, which changes the rules for every node at once. On Silt, sudo is a multisig of three **steward keys**, and any two must sign. Today the founder holds all three, so 2-of-3 protects against one key being lost or stolen, not against the founder.
 
-Silt v2 starts with the same arrangement. It stays for about 90 days, so that a bug found after launch can be fixed within hours. Every use of sudo is public on the chain.
+Silt starts with the same arrangement. It stays for about 90 days, so that a bug found after launch can be fixed within hours. Every use of sudo is public on the chain.
 
-### At v2 block 2,592,000: sudo switches off
+### At block 2,592,000: sudo switches off
 
-At v2 block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo key by itself. Nobody has to act, and it isn't a promise anyone has to keep. After that, there is no account and no group of accounts that can upgrade the runtime, change a setting or move anyone's funds. Until then, the stewards can also cancel a slash made by mistake; after that, nobody can. Silt v2 has no council, no senate and no token vote that could take sudo's place.
+At block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo key by itself. Nobody has to act, and it isn't a promise anyone has to keep. After that, there is no account and no group of accounts that can upgrade the runtime, change a setting or move anyone's funds. Until then, the stewards can also cancel a slash made by mistake; after that, nobody can. Silt has no council, no senate and no token vote that could take sudo's place.
 
 **Why?** Any key that can change the rules is a target. It can be stolen, pressured or misused, and holders of the token would have to trust whoever holds it forever. A fixed end date limits that trust to the first 90 days, and puts the date in the code, not in a promise.
 
@@ -36,7 +36,7 @@ At v2 block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo 
 
 ### At launch: one chain validator
 
-Silt v2 starts with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through nominated-proof-of-stake elections as people stake. Until others join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. [Silt v2 consensus](docs/silt-consensus.md#launch-one-chain-validator-first)
+Silt starts with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through nominated-proof-of-stake elections as people stake. Until others join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block, so it can't forge signatures, move anyone's funds or create extra SILT. [Silt consensus](docs/silt-consensus.md#launch-one-chain-validator-first)
 
 ### After block 2,592,000: releases, not upgrades
 
@@ -80,6 +80,6 @@ Nobody can push the fix onto the chain, so a critical fix is only as fast as the
 ## Related
 
 - [Security model and trust assumptions](docs/security.md#trust-assumptions)
-- [Silt v2 consensus](docs/silt-consensus.md)
+- [Silt consensus](docs/silt-consensus.md)
 - [Run a node: how upgrades are approved](docs/launch.md#how-upgrades-are-approved)
 - [Security policy](SECURITY.md)

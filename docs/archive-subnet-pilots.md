@@ -1,6 +1,6 @@
 # Archived subnet rehearsals
 
-> **Historical records of the founding software.** These rehearsals cover the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments, automatic buy plans and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
+> **Historical records of the founding software.** These rehearsals cover the founding (pre-v2) software. Features it mentions, such as NPoS elections, nominations, alpha-funded fees, fee sponsors, lot sizes, path payments and service invoices, are not part of Silt v2. In Silt v2, fees are SILT only. [How Silt v2 works](network.md)
 
 These procedures reproduce recorded local networks with the exact software versions used for each test. To bring a running subnet to Silt, follow the [migration guide](bittensor-pilot.md#start-here-with-your-own-subnet).
 
@@ -82,6 +82,6 @@ These steps move permissions and holdings within the original v31 practice chain
    siltcli --account new nominate "$NOMINATED_SILT" "$CHAIN_VALIDATOR"
    ```
 
-5. Check `siltcli --account old market orders VECTOR` for each pair. A funded order still belongs to the account that placed it. Cancel it in the Alpha Market, collect any partial fill and transfer the released balance before relisting from the new wallet. A replacement receives fresh time priority. Cancel any automatic reward-buy plan, revoke unused fee grants, collect matured balances and finish outstanding service obligations. Reconfigure any payout destination or buy plan you want the new account to use. Check the old address again after the chain staking session and subnet settlement boundaries for trailing rewards. Leave fees for the last transfers, then sweep the remainder. Account nonces, history, permissions on other networks and past rewards keep their original account references.
+5. Check `siltcli --account old market orders VECTOR` for each pair. A funded order still belongs to the account that placed it. Cancel it in the Alpha Market, collect any partial fill and transfer the released balance before relisting from the new wallet. A replacement receives fresh time priority. Revoke unused fee grants, collect matured balances and finish outstanding service obligations. Reconfigure any payout destination you want the new account to use. Check the old address again after the chain staking session and subnet settlement boundaries for trailing rewards. Leave fees for the last transfers, then sweep the remainder. Account nonces, history, permissions on other networks and past rewards keep their original account references.
 
 The five-node v31 rehearsal ran this migration with an existing owner, linked subnet validator, independent alpha staker and funded order. The new hotkey submitted a grade, the legacy stake redeemed with an empty book and the third-party staker retained every share. [Finalized migration receipt](../substrate/localnet/verified-sdk-v31-operator-key-migration.json) · [Reproduction script](../substrate/localnet/sdk_operator_key_migration.py)

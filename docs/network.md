@@ -1,17 +1,17 @@
 # How Silt works
 
-Silt is a universal incentive layer: a shared blockchain on which anyone can create a **subnet** that pays people for a kind of work. Each subnet pays in its own token, called **alpha**. The native token, **SILT**, pays the people who secure the chain, and every alpha trades against it. The idea comes from Bittensor, and Silt v2 is built on Bittensor's chain software, Subtensor. Silt makes a few deliberate changes, explained below.
+Silt is a universal incentive layer: a shared blockchain on which anyone can create a **subnet** that pays people for a kind of work. Each subnet pays in its own token, called **alpha**. The native token, **SILT**, pays the people who secure the chain, and every alpha trades against it. The idea comes from Bittensor, and Silt is built on Bittensor's chain software, Subtensor. Silt makes a few deliberate changes, explained below.
 
 [The plan](roadmap.md)
 
 ## Key facts
 
-| Topic | Silt v2 rule |
+| Topic | Silt rule |
 | --- | --- |
 | Base | A fork of Subtensor (Bittensor's chain), keeping all Silt mainnet history |
-| Consensus | Nominated proof of stake, modeled closely on Polkadot: chain validators and nominators, elections, rewards by stake. Starts with one chain validator, run by the founder. Being built. [Why](silt-consensus.md) |
+| Consensus | Nominated proof of stake, modeled closely on Polkadot: chain validators and nominators, elections, rewards by stake. Starts with one chain validator, run by the founder. [Why](silt-consensus.md) |
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
-| Alpha | One token per subnet, held free or staked (staked by default) |
+| Alpha | One token per subnet, held free or staked; alpha you earn is staked automatically |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
 | Fees | Paid in SILT only. Keep a little SILT in any account that transacts. |
 | Accounts | Post-quantum signatures (ML-DSA-65). Bittensor and Polkadot keys don't work on Silt. |
@@ -31,7 +31,7 @@ A chain validator secures the whole chain. A subnet validator grades work for on
 
 ## Subnets are permanent
 
-Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are fixed at genesis (being built). [Registration pricing](tokenomics.md#burns)
+Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are fixed at genesis. [Registration pricing](tokenomics.md#burns)
 
 **Why?** Real work takes time. A research group might spend six months on an experiment before it has anything to show. In Bittensor, subnets compete for a limited number of slots, and a quiet subnet can be pruned and lose everything its contributors built. On Silt, a subnet keeps its number, its token and its history for good. People can commit to a subnet knowing it won't vanish under them. The daily pace and the registration burn, not a slot limit, keep registrations from being spammed.
 
@@ -43,7 +43,7 @@ The owner of a subnet decides what work counts, how it is graded and how the alp
 
 ## Alpha: free or staked
 
-Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. New alpha is staked by default. Unstaking is instant. Auto-restaking and automatic alpha buys are decided for Silt v2 and being built.
+Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. Alpha you earn as a miner is staked automatically, to the validator you chose for that subnet if you chose one. Alpha you buy on the Alpha Market is staked automatically too if you name a validator on the order or have chosen one for that subnet; otherwise it stays free. Unstaking is instant.
 
 **Why no pools?** In Bittensor, each subnet's alpha sits in a pool paired with TAO, and staking means swapping through that pool. When holders own much more alpha than the pool contains, even modest selling pushes the price down sharply, however good the subnet's work is. Silt removes the pools. Holding and staking alpha don't involve any trade. A price exists only where a real buyer and seller meet. [The litepaper explains this in detail](../OVERVIEW.md)
 
@@ -57,13 +57,13 @@ The design is modelled on the decentralized exchange built into Stellar (the SDE
 
 ## Fees are paid in SILT
 
-Every transaction pays a small fee in SILT, and only in SILT. An account that holds only alpha needs a little SILT before it can stake, trade or send. It can get some by selling alpha in the Alpha Market from an account that has SILT, or by receiving a SILT transfer. Silt Wallet v2 and siltcli v2 warn you when an account's SILT is too low to cover fees.
+Every transaction pays a small fee in SILT, and only in SILT. An account that holds only alpha needs a little SILT before it can stake, trade or send. It can get some by selling alpha in the Alpha Market from an account that has SILT, or by receiving a SILT transfer. Silt Wallet and siltcli warn you when an account's SILT is too low to cover fees.
 
 **Why?** An earlier design let an account with no SILT pay its fee by having the chain sell some of its alpha. That relied on the alpha price, and a thin market's price is easy to push with a second account or a large order placed and cancelled. A fee rule that reads a price someone can move is a way to extract value. Paying fees in SILT keeps the alpha price out of every chain rule. [Security model](security.md#fees-are-in-silt)
 
 ## Accounts are post-quantum
 
-Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt v2, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A future quantum computer could forge classical signatures and take over accounts. Silt's goal is to be quantum-resistant end to end, so that nobody's SILT or alpha depends on classical cryptography holding up.
 
@@ -75,6 +75,6 @@ Balances, transfers, open orders, scores and payouts are public on the chain. Yo
 
 ## Credits
 
-- **Bittensor and Subtensor** (Opentensor Foundation, Apache-2.0): the idea of subnets that reward different kinds of work, and the chain software Silt v2 is forked from. [Subtensor](https://github.com/opentensor/subtensor)
+- **Bittensor and Subtensor** (Opentensor Foundation, Apache-2.0): the idea of subnets that reward different kinds of work, and the chain software Silt is forked from. [Subtensor](https://github.com/opentensor/subtensor)
 - **Stellar**: the design of Silt's order book, including offers held on the ledger and offer reserves. Silt copies none of Stellar's code. [Stellar's decentralized exchange](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools)
 - **Parity Technologies** (polkadot-sdk): Substrate, Aura-style block production and the GRANDPA finality voter.

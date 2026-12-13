@@ -1,6 +1,6 @@
 # Stake your SILT
 
-> **Opens December 19.** Staking on mainnet starts with Silt v2 on December 19. Until then, you can try every step on the [testnet](https://testnet.siltapp.io).
+> **Opens December 19.** Staking on mainnet starts with Silt on December 19. Until then, you can try every step on the [testnet](https://testnet.siltapp.io).
 
 **Staking** means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. All new SILT goes to the validators who run the chain and the people who back them by staking. This page takes you from nothing to staking: install the wallet, get SILT, stake.
 
@@ -21,14 +21,20 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 
 ## 3. Stake
 
-1. Open the **Stake** tab.
-2. Enter an amount. The minimum is 1 SILT. Keep a little SILT unstaked to pay network fees.
-3. Tick the validator you want to back.
-4. Select **Review: stake, then nominate**, and confirm both steps. Step 1 stakes your SILT. Step 2 backs the validator you ticked (the wallet calls this "nominating").
+1. On **Portfolio**, under **Tokens**, select **SILT**, then the round lightning button beside its name ("Stake"). You can also hover over the SILT row and press **Stake**.
+2. In the **Staking** window, enter an amount or press **Max**. The minimum is 1 SILT. Keep a little SILT unstaked to pay network fees.
+3. On the **Validator** line, press the button (it says **Select validator** until you choose one). Search by name, then pick a validator. Each row shows the total staked, the number of stakers, what the validator keeps ("Keeps 0%") and whether it is **Active**. You pick one validator with your first stake, and later stakes go to the same one.
+4. Select **Review**, check the amount, the validator and the SILT fee, then select **Stake** under **Confirm staking**. One signature stakes your SILT and backs your validator.
 
+![The Staking window: asset, account, amount, validator, unstaking period and network fee](images/wallet-stake.png)
 
-When both steps are done, the Stake tab shows your stake and the validator you back.
+![The Select validator list, with total staked, number of stakers, what each validator keeps and whether it is Active](images/wallet-validators.png)
 
+When you're done, **Portfolio** shows your staked SILT. Early on, the window shows "Not meaningful yet" for the yearly return, because little SILT is staked.
+
+## Unstake
+
+On **Portfolio**, hover over the SILT row and press **Unstake**, then **Unstake** under **Confirm unstaking**. The wallet always unstakes all of your SILT stake, so there is no amount to enter. It takes effect at once ("Unstaking period: Instant"), unless the account has been a chain validator in the last 28 daily reward rounds. To back a different validator, unstake, then stake again.
 
 ## When you start earning
 

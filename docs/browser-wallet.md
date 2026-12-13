@@ -54,9 +54,9 @@ The wallet signs transactions only on chains that already have confirmed blocks.
 
 Open **Send**, choose the asset, choose a saved Silt account or paste a Silt address and enter the amount. The network fee is paid in SILT, including when you send alpha, so keep a little SILT in the account. Review the amount, the SILT fee and the total. If the account's SILT can't cover the fee, the wallet stops before asking for a signature. Enter the vault password and choose **Sign and submit**, then follow the receipt until it is confirmed. [Keep a little SILT for fees](alpha-markets.md#keep-a-little-silt-for-fees)
 
-**What you see when you send.** These checks are being built into Silt Wallet; the wallet today shows an earlier version of the warning.
+**What you see when you send.** Silt Wallet checks the address before it asks for a signature:
 
-1. An address that starts with `silt_`: no extra step.
+1. An address that starts with `silt_`: a small green mark next to it, "✓ Silt address". No extra step.
 2. An address that starts with `5` that Silt already knows (one that has sent something on Silt): a small green mark next to it, "✓ Silt account".
 3. An address that starts with `5` that has never been used on Silt: a stop screen before the review, titled **This address has never been used on Silt**: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from the Silt Wallet start with `silt_`." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as never used on Silt.
 4. A `tao_` address: blocked. "That's a Bittensor address. Ask for their Silt address instead." An address from another network, such as a Polkadot address starting with `1`, a raw hex ID or an Ethereum-style `0x` address: blocked. "That's an address on another network. Ask for their Silt address instead." The wallet never converts these into a `5` address.
@@ -78,7 +78,7 @@ The wallet has three tabs at the top: **Portfolio**, **Activity** and **Settings
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT; Silt v2 has no automatic alpha buying. [Staking rewards](tokenomics.md#staking-rewards)
+From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT. [Staking rewards](tokenomics.md#staking-rewards)
 
 Each side of the market opens with its first 16 funded orders. **Size on page** adds the orders at that price on the displayed page. A price may continue onto the next page. Choose **Next** under Bids, Asks or your own orders to browse that list at the displayed block. Returning to the first page resumes live updates. One immediate buy looks through up to 1,024 asks and can fill up to 256 orders. Your own asks count toward the search and are skipped for payment. To cancel a known order without paging through your offers, choose **Cancel order → Enter order ID**. The wallet checks current ownership, price and remaining quantity before signing.
 
