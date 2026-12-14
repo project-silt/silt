@@ -33,8 +33,8 @@ use openssl::{
     rand::rand_bytes,
     sha::sha256,
     ssl::{
-        Ssl, SslContext, SslContextBuilder, SslMethod, SslSessionCacheMode, SslVerifyMode,
-        SslVersion,
+        Ssl, SslContext, SslContextBuilder, SslMethod, SslMode, SslSessionCacheMode,
+        SslVerifyMode, SslVersion,
     },
     x509::{X509Extension, X509NameBuilder, X509},
 };
@@ -744,6 +744,11 @@ fn build_context(key: &PKey<Private>, cert: &X509) -> io::Result<SslContext> {
     tls.set_certificate(cert).map_err(other)?;
     tls.set_private_key(key).map_err(other)?;
     tls.check_private_key().map_err(other)?;
+    // W7 N1-1: yamux retries a write from a moved buffer (its frame header lives inline in a
+    // struct that moves between polls). Without ACCEPT_MOVING_WRITE_BUFFER OpenSSL kills the
+    // link with "bad write retry" under send backpressure. ENABLE_PARTIAL_WRITE lets a write
+    // return what was sent, as AsyncWrite expects.
+    tls.set_mode(SslMode::AUTO_RETRY | SslMode::ACCEPT_MOVING_WRITE_BUFFER | SslMode::ENABLE_PARTIAL_WRITE);
     tls.set_session_cache_mode(SslSessionCacheMode::OFF);
     tls.set_num_tickets(0).map_err(other)?;
     // No certificate compression either way (RFC 8879): nothing to decompress from peers.

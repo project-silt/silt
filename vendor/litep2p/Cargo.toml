@@ -92,6 +92,10 @@ name = "silt_pq_global"
 path = "tests/silt_pq_global.rs"
 
 [[test]]
+name = "silt_pq_bulk"
+path = "tests/silt_pq_bulk.rs"
+
+[[test]]
 name = "substream"
 path = "tests/substream.rs"
 

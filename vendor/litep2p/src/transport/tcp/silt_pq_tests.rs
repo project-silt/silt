@@ -955,3 +955,93 @@ fn pq_only_refuses_any_noise_link_without_redial() {
     assert_eq!(node.stats.refusals(Refusal::PeerNotPqCapable), 3);
     assert_eq!(node.stats.refusals(Refusal::PqOfferStripped), 0);
 }
+
+/// W7 N1-1. yamux keeps its 12-byte frame header inline and the struct moves between polls,
+/// so a TLS write retried after WANT_WRITE arrives from another address. Without
+/// SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER OpenSSL kills the link ("bad write retry"). This
+/// writes yamux-shaped frames (12-byte header, then payload) from two alternating buffers into
+/// 4 KiB socket buffers with a slow reader, on a multi-thread runtime, both ways at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn tls_survives_moving_write_buffers_under_backpressure() {
+    use tokio::io::{AsyncReadExt, AsyncWrite};
+    const FRAME: usize = 4096 + 12;
+    const TOTAL: usize = 8192 * FRAME; // about 34 MB each way
+
+    let (a, b) = (Node::n1(PqMode::PqOnly), Node::n1(PqMode::PqOnly));
+    let (pq_a, pq_b, b_peer) = (a.pq.clone().unwrap(), b.pq.clone().unwrap(), b.peer());
+    let socket = tokio::net::TcpSocket::new_v4().unwrap();
+    socket.set_recv_buffer_size(4096).unwrap();
+    socket.set_send_buffer_size(4096).unwrap();
+    socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let listener = socket.listen(8).unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        pq_b.tls_handshake(tcp, Role::Listener, None).await.unwrap().0
+    });
+    let socket = tokio::net::TcpSocket::new_v4().unwrap();
+    socket.set_recv_buffer_size(4096).unwrap();
+    socket.set_send_buffer_size(4096).unwrap();
+    let tcp = socket.connect(address).await.unwrap();
+    let (client, peer) = pq_a.tls_handshake(tcp, Role::Dialer, Some(&b_peer)).await.unwrap();
+    assert_eq!(peer, b_peer);
+    let server = server.await.unwrap();
+
+    // Writes frames; every poll passes the pending bytes from the other of two buffers.
+    async fn write_moving<W: AsyncWrite + Unpin>(mut w: W, seed: u8) -> std::io::Result<()> {
+        let mut buffers = [vec![0u8; FRAME], vec![0u8; FRAME]];
+        let mut flip = 0;
+        let mut sent = 0;
+        while sent < TOTAL {
+            let frame: Vec<u8> = (0..FRAME).map(|i| ((sent + i) as u8) ^ seed).collect();
+            for part in [&frame[..12], &frame[12..]] {
+                let mut off = 0;
+                while off < part.len() {
+                    let n = std::future::poll_fn(|cx| {
+                        flip ^= 1;
+                        let buffer = &mut buffers[flip][..part.len() - off];
+                        buffer.copy_from_slice(&part[off..]);
+                        std::pin::Pin::new(&mut w).poll_write(cx, buffer)
+                    })
+                    .await?;
+                    off += n;
+                }
+            }
+            sent += frame.len();
+        }
+        tokio::io::AsyncWriteExt::flush(&mut w).await
+    }
+    async fn read_slowly<R: tokio::io::AsyncRead + Unpin>(mut r: R, seed: u8) -> std::io::Result<()> {
+        let mut buf = vec![0u8; 16 * 1024];
+        let mut got = 0usize;
+        while got < TOTAL {
+            let n = r.read(&mut buf).await?;
+            assert!(n > 0, "link closed after {got} bytes");
+            for (i, byte) in buf[..n].iter().enumerate() {
+                assert_eq!(*byte, ((got + i) as u8) ^ seed, "corrupt byte at {}", got + i);
+            }
+            got += n;
+            if got % (512 * 1024) < n {
+                tokio::time::sleep(Duration::from_millis(2)).await;
+            }
+        }
+        Ok(())
+    }
+    let (client_r, client_w) = tokio::io::split(client);
+    let (server_r, server_w) = tokio::io::split(server);
+    let run = async {
+        tokio::try_join!(
+            tokio::spawn(write_moving(client_w, 0x5a)),
+            tokio::spawn(read_slowly(server_r, 0x5a)),
+            tokio::spawn(write_moving(server_w, 0xa5)),
+            tokio::spawn(read_slowly(client_r, 0xa5)),
+        )
+    };
+    let (w1, r1, w2, r2) = tokio::time::timeout(Duration::from_secs(120), run)
+        .await
+        .expect("bulk transfer finished in time")
+        .expect("tasks ran");
+    for result in [w1, r1, w2, r2] {
+        result.expect("no TLS error under backpressure (bad write retry?)");
+    }
+}
