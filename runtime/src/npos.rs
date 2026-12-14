@@ -683,9 +683,6 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
             // rc13: Root's instant coldkey swap is not part of Silt. The announced swap
             // (announce, wait, `swap_coldkey_announced`) stays.
             | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_coldkey { .. })
-            // rc13 (C2-8): switched off on Silt for now. A subnet owner could point the owner
-            // hotkey at a miner and burn that miner's reward every epoch.
-            | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_sn_owner_hotkey { .. })
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }

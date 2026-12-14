@@ -898,15 +898,32 @@ fn root_instant_coldkey_swap_is_not_part_of_silt_and_the_announced_swap_stays() 
     });
 }
 
+// PROTECTED_REGRESSION: C2-8 a subnet owner names a miner's hotkey as the owner hotkey and burns its reward; changes require explicit human approval.
 #[test]
-fn c28_setting_the_subnet_owner_hotkey_is_switched_off_for_now() {
+fn c28_the_owner_hotkey_must_belong_to_the_subnet_owner() {
     new_test_ext().execute_with(|| {
-        assert_closed(
-            RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_sn_owner_hotkey {
-                netuid: netuid1(),
-                hotkey: unfunded().account(),
-            }),
-            every_sudo_route,
-        );
+        let owner = funded().account();
+        let own_hotkey = PqKey::new(40).account();
+        let miner_coldkey = PqKey::new(41).account();
+        let miner_hotkey = PqKey::new(42).account();
+        let netuid = netuid1();
+        pallet_subtensor::Pallet::<Runtime>::init_new_network(netuid, 360);
+        pallet_subtensor::SubnetOwner::<Runtime>::insert(netuid, owner.clone());
+        pallet_subtensor::Owner::<Runtime>::insert(&own_hotkey, owner.clone());
+        pallet_subtensor::Owner::<Runtime>::insert(&miner_hotkey, miner_coldkey);
+        let set = |hotkey: &subtensor_runtime_common::AccountId| {
+            RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_sn_owner_hotkey { netuid, hotkey: hotkey.clone() })
+        };
+        // The call is back in Silt: it passes the filter, bare and in the pool.
+        assert!(npos::NposCallFilter::contains(&set(&own_hotkey)));
+        assert!(!npos::contains_closed(&set(&own_hotkey)));
+        assert!(validate_signed(&funded(), set(&own_hotkey)).is_ok());
+        // A miner's hotkey is refused at dispatch, and nothing changes.
+        let err = set(&miner_hotkey).dispatch(RuntimeOrigin::signed(owner.clone())).unwrap_err();
+        assert_eq!(err.error, pallet_subtensor::Error::<Runtime>::NonAssociatedColdKey.into());
+        assert_ne!(pallet_subtensor::SubnetOwnerHotkey::<Runtime>::get(netuid), miner_hotkey);
+        // The owner's own hotkey goes through.
+        assert!(set(&own_hotkey).dispatch(RuntimeOrigin::signed(owner)).is_ok());
+        assert_eq!(pallet_subtensor::SubnetOwnerHotkey::<Runtime>::get(netuid), own_hotkey);
     });
 }
