@@ -897,3 +897,16 @@ fn root_instant_coldkey_swap_is_not_part_of_silt_and_the_announced_swap_stays() 
         }
     });
 }
+
+#[test]
+fn c28_setting_the_subnet_owner_hotkey_is_switched_off_for_now() {
+    new_test_ext().execute_with(|| {
+        assert_closed(
+            RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_sn_owner_hotkey {
+                netuid: netuid1(),
+                hotkey: unfunded().account(),
+            }),
+            every_sudo_route,
+        );
+    });
+}
