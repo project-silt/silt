@@ -710,6 +710,16 @@ async fn stall_inside_tls_hits_the_whole_handshake_timeout() {
 
 /// Run a hand-made TLS client against an N1 listener after agreeing on PQ-TLS.
 async fn raw_tls_client(listener: &Node, groups: &str, cert_padding: usize) -> LinkResult {
+    raw_tls_client_with(listener, groups, cert_padding, None).await
+}
+
+async fn raw_tls_client_with(
+    listener: &Node,
+    groups: &str,
+    cert_padding: usize,
+    ciphersuites: Option<&str>,
+) -> LinkResult {
+    let ciphersuites = ciphersuites.map(str::to_owned);
     let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = tcp.local_addr().unwrap();
     let groups = groups.to_owned();
@@ -728,6 +738,9 @@ async fn raw_tls_client(listener: &Node, groups: &str, cert_padding: usize) -> L
         let mut ctx = SslContextBuilder::new(SslMethod::tls()).unwrap();
         ctx.set_min_proto_version(Some(SslVersion::TLS1_3)).unwrap();
         ctx.set_groups_list(&groups).unwrap();
+        if let Some(suites) = &ciphersuites {
+            ctx.set_ciphersuites(suites).unwrap();
+        }
         ctx.set_certificate(&cert).unwrap();
         ctx.set_private_key(&key).unwrap();
         ctx.set_verify(SslVerifyMode::NONE);
@@ -1109,4 +1122,34 @@ async fn handshake_flood_from_many_addresses_spares_reserved_peers() {
     assert!(dial_result.is_ok(), "reserved peer handshake: {dial_result:?}");
     assert_eq!(event, Some(dialer.peer()));
     drop(silent);
+}
+
+/// W7 L-5: TLS 1.3 cipher suites are AES-256-GCM and ChaCha20-Poly1305 only.
+#[tokio::test]
+async fn only_256_bit_cipher_suites() {
+    init_tracing();
+    let (a, b) = (Node::n1(PqMode::PqOnly), Node::n1(PqMode::PqOnly));
+    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = tcp.local_addr().unwrap();
+    let (pq_a, pq_b, b_peer) = (a.pq.clone().unwrap(), b.pq.clone().unwrap(), b.peer());
+    let server = tokio::spawn(async move {
+        let (stream, _) = tcp.accept().await.unwrap();
+        pq_b.tls_handshake(stream, Role::Listener, None).await.unwrap().0
+    });
+    let stream = TcpStream::connect(address).await.unwrap();
+    let (client, _) = pq_a.tls_handshake(stream, Role::Dialer, Some(&b_peer)).await.unwrap();
+    let server = server.await.unwrap();
+    for tls in [&client, &server] {
+        let cipher = tls.ssl().current_cipher().unwrap().standard_name().unwrap();
+        assert!(
+            cipher == "TLS_AES_256_GCM_SHA384" || cipher == "TLS_CHACHA20_POLY1305_SHA256",
+            "{cipher}"
+        );
+    }
+    // A client offering only AES-128-GCM is refused.
+    let c = Node::n1(PqMode::PqOnly);
+    let result =
+        raw_tls_client_with(&c, "X25519MLKEM768", 16, Some("TLS_AES_128_GCM_SHA256")).await;
+    assert!(result.is_err());
+    assert_eq!(c.refusals(Refusal::HandshakeFailure), 1);
 }

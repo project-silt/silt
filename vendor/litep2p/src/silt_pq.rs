@@ -144,6 +144,9 @@ pub fn check_openssl_version() -> io::Result<&'static str> {
     Ok(version)
 }
 
+/// TLS 1.3 cipher suites allowed on PQ-TLS links (W7 L-5).
+pub const TLS_CIPHERSUITES: &str = "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256";
+
 /// Only key exchange group allowed on PQ-TLS links.
 pub const TLS_GROUP: &str = "X25519MLKEM768";
 
@@ -788,6 +791,8 @@ fn build_context(key: &PKey<Private>, cert: &X509) -> io::Result<SslContext> {
     tls.set_min_proto_version(Some(SslVersion::TLS1_3)).map_err(other)?;
     tls.set_max_proto_version(Some(SslVersion::TLS1_3)).map_err(other)?;
     tls.set_groups_list(TLS_GROUP).map_err(other)?;
+    // W7 L-5: 256-bit AEADs only (no AES-128-GCM).
+    tls.set_ciphersuites(TLS_CIPHERSUITES).map_err(other)?;
     tls.set_sigalgs_list(TLS_SIGALG).map_err(other)?;
     tls.set_certificate(cert).map_err(other)?;
     tls.set_private_key(key).map_err(other)?;
