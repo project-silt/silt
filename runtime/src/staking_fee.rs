@@ -59,8 +59,17 @@ fn staking_walks(call: &RuntimeCall) -> u64 {
             SubtensorCall::unstake_alpha { .. }
             | SubtensorCall::move_stake { .. }
             | SubtensorCall::transfer_stake { .. }
-            | SubtensorCall::transfer_stake_and_hotkey { .. },
+            | SubtensorCall::transfer_stake_and_hotkey { .. }
+            // rc13 (C1-5): these declare the walk too now; same fee allowance.
+            | SubtensorCall::lock_stake { .. }
+            | SubtensorCall::recycle_alpha { .. }
+            | SubtensorCall::burn_alpha { .. },
         ) => 1,
+        // rc13 (C1-5): a sell offer funded from stake declares the walk.
+        RuntimeCall::OrderBook(pallet_silt_orderbook::Call::place_offer {
+            from_hotkey: Some(_),
+            ..
+        }) => 1,
         _ => 0,
     }
 }

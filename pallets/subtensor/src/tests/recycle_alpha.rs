@@ -430,7 +430,8 @@ fn test_recycle_errors() {
                 hotkey,
                 100_000.into(),
                 99.into() // non-existent subnet
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::SubnetNotExists
         );
 
@@ -440,7 +441,8 @@ fn test_recycle_errors() {
                 hotkey,
                 100_000.into(),
                 NetUid::ROOT,
-            ),
+            )
+            .map_err(|e| e.error),
             // Silt: there is no root subnet, so netuid 0 does not exist.
             Error::<Test>::SubnetNotExists
         );
@@ -451,7 +453,8 @@ fn test_recycle_errors() {
                 wrong_hotkey,
                 100_000.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::HotKeyAccountNotExists
         );
 
@@ -468,7 +471,8 @@ fn test_recycle_errors() {
                 hotkey,
                 SubnetAlphaOut::<Test>::get(netuid) + 1.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::InsufficientLiquidity
         );
     });
@@ -500,7 +504,8 @@ fn test_burn_errors() {
                 hotkey,
                 100_000.into(),
                 99.into() // non-existent subnet
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::SubnetNotExists
         );
 
@@ -510,7 +515,8 @@ fn test_burn_errors() {
                 hotkey,
                 100_000.into(),
                 NetUid::ROOT,
-            ),
+            )
+            .map_err(|e| e.error),
             // Silt: there is no root subnet, so netuid 0 does not exist.
             Error::<Test>::SubnetNotExists
         );
@@ -521,7 +527,8 @@ fn test_burn_errors() {
                 wrong_hotkey,
                 100_000.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::HotKeyAccountNotExists
         );
 
@@ -538,7 +545,8 @@ fn test_burn_errors() {
                 hotkey,
                 SubnetAlphaOut::<Test>::get(netuid) + 1.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::InsufficientLiquidity
         );
     });

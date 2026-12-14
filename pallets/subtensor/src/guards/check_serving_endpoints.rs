@@ -24,6 +24,15 @@ impl<T: Config> CheckServingEndpoints<T> {
     }
 
     pub fn check(who: &T::AccountId, call: &Call<T>) -> Result<(), Error<T>> {
+        // rc13 (C2-3): serving calls are fee-free. A certificate longer than a stored
+        // `NeuronCertificate` (one algorithm byte and a 64-byte key) was carried in the
+        // block and then silently dropped; refuse it before dispatch.
+        if let Call::serve_axon_tls { certificate, .. } = call {
+            ensure!(
+                certificate.len() <= crate::MAX_NEURON_CERTIFICATE_LEN,
+                Error::<T>::CertificateTooLarge
+            );
+        }
         match call {
             Call::serve_axon {
                 netuid,

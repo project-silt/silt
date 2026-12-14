@@ -437,6 +437,52 @@ impl ConvictionModel {
 }
 
 impl<T: Config> Pallet<T> {
+    /// rc13 (C2-5): may `coldkey` lock to `hotkey` on `netuid`? Yes if it already does, if it
+    /// owns the hotkey, or if fewer than `MAX_LOCKERS_PER_HOTKEY` coldkeys lock to it.
+    /// Returns the reads done (at most [`Self::locker_room_bound`]) with the answer.
+    ///
+    /// A hotkey swap can merge two full hotkeys' lockers into one list above 512. That is
+    /// acceptable: the swap's own 1,024-item limit (`MAX_HOTKEY_SWAP_ITEMS`) still applies,
+    /// and this check still refuses new lockers on the merged hotkey.
+    pub fn ensure_locker_room(
+        coldkey: &T::AccountId,
+        netuid: NetUid,
+        hotkey: &T::AccountId,
+    ) -> (u64, Result<(), Error<T>>) {
+        if LockingColdkeys::<T>::contains_key((netuid, hotkey, coldkey)) {
+            return (1, Ok(()));
+        }
+        if Self::get_owning_coldkey_for_hotkey(hotkey) == *coldkey {
+            return (2, Ok(()));
+        }
+        let cap = crate::MAX_LOCKERS_PER_HOTKEY as usize;
+        let lockers = LockingColdkeys::<T>::iter_key_prefix((netuid, hotkey))
+            .take(cap)
+            .count();
+        let reads = (lockers as u64).saturating_add(2);
+        if lockers >= cap {
+            return (reads, Err(Error::<T>::TooManyLockers));
+        }
+        (reads, Ok(()))
+    }
+
+    /// rc13 (C2-5): most weight [`Self::ensure_locker_room`] uses: two key reads and the count.
+    pub fn locker_room_bound() -> Weight {
+        T::DbWeight::get().reads(u64::from(crate::MAX_LOCKERS_PER_HOTKEY).saturating_add(2))
+    }
+
+    /// rc13 (C2-5): weight a stake transfer from `coldkey` reports for the locker cap: one
+    /// read to see whether `coldkey` locks on `netuid`, plus [`Self::locker_room_bound`] if it
+    /// does (only locked alpha can make the recipient a new locker). Read before dispatch.
+    pub fn locker_room_actual(coldkey: &T::AccountId, netuid: NetUid) -> Weight {
+        let read = T::DbWeight::get().reads(1);
+        if Lock::<T>::iter_prefix((coldkey, netuid)).next().is_some() {
+            read.saturating_add(Self::locker_room_bound())
+        } else {
+            read
+        }
+    }
+
     pub fn add_locking_coldkey(hotkey: &T::AccountId, netuid: NetUid, coldkey: &T::AccountId) {
         LockingColdkeys::<T>::insert((netuid, hotkey, coldkey), ());
     }
@@ -1105,6 +1151,10 @@ impl<T: Config> Pallet<T> {
     /// conviction closes that path. Coalitions are unaffected: backers lock to the
     /// challenger's hotkey, so their conviction lands in that hotkey's aggregate.
     pub fn change_subnet_owner_if_needed(netuid: NetUid) {
+        // rc13 (C1-3): not part of Silt (no scan runs).
+        if !T::ConvictionOwnershipChange::get() {
+            return;
+        }
         // Burned alpha cannot support a challenger, so exclude it from the ownership
         // threshold (Silt: there is no protocol-owned alpha). Saturation keeps inconsistent
         // accounting from wrapping the threshold to a very large value.
@@ -1900,6 +1950,11 @@ impl<T: Config> Pallet<T> {
         }
         if !destination_consented_to_locked_alpha {
             Self::ensure_can_receive_locked_alpha(destination_coldkey, locked_transfer)?;
+        }
+        // rc13 (C2-5): locked alpha that makes the destination a new locker of the hotkey
+        // obeys the locker cap.
+        if !locked_transfer.is_zero() && maybe_destination_lock.is_none() {
+            Self::ensure_locker_room(destination_coldkey, netuid, &destination_lock_hotkey).1?;
         }
 
         source_lock = ConvictionModel::roll_forward_lock(

@@ -297,6 +297,9 @@ impl crate::Config for Test {
     type IdentityEligible = frame_support::traits::Nothing;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
+    type ConvictionOwnershipChange = frame_support::traits::ConstBool<true>;
+    type TimelockedCommitsNeedPermit = frame_support::traits::ConstBool<false>;
+    type InitialMaxTimelockedCommitsPerHotkey = frame_support::traits::ConstU8<10>;
 }
 
 pub struct OriginPrivilegeCmp;

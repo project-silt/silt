@@ -90,7 +90,13 @@ pub type OriginFor<T> = <T as frame_system::Config>::RuntimeOrigin;
 pub const MAX_CRV3_COMMIT_SIZE_BYTES: u32 = 32 * 1024;
 pub const YUMA_COMMIT_SIZE_BYTES: u32 = 5000;
 /// Existing per-hotkey, per-mechanism, per-epoch Yuma timelock admission limit.
+/// rc13 (C2-2): the default now comes from `Config::InitialMaxTimelockedCommitsPerHotkey`
+/// (2 on Silt v2); this inherited value is kept for the test mocks.
 pub const DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY: u8 = 10;
+/// rc13 (C2-2): most Yuma timelocked commits queued per mechanism and epoch.
+pub const MAX_TIMELOCKED_COMMITS_PER_QUEUE: u32 = 128;
+/// rc13 (C2-2): drand rounds of margin past the reveal bound's extra epoch.
+pub const TIMELOCK_ROUND_MARGIN: u64 = 64;
 /// Bound ciphertext storage and decryption work per Null subnet epoch,
 /// shared across all emission mechanisms.
 pub const NULL_COMMIT_QUEUE_BYTES: usize = 64 * 1024;
@@ -127,6 +133,22 @@ pub const MAX_COLDKEY_SWAP_HOTKEYS: u32 = MAX_STAKING_HOTKEYS;
 /// quarters of the normal block budget) and refunds the rest post-dispatch. Four production
 /// coldkeys exceed it today.
 pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
+/// rc13 (C2-3): longest certificate `serve_axon_tls` accepts: the size of a stored
+/// `NeuronCertificate`, one algorithm byte and a 64-byte public key.
+pub const MAX_NEURON_CERTIFICATE_LEN: usize = 65;
+/// rc13 (C2-3): lowest serving rate limit (blocks per hotkey) a subnet owner may set.
+/// Serving calls are fee-free; root may still set any value.
+pub const MIN_OWNER_SERVING_RATE_LIMIT: u64 = 50;
+/// rc13 (C1-2): most hotkey-swap record rows the daily clean-up reads in one block.
+pub const MAX_SWAP_RECORDS_CLEANED_PER_BLOCK: u32 = 512;
+/// rc13 (C2-7): most coldkeys that may name one hotkey as their auto-stake destination on
+/// one subnet. The list is stored as one value and rewritten in full on every change.
+pub const MAX_AUTO_STAKE_COLDKEYS: u32 = 128;
+/// rc13 (C2-5): most coldkeys that may lock to one hotkey on one subnet. `lock_stake`,
+/// `move_lock` and a locked stake transfer refuse a new locker past it (`TooManyLockers`);
+/// the hotkey's own coldkey may always lock. With the auto-stake cap this keeps a one-subnet
+/// hotkey swap with `keep_stake` under `MAX_HOTKEY_SWAP_ITEMS` (513 + 128 < 1,024).
+pub const MAX_LOCKERS_PER_HOTKEY: u32 = 512;
 /// Most destination `Lock` rows a coldkey swap may scan/purge. Sized so the
 /// declared swap envelope still fits the normal-class `max_extrinsic` after
 /// charging the full per-row admission + re-check + purge + aggregate path
@@ -330,7 +352,7 @@ pub mod pallet {
         type Error = ();
 
         fn try_from(value: Vec<u8>) -> Result<Self, Self::Error> {
-            if value.len() > 65 {
+            if value.len() > crate::MAX_NEURON_CERTIFICATE_LEN {
                 return Err(());
             }
             // take the first byte as the algorithm
@@ -875,7 +897,7 @@ pub mod pallet {
     /// Default maximum Yuma timelocked commits per hotkey, mechanism, and epoch.
     #[pallet::type_value]
     pub fn DefaultMaxTimelockedCommitsPerHotkey<T: Config>() -> u8 {
-        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY
+        T::InitialMaxTimelockedCommitsPerHotkey::get()
     }
 
     /// Default block number at registration.
@@ -1258,6 +1280,13 @@ pub mod pallet {
         ValueQuery,
         DefaultZeroU64<T>,
     >;
+
+    /// rc13 (C1-2): (netuid, phase, raw key) where the daily swap-record clean-up of a
+    /// subnet continues next block (phase 0: `LastHotkeySwapOnNetuid`, 1:
+    /// `StakeMoveCooldownUntil`). Absent when no clean-up is unfinished. Empty at genesis.
+    #[pallet::storage]
+    pub type HotkeySwapCleanupCursor<T: Config> =
+        StorageValue<_, (NetUid, u8, BoundedVec<u8, ConstU32<256>>), OptionQuery>;
 
     /// DMap ( netuid, old_hotkey ) --> new_hotkey | hotkey swap successor on a subnet.
     ///
@@ -2625,6 +2654,25 @@ pub mod pallet {
         VecDeque<(H256, u64, u64, u64)>,
         OptionQuery,
     >;
+
+    /// rc13 (C2-2): DMAP ( netuid_index, epoch ) --> the lowest drand round still waiting
+    /// in that `TimelockedWeightCommits` queue. The reveal hook loads a queue only once
+    /// `LastStoredRound` reaches it. Absent for queues from before rc13, which are loaded.
+    #[pallet::storage]
+    pub type TimelockedQueueNextRound<T: Config> = StorageDoubleMap<
+        _,
+        Twox64Concat,
+        NetUidStorageIndex,
+        Twox64Concat,
+        u64,
+        u64,
+        OptionQuery,
+    >;
+
+    /// rc13 (C2-2): the subnet where the last block's timelock reveal budget ran out; the
+    /// next block starts after it.
+    #[pallet::storage]
+    pub type TimelockRevealCursor<T: Config> = StorageValue<_, NetUid, OptionQuery>;
 
     /// MAP (netuid, epoch) → VecDeque<(who, commit_block, ciphertext, reveal_round)>
     /// Stores a queue of weight commits for an account on a given subnet.

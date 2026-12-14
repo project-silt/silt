@@ -719,8 +719,9 @@ pub mod pallet {
             let per_decryption = <T as pallet::Config>::WeightInfo::reveal_timelocked_commitments()
                 .saturating_add(db.reads_writes(4, 3));
             let scan = db.reads_writes(u64::from(T::MaxFields::get()).saturating_add(4), 4);
+            // rc13 (C2-2): room for MAX_CHANNEL_REVEALS_ON_INITIALIZE decryptions.
             let allowance = per_decryption
-                .saturating_mul(4)
+                .saturating_mul(u64::from(MAX_CHANNEL_REVEALS_ON_INITIALIZE))
                 .saturating_add(scan.saturating_mul(16))
                 .saturating_add(db.reads_writes(2, 1));
             let mut meter = WeightMeter::with_limit(allowance);
@@ -911,10 +912,33 @@ fn decrypt_timelock_ciphertext(
     Ok(decrypted_bytes)
 }
 
-/// Upper bound on timelock decryptions one block's `on_initialize` performs. Each
-/// decryption is a BLS pairing (the benchmarked `reveal_timelocked_commitments` unit);
-/// fields left over are revealed by later blocks in index order.
-pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = 32;
+/// rc13 (C2-2): timelock decryptions all `on_initialize` hooks together may do in one block.
+/// Each is a BLS pairing, benchmarked at 11.06 ms in wasm (`reveal_timelocked_commitments`;
+/// 11.5 ms with its storage access, as charged), so 28 cost about 310-322 ms. The budget is split in fixed shares, so the hooks never need to
+/// tell each other what they used: subtensor's weight reveals
+/// ([`SUBNET_WEIGHT_REVEALS_PER_BLOCK`]), this pallet's legacy commitments
+/// ([`MAX_TIMELOCK_REVEALS_PER_BLOCK`]) and its channel commitments
+/// ([`MAX_CHANNEL_REVEALS_ON_INITIALIZE`]). `on_idle` may decrypt more channel commitments,
+/// but only out of the block's leftover weight.
+pub const MAX_TIMELOCK_DECRYPTIONS_PER_BLOCK: u32 = 28;
+
+/// Legacy commitment decryptions per block (`on_initialize`); fields left over are revealed
+/// by later blocks in index order. rc13 (C2-2): 4 of the shared 28 (was 32 on its own).
+pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = 4;
+
+/// rc13 (C2-2): channel commitment decryptions `on_initialize` reserves room for (2 of the
+/// shared 28; was 4 on its own).
+pub const MAX_CHANNEL_REVEALS_ON_INITIALIZE: u32 = 2;
+
+/// Channel commitment decryptions one metered pass may do (`on_idle` uses the leftover
+/// weight; `on_initialize` is held to [`MAX_CHANNEL_REVEALS_ON_INITIALIZE`] by its meter).
+pub const MAX_CHANNEL_REVEALS_PER_PASS: u32 = 32;
+
+/// rc13 (C2-2): subtensor's share of the shared budget: timelocked weight reveals per block
+/// across all subnets (22).
+pub const SUBNET_WEIGHT_REVEALS_PER_BLOCK: u32 = MAX_TIMELOCK_DECRYPTIONS_PER_BLOCK
+    - MAX_TIMELOCK_REVEALS_PER_BLOCK
+    - MAX_CHANNEL_REVEALS_ON_INITIALIZE;
 
 /// Maximum `TimelockedIndex` entries one reveal pass visits, whether or not they decrypt
 /// anything. An entry whose round has no pulse yet still costs a commitment read and one
@@ -1383,7 +1407,7 @@ impl<T: Config> Pallet<T> {
         let mut budget_exhausted = false;
         loop {
             if budget_exhausted
-                || decryptions >= MAX_TIMELOCK_REVEALS_PER_BLOCK
+                || decryptions >= MAX_CHANNEL_REVEALS_PER_PASS
                 || visits >= MAX_TIMELOCK_VISITS_PER_BLOCK
             {
                 if wrapped {
@@ -1433,7 +1457,7 @@ impl<T: Config> Pallet<T> {
             let mut pending = false;
             let mut mutated = false;
             for (field_index, field) in registration.info.fields.iter().cloned().enumerate() {
-                if decryptions >= MAX_TIMELOCK_REVEALS_PER_BLOCK {
+                if decryptions >= MAX_CHANNEL_REVEALS_PER_PASS {
                     if matches!(field, Data::TimelockEncrypted { .. }) {
                         pending = true;
                     }

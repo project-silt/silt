@@ -1096,6 +1096,11 @@ impl pallet_subtensor::Config for Runtime {
     type IdentityEligible = NposValidators;
     type WeightInfo = pallet_subtensor::weights::SubstrateWeight<Runtime>;
     type LegacyAlphaCompatibility = ConstBool<false>;
+    // rc13 (C1-3): automatic ownership change by conviction is not part of Silt.
+    type ConvictionOwnershipChange = ConstBool<false>;
+    // rc13 (C2-2): Yuma timelocked commits need a validator permit; 2 unrevealed per hotkey.
+    type TimelockedCommitsNeedPermit = ConstBool<true>;
+    type InitialMaxTimelockedCommitsPerHotkey = ConstU8<2>;
 }
 
 // Silt: phase-2 `pallet_subtensor_swap` (Swap, index 28) removed with the pools.

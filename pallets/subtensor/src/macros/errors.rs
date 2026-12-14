@@ -419,5 +419,26 @@ mod errors {
         /// Silt FREE-1: this free commitment would fail at dispatch (for example, over the
         /// space allowed per epoch), so it is refused before it takes block space.
         CommitmentRefused,
+        /// rc13 (C2-2): this epoch's timelocked commit queue for the mechanism is full
+        /// (`MAX_TIMELOCKED_COMMITS_PER_QUEUE`).
+        TimelockedCommitQueueFull,
+        /// rc13 (C2-2): `reveal_round` is too far ahead of the chain's last drand round (more
+        /// than the reveal epoch plus one epoch and 64 rounds). If the drand randomness
+        /// service is behind, commits are accepted again once it catches up.
+        RevealRoundTooFar,
+        /// rc13 (C2-7): this hotkey already has `MAX_AUTO_STAKE_COLDKEYS` coldkeys auto-staking
+        /// to it on this subnet.
+        TooManyAutoStakeColdkeys,
+        /// rc13 (C2-5): the hotkey swap would move more than 1,024 (`MAX_HOTKEY_SWAP_ITEMS`)
+        /// stake positions, lockers and auto-stake coldkeys together. Swap with
+        /// `keep_stake = true` (stake positions are then not moved or counted), or have
+        /// stake moved off the hotkey first.
+        HotkeySwapTooHeavy,
+        /// rc13 (C2-3): the serving certificate is longer than 65 bytes (one algorithm byte
+        /// and a 64-byte public key).
+        CertificateTooLarge,
+        /// rc13 (C2-5): 512 (`MAX_LOCKERS_PER_HOTKEY`) coldkeys already lock to this hotkey
+        /// on this subnet. The hotkey's own coldkey can still lock to it.
+        TooManyLockers,
     }
 }

@@ -252,6 +252,12 @@ pub mod pallet {
                 &[Hyperparameter::ServingRateLimit.into()],
             )?;
             pallet_subtensor::Pallet::<T>::ensure_admin_window_open(netuid)?;
+            // rc13 (C2-3): serving calls are fee-free; an owner cannot lift the limit.
+            ensure!(
+                maybe_owner.is_none()
+                    || serving_rate_limit >= pallet_subtensor::MIN_OWNER_SERVING_RATE_LIMIT,
+                Error::<T>::ValueNotInBounds
+            );
             pallet_subtensor::Pallet::<T>::set_serving_rate_limit(netuid, serving_rate_limit);
             log::debug!("ServingRateLimitSet( serving_rate_limit: {serving_rate_limit:?} ) ");
             pallet_subtensor::Pallet::<T>::record_owner_rl(

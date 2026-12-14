@@ -603,6 +603,19 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
             | RuntimeCall::SafeMode(
                 pallet_safe_mode::Call::force_enter { .. } | pallet_safe_mode::Call::force_extend { .. }
             )
+            // rc13 (CK-1, audit Dec 14): child keys are not part of Silt. `set_children`
+            // is the only call that writes `PendingChildKeys`, whose rows were applied
+            // without a limit in one block. The take and cooldown setters go with it.
+            | RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::set_children { .. }
+                    | pallet_subtensor::Call::set_childkey_take { .. }
+                    | pallet_subtensor::Call::set_pending_childkey_cooldown { .. }
+                    // rc13 (FW-B1): the fee-free weight batches are not part of Silt; the single
+                    // set_weights / commit_weights / reveal_weights calls stay.
+                    | pallet_subtensor::Call::batch_set_weights { .. }
+                    | pallet_subtensor::Call::batch_commit_weights { .. }
+                    | pallet_subtensor::Call::batch_reveal_weights { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }

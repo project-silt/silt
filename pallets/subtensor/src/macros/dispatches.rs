@@ -1234,7 +1234,10 @@ mod dispatches {
         #[pallet::call_index(86)]
         #[pallet::weight((
             <T as crate::pallet::Config>::WeightInfo::transfer_stake()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
+                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+                // rc13 (C2-5): a locked transfer to a new locker counts the hotkey's lockers.
+                .saturating_add(Pallet::<T>::locker_room_bound())
+                .saturating_add(T::DbWeight::get().reads(1)),
             DispatchClass::Normal,
             Pays::Yes
         ))]
@@ -1247,6 +1250,7 @@ mod dispatches {
             alpha_amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
+            let locker_room = Self::locker_room_actual(&coldkey, origin_netuid);
             Self::with_actual_weight(
                 Self::do_transfer_stake(
                     origin,
@@ -1257,7 +1261,8 @@ mod dispatches {
                     alpha_amount,
                 ),
                 <T as crate::pallet::Config>::WeightInfo::transfer_stake()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(locker_room),
             )
         }
 
@@ -1317,14 +1322,24 @@ mod dispatches {
         /// # Events
         /// Emits a `TokensRecycled` event on success.
         #[pallet::call_index(101)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::recycle_alpha())]
+        // rc13 (C1-5): the call walks the coldkey's staking hotkeys (lock availability);
+        // charged at the bound up front and refunded to the actual list after dispatch.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::recycle_alpha()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
         pub fn recycle_alpha(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             amount: AlphaBalance,
             netuid: NetUid,
-        ) -> DispatchResult {
-            Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ())
+        ) -> DispatchResultWithPostInfo {
+            let coldkey = ensure_signed(origin.clone())?;
+            // Success and failure both report the walk of the actual list.
+            let result = Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ());
+            Self::with_actual_weight(
+                result,
+                <T as crate::pallet::Config>::WeightInfo::recycle_alpha()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
         }
 
         /// Burns alpha from a cold/hot key pair without reducing `AlphaOut`
@@ -1338,14 +1353,23 @@ mod dispatches {
         /// # Events
         /// Emits a `TokensBurned` event on success.
         #[pallet::call_index(102)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::burn_alpha())]
+        // rc13 (C1-5): as `recycle_alpha`.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::burn_alpha()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
         pub fn burn_alpha(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             amount: AlphaBalance,
             netuid: NetUid,
-        ) -> DispatchResult {
-            Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ())
+        ) -> DispatchResultWithPostInfo {
+            let coldkey = ensure_signed(origin.clone())?;
+            // Success and failure both report the walk of the actual list.
+            let result = Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ());
+            Self::with_actual_weight(
+                result,
+                <T as crate::pallet::Config>::WeightInfo::burn_alpha()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
         }
 
         /// Sets the pending childkey cooldown (in blocks). Root only.
@@ -1461,6 +1485,14 @@ mod dispatches {
             );
 
             Self::ensure_staking_hotkeys_can_grow(&coldkey, &hotkey)?;
+
+            // rc13 (C2-7): the list is one value rewritten in full under a fixed weight, and
+            // any coldkey may join it; refuse to grow it past MAX_AUTO_STAKE_COLDKEYS.
+            ensure!(
+                AutoStakeDestinationColdkeys::<T>::decode_len(&hotkey, netuid).unwrap_or(0)
+                    < crate::MAX_AUTO_STAKE_COLDKEYS as usize,
+                Error::<T>::TooManyAutoStakeColdkeys
+            );
 
             let current_hotkey = AutoStakeDestination::<T>::get(coldkey.clone(), netuid);
             if let Some(current_hotkey) = &current_hotkey {
@@ -1996,15 +2028,29 @@ mod dispatches {
         /// * `netuid`: The subnet on which to lock.
         /// * `amount`: The alpha amount to lock.
         #[pallet::call_index(136)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::lock_stake())]
+        // rc13 (C1-5): as `recycle_alpha`. rc13 (C2-5): plus the locker cap's count.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::lock_stake()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+            .saturating_add(Pallet::<T>::locker_room_bound()))]
         pub fn lock_stake(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             netuid: NetUid,
             amount: AlphaBalance,
-        ) -> DispatchResult {
+        ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            Self::do_lock_stake(&coldkey, netuid, &hotkey, amount)
+            // rc13 (C2-5): at most MAX_LOCKERS_PER_HOTKEY coldkeys lock to one hotkey.
+            let (room_reads, room) = Self::ensure_locker_room(&coldkey, netuid, &hotkey);
+            let result = room
+                .map_err(DispatchError::from)
+                .and_then(|()| Self::do_lock_stake(&coldkey, netuid, &hotkey, amount));
+            // Success and failure both report the work actually done.
+            Self::with_actual_weight(
+                result,
+                <T as crate::pallet::Config>::WeightInfo::lock_stake()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(T::DbWeight::get().reads(room_reads)),
+            )
         }
 
         /// Moves an existing lock for a coldkey on a subnet from one hotkey to another.
@@ -2020,14 +2066,25 @@ mod dispatches {
         /// # Errors
         /// * `Error::<T>::NoExistingLock`: If no lock exists for the given coldkey and subnet.
         #[pallet::call_index(137)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::move_lock())]
+        // rc13 (C2-5): plus the destination's locker cap count.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::move_lock()
+            .saturating_add(Pallet::<T>::locker_room_bound()))]
         pub fn move_lock(
             origin: OriginFor<T>,
             destination_hotkey: T::AccountId,
             netuid: NetUid,
-        ) -> DispatchResult {
+        ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            Self::do_move_lock(&coldkey, &destination_hotkey, netuid)
+            let (room_reads, room) =
+                Self::ensure_locker_room(&coldkey, netuid, &destination_hotkey);
+            let result = room
+                .map_err(DispatchError::from)
+                .and_then(|()| Self::do_move_lock(&coldkey, &destination_hotkey, netuid));
+            Self::with_actual_weight(
+                result,
+                <T as crate::pallet::Config>::WeightInfo::move_lock()
+                    .saturating_add(T::DbWeight::get().reads(room_reads)),
+            )
         }
 
         /// Sets or clears the caller's perpetual lock flag for a subnet.
@@ -2156,7 +2213,10 @@ mod dispatches {
         #[pallet::call_index(143)]
         #[pallet::weight((
             <T as crate::pallet::Config>::WeightInfo::transfer_stake_and_hotkey()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
+                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+                // rc13 (C2-5): a locked transfer to a new locker counts the hotkey's lockers.
+                .saturating_add(Pallet::<T>::locker_room_bound())
+                .saturating_add(T::DbWeight::get().reads(1)),
             DispatchClass::Normal,
             Pays::Yes
         ))]
@@ -2170,6 +2230,7 @@ mod dispatches {
             alpha_amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
+            let locker_room = Self::locker_room_actual(&coldkey, origin_netuid);
             Self::with_actual_weight(
                 Self::do_transfer_stake_and_hotkey(
                     origin,
@@ -2181,7 +2242,8 @@ mod dispatches {
                     alpha_amount,
                 ),
                 <T as crate::pallet::Config>::WeightInfo::transfer_stake_and_hotkey()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(locker_room),
             )
         }
 

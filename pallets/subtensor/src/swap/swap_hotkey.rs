@@ -7,6 +7,16 @@ use sp_std::collections::btree_map::BTreeMap;
 use sp_std::collections::btree_set::BTreeSet;
 use subtensor_runtime_common::{MechId, NetUid, Token};
 
+/// rc13 (C2-5 / C1-4): most stake positions, lockers and auto-stake coldkeys, together, a
+/// hotkey swap moves. Anyone can add any of them to any hotkey, and the swap is charged
+/// one fixed weight benchmarked with 1,273 positions; each counted item is at most one
+/// position's work. A larger swap is refused before any work (`HotkeySwapTooHeavy`).
+pub const MAX_HOTKEY_SWAP_ITEMS: u32 = 1_024;
+/// rc13 (C2-5): most `PendingChildKeys` rows one hotkey swap reads to rename the old hotkey
+/// in other parents' pending lists (the old hotkey's own row is moved separately). Rows
+/// beyond it keep naming the old hotkey, and their parents can schedule again.
+pub const MAX_HOTKEY_SWAP_PENDING_SCAN: u32 = 256;
+
 struct PreparedHotkeyStake<AccountId> {
     positions: Vec<(AccountId, NetUid, SafeFloat)>,
     coldkeys_by_netuid: BTreeMap<NetUid, Vec<AccountId>>,
@@ -82,6 +92,77 @@ impl<T: Config> Pallet<T> {
             coldkeys_by_netuid,
             moved_netuids,
         }
+    }
+
+    /// rc13 (C2-5 / C1-4): count what a swap of `old_hotkey` would move (stake positions
+    /// unless `keep_stake`, lockers and auto-stake coldkeys on the affected subnets),
+    /// reading at most one row past [`MAX_HOTKEY_SWAP_ITEMS`], before any write. Also refuses
+    /// a swap whose merged auto-stake list on a subnet would exceed
+    /// `MAX_AUTO_STAKE_COLDKEYS` (C2-7). Returns the reads, with the error if refused.
+    fn ensure_hotkey_swap_fits(
+        old_hotkey: &T::AccountId,
+        new_hotkey: &T::AccountId,
+        netuid: Option<NetUid>,
+        keep_stake: bool,
+    ) -> (u64, Result<(), Error<T>>) {
+        let limit = MAX_HOTKEY_SWAP_ITEMS as usize;
+        let mut items: usize = 0;
+        let mut reads: u64 = 0;
+        let mut count = |counted: usize, items: &mut usize| -> Result<(), Error<T>> {
+            *items = items.saturating_add(counted);
+            reads = reads.saturating_add(counted as u64).saturating_add(1);
+            ensure!(*items <= limit, Error::<T>::HotkeySwapTooHeavy);
+            Ok(())
+        };
+        let result = (|| -> Result<(), Error<T>> {
+            if !keep_stake {
+                // V2 rows, plus legacy rows where still read. Counting both sides of a
+                // duplicate only refuses a little early.
+                let room = limit.saturating_add(1);
+                count(
+                    AlphaV2::<T>::iter_key_prefix((old_hotkey.clone(),)).take(room).count(),
+                    &mut items,
+                )?;
+                if T::LegacyAlphaCompatibility::get() {
+                    let room = limit.saturating_sub(items).saturating_add(1);
+                    count(
+                        crate::migrations::migrate_alpha_v2::retired::Alpha::<T>::iter_key_prefix((
+                            old_hotkey.clone(),
+                        ))
+                        .take(room)
+                        .count(),
+                        &mut items,
+                    )?;
+                }
+            }
+            let netuids = match netuid {
+                Some(netuid) => sp_std::vec![netuid],
+                None => Self::get_all_subnet_netuids(),
+            };
+            for netuid in netuids {
+                let room = limit.saturating_sub(items).saturating_add(1);
+                let lockers = LockingColdkeys::<T>::iter_key_prefix((netuid, old_hotkey))
+                    .take(room)
+                    .count();
+                count(lockers, &mut items)?;
+                let auto_stakers =
+                    AutoStakeDestinationColdkeys::<T>::decode_len(old_hotkey, netuid).unwrap_or(0);
+                count(auto_stakers, &mut items)?;
+                if !keep_stake && auto_stakers > 0 {
+                    // The old hotkey's auto-stakers join the new hotkey's list.
+                    let joined =
+                        AutoStakeDestinationColdkeys::<T>::decode_len(new_hotkey, netuid)
+                            .unwrap_or(0);
+                    count(0, &mut items)?; // the read of the new hotkey's list
+                    ensure!(
+                        auto_stakers.saturating_add(joined) <= crate::MAX_AUTO_STAKE_COLDKEYS as usize,
+                        Error::<T>::TooManyAutoStakeColdkeys
+                    );
+                }
+            }
+            Ok(())
+        })();
+        (reads, result)
     }
 
     /// Subnets on which this operation will move nonzero alpha.
@@ -222,6 +303,17 @@ impl<T: Config> Pallet<T> {
     ) -> DispatchResultWithPostInfo {
         let coldkey = coldkey.clone();
         let block: u64 = Self::get_current_block_as_u64();
+        // rc13 (C2-5): refuse a swap larger than its fixed weight before any work. Both
+        // paths are charged the checks so far plus the rows counted.
+        let (fit_reads, fits) =
+            Self::ensure_hotkey_swap_fits(old_hotkey, new_hotkey, netuid, keep_stake);
+        weight.saturating_accrue(T::DbWeight::get().reads(fit_reads));
+        fits.map_err(|error| {
+            Self::fail_with_weight(
+                error,
+                weight.saturating_add(Self::swap_hotkey_precheck_weight(old_hotkey, &netuid)),
+            )
+        })?;
         // Read and group stake once before any hotkey-swap mutation. Execution
         // reuses this snapshot instead of rescanning both prefixes per subnet. The scan
         // has no admission cap, so it is charged at its real length (one read per
@@ -942,9 +1034,12 @@ impl<T: Config> Pallet<T> {
         // Also check for others with our hotkey as a child.
         // Drop any pending entry already invalidated by a disassociation rather than
         // rewriting `old_hotkey` to `new_hotkey` (which would bypass `HotkeyDisassociatedAt`).
+        // rc13 (C2-5): read at most MAX_HOTKEY_SWAP_PENDING_SCAN rows of the subnet.
         let mut stale_parents = Vec::new();
         let mut updated_pending = Vec::new();
-        for (hotkey, (children, cool_down_block)) in PendingChildKeys::<T>::iter_prefix(netuid) {
+        for (hotkey, (children, cool_down_block)) in PendingChildKeys::<T>::iter_prefix(netuid)
+            .take(MAX_HOTKEY_SWAP_PENDING_SCAN as usize)
+        {
             weight.saturating_accrue(T::DbWeight::get().reads(1));
 
             if children.iter().any(|(_, child)| *child == *old_hotkey) {

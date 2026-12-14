@@ -216,6 +216,14 @@ impl<T: Config> Pallet<T> {
 }
 
 impl<T: Config> AlphaLedger<T::AccountId> for Pallet<T> {
+    fn unstake_walk_bound() -> Weight {
+        Self::staking_hotkeys_walk_bound()
+    }
+
+    fn unstake_walk_actual(coldkey: &T::AccountId) -> Weight {
+        Self::staking_hotkeys_walk_actual(coldkey)
+    }
+
     fn free_alpha(coldkey: &T::AccountId, netuid: NetUid) -> AlphaBalance {
         Self::get_free_alpha(coldkey, netuid)
     }

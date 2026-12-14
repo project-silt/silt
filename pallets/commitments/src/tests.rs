@@ -698,7 +698,7 @@ fn queued_channel_has_bounded_mandatory_hook_work() {
             .saturating_add(
                 decryption
                     .saturating_add(db.reads_writes(4, 3))
-                    .saturating_mul(4),
+                    .saturating_mul(u64::from(crate::MAX_CHANNEL_REVEALS_ON_INITIALIZE)),
             )
             .saturating_add(scan.saturating_mul(16))
             .saturating_add(db.reads_writes(2, 1));
@@ -3691,9 +3691,13 @@ fn revealed_commitments_keeps_only_10_items() {
             Box::new(info)
         ));
 
-        // --- 3) Reveal => all 12 are decrypted in one shot ---
-        System::<Test>::set_block_number(2);
-        assert_ok!(Pallet::<Test>::reveal_timelocked_commitments());
+        // --- 3) Reveal => all 12 are decrypted, MAX_TIMELOCK_REVEALS_PER_BLOCK a block
+        // (rc13 C2-2: 4 a block, so blocks 2-4) ---
+        let blocks = TOTAL_TLES.div_ceil(MAX_TIMELOCK_REVEALS_PER_BLOCK as usize) as u64;
+        for block in 2..2 + blocks {
+            System::<Test>::set_block_number(block);
+            assert_ok!(Pallet::<Test>::reveal_timelocked_commitments());
+        }
 
         // --- 4) Check we only keep 10 in `RevealedCommitments` ---
         let revealed = RevealedCommitments::<Test>::get(netuid, who)
@@ -3716,8 +3720,9 @@ fn revealed_commitments_keeps_only_10_items() {
             let expected_str = format!("TLE #{expected_index}");
             assert_eq!(revealed_str, expected_str, "Check which TLE is kept");
 
-            // Also check it was revealed at block 2
-            assert_eq!(*reveal_block, 2, "All reveal in the same block #2");
+            // Also check the block it was revealed at (fields go in order, 4 a block).
+            let expected_block = 2 + (expected_index / MAX_TIMELOCK_REVEALS_PER_BLOCK as usize) as u64;
+            assert_eq!(*reveal_block, expected_block, "Revealed in order, 4 a block");
         }
     });
 }
@@ -4614,7 +4619,7 @@ fn reveal_timelocked_commitments_is_bounded_and_metered_per_block() {
         while revealed_field_count(&accounts, netuid) < total_fields {
             passes += 1;
             assert!(
-                passes <= 8,
+                passes <= total_fields.div_ceil(MAX_TIMELOCK_REVEALS_PER_BLOCK as usize),
                 "backlog must drain in a bounded number of passes"
             );
             System::<Test>::set_block_number(1 + passes as u64);

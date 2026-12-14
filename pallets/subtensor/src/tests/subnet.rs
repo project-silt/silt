@@ -530,7 +530,8 @@ fn test_subtoken_enable_reject_trading_before_enable() {
                 hotkey_account_id,
                 amount.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::SubtokenDisabled
         );
 
@@ -540,7 +541,8 @@ fn test_subtoken_enable_reject_trading_before_enable() {
                 hotkey_account_id,
                 amount.into(),
                 netuid
-            ),
+            )
+            .map_err(|e| e.error),
             Error::<Test>::SubtokenDisabled
         );
 
