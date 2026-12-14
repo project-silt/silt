@@ -1,5 +1,7 @@
 # Silt roadmap
 
+**Archive.** This page is about the founding chain and its software. For Silt today, see [docs/roadmap.md](docs/roadmap.md) and [docs/review.md](docs/review.md).
+
 The full plan, with dates and reasons, is in the handbook: [The plan: from mining to Silt v2](docs/roadmap.md).
 
 | Milestone | Block | Status |

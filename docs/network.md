@@ -8,13 +8,13 @@ Silt is a universal incentive layer: a shared blockchain on which anyone can cre
 
 | Topic | Silt rule |
 | --- | --- |
-| Base | A fork of Subtensor (Bittensor's chain), keeping all Silt mainnet history |
+| Base | A fork of Subtensor (Bittensor's chain), starting with every balance carried over at the same address |
 | Consensus | Nominated proof of stake, modeled closely on Polkadot: chain validators and nominators, elections, rewards by stake. Starts with one chain validator, run by the founder. [Why](silt-consensus.md) |
 | Subnets | Unlimited and permanent. Registering one burns SILT. |
 | Alpha | One token per subnet, held free or staked; alpha you earn is staked automatically |
 | Trading | One order book per alpha against SILT. No liquidity pools. |
 | Fees | Paid in SILT only. Keep a little SILT in any account that transacts. |
-| Accounts | Post-quantum signatures (ML-DSA-65). Bittensor and Polkadot keys don't work on Silt. |
+| Accounts | Post-quantum signatures: ML-DSA-65 by default, and Falcon-512 and Falcon-1024 are accepted too. Bittensor and Polkadot keys don't work on Silt. |
 | Not included | EVM, root network, liquidity pools, subnet removal |
 
 ## Who earns what
@@ -31,25 +31,25 @@ A chain validator secures the whole chain. A subnet validator grades work for on
 
 ## Subnets are permanent
 
-Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are fixed at genesis. [Registration pricing](tokenomics.md#burns)
+Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are constants in the runtime, and no call can change them. Until block 2,592,000, the steward keys could change them only by replacing the runtime. [Registration pricing](tokenomics.md#burns)
 
 **Why?** Real work takes time. A research group might spend six months on an experiment before it has anything to show. In Bittensor, subnets compete for a limited number of slots, and a quiet subnet can be pruned and lose everything its contributors built. On Silt, a subnet keeps its number, its token and its history for good. People can commit to a subnet knowing it won't vanish under them. The daily pace and the registration burn, not a slot limit, keep registrations from being spammed.
 
 ## Each subnet sets its own rules
 
-The owner of a subnet decides what work counts, how it is graded and how the alpha is split among miners, validators and the owner. The default split is 41% / 41% / 18%. Rules can be fixed at registration, editable, or editable and then frozen for good. Scoring can use Yuma, where several validators score and the chain combines their views by stake, or Null, where a single validator scores. Subnets can also pay per completed task.
+The owner of a subnet decides what work counts, how it is graded and how the alpha is split among miners, validators and the owner. The default split is 41% / 41% / 18%. The owner can change the subnet's parameters later, within limits the chain enforces. Scoring runs once per epoch and uses either Yuma, where several validators score and the chain combines their views by stake, or Null, where a single validator scores.
 
 **Why?** Different work needs different evidence. A calculation can be checked by a program. A translation needs human judgment. Forcing every subnet to use one scoring system would make some of them worse at their job.
 
 ## Alpha: free or staked
 
-Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. Alpha you earn as a miner is staked automatically, to the validator you chose for that subnet if you chose one. Alpha you buy on the Alpha Market is staked automatically too if you name a validator on the order or have chosen one for that subnet; otherwise it stays free. Unstaking is instant.
+Alpha is a balance you hold. It is either **free**, which earns nothing and is ready to spend or sell, or **staked** to a subnet validator, where it earns a share of that validator's dividends. Alpha you earn as a miner is staked automatically, to the validator you chose for that subnet if you chose one. Alpha you buy on the Alpha Market is staked automatically too if you name a validator on the order or have chosen one for that subnet; otherwise it stays free. Unstaking is instant, except for alpha that is locked, such as a subnet owner's share.
 
 **Why no pools?** In Bittensor, each subnet's alpha sits in a pool paired with TAO, and staking means swapping through that pool. When holders own much more alpha than the pool contains, even modest selling pushes the price down sharply, however good the subnet's work is. Silt removes the pools. Holding and staking alpha don't involve any trade. A price exists only where a real buyer and seller meet. [The litepaper explains this in detail](../OVERVIEW.md)
 
 ## Why order books instead of pools
 
-Each alpha has one order book against SILT, for example GAMMA/SILT. A **bid** commits SILT to buy alpha at a price you choose. An **ask** commits alpha for sale. When prices cross, the orders match at the resting order's price. Orders that can only partly fill are partly filled, and the rest stays on the book.
+Each alpha has one order book against SILT, for example GAMMA/SILT. A **bid** commits SILT to buy alpha at a price you choose. An **ask** commits alpha for sale. When prices cross, the orders match at the resting order's price. What is left of an order waits on the book. If the order reaches the limit of 32 offers, what is left comes back to you if it would still match more offers, or if the order asked for that. Otherwise it waits on the book. A remainder too small to trade is always returned.
 
 The design is modelled on the decentralized exchange built into Stellar (the SDEX): offers held on the ledger, price-time priority and a small refundable deposit per open offer. Silt credits Stellar for this design and uses none of its code. One difference: if an order would cross more resting offers than one block can handle, Silt fills what fits instead of rejecting the whole order.
 
@@ -63,7 +63,7 @@ Every transaction pays a small fee in SILT, and only in SILT. An account that ho
 
 ## Accounts are post-quantum
 
-Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with post-quantum signatures: ML-DSA-65 (FIPS 204) by default, and Falcon-512 and Falcon-1024 are accepted too. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A future quantum computer could forge classical signatures and take over accounts. Silt's goal is to be quantum-resistant end to end, so that nobody's SILT or alpha depends on classical cryptography holding up.
 

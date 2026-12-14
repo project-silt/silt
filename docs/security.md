@@ -6,7 +6,7 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 | Area | Protection |
 | --- | --- |
-| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of chain validators to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. |
+| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of the finality committee (up to 150 elected chain validators) to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. |
 | Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account |
 | Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it |
 | Fees | Every fee is in SILT |
@@ -18,9 +18,9 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 Nominated proof of stake secures the chain. It is modeled closely on Polkadot:
 
-- chain validators run nodes and bond at least 1,000 SILT of their own (being finalized); anyone can nominate them with their SILT;
+- chain validators run nodes and bond at least 1,000 SILT of their own; anyone can nominate them with their SILT;
 - Phragmén elections pick the chain validator set, spreading backing as evenly as possible;
-- a block is final with votes from more than two-thirds of the chain validators;
+- a block is final with votes from more than two-thirds of the finality committee: up to 150 elected chain validators that recently produced blocks, redrawn every 4 hours;
 - a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (*k* offenders out of *n* chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay of 28 eras (28 days) so it stays at risk long enough to be slashed;
 - nominators can't double-sign, so they aren't slashed and can unstake instantly;
 - post-quantum ML-DSA-65 signatures for blocks and finality votes.
@@ -53,7 +53,7 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 ## Fees are in SILT
 
-Every transaction fee is set and paid in SILT. There is no paying a fee by selling alpha and no fee sponsor. An account that holds only alpha needs a little SILT before it can transact, and Silt Wallet and siltcli warn when SILT is too low for fees.
+Every transaction fee is set and paid in SILT, by the account that signs. Two exceptions: an account can agree to pay for calls its proxy makes, and some subnet calls signed by a hotkey are charged to its coldkey. There is no paying a fee by selling alpha. An account that holds only alpha needs a little SILT before it can transact, and Silt Wallet and siltcli warn when SILT is too low for fees.
 
 **Why?** An earlier design let the chain sell an account's alpha to cover its fee, with a price floor read from the market. A thin alpha market's price is easy to push, so that floor could be gamed. Removing alpha-funded fees takes the alpha price out of every rule. One fee currency also means one price for block space, and the people who secure the chain are paid in SILT. [Fees are paid in SILT](network.md#fees-are-paid-in-silt)
 
@@ -63,7 +63,7 @@ Every transaction fee is set and paid in SILT. There is no paying a fee by selli
 
 **Why?** If subnets can be removed, someone can try to get a rival removed, or a subnet's users can lose their alpha and stake overnight. Permanent subnets remove that whole class of attack. Anyone building on a subnet knows it will still exist next year.
 
-**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are fixed at genesis, and sudo can't lower them. The SILT is burned, not locked, and is never refunded.
+**Registration burns SILT, doubling each time.** The first registration costs 1 SILT. Each registration doubles the next price, which starts at twice the last price paid, is back at the last price paid after 7 days (201,600 blocks), and reaches the 1 SILT floor after at most 14 days. Only one subnet can be registered every 28,800 blocks (about 24 hours) across the whole network. An attempt too early fails, and the chain shows when the next one is allowed. Both values are constants in the runtime, and no call can change them. Until block 2,592,000, the steward keys could change them only by replacing the runtime. The SILT is burned, not locked, and is never refunded.
 
 **Why?** Subnets are unlimited and permanent, so something has to stop someone registering thousands of them. The daily limit caps how fast anyone can register, and a doubling price makes a burst very expensive while keeping a single registration cheap. Burning instead of locking means there is no deposit to reclaim, so creating a subnet is a real, one-way cost.
 
@@ -75,7 +75,7 @@ Every transaction fee is set and paid in SILT. There is no paying a fee by selli
 
 Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt, block production and finality votes use it too. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
-**Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using one post-quantum scheme everywhere means no part of the chain depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
+**Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using post-quantum signatures for accounts, blocks and votes means none of them depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
 
 ## Trust assumptions
 
