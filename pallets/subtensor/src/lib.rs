@@ -133,6 +133,8 @@ pub const MAX_COLDKEY_SWAP_HOTKEYS: u32 = MAX_STAKING_HOTKEYS;
 /// quarters of the normal block budget) and refunds the rest post-dispatch. Four production
 /// coldkeys exceed it today.
 pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
+/// rc13 (C1-2): most hotkey-swap record rows the daily clean-up reads in one block.
+pub const MAX_SWAP_RECORDS_CLEANED_PER_BLOCK: u32 = 512;
 /// rc13 (C2-7): most coldkeys that may name one hotkey as their auto-stake destination on
 /// one subnet. The list is stored as one value and rewritten in full on every change.
 pub const MAX_AUTO_STAKE_COLDKEYS: u32 = 128;
@@ -1267,6 +1269,13 @@ pub mod pallet {
         ValueQuery,
         DefaultZeroU64<T>,
     >;
+
+    /// rc13 (C1-2): (netuid, phase, raw key) where the daily swap-record clean-up of a
+    /// subnet continues next block (phase 0: `LastHotkeySwapOnNetuid`, 1:
+    /// `StakeMoveCooldownUntil`). Absent when no clean-up is unfinished. Empty at genesis.
+    #[pallet::storage]
+    pub type HotkeySwapCleanupCursor<T: Config> =
+        StorageValue<_, (NetUid, u8, BoundedVec<u8, ConstU32<256>>), OptionQuery>;
 
     /// DMap ( netuid, old_hotkey ) --> new_hotkey | hotkey swap successor on a subnet.
     ///

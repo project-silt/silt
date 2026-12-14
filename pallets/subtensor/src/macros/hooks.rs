@@ -174,7 +174,10 @@ mod hooks {
 
     impl<T: Config> Pallet<T> {
         // This function is to clean up the old hotkey swap records
-        // It just clean up for one subnet at a time, according to the block number
+        // It just clean up for one subnet at a time, according to the block number.
+        // rc13 (C1-2): at most `MAX_SWAP_RECORDS_CLEANED_PER_BLOCK` rows are read per block;
+        // an unfinished subnet continues next block from `HotkeySwapCleanupCursor`. Expiry
+        // is also checked where the rows are read, so a later delete changes nothing.
         pub(crate) fn clean_up_hotkey_swap_records(block_number: BlockNumberFor<T>) -> Weight {
             let mut weight = Weight::from_parts(0, 0);
             let hotkey_swap_on_subnet_interval = T::HotkeySwapOnSubnetInterval::get();
@@ -182,6 +185,23 @@ mod hooks {
                 .ok()
                 .expect("blockchain will not exceed 2^64 blocks; QED.");
             weight.saturating_accrue(T::DbWeight::get().reads(2_u64));
+            let mut budget: u32 = crate::MAX_SWAP_RECORDS_CLEANED_PER_BLOCK;
+
+            // Finish the subnet an earlier block started.
+            if let Some((netuid, phase, cursor)) = HotkeySwapCleanupCursor::<T>::take() {
+                weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
+                if let Some(rest) = Self::clean_swap_records_from(
+                    netuid,
+                    phase,
+                    cursor.into_inner(),
+                    block_number,
+                    &mut budget,
+                    &mut weight,
+                ) {
+                    HotkeySwapCleanupCursor::<T>::put(rest);
+                    return weight;
+                }
+            }
 
             let netuids = Self::get_all_subnet_netuids();
             weight.saturating_accrue(T::DbWeight::get().reads(netuids.len() as u64));
@@ -192,30 +212,92 @@ mod hooks {
                     (u16::from(**netuid) as u64).checked_rem(hotkey_swap_on_subnet_interval)
                         == Some(slot)
                 }) {
-                    // Iterate over all the coldkeys in the subnet
-                    for (coldkey, swap_block_number) in
-                        LastHotkeySwapOnNetuid::<T>::iter_prefix(netuid)
-                    {
-                        // Clean up out of date swap records
-                        if swap_block_number.saturating_add(hotkey_swap_on_subnet_interval)
-                            < block_number
-                        {
-                            LastHotkeySwapOnNetuid::<T>::remove(netuid, coldkey);
-                            weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
-                        }
-                        weight.saturating_accrue(T::DbWeight::get().reads(1_u64));
+                    // Out of budget: this subnet waits for its next slot.
+                    if budget == 0 {
+                        break;
                     }
-                    for (hotkey, cooldown_until) in StakeMoveCooldownUntil::<T>::iter_prefix(netuid)
-                    {
-                        if cooldown_until <= block_number {
-                            StakeMoveCooldownUntil::<T>::remove(netuid, hotkey);
-                            weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
-                        }
-                        weight.saturating_accrue(T::DbWeight::get().reads(1_u64));
+                    if let Some(rest) = Self::clean_swap_records_from(
+                        *netuid,
+                        0,
+                        Vec::new(),
+                        block_number,
+                        &mut budget,
+                        &mut weight,
+                    ) {
+                        HotkeySwapCleanupCursor::<T>::put(rest);
+                        weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
+                        break;
                     }
                 }
             }
             weight
+        }
+
+        /// Read at most `budget` swap-record rows of `netuid` from `phase` (0:
+        /// `LastHotkeySwapOnNetuid`, 1: `StakeMoveCooldownUntil`) after raw key `cursor`
+        /// (empty: the first row) and delete the expired ones. Returns where to continue
+        /// when the budget ran out.
+        fn clean_swap_records_from(
+            netuid: NetUid,
+            phase: u8,
+            cursor: Vec<u8>,
+            block_number: u64,
+            budget: &mut u32,
+            weight: &mut Weight,
+        ) -> Option<(NetUid, u8, BoundedVec<u8, ConstU32<256>>)> {
+            let interval = T::HotkeySwapOnSubnetInterval::get();
+            let mut cursor = cursor;
+            if phase == 0 {
+                let mut iter = if cursor.is_empty() {
+                    LastHotkeySwapOnNetuid::<T>::iter_prefix(netuid)
+                } else {
+                    LastHotkeySwapOnNetuid::<T>::iter_prefix_from(netuid, cursor)
+                };
+                let mut expired = Vec::new();
+                while *budget > 0 {
+                    let Some((coldkey, swap_block_number)) = iter.next() else {
+                        break;
+                    };
+                    *budget = budget.saturating_sub(1);
+                    weight.saturating_accrue(T::DbWeight::get().reads(1_u64));
+                    // Clean up out of date swap records
+                    if swap_block_number.saturating_add(interval) < block_number {
+                        expired.push(coldkey);
+                    }
+                }
+                let next = (*budget == 0).then(|| iter.last_raw_key().to_vec());
+                for coldkey in expired {
+                    LastHotkeySwapOnNetuid::<T>::remove(netuid, coldkey);
+                    weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
+                }
+                if let Some(key) = next {
+                    return Some((netuid, 0, BoundedVec::truncate_from(key)));
+                }
+                cursor = Vec::new();
+            }
+
+            let mut iter = if cursor.is_empty() {
+                StakeMoveCooldownUntil::<T>::iter_prefix(netuid)
+            } else {
+                StakeMoveCooldownUntil::<T>::iter_prefix_from(netuid, cursor)
+            };
+            let mut expired = Vec::new();
+            while *budget > 0 {
+                let Some((hotkey, cooldown_until)) = iter.next() else {
+                    break;
+                };
+                *budget = budget.saturating_sub(1);
+                weight.saturating_accrue(T::DbWeight::get().reads(1_u64));
+                if cooldown_until <= block_number {
+                    expired.push(hotkey);
+                }
+            }
+            let next = (*budget == 0).then(|| iter.last_raw_key().to_vec());
+            for hotkey in expired {
+                StakeMoveCooldownUntil::<T>::remove(netuid, hotkey);
+                weight.saturating_accrue(T::DbWeight::get().writes(1_u64));
+            }
+            next.map(|key| (netuid, 1, BoundedVec::truncate_from(key)))
         }
     }
 }
