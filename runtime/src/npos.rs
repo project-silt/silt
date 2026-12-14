@@ -647,6 +647,13 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_subtensor::Call::set_perpetual_lock { .. }
             )
             | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_owner_cut_auto_lock_enabled { .. })
+            // rc13 (M4): voting-power tracking is not part of Silt: nothing on chain reads it,
+            // and it adds work to every epoch of a subnet that enables it.
+            | RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::enable_voting_power_tracking { .. }
+                    | pallet_subtensor::Call::disable_voting_power_tracking { .. }
+                    | pallet_subtensor::Call::sudo_set_voting_power_ema_alpha { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }

@@ -662,3 +662,20 @@ fn m3_stake_locks_are_not_part_of_silt() {
         assert!(!npos::contains_closed(&keep));
     });
 }
+
+fn m4_voting_power_calls() -> Vec<RuntimeCall> {
+    vec![
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::enable_voting_power_tracking { netuid: netuid1() }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::disable_voting_power_tracking { netuid: netuid1() }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::sudo_set_voting_power_ema_alpha { netuid: netuid1(), alpha: 1 }),
+    ]
+}
+
+#[test]
+fn m4_voting_power_tracking_is_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        for call in m4_voting_power_calls() {
+            assert_closed(call, sudo_routes);
+        }
+    });
+}
