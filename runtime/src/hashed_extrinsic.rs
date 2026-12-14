@@ -508,6 +508,15 @@ impl Applyable for CheckedExtrinsic {
     }
 }
 
+/// L2-1: true only for a signed extrinsic. Only a signed extrinsic may come out of a
+/// shielded carrier: the author places the unshielded content and imports its own block
+/// without re-running it, so an unsigned or inherent call there makes other nodes reject
+/// the block.
+pub fn is_signed(xt: &UncheckedExtrinsic) -> bool {
+    let UncheckedExtrinsic::Legacy(xt) = xt;
+    matches!(xt.preamble, Preamble::Signed(..))
+}
+
 /// Syntactic proposer recognition, not authorization. The API's extrinsic
 /// decoder already enforces memory and call-depth bounds. Inspect only the
 /// signed outer call, without repeating expensive signature verification.

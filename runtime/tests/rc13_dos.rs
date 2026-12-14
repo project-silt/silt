@@ -9,6 +9,7 @@
 //!   `force_enter`/`force_extend` are always closed.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use codec::Encode;
 use frame_support::dispatch::{GetDispatchInfo, Pays};
 use frame_support::traits::Contains;
 use node_subtensor_runtime::{
@@ -313,5 +314,68 @@ fn sm1_safe_mode_cannot_be_force_entered_or_extended() {
         // Leaving safe mode stays possible.
         let exit = RuntimeCall::SafeMode(pallet_safe_mode::Call::force_exit {});
         assert!(!npos::contains_closed(&exit));
+    });
+}
+
+// ---------------------------------------------------------------------------
+// L2-1: only a signed extrinsic comes out of a shielded carrier.
+// ---------------------------------------------------------------------------
+
+/// Encrypt `plaintext` the way a wallet does; returns the author's decryption key too.
+fn shield(plaintext: &[u8]) -> (Vec<u8>, stp_shield::ShieldedTransaction) {
+    use chacha20poly1305::{
+        KeyInit, XChaCha20Poly1305, XNonce,
+        aead::{Aead, Payload},
+    };
+    use ml_kem::{EncodedSizeUser, KemCore, MlKem768, kem::Encapsulate};
+    use rand_chacha::{ChaCha20Rng, rand_core::SeedableRng};
+
+    let mut rng = ChaCha20Rng::from_seed([7u8; 32]);
+    let (dec_key, enc_key) = MlKem768::generate(&mut rng);
+    let (kem_ct, shared_secret) = enc_key.encapsulate(&mut rng).unwrap();
+    let nonce = [9u8; 24];
+    let aead_ct = XChaCha20Poly1305::new(shared_secret.as_slice().into())
+        .encrypt(XNonce::from_slice(&nonce), Payload { msg: plaintext, aad: &[] })
+        .unwrap();
+    let tx = stp_shield::ShieldedTransaction {
+        key_hash: [0u8; 16],
+        kem_ct: kem_ct.as_slice().to_vec(),
+        nonce,
+        aead_ct,
+    };
+    (dec_key.as_bytes().to_vec(), tx)
+}
+
+// PROTECTED_REGRESSION: L2-1 an unsigned call inside a valid shielded carrier is placed by the author and makes other nodes reject the block; changes require explicit human approval.
+#[test]
+fn l21_an_unsigned_call_inside_a_shielded_carrier_never_comes_out() {
+    new_test_ext().execute_with(|| {
+        let inherent = node_subtensor_runtime::UncheckedExtrinsic::new_bare(RuntimeCall::MevShield(
+            pallet_shield::Call::announce_next_key { enc_key: None },
+        ));
+        let (key, tx) = shield(&inherent.encode());
+        assert!(node_subtensor_runtime::unshield_signed_tx(key, tx).is_none());
+
+        let remark = node_subtensor_runtime::UncheckedExtrinsic::new_bare(RuntimeCall::System(
+            frame_system::Call::remark { remark: vec![1, 2, 3] },
+        ));
+        let (key, tx) = shield(&remark.encode());
+        assert!(node_subtensor_runtime::unshield_signed_tx(key, tx).is_none());
+    });
+}
+
+#[test]
+fn l21_a_signed_transfer_still_comes_out_of_a_shielded_carrier() {
+    new_test_ext().execute_with(|| {
+        let transfer = funded().sign(
+            RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive {
+                dest: unfunded().account().into(),
+                value: TaoBalance::new(1_000_000_000),
+            }),
+            extra(0),
+        );
+        let (key, tx) = shield(&transfer.encode());
+        let out = node_subtensor_runtime::unshield_signed_tx(key, tx).expect("signed comes out");
+        assert_eq!(out.encode(), transfer.encode());
     });
 }

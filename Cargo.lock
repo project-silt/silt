@@ -8255,6 +8255,7 @@ name = "node-subtensor-runtime"
 version = "4.0.0-dev"
 dependencies = [
  "ark-serialize 0.4.2",
+ "chacha20poly1305",
  "frame-benchmarking",
  "frame-election-provider-support",
  "frame-executive",
@@ -8268,6 +8269,7 @@ dependencies = [
  "hex",
  "insta",
  "log",
+ "ml-kem",
  "pallet-admin-utils",
  "pallet-alpha-assets",
  "pallet-authority-discovery",

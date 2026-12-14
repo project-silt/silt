@@ -847,6 +847,16 @@ impl CanCommit<AccountId> for AllowCommitments {
     }
 }
 
+/// L2-1: a shielded transaction's content, only if it is a signed extrinsic
+/// ([`hashed_extrinsic::is_signed`]).
+pub fn unshield_signed_tx(
+    dec_key_bytes: Vec<u8>,
+    shielded_tx: ShieldedTransaction,
+) -> Option<UncheckedExtrinsic> {
+    MevShield::try_unshield_tx::<Block>(dec_key_bytes, shielded_tx)
+        .filter(hashed_extrinsic::is_signed)
+}
+
 pub struct ResetBondsOnCommit;
 impl OnMetadataCommitment<AccountId> for ResetBondsOnCommit {
     #[cfg(not(feature = "runtime-benchmarks"))]
@@ -2148,7 +2158,7 @@ impl_runtime_apis! {
         }
 
         fn try_unshield_tx(dec_key_bytes: Vec<u8>, shielded_tx: ShieldedTransaction) -> Option<<Block as BlockT>::Extrinsic> {
-            MevShield::try_unshield_tx::<Block>(dec_key_bytes, shielded_tx)
+            unshield_signed_tx(dec_key_bytes, shielded_tx)
         }
     }
 }

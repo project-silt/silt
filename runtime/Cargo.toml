@@ -133,6 +133,9 @@ pallet-shield.workspace = true
 stp-shield.workspace = true
 
 [dev-dependencies]
+# L2-1 tests encrypt a shielded transaction the way a wallet does.
+ml-kem.workspace = true
+chacha20poly1305.workspace = true
 sp-keystore = { workspace = true, features = ["std"] }
 frame-metadata.workspace = true
 sp-tracing.workspace = true
