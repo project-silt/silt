@@ -15,7 +15,7 @@ use node_subtensor_runtime::{
 };
 use sp_runtime::generic::Era;
 use sp_runtime::transaction_validity::{
-    InvalidTransaction, TransactionSource, TransactionValidityError, UnknownTransaction,
+    InvalidTransaction, TransactionSource, TransactionValidityError, ValidTransaction,
 };
 use sp_runtime::ApplyExtrinsicResult;
 use subtensor_runtime_common::{NetUid, TaoBalance};
@@ -108,6 +108,11 @@ fn submit(pair: &PqKey, call: RuntimeCall) -> Result<(), TransactionValidityErro
         .map(|_| ())
 }
 
+/// Validate as the pool does, keeping the result.
+fn pool_validity(pair: &PqKey, call: RuntimeCall) -> Result<ValidTransaction, TransactionValidityError> {
+    Executive::validate_transaction(TransactionSource::External, sign(pair, call), System::parent_hash())
+}
+
 fn exhausted() -> TransactionValidityError {
     TransactionValidityError::Invalid(InvalidTransaction::ExhaustsResources)
 }
@@ -150,17 +155,18 @@ fn per_signer_a_ninth_free_call_waits_for_the_next_window_and_is_never_banned() 
         }
         // In block building: skipped and kept (ExhaustsResources).
         assert_eq!(apply(&key, commitment(1)), Err(exhausted()));
-        // At submission: a non-banning Unknown code, so it can be sent again at once.
-        assert_eq!(
-            submit(&key, commitment(1)),
-            Err(UnknownTransaction::Custom(free_limits::SIGNER_LIMIT_CODE).into())
-        );
+        // In the pool (submission and revalidation): plain Valid at priority 0, never
+        // refused or parked (a refusal at revalidation would ban it; a future transaction
+        // is never revalidated back to ready). The author keeps skipping it.
+        let held = pool_validity(&key, commitment(1)).expect("never refused in the pool");
+        assert_eq!(held.priority, 0);
+        assert!(held.requires.is_empty(), "no extra tag: it stays Ready");
         // Still the same window a few blocks later.
         new_block(free_limits::WINDOW - 1);
         assert_eq!(apply(&key, commitment(1)), Err(exhausted()));
         // The next window: it goes in.
         new_block(free_limits::WINDOW);
-        assert!(submit(&key, commitment(1)).is_ok());
+        assert!(pool_validity(&key, commitment(1)).is_ok());
         assert!(matches!(apply(&key, commitment(1)), Ok(Ok(()))));
     });
 }
@@ -359,7 +365,6 @@ fn inherents_and_unsigned_calls_are_outside_the_limits() {
             System::parent_hash(),
         );
         assert_ne!(r, Err(exhausted()));
-        assert_ne!(r, Err(UnknownTransaction::Custom(free_limits::SIGNER_LIMIT_CODE).into()));
         // A paid transfer is untouched.
         assert!(matches!(apply(&payer(), transfer()), Ok(Ok(()))));
     });

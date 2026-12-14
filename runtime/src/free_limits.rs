@@ -17,9 +17,10 @@
 //!
 //! Refusals never ban an honest transaction. In block building (`prepare`) both limits
 //! return `ExhaustsResources`: the author skips the transaction and keeps it in the pool.
-//! At submission and revalidation (`validate`) the per-signer limit returns
-//! `UnknownTransaction::Custom(`[`SIGNER_LIMIT_CODE`]`)`, which the pool does not ban, so the
-//! transaction can be sent again at once and lands in a later window.
+//! In the pool (submission and revalidation) only the size limit applies: a refusal there
+//! makes the pool drop and ban the transaction, and a parked (future) transaction is never
+//! revalidated back to ready. A signer over its limit stays Ready; the author skips it and
+//! keeps it until the window rolls, and the block limits do the protecting.
 
 use codec::{Decode, Encode};
 use frame_support::dispatch::DispatchInfo;
@@ -31,7 +32,7 @@ use frame_support::{BoundedVec, Blake2_128Concat, Twox64Concat};
 use sp_runtime::Perbill;
 use sp_runtime::SaturatedConversion;
 use sp_runtime::transaction_validity::{
-    InvalidTransaction, TransactionValidityError, UnknownTransaction,
+    InvalidTransaction, TransactionValidityError,
 };
 use frame_support::traits::ConstU32;
 
@@ -50,8 +51,6 @@ pub const WINDOW: u32 = 20;
 pub const MAX_FREE_LEN: usize = 32 * 1024;
 /// Stale windows' signer counts removed per fee-free extrinsic.
 pub const CLEAR_PER_TX: u32 = 4;
-/// `UnknownTransaction::Custom` code: the signer used its fee-free allowance for this window.
-pub const SIGNER_LIMIT_CODE: u8 = 211;
 /// `InvalidTransaction::Custom` code: a fee-free extrinsic over [`MAX_FREE_LEN`].
 pub const TOO_LARGE_CODE: u8 = 212;
 
@@ -114,13 +113,11 @@ fn exhausted() -> TransactionValidityError {
     TransactionValidityError::Invalid(InvalidTransaction::ExhaustsResources)
 }
 
-/// Check a fee-free signed extrinsic against the limits. `in_block` is true in block
-/// building and import, false in the pool.
+/// Check a fee-free signed extrinsic against the limits, as in a block.
 fn check<T: frame_system::Config>(
     who: &T::AccountId,
     info: &DispatchInfo,
     len: usize,
-    in_block: bool,
 ) -> Result<BlockUsage, TransactionValidityError> {
     if len > MAX_FREE_LEN {
         return Err(InvalidTransaction::Custom(TOO_LARGE_CODE).into());
@@ -128,11 +125,7 @@ fn check<T: frame_system::Config>(
     let now = block_number::<T>();
     let window = now / WINDOW;
     if FreeSignerCount::<T>::get(window, who) >= SIGNER_LIMIT {
-        return Err(if in_block {
-            exhausted()
-        } else {
-            UnknownTransaction::Custom(SIGNER_LIMIT_CODE).into()
-        });
+        return Err(exhausted());
     }
     let mut usage = FreeBlockUsage::get();
     if usage.block != now {
@@ -142,26 +135,28 @@ fn check<T: frame_system::Config>(
     usage.len = usage.len.saturating_add(len as u64);
     let (max_ref_time, max_len) = ceiling::<T>();
     if usage.ref_time > max_ref_time || usage.len > max_len {
-        // In the pool this only happens to a single extrinsic over the whole share, which
-        // the size limit already refuses; keep it non-banning anyway.
-        return Err(if in_block {
-            exhausted()
-        } else {
-            UnknownTransaction::Custom(SIGNER_LIMIT_CODE).into()
-        });
+        // The author skips it and keeps it for a later block.
+        return Err(exhausted());
     }
     Ok(usage)
 }
 
 /// `validate`: read-only. `in_block` is true when validating for block building or import
-/// (`TransactionSource::InBlock`), where refusals are `ExhaustsResources`.
+/// (`TransactionSource::InBlock`), where every refusal is `ExhaustsResources`. In the pool
+/// only the size limit applies (`Invalid`, since such a free call is never legal).
 pub fn validate<T: frame_system::Config>(
     who: &T::AccountId,
     info: &DispatchInfo,
     len: usize,
     in_block: bool,
 ) -> Result<(), TransactionValidityError> {
-    check::<T>(who, info, len, in_block).map(|_| ())
+    if !in_block {
+        if len > MAX_FREE_LEN {
+            return Err(InvalidTransaction::Custom(TOO_LARGE_CODE).into());
+        }
+        return Ok(());
+    }
+    check::<T>(who, info, len).map(|_| ())
 }
 
 /// Block check (`prepare`): refuse with `ExhaustsResources`, else count this extrinsic.
@@ -170,7 +165,7 @@ pub fn prepare<T: frame_system::Config>(
     info: &DispatchInfo,
     len: usize,
 ) -> Result<(), TransactionValidityError> {
-    let usage = check::<T>(who, info, len, true)?;
+    let usage = check::<T>(who, info, len)?;
     FreeBlockUsage::put(usage);
     let window = usage.block / WINDOW;
     FreeSignerCount::<T>::mutate(window, who, |n| *n = n.saturating_add(1));
