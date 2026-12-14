@@ -9,7 +9,7 @@ Silt is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chai
 - **Consensus.** **Nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. [How Silt consensus works](silt-consensus.md)
 - **Accounts.** Accounts, blocks and finality votes use post-quantum signatures. The EVM and the root network are removed.
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
-- **Subnets.** Subnet registration is open, at most one new subnet per day across the network. Subnets are permanent: once registered, a subnet is never removed.
+- **Subnets.** Subnet registration opens at launch, at most one new subnet per day across the network. Subnets are permanent: once registered, a subnet is never removed.
 
 The Silt chain code is not public yet. It will be published, with a signed release and its own tests, before it runs on mainnet.
 

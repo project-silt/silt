@@ -13,7 +13,7 @@ Silt is secured by **nominated proof of stake (NPoS)**. The design is modeled cl
 | Nominators | Back one or more chain validators with at least 1 SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
 | Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
-| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Anyone can send the payout call; until someone does, the rewards wait, and rewards not paid out within 84 days go back to the shared pot. |
+| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Paid out every day, with nothing to claim. |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but the part you unstake earns nothing for the current era. Chain validators: an unbonding delay of 28 eras (28 days). |
 | Double-signing | A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed. |
@@ -44,7 +44,7 @@ Mainnet Silt starts with a validator count of 1 (the founder's). More are added 
 
 Silt launches with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
 
-**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It has one vote, like any other chain validator, and it follows the same slashing rule as every chain validator, so while it is the only one, a double-sign costs it nothing. The guarantee is planned to end after about 90 days, once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can also give it up earlier. Once given up, it can't be restored, and the seat is elected like any other. Nobody else can end it, including the steward keys.
+**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It has one vote, like any other chain validator, and it follows the same slashing rule as every chain validator, so while it is the only one, a double-sign costs it nothing. The seat is guaranteed at launch. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can also give it up earlier. Once given up, it can't be restored, and the seat is elected like any other. No call lets anyone but the founder end it.
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 

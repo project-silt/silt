@@ -24,7 +24,7 @@ Every block creates a fixed subsidy, starting at 0.25 SILT. The subsidy halves e
 
 ## Staking rewards
 
-In Silt, all new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Rewards are worked out per era (24 hours). Anyone can send the payout call; until someone does, a chain validator's rewards wait, and rewards not paid out within 84 days go back to the shared pot. Each chain validator's rewards are shared between it and its nominators by stake, after the chain validator's commission. Silt uses nominated proof of stake, modeled closely on Polkadot's current staking.
+In Silt, all new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day in the first halving period. Rewards are worked out per era (24 hours). They are paid out every day, and nobody has to claim them. Each chain validator's rewards are shared between it and its nominators by stake, after the chain validator's commission. Silt uses nominated proof of stake, modeled closely on Polkadot's current staking.
 
 Early issuance is high by design, like early Bitcoin and Bittensor, and halvings reduce it over time. Fees are paid in SILT only. Nominators can unstake instantly, forfeiting the unstaked part of the current era's reward; chain validators' own stake has an unbonding delay of 28 eras (28 days). [How Silt staking works](silt-consensus.md)
 
