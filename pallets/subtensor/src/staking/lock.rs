@@ -1105,6 +1105,10 @@ impl<T: Config> Pallet<T> {
     /// conviction closes that path. Coalitions are unaffected: backers lock to the
     /// challenger's hotkey, so their conviction lands in that hotkey's aggregate.
     pub fn change_subnet_owner_if_needed(netuid: NetUid) {
+        // rc13 (C1-3): not part of Silt (no scan runs).
+        if !T::ConvictionOwnershipChange::get() {
+            return;
+        }
         // Burned alpha cannot support a challenger, so exclude it from the ownership
         // threshold (Silt: there is no protocol-owned alpha). Saturation keeps inconsistent
         // accounting from wrapping the threshold to a very large value.

@@ -447,6 +447,7 @@ impl crate::Config for Test {
     type IdentityEligible = TestIdentityEligible;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
+    type ConvictionOwnershipChange = frame_support::traits::ConstBool<true>;
     type TimelockedCommitsNeedPermit = MockTimelockedCommitsNeedPermit;
     type InitialMaxTimelockedCommitsPerHotkey = MockInitialMaxTimelockedCommits;
 }

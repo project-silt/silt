@@ -321,6 +321,7 @@ impl pallet_subtensor::Config for Test {
     // This mock exercises both the historical Alpha map and AlphaV2. Keep the
     // compatibility path enabled just like the pallet-subtensor migration mocks.
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
+    type ConvictionOwnershipChange = frame_support::traits::ConstBool<true>;
     type TimelockedCommitsNeedPermit = frame_support::traits::ConstBool<false>;
     type InitialMaxTimelockedCommitsPerHotkey = frame_support::traits::ConstU8<10>;
 }

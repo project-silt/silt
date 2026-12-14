@@ -83,6 +83,11 @@ mod config {
         /// this to false once the bounded AlphaV2 migration is complete; migration test
         /// runtimes keep it enabled to verify upgrades from historical state.
         type LegacyAlphaCompatibility: Get<bool>;
+        /// rc13 (C1-3): whether a subnet's owner changes automatically to the conviction
+        /// leader after one year. Not part of Silt (`false`): the leader scan reads every
+        /// lock row of the subnet in one block. Test mocks keep it on.
+        #[pallet::constant]
+        type ConvictionOwnershipChange: Get<bool>;
         /// rc13 (C2-2): whether a Yuma timelocked weight commit needs a validator permit (or
         /// the subnet owner's UID). `true` on Silt v2; the inherited test mocks keep it off.
         #[pallet::constant]
