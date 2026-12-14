@@ -742,3 +742,42 @@ fn c3l12_the_safe_multisig_wrappers_are_opened() {
         }
     });
 }
+
+fn other_contract_calls() -> Vec<RuntimeCall> {
+    use pallet_contracts::Call;
+    let dest = || sp_runtime::MultiAddress::Id(unfunded().account());
+    vec![
+        RuntimeCall::Contracts(Call::call {
+            dest: dest(),
+            value: TaoBalance::new(0),
+            gas_limit: frame_support::weights::Weight::from_parts(1_000_000_000, 100_000),
+            storage_deposit_limit: None,
+            data: vec![],
+        }),
+        RuntimeCall::Contracts(Call::call_old_weight {
+            dest: dest(),
+            value: TaoBalance::new(0),
+            gas_limit: 1_000_000_000,
+            storage_deposit_limit: None,
+            data: vec![],
+        }),
+        RuntimeCall::Contracts(Call::set_code { dest: dest(), code_hash: [1u8; 32].into() }),
+        RuntimeCall::Contracts(Call::remove_code { code_hash: [1u8; 32].into() }),
+        RuntimeCall::Contracts(Call::migrate { weight_limit: frame_support::weights::Weight::from_parts(1_000_000, 0) }),
+    ]
+}
+
+// PROTECTED_REGRESSION: R1 a contract call reachable through sudo or the pool; changes require explicit human approval.
+#[test]
+fn r1_every_other_contract_call_is_refused_by_every_sudo_route_and_the_pool() {
+    new_test_ext().execute_with(|| {
+        for call in other_contract_calls() {
+            assert!(npos::not_part_of_silt(&call), "{call:?}");
+            assert!(npos::contains_closed(&call), "{call:?}");
+            assert!(validate_signed(&funded(), call.clone()).is_err(), "pool {call:?}");
+            for route in every_sudo_route(call) {
+                assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
+            }
+        }
+    });
+}

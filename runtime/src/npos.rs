@@ -712,21 +712,12 @@ pub fn contains_sealed(call: &RuntimeCall) -> bool {
     contains_at(call, 0, &sealed)
 }
 
-/// Contract upload and instantiation are not part of Silt. They are refused inside sudo and
-/// every wrapper it opens ([`contains_closed`]). Not in [`always_closed`]: a signed call is
-/// refused by its origin check (`EnsureRootAsSudoKey`, a second barrier) with `BadOrigin`.
-/// Calling, and removing or migrating code, stay.
+/// Contracts are not part of Silt (CN-1, rc13 R1): every contract call is refused inside sudo
+/// and every wrapper it opens ([`contains_closed`]), and in the pool. Not in
+/// [`always_closed`]: a signed upload or instantiation is refused by its origin check
+/// (`EnsureRootAsSudoKey`, a second barrier) with `BadOrigin`.
 pub fn not_part_of_silt(call: &RuntimeCall) -> bool {
-    matches!(
-        call,
-        RuntimeCall::Contracts(
-            pallet_contracts::Call::upload_code { .. }
-                | pallet_contracts::Call::instantiate { .. }
-                | pallet_contracts::Call::instantiate_with_code { .. }
-                | pallet_contracts::Call::instantiate_old_weight { .. }
-                | pallet_contracts::Call::instantiate_with_code_old_weight { .. }
-        )
-    )
+    matches!(call, RuntimeCall::Contracts(_))
 }
 
 fn contains_at(call: &RuntimeCall, depth: u32, closed: &dyn Fn(&RuntimeCall) -> bool) -> bool {
