@@ -273,7 +273,6 @@ fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
             }
         },
         pq: crate::pqnet::PqOptions::parse(
-            &cli.pq_network,
             &cli.pq_peer_pin,
             cli.pq_max_pending_handshakes_per_ip,
         )

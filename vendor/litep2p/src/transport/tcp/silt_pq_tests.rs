@@ -936,3 +936,22 @@ async fn strip_hint_is_held_against_forget_loops() {
     assert_eq!(stats.snapshot().pq_retries, 1);
     assert_eq!(stats.snapshot().opened_noise, 0);
 }
+
+/// The launch node is PQ-only. Even if a Noise link reached `check_noise_link` (multistream
+/// never negotiates one), it is refused, with no redial, whatever the remote flag says.
+#[test]
+fn pq_only_refuses_any_noise_link_without_redial() {
+    let node = Node::n1(PqMode::PqOnly);
+    let pq = node.pq.as_ref().unwrap();
+    let peer = PeerId::random();
+    for (role, flag) in [(Role::Dialer, true), (Role::Dialer, false), (Role::Listener, true)] {
+        let id = connection_id();
+        assert!(pq.check_noise_link(role, id, &peer, flag).is_err());
+        assert!(!pq.take_retry(id));
+    }
+    assert_eq!(pq.listen_protocols(), vec![PQ_PROTOCOL]);
+    assert_eq!(pq.dial_protocols(connection_id(), Some(&peer)), vec![PQ_PROTOCOL]);
+    assert_eq!(pq.dial_protocols(connection_id(), None), vec![PQ_PROTOCOL]);
+    assert_eq!(node.stats.refusals(Refusal::PeerNotPqCapable), 3);
+    assert_eq!(node.stats.refusals(Refusal::PqOfferStripped), 0);
+}

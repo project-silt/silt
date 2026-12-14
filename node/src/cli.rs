@@ -34,17 +34,12 @@ pub struct Cli {
     #[arg(long, value_name = "ACK")]
     pub first_use_of_key: Option<String>,
 
-    /// Node-to-node encryption (silt/PQNET-N1.md). `hybrid` (default): post-quantum TLS
-    /// (X25519MLKEM768, ML-DSA-65) with every upgraded node, classic Noise with older nodes.
-    /// `pq-only`: refuse Noise in both directions; every reserved, sentry and boot node must
-    /// then have a `--pq-peer-pin`.
-    #[arg(long, value_name = "MODE", default_value = "hybrid", value_parser = ["hybrid", "pq-only"])]
-    pub pq_network: String,
-
     /// Pin a peer's post-quantum key: `<PEER_ID>=<PIN>`, where PIN is the 64-hex SHA-256 of
     /// the peer's DER ML-DSA-65 SubjectPublicKeyInfo (the peer prints it with `silt-node
-    /// pq-pin`). A pinned peer must use post-quantum TLS with that key, in both directions,
-    /// and never falls back to Noise. Repeat the flag; at most two pins per peer (rotation).
+    /// pq-pin`). Node links are post-quantum TLS only (silt/PQNET-N1.md); a pinned peer must
+    /// also present exactly that key, in both directions. Every reserved, sentry and boot node
+    /// needs a pin, from this flag or the chain spec's `siltPqPeerPins`, or the node refuses to
+    /// start. Repeat the flag; at most two pins per peer (rotation).
     #[arg(long, value_name = "PEER_ID=PIN")]
     pub pq_peer_pin: Vec<String>,
 

@@ -1,4 +1,5 @@
-//! Silt N1: post-quantum encryption between upgraded nodes (silt/PQNET-N1.md).
+//! Silt N1: post-quantum node links (silt/PQNET-N1.md). The launch node runs PQ-only: every
+//! link is TLS 1.3 with X25519MLKEM768 and ML-DSA-65; Noise is never offered or accepted.
 //!
 //! The node checks the network settings, installs the litep2p PQ setting before the network
 //! starts, refuses to run if the network didn't pick it up (fail closed), and exports
@@ -13,10 +14,16 @@ use substrate_prometheus_endpoint::{
 
 const LOG_TARGET: &str = "silt-pqnet";
 
+/// The only mode the launch node runs (Lee, Dec 14: every mainnet node is new at genesis, so
+/// there is no hybrid phase). Hybrid exists only inside litep2p for its interop tests.
+pub const MODE: PqMode = PqMode::PqOnly;
+
+/// Chain spec property holding bootnode pins: `{"<peer id>": ["<64-hex pin>", ...]}`.
+pub const SPEC_PINS_PROPERTY: &str = "siltPqPeerPins";
+
 /// N1 options from the command line.
 #[derive(Clone, Debug)]
 pub struct PqOptions {
-    pub mode: PqMode,
     pub pins: Vec<(litep2p::PeerId, KeyPin)>,
     pub max_pending_handshakes_per_ip: usize,
 }
@@ -24,7 +31,6 @@ pub struct PqOptions {
 impl Default for PqOptions {
     fn default() -> Self {
         Self {
-            mode: PqMode::Hybrid,
             pins: Vec::new(),
             max_pending_handshakes_per_ip: silt_pq::DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP,
         }
@@ -32,11 +38,9 @@ impl Default for PqOptions {
 }
 
 impl PqOptions {
-    /// Parse `--pq-network`, `--pq-peer-pin` and the per-IP cap. Any malformed value is an
-    /// error, so the node refuses to start.
-    pub fn parse(mode: &str, pins: &[String], max_pending: usize) -> Result<Self, String> {
-        let mode = PqMode::parse(mode)
-            .ok_or_else(|| format!("--pq-network must be hybrid or pq-only, not {mode:?}"))?;
+    /// Parse `--pq-peer-pin` and the per-IP cap. Any malformed value is an error, so the node
+    /// refuses to start.
+    pub fn parse(pins: &[String], max_pending: usize) -> Result<Self, String> {
         if max_pending == 0 {
             return Err("--pq-max-pending-handshakes-per-ip must be at least 1".into());
         }
@@ -51,7 +55,6 @@ impl PqOptions {
             parsed.push((peer, pin));
         }
         Ok(Self {
-            mode,
             pins: parsed,
             max_pending_handshakes_per_ip: max_pending,
         })
@@ -110,20 +113,51 @@ pub fn check_network_config(config: &Configuration) -> Result<(), String> {
     Ok(())
 }
 
+/// Pins from the chain spec's `siltPqPeerPins` property. The chain spec ships in the signed
+/// release bundle, so a fresh node learns its bootnodes' pins from the same file, under the
+/// same signature, as its bootnodes and genesis. Malformed entries refuse the start.
+pub fn spec_pins(
+    properties: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Vec<(litep2p::PeerId, KeyPin)>, String> {
+    let Some(value) = properties.get(SPEC_PINS_PROPERTY) else { return Ok(Vec::new()) };
+    let bad = |what: String| format!("chain spec property {SPEC_PINS_PROPERTY}: {what}");
+    let map = value.as_object().ok_or_else(|| bad("expected an object of peer id -> pins".into()))?;
+    let mut out = Vec::new();
+    for (peer, pins) in map {
+        let peer_id = litep2p::PeerId::from_str(peer)
+            .map_err(|e| bad(format!("bad peer id {peer:?}: {e:?}")))?;
+        let pins = pins.as_array().ok_or_else(|| bad(format!("{peer}: expected an array of pins")))?;
+        if pins.is_empty() || pins.len() > 2 {
+            return Err(bad(format!("{peer}: one or two pins, not {}", pins.len())));
+        }
+        for pin in pins {
+            let text = pin.as_str().ok_or_else(|| bad(format!("{peer}: pins are strings")))?;
+            out.push((peer_id, silt_pq::parse_pin(text).map_err(|e| bad(format!("{peer}: {e}")))?));
+        }
+    }
+    Ok(out)
+}
+
 fn to_litep2p(peer: &sc_network::PeerId) -> Result<litep2p::PeerId, String> {
     litep2p::PeerId::from_bytes(&peer.to_bytes()).map_err(|e| format!("peer id {peer}: {e:?}"))
 }
 
-/// Build the litep2p PQ setting and install it (write-once). In pq-only mode every reserved
-/// and boot node must be pinned.
+/// Build the litep2p PQ setting (PQ-only) and install it (write-once). Every reserved and boot
+/// node must be pinned, by `--pq-peer-pin` or the chain spec.
 pub fn install(
     config: &Configuration,
     genesis_hash: [u8; 32],
     options: &PqOptions,
 ) -> Result<Arc<PqConfig>, String> {
-    let mut pq = PqConfig::new(options.mode, genesis_hash, config.network.net_config_path.clone());
+    let mut pq = PqConfig::new(MODE, genesis_hash, config.network.net_config_path.clone());
     pq.max_pending_handshakes_per_ip = options.max_pending_handshakes_per_ip;
-    for (peer, pin) in &options.pins {
+    let mut pins = spec_pins(&config.chain_spec.properties())?;
+    pins.extend(options.pins.iter().copied());
+    for (peer, pin) in &pins {
+        // The same pin from the spec and the flag counts once.
+        if pq.pins.get(peer).is_some_and(|have| have.contains(pin)) {
+            continue;
+        }
         pq.add_pin(*peer, *pin)?;
     }
     if pq.seed_dir.is_none() {
@@ -146,23 +180,12 @@ pub fn install(
             missing.push(what.clone());
         }
     }
-    match options.mode {
-        PqMode::PqOnly if !missing.is_empty() => {
-            return Err(format!(
-                "--pq-network pq-only needs a --pq-peer-pin for every reserved, sentry and boot \
-                 node; missing: {}",
-                missing.join(", ")
-            ));
-        }
-        PqMode::Hybrid =>
-            for what in &missing {
-                log::warn!(
-                    target: LOG_TARGET,
-                    "{what} has no --pq-peer-pin: its post-quantum key is bound only by its \
-                     Ed25519 identity (required before --pq-network pq-only)"
-                );
-            },
-        PqMode::PqOnly => {}
+    if !missing.is_empty() {
+        return Err(format!(
+            "every reserved, sentry and boot node needs a post-quantum key pin (--pq-peer-pin \
+             or the chain spec's {SPEC_PINS_PROPERTY}); missing: {}",
+            missing.join(", ")
+        ));
     }
     let pins: HashMap<_, _> = pq.pins.clone();
     for (peer, pins) in pins {
@@ -173,12 +196,8 @@ pub fn install(
     let installed = silt_pq::install(pq)?;
     log::info!(
         target: LOG_TARGET,
-        "node links: {} (post-quantum encryption between upgraded nodes; {})",
-        options.mode,
-        match options.mode {
-            PqMode::Hybrid => "older nodes still connect over Noise",
-            PqMode::PqOnly => "Noise refused both ways",
-        }
+        "node links: {MODE} (TLS 1.3, X25519MLKEM768 key exchange, ML-DSA-65 node keys; Noise \
+         refused both ways)"
     );
     Ok(installed)
 }
@@ -320,13 +339,42 @@ mod tests {
     fn options_parse_and_refuse_malformed_pins() {
         let peer = litep2p::PeerId::random();
         let pin = "ab".repeat(32);
-        let ok = PqOptions::parse("pq-only", &[format!("{peer}={pin}")], 8).unwrap();
-        assert_eq!(ok.mode, PqMode::PqOnly);
+        let ok = PqOptions::parse(&[format!("{peer}={pin}")], 8).unwrap();
         assert_eq!(ok.pins, vec![(peer, [0xab; 32])]);
-        assert!(PqOptions::parse("hybrid", &[format!("{peer}")], 8).is_err());
-        assert!(PqOptions::parse("hybrid", &[format!("{peer}=abc")], 8).is_err());
-        assert!(PqOptions::parse("hybrid", &[format!("nope={pin}")], 8).is_err());
-        assert!(PqOptions::parse("noise", &[], 8).is_err());
-        assert!(PqOptions::parse("hybrid", &[], 0).is_err());
+        assert!(PqOptions::parse(&[format!("{peer}")], 8).is_err());
+        assert!(PqOptions::parse(&[format!("{peer}=abc")], 8).is_err());
+        assert!(PqOptions::parse(&[format!("nope={pin}")], 8).is_err());
+        assert!(PqOptions::parse(&[], 0).is_err());
+    }
+
+    #[test]
+    fn launch_mode_is_pq_only() {
+        assert_eq!(MODE, PqMode::PqOnly);
+    }
+
+    fn props(value: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
+        let mut map = serde_json::Map::new();
+        map.insert(SPEC_PINS_PROPERTY.into(), value);
+        map
+    }
+
+    #[test]
+    fn spec_pins_parse_and_refuse_malformed() {
+        let peer = litep2p::PeerId::random();
+        let (a, b) = ("ab".repeat(32), "cd".repeat(32));
+        assert!(spec_pins(&serde_json::Map::new()).unwrap().is_empty());
+        let two = spec_pins(&props(serde_json::json!({ (peer.to_string()): [a, b] }))).unwrap();
+        assert_eq!(two, vec![(peer, [0xab; 32]), (peer, [0xcd; 32])]);
+        for bad in [
+            serde_json::json!([a]),
+            serde_json::json!({ (peer.to_string()): a }),
+            serde_json::json!({ (peer.to_string()): [] }),
+            serde_json::json!({ (peer.to_string()): [a, b, a] }),
+            serde_json::json!({ (peer.to_string()): ["abc"] }),
+            serde_json::json!({ (peer.to_string()): [1] }),
+            serde_json::json!({ "nope": [a] }),
+        ] {
+            assert!(spec_pins(&props(bad.clone())).is_err(), "{bad}");
+        }
     }
 }

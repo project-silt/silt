@@ -70,7 +70,7 @@ pub struct SiltOptions {
     pub skip_doppelganger: bool,
     /// `--first-use-of-key=i-have-fenced-the-primary` (silt/NPOS.md 6.3).
     pub first_use_of_key: bool,
-    /// `--pq-network`, `--pq-peer-pin` (silt/PQNET-N1.md).
+    /// `--pq-peer-pin` and the per-IP handshake cap (silt/PQNET-N1.md).
     pub pq: crate::pqnet::PqOptions,
 }
 

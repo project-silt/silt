@@ -1,12 +1,18 @@
 # Silt N1: post-quantum encryption between upgraded nodes
 
-**Status:** written on branch `silt/pqnet-n1` (based on rc12 `a420d3731`), local only. NOT in the
-launch node. Plan: public testnet after the Dec 19 launch, then W7's review. Master plan: A12
-(`SILT-V2-PLAN.md`). Earlier notes: `silt/PQNET.md`.
+**Status (Dec 14):** on branch `silt/pqnet-n1` (based on rc12 `a420d3731`), local only.
+**Lee, Dec 14: N1 ships in the launch node, PQ-only.** Every mainnet node is new at genesis, so
+there is no hybrid phase. Plan: port by Dec 15, testnet (all 7 validators) Dec 15–17, W7 review
+by Dec 17, release builds Dec 18. The runtime is unchanged. Section 7 has the launch plan and
+test list. Master plan: A12 (`SILT-V2-PLAN.md`). Earlier notes: `silt/PQNET.md`.
 
-**What N1 is, in one line:** post-quantum encryption between upgraded nodes. Older nodes still
-connect over classic Noise. PeerIds don't change. N1 does **not** give post-quantum identities;
-that's N4.
+**What the launch node does, in one line:** every node link uses post-quantum encryption
+(TLS 1.3, X25519MLKEM768), and Noise is refused both ways. Bootnodes, reserved peers and sentry
+links are pinned to their ML-DSA-65 keys. PeerIds don't change (Ed25519). The node does **not**
+give post-quantum identities to unpinned peers; that's N4 (PQN-2).
+
+Sections 1–3 describe the litep2p mechanism, which still has a hybrid mode for its interop
+tests. The node never uses it: `node/src/pqnet.rs` hard-wires `PqMode::PqOnly`.
 
 ## 1. What changed
 
@@ -103,17 +109,19 @@ openssl genpkey -algorithm ML-DSA-65 -pkeyopt hexseed:000102030405060708090a0b0c
 ## 2. How to run it
 
 ```
-silt-node … --pq-network hybrid                         # default
-silt-node … --pq-network pq-only --pq-peer-pin <PEER_ID>=<PIN> …
+silt-node … [--pq-peer-pin <PEER_ID>=<PIN> …]            # PQ-only, always
 silt-node pq-pin --chain <spec> --base-path <dir>       # prints this node's pin
 silt-node pq-pin --network-dir <dir>                    # same, given the directory
 ```
 
-- `--pq-network hybrid|pq-only` (default `hybrid`). It's a node setting, never on-chain.
+- PQ-only is the only mode; there is no flag for it. `--pq-network` was removed (passing it is a
+  command-line error).
 - `--pq-peer-pin <PEER_ID>=<PIN>`: repeatable, at most two pins per peer (key rotation). A
   malformed pin stops the node. Every pin is logged at start.
-- In **pq-only** mode every `--reserved-nodes` and boot node (flag or chain spec) must have a
-  pin, or the node refuses to start. In hybrid mode each unpinned one gets a warning.
+- Pins also come from the chain spec property `siltPqPeerPins` (section 7.2). Both sources are
+  merged; the same pin from both counts once.
+- Every `--reserved-nodes` and boot node (flag or chain spec) must have a pin, or the node
+  refuses to start.
 - `--pq-max-pending-handshakes-per-ip <N>` (default 8).
 - **Refused at start:** `--network-backend libp2p`; any `/ws`, `/wss`, `/quic*`, `/webrtc*`,
   `/webtransport` or `/tls` in `--listen-addr`, `--public-addr`, `--bootnodes`, chain-spec boot
@@ -140,8 +148,8 @@ Labels never carry remote text. Every link open logs `peer link open (post-quant
 or `(classic Noise: peer not upgraded)` with the PeerId (target `litep2p::silt-pq`), and every
 10 minutes the node logs `peer links: X post-quantum, Y Noise; refused since start: Z`.
 
-**Switch rule (W7):** move a network to pq-only only once every validator and bootnode shows
-`transport="pq"` links in these metrics, and keep one hybrid bootnode for a few weeks.
+In the launch node every `transport="noise"` series stays 0: a non-zero value is a bug. (W7's
+earlier hybrid-to-pq-only switch rule no longer applies: there is no hybrid phase.)
 
 ## 3. Threat model and limits
 
@@ -152,19 +160,22 @@ or `(classic Noise: peer not upgraded)` with the PeerId (target `litep2p::silt-p
   who can forge Ed25519 signatures can bind its own ML-DSA key to a victim's PeerId and
   impersonate that peer until N4 (ML-DSA PeerIds). Pins close this for reserved peers, sentry
   links and bootnodes. Recorded traffic stays protected by the hybrid key exchange either way.
-- **Downgrade by stripping:** detected by the authenticated Noise flag; the link is closed and
-  retried PQ-only. An attacker who can break X25519 *during* the handshake could forge the
-  flag's absence; against that, use pins or pq-only mode.
+- **Downgrade:** none in the launch node. It never offers or accepts Noise, and `check_noise_link`
+  refuses any Noise link in PQ-only mode as a second guard (test
+  `pq_only_refuses_any_noise_link_without_redial`). The strip detection and redial machinery
+  matters only for litep2p's hybrid mode, which the node doesn't use.
 - **Denial of service:** an on-path attacker can always block links. Handshakes are capped:
   one timeout for the whole handshake (`connection_open_timeout`, 10 s in the node by default
   through litep2p), 16 KiB certificate limit (OpenSSL `max_cert_list` plus a DER length check),
   and at most 8 unfinished inbound handshakes per IP address. ML-DSA verification costs more
   CPU than Ed25519; the per-IP cap bounds it per address, not per botnet.
-- **Not in N1:** PQ identities (N4), RPC (separate track, the v1 gateways for now), the
-  N3 pq-only default.
-- **Wording:** N1 = "post-quantum encryption between upgraded nodes". N3 = "all node links use
-  post-quantum encryption; pinned peers are post-quantum authenticated". "Post-quantum
-  identities for all" only after N4. Public docs keep saying "planned to follow" until N1 ships.
+- **Not in N1:** PQ identities (N4), RPC (separate track, the v1 gateways for now).
+- **Wording for the launch node** (the old N3 wording, now at launch): "all node links use
+  post-quantum encryption; bootnodes, reserved peers and sentry links are post-quantum
+  authenticated by pins". "Post-quantum identities for all" only after N4. Public docs are not
+  changed on this branch; the coordinator decides when they move from "planned to follow".
+- **No rollback to a pre-N1 release.** A node without N1 speaks only Noise, so no launch node
+  will link to it. Rolling back means going to the previous PQ-only build.
 
 ## 4. OpenSSL
 
@@ -263,3 +274,126 @@ rollback to the old release, sc-network's reconnect path with pinned and pq-only
 packet capture showing X25519MLKEM768. The fuzz target (`vendor/litep2p/fuzz`) builds with
 nightly cargo-fuzz and hasn't been run; `mutated_certificates_never_verify` (3,000 mutations)
 stands in for it on stable.
+
+## 7. PQ-only launch plan (Lee, Dec 14)
+
+### 7.1 The diff
+
+The node is hard-wired to PQ-only. Removing the Noise/hybrid code from litep2p was the other
+option; it was rejected because it's a much larger diff in already-tested transport code, and
+it would break litep2p's own suite and the rust-libp2p interop tests. With PQ-only hard-wired
+there's no downgrade surface left:
+
+- **Node** (`node/src/pqnet.rs`, `cli.rs`, `command.rs`, `service.rs`):
+  - `MODE = PqMode::PqOnly` is a constant, and `--pq-network` is gone;
+  - every boot and reserved node must be pinned, or the node refuses to start;
+  - new: `siltPqPeerPins` pins from the chain spec (`spec_pins`), merged with the CLI pins;
+  - tests: `launch_mode_is_pq_only`, `spec_pins_parse_and_refuse_malformed`.
+- **litep2p** (`silt_pq.rs`): in PQ-only mode, `check_noise_link` refuses with no redial and no
+  hint bookkeeping, as a second guard. Test: `pq_only_refuses_any_noise_link_without_redial`
+  (55/55 N1 tests pass, Dec 14 03:35Z).
+- **Unchanged:** the runtime, sc-network, genesis.
+
+### 7.2 Bootnodes and pins
+
+- **Bootnode pins live in the chain spec.** The property is
+  `"siltPqPeerPins": {"<peer id>": ["<pin>", "<optional second pin>"]}`.
+  - The chain spec ships in the signed release bundle. A fresh node learns its bootnodes' pins
+    from the same signed file as the bootnodes and the genesis, with no extra step.
+  - Properties are not part of genesis, so adding pins doesn't change the genesis hash.
+- **Making the spec:**
+  1. Each bootnode operator starts the bootnode once (or runs `silt-node pq-pin --chain <spec>
+     --base-path <dir>`), which creates `peer-ml-dsa-65.seed` (mode 0600) next to the node key.
+     They send the release owner the printed pin with their peer id.
+  2. Run `silt/pqnet/spec-pins.py spec.json --pin <peer id>=<pin> …`, then
+     `spec-pins.py spec.json --check`. The check refuses a bootnode without a pin, a
+     non-TCP bootnode, a malformed pin, or more than two pins for one peer.
+  3. Sign the release as usual.
+- **Validators, sentries and reserved peers:** each operator adds `--pq-peer-pin` for every
+  `--reserved-nodes` entry. Pins are exchanged with the peer ids, through the same channel.
+- **Back up the seed file with the node key.** Losing it changes the node's pin, and every peer
+  that pinned it refuses it until their pins are updated.
+- **Rotating a pinned node's PQ key:**
+  1. Peers (and the spec, for a bootnode) add the new pin as a second pin and restart.
+  2. The node switches to its new seed.
+  3. Peers drop the old pin.
+- **Changing bootnodes** needs a new signed spec. Old specs keep working as long as their
+  bootnodes and pins are live.
+- **Standby validator with a new node identity:**
+  - It connects out to its pinned reserved peers. They accept it inbound as an unpinned PQ peer
+    (PQN-2) until they add its pin.
+  - Or it carries the primary's node key and seed file, so existing pins hold.
+  - The seat-key fencing rules (NPOS.md 6.3) are unchanged.
+- **Peers found through discovery** connect over PQ-TLS unpinned (PQN-2).
+
+### 7.3 Test plan
+
+**Build box** (`silt/pqnet/buildbox.sh`, for silt-repro-tmp at 16 GB). In order:
+1. Verify and fetch OpenSSL 3.5.10.
+2. Release build of the node.
+3. `cargo test --release -p node-subtensor pqnet`.
+4. The litep2p N1 tests.
+5. The pin test vector checked through `silt-node pq-pin`.
+6. The localnet.
+
+It writes a summary to `silt/pqnet/out/summary.txt`.
+
+**Localnet** (`silt/localnet/pqnet/run.sh all`): chain `local`, validators v1–v3 (seats One, Two,
+Three), plus full nodes that have only the chain spec. Every check writes a PASS, FAIL or SKIP
+line.
+
+| Test | What passes |
+| --- | --- |
+| `links` | every node has PQ peers and zero Noise links; n4 (no CLI pins) learned v1's pin from the spec; finality advances |
+| `wire` | packet capture: ClientHellos offer only X25519MLKEM768 (`00 0a 00 04 00 02 11 ec`) and ServerHellos choose it (`00 33 04 64 11 ec 04 60`) |
+| `refuse` | the node won't start with an unpinned reserved node, an unpinned bootnode, a malformed pin, three pins, a `/ws` listen address, `--network-backend libp2p`, or `--pq-network` |
+| `wrongpin` | a fresh node whose spec has a wrong pin for v1 counts `pin_mismatch` and never links to v1 |
+| `restarts` | v1, v2, v3 restarted one at a time; finality passes +2 after each, and each has 2+ PQ peers again |
+| `offline` | v3 down for 2 minutes then back: finality resumes, v3 catches up, no conflicting finalized blocks |
+| `standby` | v3 fenced; standby v3b (new node key and PQ key) signs with seat Three; finality resumes |
+| `freshsync` | a node with only the spec syncs from zero to the finalized tip, with the same hashes |
+| `bootnode` | a new spec naming v2 as the bootnode: a fresh node joins through it |
+| `rotate` | v2's PQ key rotated using two pins; v2 relinks to v1 and v3 on its new key |
+| `rollback` | `OLD_BIN`: v2 on the previous PQ-only build keeps finality. `PRE_N1_BIN` (rc12): a node without N1 gets 0 peers |
+
+**Testnet** (7 validators, Dec 15–17). Run the same list on real machines:
+- restart every validator once, one at a time, with finality watched;
+- one validator offline for 30 minutes;
+- a standby takeover per NPOS.md 6.3;
+- a fresh observer syncing from zero using only the spec;
+- a bootnode change (new spec);
+- a bootnode PQ key rotation with two pins;
+- a rollback of one validator to the previous build;
+- a pcap on one link.
+
+Watch `silt_pqnet_*`: every `transport="noise"` series must stay 0, and refusals should be
+explainable.
+
+### 7.4 Moving the running testnet to PQ-only (one cutover, not a rolling upgrade)
+
+A PQ-only node and a pre-N1 node can't link at all. Upgrading the testnet one validator at a
+time would therefore split it:
+- each upgraded validator is cut off;
+- finality stalls as soon as neither side has more than 2/3 of the seats.
+
+The cutover:
+1. **Before:** every operator sends their peer id and pin (`silt-node pq-pin`, run against
+   their existing base path, which creates the seed file). The release owner builds the
+   testnet spec with `siltPqPeerPins` for its bootnodes and hands out each validator's
+   `--pq-peer-pin` list. Check every config with the new binary on a copy first: the node
+   refuses to start if any reserved or boot node is unpinned.
+2. **At an agreed time:** all validators and bootnodes stop, switch binaries and flags, and
+   start. Expect a short finality stall; the chain and its history are unchanged, since
+   networking is off-chain.
+3. **After:** check `silt_pqnet_peers{transport="pq"}` on every node and that finality resumes.
+   Nodes that missed the cutover can't link until they upgrade.
+
+**Scripts that need pins before they run against the N1 node:** `silt/localnet/up.sh`,
+`npos/node.sh`, `testnet/node.sh` and `finality/*.sh` all pass `--reserved-nodes` or
+`--bootnodes` without pins today. `silt/localnet/pqnet/run.sh` shows the pattern: a fixed seed
+file per node, and `pq-pin` for the pin. The mainnet launch configs in `V2-LAUNCH.md` need the
+same.
+
+**Before W7's review:** the node-crate tests, the localnet results, the testnet results, and the
+dependency diff, which is unchanged since `5c2b1135e` (openssl-src 3.5.10 path,
+tokio-openssl 0.6.5).

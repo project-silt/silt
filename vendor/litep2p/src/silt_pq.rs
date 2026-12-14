@@ -923,6 +923,12 @@ impl PqState {
         peer: &PeerId,
         remote_pq_capable: bool,
     ) -> Result<(), NegotiationError> {
+        // PQ-only never offers or accepts Noise, so this is unreachable; refuse anyway, with no
+        // redial and no hint bookkeeping, so no code path can carry a PQ-only node over Noise.
+        if self.config.mode == PqMode::PqOnly {
+            self.stats().refused(Refusal::PeerNotPqCapable);
+            return Err(Refusal::PeerNotPqCapable.into_error());
+        }
         if remote_pq_capable {
             // Both ends speak PQ-TLS, yet the link is Noise: the offer was stripped.
             self.remember_pq(*peer);
