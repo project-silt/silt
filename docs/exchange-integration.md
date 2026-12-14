@@ -16,7 +16,7 @@ Anything marked **To be confirmed** may change. The final values are in the sign
 | Account keys | ML-DSA-65 (FIPS 204). No EVM. |
 | Block time | 3 seconds |
 | Block numbers | Silt numbers its blocks from 0. |
-| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the elected chain validators. Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. |
+| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the finality committee (up to 150 elected chain validators, redrawn every 4 hours). Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. |
 | When to credit a deposit | When the block is finalized on your own node. Not after a block count. |
 | Typical finality delay | Finality rounds last 30 seconds, so expect about 30 to 60 seconds. |
 | Fees | Paid in SILT by the sender. All fees go to the chain validators and nominators; none are burned. |
@@ -40,12 +40,14 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a `silt_` address, which Silt Wallet shows, and its `5…` form. Treat either as a normal deposit and withdrawal address. Every post-quantum Silt account also has a second, 104-character form of the same address that starts with `silt_`, and Silt Wallet shows it. Accounts made before launch keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
+Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a `silt_` address, which Silt Wallet shows, and its `5…` form. Treat either as a normal deposit and withdrawal address. Every account created with Silt's post-quantum keys also has a second, 104-character form of the same address that starts with `silt_`. Accounts made before launch keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
 | **Fixed ML-DSA-65** (profile 5) | New wallets; the recommended default | A `silt_` address (shown by Silt Wallet) and its `5…` form, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
 | **Rotating ML-DSA-65** (profile 4) | Optional, for cold storage | Needs a one-time registration and a 0.1 SILT deposit; the key changes with each transaction | Don't use for deposit addresses or hot wallets. See the note below. |
+
+The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and ML-DSA-65 accounts made before launch (profile 11). Credit and pay their `5…` addresses as usual.
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
 
@@ -62,9 +64,9 @@ Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte a
 A short summary for exchanges and custodians. In user-facing text, say "Silt address".
 
 1. **`silt_` addresses.** Converting a `silt_` address to its `5…` form takes one SDK call, which returns the `5…` string or raises an error for an invalid address. Credit and pay the `5…` account. Both forms name the same account.
-   - Python (bittensor-core): `bittensor_core.silt_address_to_ss58(address)`
+   - Python (silt-core, from the signed Silt release): `silt_core.silt_address_to_ss58(address)`. Don't use Bittensor's `bittensor-core` package from PyPI: it makes different accounts from the same seed, and SILT sent to them is stuck.
    - siltcli SDK: `from silt.receiving import silt_address_to_ss58`
-   - Rust: `bittensor_core::keys::silt_address_to_ss58(address)`
+   - Rust (Silt's own build of the crate): `bittensor_core::keys::silt_address_to_ss58(address)`
    - JavaScript (wasm): `siltAddressToSs58(address)`
 2. **Withdrawals are signed with ML-DSA-65.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.
 3. **Use fixed accounts for deposit addresses and hot wallets.** They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.
@@ -80,12 +82,12 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 
 1. Subscribe to `chain_subscribeFinalizedHeads`, or poll `chain_getFinalizedHead`.
 2. For each newly finalized block, in order, read its events (`System.Events` at that block hash).
-3. Credit a deposit for each `Balances.Transfer { from, to, amount }` event whose `to` is one of your deposit addresses, where the extrinsic it belongs to also emitted `System.ExtrinsicSuccess`.
+3. Credit a deposit for each `Balances.Transfer { from, to, amount }` event whose `to` is one of your deposit addresses, where the extrinsic it belongs to also emitted `System.ExtrinsicSuccess`. Staking rewards a staker sends to your address arrive as `Balances.Deposit` and `Staking.Rewarded` with no `Transfer`: credit those by hand, or state that you don't accept staking rewards at deposit addresses.
 4. Record the block hash, extrinsic index and event index, and make that triple your idempotency key, so a restart never credits twice.
 
-**Why events and not extrinsics?** SILT can arrive in ways other than a plain transfer call: inside a `utility.batch`, through a multisig or proxy, or from a pallet. The events record every balance movement whatever the call path. Parsing only `balances.transfer_*` calls would miss some deposits.
+**Why events and not extrinsics?** SILT can arrive in ways other than a plain transfer call: inside a `utility.batch`, through a multisig or proxy, or from a pallet. Transfers emit `Balances.Transfer` whatever the call path. One exception: a staker can send staking rewards to any address, and those arrive as `Balances.Deposit` and `Staking.Rewarded`, with no `Transfer`. Credit them by hand, or state that you don't accept staking rewards at deposit addresses. Parsing only `balances.transfer_*` calls would miss some deposits.
 
-**Reconcile against balances.** Read the account's balance at the finalized block (`System.Account`, field `data.free`). Alert if the credited total and the on-chain free balance drift apart. Deposit addresses should never trade, stake or bond, so their free balance should change only through deposits and your own sweeps.
+**Reconcile against balances.** Read the account's balance at the finalized block (`System.Account`, field `data.free`). Alert if the credited total and the on-chain free balance drift apart (a staking reward sent to a deposit address will show up this way). Deposit addresses should never trade, stake or bond, so their free balance should change only through deposits and your own sweeps.
 
 **Free and held balances.** Only the `free` balance can be spent. Other parts of an account can be held, for example an open order on the Alpha Market or bonded (staked) SILT. Never credit held funds.
 
@@ -95,9 +97,9 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 
 **Credit a deposit only once its block is finalized on your own node.** On Silt, a finalized block can't be reverted unless more than one third of the chain validators' votes are malicious. Silt runs with one chain validator, the founder's, until others are added, so for now this rests on the founder's chain validator. [Launch: one chain validator first](silt-consensus.md#launch-one-chain-validator-first) Before finality, a block can still be replaced by a competing chain.
 
-**Why finality and not a block count?** Chain validators take turns producing blocks every 3 seconds. Two chain validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the validators, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.
+**Why finality and not a block count?** Chain validators take turns producing blocks every 3 seconds. Two chain validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the finality committee, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.
 
-How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the elected chain validators have signed. The chain validator set changes only through elections. Rounds last 30 seconds.
+How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the finality committee have signed. The committee is up to 150 elected chain validators that recently produced blocks, redrawn every 4 hours. Elections pick the chain validators; the committee leaves out validators that are offline or whose key double-signed. Rounds last 30 seconds.
 
 **Recommended policy**
 
@@ -107,7 +109,7 @@ How finality works: chain validators sign finality votes with post-quantum ML-DS
 | Finalized head is more than 10 minutes behind the best block | Pause deposit crediting and alert. Keep accepting deposits; credit them once finality resumes. |
 
 
-**What if finality stalls?** Blocks and transactions continue while finality stalls; only the finalized head stops moving. Finality resumes once more than two-thirds of the chain validators are voting again. It never reverts a block you have already credited.
+**What if finality stalls?** Blocks and transactions continue while finality stalls; only the finalized head stops moving. Finality resumes once more than two-thirds of the finality committee is voting again. It never reverts a block you have already credited.
 
 **Monitoring.** Compare `chain_getHeader()` (best block) with the header at `chain_getFinalizedHead()` to measure the lag.
 
@@ -125,25 +127,25 @@ Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any trans
 
 **Nonces don't reset.** Fixed ML-DSA-65 accounts keep their nonce even if their balance drops to zero. An old signed transaction can never be replayed after an account is emptied and refunded.
 
-**Sweeping.** Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is a few kilobytes, so its fee is mostly the length fee. Batch sweeps when it suits you.
+**Sweeping.** Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is about 5.5 KB. Most of its fee is the weight fee for the call and the signature check, not the length fee. Batch sweeps when it suits you.
 
 **Withdrawal address checks.** Accept Silt addresses in either form: a `5…` address (SS58 prefix 42 with a valid checksum), or a `silt_` address converted to its `5…` account (see the [exchange note](#exchange-note-silt-addresses-and-signing)). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. For a `5…` address the chain has never seen, follow step 1 above. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
 
 ## Fees (SILT only)
 
-**Fees are paid in SILT by the account that signs the transaction.** Use `payment_queryInfo(extrinsic)` (or the runtime API `TransactionPaymentApi_query_info`) to quote the fee for the exact signed bytes before you submit.
+**Fees are paid in SILT by the account that signs the transaction.** Two exceptions: an account can agree to pay for calls its proxy makes, and some subnet calls signed by a hotkey are charged to its coldkey. Nothing else can pay your fee. Use `payment_queryInfo(extrinsic)` (or the runtime API `TransactionPaymentApi_query_info`) to quote the fee for the exact signed bytes before you submit.
 
-- The fee is a weight fee (the computation the call costs) plus a length fee (its size in bytes). The fee multiplier is fixed, so fees don't rise with congestion. An optional tip raises priority.
+- The fee is a weight fee (the computation the call costs) plus a length fee (its size in bytes). The fee multiplier is fixed, so fees don't rise with congestion. A tip is accepted but does not raise priority. Leave it at 0.
 - Fees are not burned. They go to the chain validators and nominators.
 - Fees are SILT only. An account that holds only alpha needs a little SILT before it can transact.
 
 **Who earns new SILT.** All new SILT goes to the chain validators and nominators who secure the chain, shared by stake. [SILT supply and rewards](tokenomics.md)
 
-**To be confirmed:** final fee constants. The current settings are 0.5 grains per byte plus a small per-weight fee, so an ML-DSA-65 transfer of about 5.4 KB should cost in the order of tens of thousands of grains (well under 0.001 SILT). Always quote with `payment_queryInfo` instead of hard-coding.
+**To be confirmed:** final fee constants. The length fee is 0.5 grains per byte, and the weight fee for the call and the post-quantum signature check is much larger, so an ML-DSA-65 transfer of about 5.5 KB costs far more than its length alone suggests, though still well under 0.001 SILT. Always quote with `payment_queryInfo` instead of hard-coding.
 
 ## The existential deposit
 
-**The existential deposit (ED) is 500 grains (0.0000005 SILT).** An account whose total balance falls below it is removed from state, and any remainder is lost.
+**The existential deposit (ED) is 500 grains (0.0000005 SILT).** An account whose total balance falls below it loses the remainder. (A fixed account that has signed before keeps its nonce record.)
 
 - A transfer that would create a new account with less than 500 grains fails.
 - `transfer_keep_alive` refuses to take the sender below 500 grains. To empty an account on purpose, use `Balances.transfer_all(dest, keep_alive: false)`.
@@ -179,7 +181,7 @@ Silt also has methods for subnets and the Alpha Market (`orderbook_*` and subten
 
 ## Issuance
 
-Silt pays 0.25 SILT per block to chain validators and nominators. The reward halves every 42 million blocks of Silt's history, the first halving about four years after the network starts, and the 21,000,000 cap is unchanged. `Balances.TotalIssuance` equals the SILT that exists. Fees don't create SILT. It rises only with the block subsidy.
+Silt pays 0.25 SILT per block to chain validators and nominators. The reward halves every 42 million blocks. The count includes the first 400,000 blocks of the chain Silt grew from, so on Silt's own block numbers block 41,600,000 is the last to pay 0.25 SILT and block 41,600,001 is the first to pay 0.125 SILT. That is about four years after the network starts, and the 21,000,000 cap is unchanged. `Balances.TotalIssuance` equals the SILT that exists. Fees don't create SILT. It rises only with the block subsidy.
 
 ## Upgrades and governance
 

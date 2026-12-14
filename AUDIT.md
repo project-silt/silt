@@ -1,5 +1,7 @@
 # Silt engineering audit records
 
+**Archive.** This page is about the founding chain and its software. For Silt today, see [docs/roadmap.md](docs/roadmap.md) and [docs/review.md](docs/review.md).
+
 For the current operator guidance, dependency findings and limits of the launch rehearsals, see [Mainnet launch assurance](docs/review.md). Historical records below identify the builds they exercised.
 
 **Fresh-chain account policy (v32).** Silt account transactions on a fresh genesis require ML-DSA-65. The paired live test verified that a funded classical signer could spend on v31 and was rejected with zero fee and nonce change on v32. Existing historical practice chains use a separate runtime identity. [Account policy and verification](docs/review.md#wallet-and-cli) · [Five-node results](substrate/localnet/verified-sdk-v32-quantum-accounts.json)

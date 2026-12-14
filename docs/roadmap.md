@@ -4,9 +4,10 @@ Silt is a chain built on Bittensor's Subtensor and secured by nominated proof of
 
 ## What Silt is
 
-Silt is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain that runs Bittensor. It keeps all of Silt's history: every address and balance carries over. It differs from Subtensor in three ways.
+Silt is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain that runs Bittensor. It starts with every balance of at least 500 grains, at the same address. It differs from Subtensor in four main ways.
 
 - **Consensus.** **Nominated proof of stake**, modeled closely on Polkadot's current staking, after its 2026 reforms. Chain validators run nodes and bond SILT, anyone can nominate them, and elections pick the chain validator set. All new SILT goes to the chain validators and nominators who secure the network. Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. [How Silt consensus works](silt-consensus.md)
+- **Accounts.** Accounts, blocks and finality votes use post-quantum signatures. The EVM and the root network are removed.
 - **Markets.** Subtensor's liquidity pools are removed. Each subnet token (alpha) trades against SILT on its own order book, modelled on Stellar's. [How Silt works](network.md)
 - **Subnets.** Subnet registration is open, at most one new subnet per day across the network. Subnets are permanent: once registered, a subnet is never removed.
 

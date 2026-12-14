@@ -45,7 +45,7 @@ After sudo is gone, a change to Silt works like a change to Bitcoin:
 1. Someone writes the change in public, in the [source repository](https://github.com/project-silt/silt).
 2. It ships as a new, signed node release. If it changes the rules, the release names the block height where the new rules start.
 3. Each operator reads the release notes and decides whether to install it.
-4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the chain validators, so a change that most chain validators reject can't finalize blocks.
+4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the finality committee (up to 150 elected chain validators), so a change that most chain validators reject can't finalize blocks.
 
 If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow.
 
@@ -59,7 +59,7 @@ There is no Silt foundation, company or treasury. New SILT pays only the chain v
 
 **Signed releases.** Each release has a manifest (`release.json`) that lists every file and its SHA-256 hash. The founder signs the manifest with the Silt release key, a post-quantum ML-DSA-65 key, and the signature ships as `release.sig`. Before installing, check the signature and the manifest hash. The release key fingerprint is `f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f`. [How to verify a release](docs/join.md)
 
-**Reproducible builds.** Release binaries are built by a [public workflow](https://github.com/project-silt/silt/blob/main/.github/workflows/linux-release-build.yml) from the tagged source commit. The build uses pinned dependencies (`cargo --locked`), a fixed build container and a fixed timestamp, so that anyone can rebuild from the same commit and compare hashes. No independent rebuild has been published yet. If you rebuild a release and compare the hashes, please publish the result.
+**Reproducible builds.** Silt's binaries are built with a fixed container and pinned dependencies, so anyone can rebuild them from the published source and compare the node and runtime hashes. We have repeated the build ourselves with identical hashes. No independent rebuild has been published yet. If you rebuild a release and compare the hashes, please publish the result.
 
 **Release notes.** Every release has notes on its [GitHub release page](https://github.com/project-silt/silt/releases). They say what changed, why, whether it changes the chain's rules, the activation height if it does, and the deadline for upgrading.
 

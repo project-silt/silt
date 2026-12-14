@@ -13,7 +13,7 @@ Anything not listed as done is **being built** or being checked:
 
 ## Earlier internal reviews
 
-The three internal reviews below were done on the founding software. Features they mention that Silt doesn't have are marked in each one. They show how the code was reviewed, not what Silt does.
+The three reviews below were carried out by AI reviewers on the founding software. They are not an audit by an independent security firm. Features they mention that Silt doesn't have are marked in each one. They show how the code was reviewed, not what Silt does.
 
 - [Protocol and validator audit](audit-protocol.md)
 - [Practice networks, market demo and reference ledger](audit-reference.md)

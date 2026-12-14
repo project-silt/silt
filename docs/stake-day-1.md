@@ -9,7 +9,7 @@
 The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). It works on the testnet now and connects to Silt by itself on December 19. Firefox soon.
 
 1. Choose **Add to Chrome** on the [Chrome Web Store listing](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib).
-2. Choose **Create a Silt account**. Write down the **24 recovery words** in order and keep them private. They are the only way to restore the account.
+2. Choose **Create a new wallet** and set a password of at least 8 characters. Write down the **24 recovery words** in order, keep them private, then choose **Verify recovery words**. They are the only way to restore the account. Don't choose **Back up later** before you receive SILT.
 3. Open **Receive** and copy your address. It starts with `silt_`.
 
 ![Silt Wallet 4.3 Portfolio: your accounts on the left, your SILT balance with Send, Receive, Swap and Trade SILT, and your tokens below](images/wallet-portfolio.png)
@@ -17,7 +17,8 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 ## 2. Get SILT
 
 - **On the testnet:** connect the wallet to [testnet.siltapp.io](https://testnet.siltapp.io) and use its faucet to get free test SILT. Test SILT has no value.
-- **On mainnet:** receive SILT from someone who already holds some.
+- **If you already have SILT from before launch:** don't look for it in a new account. Import your recovery words or backup file first: [moving an older account](archive-wallet-3.md).
+- **Otherwise, on mainnet:** receive SILT from someone who already holds some.
 
 ## 3. Stake
 
@@ -38,9 +39,9 @@ On **Portfolio**, hover over the SILT row and press **Unstake**, then **Unstake*
 
 ## When you start earning
 
-Rewards are paid in daily rounds (24 hours each). Your stake counts from the next round.
+Rewards are counted in daily rounds (24 hours each) and reach you when someone sends that round's payout. Anyone can do it with **Pay out rewards** in the wallet, which looks at the last 14 rounds. A round not paid out within 84 rounds is lost. Your stake counts from the next round. If you stake in the last 4 hours of a round, it counts from the round after that.
 
-People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, you give up that round's reward. [How staking works](silt-consensus.md)
+People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, the part you unstaked earns nothing for that round. [How staking works](silt-consensus.md)
 
 ## Only send to Silt addresses
 
