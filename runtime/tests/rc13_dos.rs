@@ -631,3 +631,34 @@ fn m2_child_key_setters_are_not_part_of_silt() {
         }
     });
 }
+
+fn m3_lock_calls() -> Vec<RuntimeCall> {
+    vec![
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::lock_stake {
+            hotkey: unfunded().account(),
+            netuid: netuid1(),
+            amount: subtensor_runtime_common::AlphaBalance::new(1),
+        }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::move_lock {
+            destination_hotkey: unfunded().account(),
+            netuid: netuid1(),
+        }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::set_perpetual_lock { netuid: netuid1(), enabled: true }),
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_owner_cut_auto_lock_enabled {
+            netuid: netuid1(),
+            enabled: true,
+        }),
+    ]
+}
+
+#[test]
+fn m3_stake_locks_are_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        for call in m3_lock_calls() {
+            assert_closed(call, sudo_routes);
+        }
+        let keep = RuntimeCall::SubtensorModule(pallet_subtensor::Call::set_reject_locked_alpha { enabled: true });
+        assert!(npos::NposCallFilter::contains(&keep));
+        assert!(!npos::contains_closed(&keep));
+    });
+}

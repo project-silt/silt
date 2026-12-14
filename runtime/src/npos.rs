@@ -638,6 +638,15 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                 pallet_admin_utils::Call::sudo_set_min_childkey_take_per_subnet { .. }
                     | pallet_admin_utils::Call::sudo_set_ck_burn { .. }
             )
+            // rc13 (M3): stake locks are not part of Silt (they served conviction ownership
+            // change, which is gone). With the owner's auto-lock switch closed too, no lock can
+            // be made. `set_reject_locked_alpha` stays.
+            | RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::lock_stake { .. }
+                    | pallet_subtensor::Call::move_lock { .. }
+                    | pallet_subtensor::Call::set_perpetual_lock { .. }
+            )
+            | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_owner_cut_auto_lock_enabled { .. })
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
