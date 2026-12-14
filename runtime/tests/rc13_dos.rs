@@ -866,13 +866,9 @@ fn r5_sudo_as_is_refused_by_every_route() {
         for route in every_sudo_route(sudo_as) {
             assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
         }
-        // Sudo itself stays until day 90, and so (held) does sudo_unchecked_weight.
+        // Sudo itself stays until day 90.
         let b = |c: RuntimeCall| Box::new(c);
         assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(remark.clone()) })));
-        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo_unchecked_weight {
-            call: b(remark),
-            weight: frame_support::weights::Weight::zero(),
-        })));
     });
 }
 
@@ -925,5 +921,23 @@ fn c28_the_owner_hotkey_must_belong_to_the_subnet_owner() {
         // The owner's own hotkey goes through.
         assert!(set(&own_hotkey).dispatch(RuntimeOrigin::signed(owner)).is_ok());
         assert_eq!(pallet_subtensor::SubnetOwnerHotkey::<Runtime>::get(netuid), own_hotkey);
+    });
+}
+
+#[test]
+fn r5_sudo_unchecked_weight_is_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        let remark = || Box::new(RuntimeCall::System(frame_system::Call::remark { remark: vec![] }));
+        assert_closed(
+            RuntimeCall::Sudo(pallet_sudo::Call::sudo_unchecked_weight {
+                call: remark(),
+                weight: frame_support::weights::Weight::zero(),
+            }),
+            every_sudo_route,
+        );
+        // A plain sudo (the upgrade path) stays until day 90.
+        let sudo = RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: remark() });
+        assert!(npos::NposCallFilter::contains(&sudo));
+        assert!(validate_signed(&funded(), sudo).is_ok());
     });
 }

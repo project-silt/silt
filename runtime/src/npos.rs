@@ -683,6 +683,9 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
             // rc13: Root's instant coldkey swap is not part of Silt. The announced swap
             // (announce, wait, `swap_coldkey_announced`) stays.
             | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_coldkey { .. })
+            // rc13 (R5, after W6's as_multi_safe(sudo(set_code)) proof): sudo_unchecked_weight
+            // is not part of Silt; it could under-declare a call's weight. Upgrades use plain sudo.
+            | RuntimeCall::Sudo(pallet_sudo::Call::sudo_unchecked_weight { .. })
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
