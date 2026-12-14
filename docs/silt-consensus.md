@@ -13,7 +13,7 @@ Silt is secured by **nominated proof of stake (NPoS)**. The design is modeled cl
 | Nominators | Back one or more chain validators with at least 1 SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
 | Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
-| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Paid out every day, with nothing to claim. |
+| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Paid out every day, with nothing to claim. The chain doesn't pay by itself: Silt runs a service that pays every round. If it ever stopped, anyone could send the payout, and a round not paid within 84 rounds would be lost. |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but the part you unstake earns nothing for the current era. Chain validators: an unbonding delay of 28 eras (28 days). |
 | Double-signing | A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed. |
