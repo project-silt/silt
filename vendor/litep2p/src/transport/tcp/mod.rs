@@ -23,7 +23,7 @@
 
 use crate::{
     config::Role,
-    error::{DialError, Error},
+    error::{DialError, Error, NegotiationError},
     transport::{
         common::listener::{DialAddresses, GetSocketAddr, SocketListener, TcpAddress},
         manager::TransportHandle,
@@ -141,6 +141,23 @@ pub(crate) struct TcpTransport {
     pq: Option<Arc<PqState>>,
 }
 
+/// Aborts a spawned handshake task when the transport drops its future (Silt N1, W7 N1-2).
+struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+impl<T> std::future::Future for AbortOnDrop<T> {
+    type Output = Result<T, tokio::task::JoinError>;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.0).poll(cx)
+    }
+}
+
 impl TcpTransport {
     /// Handle inbound TCP connection.
     fn on_inbound_connection(
@@ -165,7 +182,8 @@ impl TcpTransport {
             "accept connection",
         );
 
-        self.pending_connections.push(Box::pin(async move {
+        let spawn = pq.is_some();
+        let handshake = async move {
             let result = TcpConnection::accept_connection_with_pq(
                 connection,
                 connection_id,
@@ -183,6 +201,25 @@ impl TcpTransport {
             // The handshake is over: free the per-IP slot.
             drop(slot);
             result
+        };
+        if !spawn {
+            self.pending_connections.push(Box::pin(handshake));
+            return;
+        }
+        // Silt N1 (W7 N1-2): the PQ handshake (ML-KEM, ML-DSA) runs on its own task, not on
+        // the network worker that polls this transport. Dropping the future (transport gone)
+        // aborts the task.
+        let task = AbortOnDrop(tokio::spawn(handshake));
+        self.pending_connections.push(Box::pin(async move {
+            match task.await {
+                Ok(result) => result,
+                Err(_) => Err((
+                    connection_id,
+                    DialError::NegotiationError(NegotiationError::IoError(
+                        std::io::ErrorKind::Other,
+                    )),
+                )),
+            }
         }));
     }
 
@@ -692,14 +729,14 @@ impl Stream for TcpTransport {
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         if let Poll::Ready(event) = self.listener.poll_next_unpin(cx) {
-            return match event {
+            let outcome = match event {
                 None => {
                     tracing::error!(
                         target: LOG_TARGET,
                         "TCP listener terminated, ignore if the node is stopping",
                     );
 
-                    Poll::Ready(None)
+                    Some(Poll::Ready(None))
                 }
                 Some(Err(error)) => {
                     tracing::error!(
@@ -708,17 +745,18 @@ impl Stream for TcpTransport {
                         "TCP listener terminated with error",
                     );
 
-                    Poll::Ready(None)
+                    Some(Poll::Ready(None))
                 }
-                Some(Ok((connection, address))) => {
-                    // Silt N1: cap unfinished inbound handshakes per IP address.
+                Some(Ok((connection, address))) => 'accepted: {
+                    // Silt N1: limits on unfinished inbound handshakes (W7 N1-2). A refused
+                    // connection is closed and the rest of this poll still runs (W7 L-2).
                     let slot = match &self.pq {
                         Some(pq) => match pq.reserve_inbound(address.ip()) {
                             Some(slot) => Some(slot),
                             None => {
                                 drop(connection);
                                 cx.waker().wake_by_ref();
-                                return Poll::Pending;
+                                break 'accepted None;
                             }
                         },
                         None => None,
@@ -740,11 +778,14 @@ impl Stream for TcpTransport {
                         },
                     );
 
-                    Poll::Ready(Some(TransportEvent::PendingInboundConnection {
+                    Some(Poll::Ready(Some(TransportEvent::PendingInboundConnection {
                         connection_id,
-                    }))
+                    })))
                 }
             };
+            if let Some(outcome) = outcome {
+                return outcome;
+            }
         }
 
         while let Poll::Ready(Some(result)) = self.pending_raw_connections.poll_next_unpin(cx) {

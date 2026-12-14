@@ -472,3 +472,145 @@ fn linked_openssl_is_the_expected_one() {
     let version = check_openssl_version().expect("expected OpenSSL");
     assert!(version.starts_with("OpenSSL 3.5.10 "), "{version}");
 }
+
+/// W7 N1-2: the handshake limits.
+mod handshake_limits {
+    use super::*;
+    use std::net::{Ipv4Addr, Ipv6Addr};
+
+    fn config() -> PqConfig {
+        let mut config = PqConfig::new(PqMode::PqOnly, [7; 32], None);
+        config.max_pending_handshakes_per_ip = 2;
+        config.max_pending_handshakes_total = 5;
+        config.handshake_rate_per_prefix = (1, 3);
+        config.handshake_rate_total = (100, 100);
+        config
+    }
+
+    fn v6(last: u16, sub: u16) -> IpAddr {
+        IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0, sub, 0, 0, 0, last))
+    }
+
+    #[test]
+    fn ipv6_counts_by_slash_64_and_mapped_ipv4_as_ipv4() {
+        assert_eq!(prefix_key(v6(1, 0)), prefix_key(v6(0xffff, 0)));
+        assert_ne!(prefix_key(v6(1, 0)), prefix_key(v6(1, 1)));
+        let mapped: IpAddr = "::ffff:10.0.0.1".parse().unwrap();
+        assert_eq!(prefix_key(mapped), IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)));
+    }
+
+    #[test]
+    fn one_slash_64_gets_one_cap_however_many_addresses() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        let admitted = (1..100u16)
+            .filter(|i| limits.admit(&config, prefix_key(v6(*i, 0)), false, now).is_none())
+            .count();
+        assert_eq!(admitted, 2);
+    }
+
+    #[test]
+    fn global_cap_across_prefixes_and_release() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        let keys: Vec<IpAddr> = (0..20u16).map(|i| prefix_key(v6(1, i))).collect();
+        let admitted: Vec<_> =
+            keys.iter().filter(|k| limits.admit(&config, **k, false, now).is_none()).collect();
+        assert_eq!(admitted.len(), 5);
+        assert_eq!(limits.pending(), 5);
+        limits.release(*admitted[0], false);
+        assert!(limits.admit(&config, keys[19], false, now).is_none());
+        assert!(limits.admit(&config, keys[18], false, now).is_some());
+    }
+
+    #[test]
+    fn per_prefix_rate_refills_over_time() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let key = prefix_key(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1)));
+        let t0 = Instant::now();
+        // burst 3, one per second; release each so only the rate limits
+        for _ in 0..3 {
+            assert!(limits.admit(&config, key, false, t0).is_none());
+            limits.release(key, false);
+        }
+        assert_eq!(limits.admit(&config, key, false, t0), Some("per-address handshake rate"));
+        assert!(limits.admit(&config, key, false, t0 + Duration::from_millis(1100)).is_none());
+    }
+
+    #[test]
+    fn global_rate_limits_address_spray() {
+        let mut config = config();
+        config.max_pending_handshakes_total = 10_000;
+        config.handshake_rate_total = (10, 10);
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        let admitted = (0..1000u16)
+            .filter(|i| {
+                let key = prefix_key(v6(1, *i));
+                let ok = limits.admit(&config, key, false, now).is_none();
+                if ok {
+                    limits.release(key, false);
+                }
+                ok
+            })
+            .count();
+        assert_eq!(admitted, 10);
+    }
+
+    #[test]
+    fn exempt_addresses_skip_the_flood_limits() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        for i in 0..5u16 {
+            assert!(limits.admit(&config, prefix_key(v6(1, i)), false, now).is_none());
+        }
+        let reserved = IpAddr::V4(Ipv4Addr::new(10, 1, 1, 1));
+        assert!(limits.admit(&config, reserved, false, now).is_some());
+        for _ in 0..EXEMPT_MAX_PENDING_PER_ADDRESS {
+            assert!(limits.admit(&config, reserved, true, now).is_none());
+        }
+        assert!(limits.admit(&config, reserved, true, now).is_some());
+    }
+
+    #[test]
+    fn tracked_prefixes_stay_bounded() {
+        let mut config = config();
+        config.max_pending_handshakes_total = 100_000;
+        config.handshake_rate_total = (1_000_000, 1_000_000);
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        for i in 0..20_000u32 {
+            let key = IpAddr::V4(Ipv4Addr::from(0x0a00_0000 + i));
+            if limits.admit(&config, key, false, now).is_none() {
+                limits.release(key, false);
+            }
+        }
+        assert!(limits.prefixes.len() <= MAX_TRACKED_PREFIXES);
+    }
+
+    #[test]
+    fn warnings_are_rate_limited() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let t0 = Instant::now();
+        assert_eq!(limits.note_refusal(t0), Some(1));
+        for _ in 0..1000 {
+            assert_eq!(limits.note_refusal(t0 + Duration::from_secs(1)), None);
+        }
+        assert_eq!(limits.note_refusal(t0 + Duration::from_secs(11)), Some(1001));
+    }
+
+    #[test]
+    fn invalid_limits_are_refused() {
+        let mut small = config();
+        small.max_pending_handshakes_total = 1;
+        assert!(small.validate().is_err());
+        let mut config = config();
+        config.handshake_rate_total = (0, 10);
+        assert!(config.validate().is_err());
+    }
+}

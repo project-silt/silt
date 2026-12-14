@@ -1045,3 +1045,68 @@ async fn tls_survives_moving_write_buffers_under_backpressure() {
         result.expect("no TLS error under backpressure (bad write retry?)");
     }
 }
+
+/// W7 N1-2: a flood of silent connections from 40 addresses fills the global cap; a new
+/// address is refused, while a reserved (exempt) address still completes a PQ handshake on
+/// the spawned task.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn handshake_flood_from_many_addresses_spares_reserved_peers() {
+    init_tracing();
+    let keypair = Keypair::generate();
+    let mut config = PqConfig::new(PqMode::PqOnly, GENESIS, None);
+    config.max_pending_handshakes_per_ip = 2;
+    config.max_pending_handshakes_total = 16;
+    config.exempt_ips.insert("127.0.0.1".parse().unwrap());
+    let stats = Arc::clone(&config.stats);
+    let (mut transport, listen) =
+        TcpTransport::new(handle(&keypair), transport_config(Some(config))).unwrap();
+    let port = match listen[0].iter().nth(1) {
+        Some(multiaddr::Protocol::Tcp(port)) => port,
+        _ => panic!("tcp listen address"),
+    };
+    let connect_from = |last: u8| async move {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(std::net::SocketAddr::from(([127, 0, 0, last], 0))).unwrap();
+        socket.connect(([127, 0, 0, 1], port).into()).await.unwrap()
+    };
+    let mut silent = Vec::new();
+    for last in 2..42u8 {
+        for _ in 0..3 {
+            silent.push(connect_from(last).await);
+        }
+    }
+    // Drain: accept everything the limits admit.
+    let mut admitted = 0;
+    while let Ok(Some(event)) =
+        tokio::time::timeout(Duration::from_millis(500), transport.next()).await
+    {
+        if let TransportEvent::PendingInboundConnection { connection_id } = event {
+            admitted += 1;
+            transport.accept_pending(connection_id).unwrap();
+        }
+    }
+    assert_eq!(admitted, 16, "global cap");
+    assert_eq!(stats.refusals(Refusal::HandshakeLimit), 120 - 16);
+
+    // A reserved peer at the exempt address still gets through, during the flood.
+    let dialer = Node::n1(PqMode::PqOnly);
+    let stream = connect_from(1).await;
+    let (dial_result, event) = tokio::join!(
+        dial(&dialer, stream, Some(PeerId::from_public_key(&PublicKey::Ed25519(keypair.public()))), connection_id()),
+        async {
+            loop {
+                match tokio::time::timeout(Duration::from_secs(10), transport.next()).await {
+                    Ok(Some(TransportEvent::PendingInboundConnection { connection_id })) => {
+                        transport.accept_pending(connection_id).unwrap();
+                    }
+                    Ok(Some(TransportEvent::ConnectionEstablished { peer, .. })) => return Some(peer),
+                    Ok(Some(_)) => {}
+                    _ => return None,
+                }
+            }
+        }
+    );
+    assert!(dial_result.is_ok(), "reserved peer handshake: {dial_result:?}");
+    assert_eq!(event, Some(dialer.peer()));
+    drop(silent);
+}

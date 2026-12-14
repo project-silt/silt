@@ -138,6 +138,16 @@ pub fn spec_pins(
     Ok(out)
 }
 
+/// Literal IP addresses in a multiaddr (`/ip4/…`, `/ip6/…`); DNS names are not resolved.
+pub fn literal_ips(address: &str) -> Vec<std::net::IpAddr> {
+    let segments: Vec<&str> = address.split('/').filter(|s| !s.is_empty()).collect();
+    segments
+        .windows(2)
+        .filter(|w| w[0] == "ip4" || w[0] == "ip6")
+        .filter_map(|w| w[1].parse().ok())
+        .collect()
+}
+
 fn to_litep2p(peer: &sc_network::PeerId) -> Result<litep2p::PeerId, String> {
     litep2p::PeerId::from_bytes(&peer.to_bytes()).map_err(|e| format!("peer id {peer}: {e:?}"))
 }
@@ -165,6 +175,23 @@ pub fn install(
             target: LOG_TARGET,
             "no network directory: using a throwaway post-quantum key (its pin changes on restart)"
         );
+    }
+
+    // W7 N1-2/N1-7: reserved and boot nodes at literal addresses skip the handshake flood
+    // limits, so a flood can't lock them out.
+    for address in config
+        .network
+        .boot_nodes
+        .iter()
+        .map(|n| n.multiaddr.to_string())
+        .chain(config.network.default_peers_set.reserved_nodes.iter().map(|n| n.multiaddr.to_string()))
+    {
+        for ip in literal_ips(&address) {
+            pq.exempt_ips.insert(ip.to_canonical());
+        }
+    }
+    if !pq.exempt_ips.is_empty() {
+        log::info!(target: LOG_TARGET, "handshake limits exempt (reserved/boot nodes): {:?}", pq.exempt_ips);
     }
 
     let mut must_pin: Vec<(String, litep2p::PeerId)> = Vec::new();
@@ -345,6 +372,13 @@ mod tests {
         assert!(PqOptions::parse(&[format!("{peer}=abc")], 8).is_err());
         assert!(PqOptions::parse(&[format!("nope={pin}")], 8).is_err());
         assert!(PqOptions::parse(&[], 0).is_err());
+    }
+
+    #[test]
+    fn literal_ips_are_found() {
+        assert_eq!(literal_ips("/ip4/10.0.0.1/tcp/30333/p2p/12D3"), vec!["10.0.0.1".parse::<std::net::IpAddr>().unwrap()]);
+        assert_eq!(literal_ips("/ip6/2001:db8::1/tcp/30333"), vec!["2001:db8::1".parse::<std::net::IpAddr>().unwrap()]);
+        assert!(literal_ips("/dns4/boot.example/tcp/30333").is_empty());
     }
 
     #[test]

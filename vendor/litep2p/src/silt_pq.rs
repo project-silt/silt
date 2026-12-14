@@ -87,8 +87,26 @@ pub const BINDING_OID_DER: [u8; 20] = [
 /// Largest peer certificate accepted, in DER bytes (an N1 certificate is about 5.5 KB).
 pub const MAX_CERT_LEN: usize = 16 * 1024;
 
-/// Default cap on unfinished inbound handshakes from one IP address.
+/// Default cap on unfinished inbound handshakes from one address prefix (an IPv4 address or
+/// an IPv6 /64, W7 N1-2).
 pub const DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP: usize = 8;
+
+/// Default cap on all unfinished inbound handshakes together (W7 N1-2).
+pub const DEFAULT_MAX_PENDING_HANDSHAKES_TOTAL: usize = 64;
+
+/// Default token bucket on inbound handshake starts per prefix: (per second, burst).
+pub const DEFAULT_HANDSHAKE_RATE_PER_PREFIX: (u32, u32) = (10, 20);
+
+/// Default token bucket on all inbound handshake starts: (per second, burst). One server-side
+/// handshake costs about 0.6 ms of CPU (ML-KEM encapsulation and one ML-DSA-65 signature), so
+/// 200 per second is about an eighth of a core.
+pub const DEFAULT_HANDSHAKE_RATE_TOTAL: (u32, u32) = (200, 200);
+
+/// Most address prefixes tracked by the handshake limits (bounded memory under address spray).
+const MAX_TRACKED_PREFIXES: usize = 8192;
+
+/// Unfinished handshakes allowed from exempt addresses (reserved and boot nodes), per address.
+const EXEMPT_MAX_PENDING_PER_ADDRESS: usize = 32;
 
 /// Backdating of the certificate's `not_before` (PQN-1), in seconds.
 pub const NOT_BEFORE_BACKDATE_SECS: i64 = 2 * 24 * 60 * 60;
@@ -336,8 +354,18 @@ pub struct PqConfig {
     pub seed_dir: Option<PathBuf>,
     /// Pinned ML-DSA keys per peer (at most two each, for rotation).
     pub pins: HashMap<PeerId, Vec<KeyPin>>,
-    /// Cap on unfinished inbound handshakes per IP address.
+    /// Cap on unfinished inbound handshakes per address prefix: an IPv4 address or an IPv6
+    /// /64 (IPv4-mapped IPv6 counts as IPv4).
     pub max_pending_handshakes_per_ip: usize,
+    /// Cap on all unfinished inbound handshakes together.
+    pub max_pending_handshakes_total: usize,
+    /// Token bucket on inbound handshake starts per prefix: (per second, burst).
+    pub handshake_rate_per_prefix: (u32, u32),
+    /// Token bucket on all inbound handshake starts: (per second, burst).
+    pub handshake_rate_total: (u32, u32),
+    /// Addresses of reserved and boot nodes. They skip the prefix cap, the global cap and the
+    /// rate limits (up to 32 unfinished handshakes each), so a flood can't lock them out.
+    pub exempt_ips: HashSet<IpAddr>,
     /// Counters, shared with the node's metrics.
     pub stats: Arc<PqStats>,
 }
@@ -350,6 +378,10 @@ impl fmt::Debug for PqConfig {
             .field("seed_dir", &self.seed_dir)
             .field("pins", &self.pins.len())
             .field("max_pending_handshakes_per_ip", &self.max_pending_handshakes_per_ip)
+            .field("max_pending_handshakes_total", &self.max_pending_handshakes_total)
+            .field("handshake_rate_per_prefix", &self.handshake_rate_per_prefix)
+            .field("handshake_rate_total", &self.handshake_rate_total)
+            .field("exempt_ips", &self.exempt_ips)
             .finish()
     }
 }
@@ -363,6 +395,10 @@ impl PqConfig {
             seed_dir,
             pins: HashMap::new(),
             max_pending_handshakes_per_ip: DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP,
+            max_pending_handshakes_total: DEFAULT_MAX_PENDING_HANDSHAKES_TOTAL,
+            handshake_rate_per_prefix: DEFAULT_HANDSHAKE_RATE_PER_PREFIX,
+            handshake_rate_total: DEFAULT_HANDSHAKE_RATE_TOTAL,
+            exempt_ips: HashSet::new(),
             stats: Arc::new(PqStats::default()),
         }
     }
@@ -386,6 +422,10 @@ impl PqConfig {
             && self.seed_dir == other.seed_dir
             && self.pins == other.pins
             && self.max_pending_handshakes_per_ip == other.max_pending_handshakes_per_ip
+            && self.max_pending_handshakes_total == other.max_pending_handshakes_total
+            && self.handshake_rate_per_prefix == other.handshake_rate_per_prefix
+            && self.handshake_rate_total == other.handshake_rate_total
+            && self.exempt_ips == other.exempt_ips
     }
 
     fn validate(&self) -> Result<(), String> {
@@ -394,6 +434,14 @@ impl PqConfig {
         }
         if self.max_pending_handshakes_per_ip == 0 {
             return Err("per-IP handshake cap must be at least 1".into());
+        }
+        if self.max_pending_handshakes_total < self.max_pending_handshakes_per_ip {
+            return Err("total handshake cap must be at least the per-IP cap".into());
+        }
+        for (rate, burst) in [self.handshake_rate_per_prefix, self.handshake_rate_total] {
+            if rate == 0 || burst == 0 {
+                return Err("handshake rates and bursts must be at least 1".into());
+            }
         }
         for (peer, pins) in &self.pins {
             if pins.is_empty() || pins.len() > 2 {
@@ -790,7 +838,7 @@ pub(crate) struct PqState {
     force_pq: Mutex<HashSet<ConnectionId>>,
     strip_retry_interval: Duration,
     strip_hint_hold: Duration,
-    pending_per_ip: Mutex<HashMap<IpAddr, usize>>,
+    limits: Mutex<HandshakeLimits>,
 }
 
 impl fmt::Debug for PqState {
@@ -835,6 +883,7 @@ impl PqState {
             pinned_peers = config.pins.len(),
             "post-quantum encryption between upgraded nodes enabled (TLS 1.3, {TLS_GROUP}, {TLS_SIGALG})",
         );
+        let limits = Mutex::new(HandshakeLimits::new(&config));
         Ok(Self {
             config,
             tls,
@@ -845,7 +894,7 @@ impl PqState {
             force_pq: Mutex::new(HashSet::new()),
             strip_retry_interval: STRIP_RETRY_INTERVAL,
             strip_hint_hold: STRIP_HINT_HOLD,
-            pending_per_ip: Mutex::new(HashMap::new()),
+            limits,
         })
     }
 
@@ -1003,21 +1052,38 @@ impl PqState {
         self.force_pq.lock().remove(&connection_id);
     }
 
-    /// Reserve a slot for an unfinished inbound handshake from `ip`.
+    /// Reserve a slot for an unfinished inbound handshake from `ip` (W7 N1-2): per-prefix cap
+    /// (IPv4 address or IPv6 /64), global cap, and token buckets on handshake starts, per
+    /// prefix and global. Reserved and boot node addresses are exempt (up to their own cap).
     pub(crate) fn reserve_inbound(self: &Arc<Self>, ip: IpAddr) -> Option<InboundSlot> {
-        let mut pending = self.pending_per_ip.lock();
-        let count = pending.entry(ip).or_insert(0);
-        if *count >= self.config.max_pending_handshakes_per_ip {
-            drop(pending);
-            self.stats().refused(Refusal::HandshakeLimit);
-            tracing::debug!(target: LOG_TARGET, %ip, "too many unfinished handshakes from one address");
-            return None;
+        let ip = ip.to_canonical();
+        let exempt = self.config.exempt_ips.contains(&ip);
+        let key = prefix_key(ip);
+        let mut limits = self.limits.lock();
+        let refused = limits.admit(&self.config, key, exempt, Instant::now());
+        match refused {
+            None => {
+                drop(limits);
+                Some(InboundSlot { state: Arc::clone(self), key, exempt })
+            }
+            Some(why) => {
+                let report = limits.note_refusal(Instant::now());
+                drop(limits);
+                self.stats().refused(Refusal::HandshakeLimit);
+                if let Some(count) = report {
+                    // At most one line per 10 s (W7 L-1, N1-7).
+                    tracing::warn!(
+                        target: LOG_TARGET,
+                        %ip,
+                        why,
+                        refused_in_last_10s = count,
+                        "refusing inbound handshakes: limit reached (a flood, or many peers \
+                         behind one address: don't put the p2p port behind a proxy)",
+                    );
+                }
+                None
+            }
         }
-        *count += 1;
-        Some(InboundSlot {
-            state: Arc::clone(self),
-            ip,
-        })
     }
 
     /// TLS 1.3 handshake on a raw TCP stream, then certificate, binding and pin checks.
@@ -1098,24 +1164,163 @@ fn negotiated_group(stream: &SslStream<TcpStream>) -> Option<String> {
 /// Slot of an unfinished inbound handshake; released on drop.
 pub(crate) struct InboundSlot {
     state: Arc<PqState>,
-    ip: IpAddr,
+    key: IpAddr,
+    exempt: bool,
 }
 
 impl fmt::Debug for InboundSlot {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("InboundSlot").field("ip", &self.ip).finish()
+        f.debug_struct("InboundSlot").field("prefix", &self.key).field("exempt", &self.exempt).finish()
     }
 }
 
 impl Drop for InboundSlot {
     fn drop(&mut self) {
-        let mut pending = self.state.pending_per_ip.lock();
-        if let Some(count) = pending.get_mut(&self.ip) {
-            *count = count.saturating_sub(1);
-            if *count == 0 {
-                pending.remove(&self.ip);
+        self.state.limits.lock().release(self.key, self.exempt);
+    }
+}
+
+/// The address prefix handshake limits count by: the IPv4 address, or the IPv6 /64.
+pub fn prefix_key(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V4(v4) => IpAddr::V4(v4),
+        IpAddr::V6(v6) => {
+            let mut octets = v6.octets();
+            octets[8..].fill(0);
+            IpAddr::V6(std::net::Ipv6Addr::from(octets))
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Bucket {
+    tokens: f64,
+    at: Instant,
+}
+
+impl Bucket {
+    fn full(burst: u32, now: Instant) -> Self {
+        Self { tokens: burst as f64, at: now }
+    }
+
+    fn refill(&mut self, (rate, burst): (u32, u32), now: Instant) {
+        let elapsed = now.saturating_duration_since(self.at).as_secs_f64();
+        self.tokens = (self.tokens + elapsed * rate as f64).min(burst as f64);
+        self.at = now;
+    }
+
+    fn is_full(&self, (_, burst): (u32, u32)) -> bool {
+        self.tokens >= burst as f64
+    }
+}
+
+/// Counters behind [`PqState::reserve_inbound`].
+#[derive(Debug)]
+pub(crate) struct HandshakeLimits {
+    /// Unfinished handshakes and the start bucket, per prefix.
+    prefixes: HashMap<IpAddr, (usize, Bucket)>,
+    /// Unfinished non-exempt handshakes.
+    total: usize,
+    global: Bucket,
+    /// Unfinished handshakes per exempt address.
+    exempt: HashMap<IpAddr, usize>,
+    /// Refusals since the last warning, and when it was logged.
+    refused: u64,
+    last_warning: Option<Instant>,
+}
+
+impl HandshakeLimits {
+    fn new(config: &PqConfig) -> Self {
+        Self {
+            prefixes: HashMap::new(),
+            total: 0,
+            global: Bucket::full(config.handshake_rate_total.1, Instant::now()),
+            exempt: HashMap::new(),
+            refused: 0,
+            last_warning: None,
+        }
+    }
+
+    /// Admit a handshake start, or say why not.
+    fn admit(
+        &mut self,
+        config: &PqConfig,
+        key: IpAddr,
+        exempt: bool,
+        now: Instant,
+    ) -> Option<&'static str> {
+        if exempt {
+            let count = self.exempt.entry(key).or_insert(0);
+            if *count >= EXEMPT_MAX_PENDING_PER_ADDRESS {
+                return Some("exempt address cap");
+            }
+            *count += 1;
+            return None;
+        }
+        if self.total >= config.max_pending_handshakes_total {
+            return Some("global cap on unfinished handshakes");
+        }
+        self.global.refill(config.handshake_rate_total, now);
+        if self.global.tokens < 1.0 {
+            return Some("global handshake rate");
+        }
+        if !self.prefixes.contains_key(&key) && self.prefixes.len() >= MAX_TRACKED_PREFIXES {
+            let rate = config.handshake_rate_per_prefix;
+            self.prefixes.retain(|_, (count, bucket)| {
+                bucket.refill(rate, now);
+                *count > 0 || !bucket.is_full(rate)
+            });
+            if self.prefixes.len() >= MAX_TRACKED_PREFIXES {
+                return Some("too many address prefixes in flight");
             }
         }
+        let (count, bucket) = self
+            .prefixes
+            .entry(key)
+            .or_insert((0, Bucket::full(config.handshake_rate_per_prefix.1, now)));
+        if *count >= config.max_pending_handshakes_per_ip {
+            return Some("per-address cap on unfinished handshakes");
+        }
+        bucket.refill(config.handshake_rate_per_prefix, now);
+        if bucket.tokens < 1.0 {
+            return Some("per-address handshake rate");
+        }
+        bucket.tokens -= 1.0;
+        self.global.tokens -= 1.0;
+        *count += 1;
+        self.total += 1;
+        None
+    }
+
+    fn release(&mut self, key: IpAddr, exempt: bool) {
+        if exempt {
+            if let Some(count) = self.exempt.get_mut(&key) {
+                *count = count.saturating_sub(1);
+                if *count == 0 {
+                    self.exempt.remove(&key);
+                }
+            }
+            return;
+        }
+        self.total = self.total.saturating_sub(1);
+        if let Some((count, _)) = self.prefixes.get_mut(&key) {
+            *count = count.saturating_sub(1);
+        }
+    }
+
+    /// Count a refusal; returns the count to log if a warning is due (one per 10 s).
+    fn note_refusal(&mut self, now: Instant) -> Option<u64> {
+        self.refused += 1;
+        if self.last_warning.is_some_and(|at| now.saturating_duration_since(at) < Duration::from_secs(10)) {
+            return None;
+        }
+        self.last_warning = Some(now);
+        Some(std::mem::take(&mut self.refused))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pending(&self) -> usize {
+        self.total
     }
 }
 
