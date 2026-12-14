@@ -661,6 +661,16 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                 pallet_subtensor::Call::set_tempo { .. } | pallet_subtensor::Call::set_activity_cutoff_factor { .. }
             )
             | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_subnet_emission_enabled { .. })
+            // rc13 (R4): nothing in Silt uses preimages or scheduled calls (upgrades are
+            // `sudo(System::set_code)` with the code inline). `note_preimage` was open to any
+            // signer. Not part of Silt. Cancel and retry calls stay.
+            | RuntimeCall::Preimage(_)
+            | RuntimeCall::Scheduler(
+                pallet_scheduler::Call::schedule { .. }
+                    | pallet_scheduler::Call::schedule_named { .. }
+                    | pallet_scheduler::Call::schedule_after { .. }
+                    | pallet_scheduler::Call::schedule_named_after { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }

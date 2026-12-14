@@ -798,3 +798,29 @@ fn r3_r6_dead_stubs_and_the_unread_emission_switch_are_not_part_of_silt() {
         assert!(!npos::contains_closed(&tempo));
     });
 }
+
+#[test]
+fn r4_preimages_and_scheduling_are_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        use pallet_preimage::Call as P;
+        use pallet_scheduler::Call as S;
+        let remark = || Box::new(RuntimeCall::System(frame_system::Call::remark { remark: vec![1] }));
+        let calls = [
+            RuntimeCall::Preimage(P::note_preimage { bytes: vec![1] }),
+            RuntimeCall::Preimage(P::unnote_preimage { hash: [1u8; 32].into() }),
+            RuntimeCall::Preimage(P::request_preimage { hash: [1u8; 32].into() }),
+            RuntimeCall::Preimage(P::unrequest_preimage { hash: [1u8; 32].into() }),
+            RuntimeCall::Preimage(P::ensure_updated { hashes: vec![[1u8; 32].into()] }),
+            RuntimeCall::Scheduler(S::schedule { when: 10, maybe_periodic: None, priority: 0, call: remark() }),
+            RuntimeCall::Scheduler(S::schedule_named { id: [1u8; 32], when: 10, maybe_periodic: None, priority: 0, call: remark() }),
+            RuntimeCall::Scheduler(S::schedule_after { after: 10, maybe_periodic: None, priority: 0, call: remark() }),
+            RuntimeCall::Scheduler(S::schedule_named_after { id: [1u8; 32], after: 10, maybe_periodic: None, priority: 0, call: remark() }),
+        ];
+        for call in calls {
+            assert_closed(call, every_sudo_route);
+        }
+        let cancel = RuntimeCall::Scheduler(S::cancel { when: 10, index: 0 });
+        assert!(npos::NposCallFilter::contains(&cancel));
+        assert!(!npos::contains_closed(&cancel));
+    });
+}
