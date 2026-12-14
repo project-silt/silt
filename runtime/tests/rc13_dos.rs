@@ -875,3 +875,25 @@ fn r5_sudo_as_is_refused_by_every_route() {
         })));
     });
 }
+
+#[test]
+fn root_instant_coldkey_swap_is_not_part_of_silt_and_the_announced_swap_stays() {
+    new_test_ext().execute_with(|| {
+        assert_closed(
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_coldkey {
+                old_coldkey: funded().account(),
+                new_coldkey: unfunded().account(),
+                swap_cost: TaoBalance::new(0),
+            }),
+            every_sudo_route,
+        );
+        let announced = [
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::announce_coldkey_swap { new_coldkey_hash: Default::default() }),
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_coldkey_announced { new_coldkey: unfunded().account() }),
+        ];
+        for call in announced {
+            assert!(npos::NposCallFilter::contains(&call), "{call:?}");
+            assert!(!npos::contains_closed(&call), "{call:?}");
+        }
+    });
+}

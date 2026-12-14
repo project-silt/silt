@@ -680,6 +680,9 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_balances::Call::force_set_balance { .. }
                     | pallet_balances::Call::force_adjust_total_issuance { .. }
             )
+            // rc13: Root's instant coldkey swap is not part of Silt. The announced swap
+            // (announce, wait, `swap_coldkey_announced`) stays.
+            | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_coldkey { .. })
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
