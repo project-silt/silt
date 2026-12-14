@@ -390,8 +390,10 @@ class Genesis(unittest.TestCase):
     def test_mainnet_guards(self):
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
         seats = {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800}
+        boot = ["/dns4/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"]
         base = params_for(self.e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
-                          sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats)
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats,
+                          boot_nodes=boot)
         base["expect"] |= {"block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
         gen.check_params(base, self.e, self.sha)
         for over, why in (
@@ -405,6 +407,7 @@ class Genesis(unittest.TestCase):
             ({"sudo": {"multisig": {"threshold": 2, "signatories": stewards[:2]}}}, "2-of-3"),
             ({"seats": seats | {"epochLength": 1_200}}, "4800 slots"),
             ({"seats": seats | {"emergencyKey": h(mldsa_key(9))}}, "unknown"),
+            ({"boot_nodes": []}, "list the boot nodes"),
         ):
             with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
                 gen.check_params(base | over, self.e, self.sha)
@@ -571,12 +574,207 @@ class VerifyStateDiff(unittest.TestCase):
     def test_spec_fields_outside_the_genesis_hash_are_checked(self):
         import verify_v2
         boot = "/dns/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
-        params = {"protocol_id": "silt-testnet"}
+        params = {"protocol_id": "silt-testnet", "boot_nodes": [boot]}
         good = {"telemetryEndpoints": None, "protocolId": "silt-testnet", "bootNodes": [boot]}
         self.assertEqual(verify_v2.spec_fields_problems(good, params), [])
         self.assertEqual(len(verify_v2.spec_fields_problems(good | {"telemetryEndpoints": [["wss://t", 0]]}, params)), 1)
         self.assertEqual(len(verify_v2.spec_fields_problems(good | {"protocolId": "bittensor"}, params)), 1)
-        self.assertEqual(len(verify_v2.spec_fields_problems(good | {"bootNodes": ["/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/p2p/12D3KooWX"]}, params)), 1)
+        self.assertTrue(verify_v2.spec_fields_problems(good | {"bootNodes": ["/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/p2p/12D3KooWX"]}, params))
+
+
+# Placeholder boot nodes in W6's format (a DNS name -> silt-observer, a fixed node key). The
+# real multiaddrs replace these in genesis.MAINNET_BOOT_NODES and the mainnet params by Dec 17.
+BOOT_A = "/dns4/boot-a.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+BOOT_B = "/dns4/boot-b.example.org/tcp/30333/p2p/12D3KooWPueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+
+# Rust storage value types per approved-value type.
+RUST_TYPES = {"u8": {"u8"}, "u16": {"u16"}, "u32": {"u32"}, "u64": {"u64"}, "u128": {"u128", "TaoBalance"},
+              "bool": {"bool"}, "peru16": {"PerU16"}, "perbill": {"Perbill"}, "percent": {"Percent"}}
+
+
+def storage_value_source_problems(entries: list[dict]) -> list[str]:
+    """Each approved SubtensorModule entry names a StorageValue the pallet declares, with the
+    Rust type its value type encodes. A misspelt item would write a key the runtime never reads."""
+    import re
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+    with open(os.path.join(root, "pallets", "subtensor", "src", "lib.rs")) as f:
+        src = f.read()
+    decl = {m.group(1): m.group(2).strip() for m in re.finditer(
+        r"pub type (\w+)(?:<[^>]*>)?\s*=\s*StorageValue<\s*_\s*,\s*([^,]+?)\s*,", src)}
+    out = []
+    for e in entries:
+        if e["pallet"] != "SubtensorModule":
+            out.append(f"{e['pallet']}::{e['item']}: no source check for this pallet; add one")
+        elif e["item"] not in decl:
+            out.append(f"SubtensorModule::{e['item']} is not a StorageValue in pallets/subtensor")
+        elif decl[e["item"]] not in RUST_TYPES[e["type"]]:
+            out.append(f"SubtensorModule::{e['item']} is {decl[e['item']]}, not {e['type']}")
+    return out
+
+
+class GenesisValues(unittest.TestCase):
+    """W19: the values Lee approves for genesis, boot nodes, closed features, open registration."""
+
+    SAMPLE = [{"pallet": "SubtensorModule", "item": "StakeThreshold", "type": "u64", "value": 1_000 * GRAIN,
+               "approved": "test only"},
+              {"pallet": "SubtensorModule", "item": "MaxDelegateTake", "type": "peru16", "value": 11_796,
+               "approved": "test only"}]
+
+    def with_table(self, table):
+        real = gen.APPROVED_GENESIS_VALUES
+        gen.APPROVED_GENESIS_VALUES = table
+        self.addCleanup(setattr, gen, "APPROVED_GENESIS_VALUES", real)
+
+    def test_scale_encode(self):
+        self.assertEqual(gen.scale_encode("u64", 1), b"\x01" + bytes(7))
+        self.assertEqual(gen.scale_encode("u16", 0x1234), b"\x34\x12")
+        self.assertEqual(gen.scale_encode("bool", True), b"\x01")
+        self.assertEqual(gen.scale_encode("peru16", 65_535), b"\xff\xff")
+        self.assertEqual(gen.scale_encode("percent", 90), bytes([90]))
+        for typ, v in (("u16", 65_536), ("u8", -1), ("u64", True), ("u64", "5"), ("bool", 1),
+                       ("percent", 101), ("perbill", 10**9 + 1), ("i64", 1)):
+            with self.subTest((typ, v)), self.assertRaises(gen.GenesisError):
+                gen.scale_encode(typ, v)
+
+    def test_the_table_is_empty_until_lee_approves(self):
+        # Nothing is set before Lee approves it (W19 brief). Fill this in from the approved list.
+        self.assertEqual(gen.APPROVED_GENESIS_VALUES, [])
+        self.assertEqual(gen.approved_writes(), [])
+
+    def test_approved_table_names_real_storage_values(self):
+        self.assertEqual(storage_value_source_problems(gen.APPROVED_GENESIS_VALUES), [])
+        self.assertEqual(storage_value_source_problems(self.SAMPLE), [])
+        bad = [dict(self.SAMPLE[0], item="StakeTreshold"), dict(self.SAMPLE[0], type="u16"),
+               dict(self.SAMPLE[0], item="Tempo"),  # a per-subnet map, not a StorageValue
+               dict(self.SAMPLE[0], pallet="Staking", item="MinCommission")]
+        self.assertEqual(len(storage_value_source_problems(bad)), 4)
+
+    def test_approved_writes(self):
+        w = gen.approved_writes(self.SAMPLE)
+        self.assertEqual(w[0], ("SubtensorModule::StakeThreshold",
+                                twox128(b"SubtensorModule") + twox128(b"StakeThreshold"),
+                                (1_000 * GRAIN).to_bytes(8, "little")))
+        self.assertEqual(w[1][2], (11_796).to_bytes(2, "little"))
+        e = self.SAMPLE[0]
+        for entry, why in (
+            (dict(e, item="NetworkBurnFloor"), "migration rules"),
+            (dict(e, item="SubnetRegistrationStartBlock"), "migration rules"),
+            (dict(e, pallet="Balances", item="TotalIssuance"), "migration rules"),
+            (dict(e, pallet="Staking", item="ChillThreshold"), "migration rules"),
+            (dict(e, item="PendingChildKeyCooldown"), "rc13 closes"),
+            (dict(e, item="TxChildkeyTakeRateLimit"), "rc13 closes"),
+            (dict(e, item="MaxChildkeyTake", type="peru16", value=0), "rc13 closes"),
+            (dict(e, pallet="Contracts", item="Anything"), "rc13 closes"),
+            (dict(e, approved=""), "no approval"),
+            ({k: v for k, v in e.items() if k != "approved"}, "approved"),
+            (dict(e, value=-1), "non-negative"),
+        ):
+            with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.approved_writes([entry])
+        with self.assertRaisesRegex(gen.GenesisError, "twice"):
+            gen.approved_writes([e, dict(e, value=1)])
+
+    def test_approved_values_are_written_allowed_and_verified(self):
+        import verify_v2
+        self.with_table(self.SAMPLE)
+        key = twox128(b"SubtensorModule") + twox128(b"StakeThreshold")
+        self.assertEqual(gen.unknown_storage([key]), [])
+        top = {}
+        gen.write_approved_values(top)
+        self.assertEqual(top[h(key)], h((1_000 * GRAIN).to_bytes(8, "little")))
+        gen.write_approved_values(top)  # already the approved value: fine
+        top[h(key)] = h(bytes(8))
+        with self.assertRaisesRegex(gen.GenesisError, "not the approved"):
+            gen.write_approved_values(top)
+        state = {k: v for _, k, v in gen.approved_writes()}
+        self.assertEqual(verify_v2.approved_value_problems(state.get), [])
+        state[key] = bytes(8)
+        self.assertEqual(len(verify_v2.approved_value_problems(state.get)), 1)
+        del state[key]
+        self.assertEqual(len(verify_v2.approved_value_problems(state.get)), 1)
+        # Without the table entry the same key is outside the allow list.
+        gen.APPROVED_GENESIS_VALUES = []
+        self.assertEqual(gen.unknown_storage([key]), [h(key)])
+
+    def test_registration_is_open_from_block_one(self):
+        import verify_v2
+        key = twox128(b"SubtensorModule") + twox128(b"SubnetRegistrationStartBlock")
+        self.assertEqual(gen.SUBNET_REGISTRATION_START_KEY, key)
+        gen.check_registration_open({h(key): h(bytes(8))})
+        for top in ({}, {h(key): h((400_001).to_bytes(8, "little"))}):
+            with self.assertRaisesRegex(gen.GenesisError, "not 0"):
+                gen.check_registration_open(top)
+        self.assertEqual(verify_v2.registration_problems({key: bytes(8)}.get), [])
+        self.assertEqual(len(verify_v2.registration_problems({key: (1).to_bytes(8, "little")}.get)), 1)
+        self.assertEqual(len(verify_v2.registration_problems({}.get)), 1)
+        e = run_export(mainnet_like())
+        p = params_for(e)
+        self.assertEqual(gen.make_patch(e, p, gen.plan_genesis(e, p))["subtensorModule"]["subnetRegistrationStartBlock"], 0)
+
+    def test_closed_features_have_no_genesis_storage(self):
+        # rc13 closes child hotkeys, batch weights, conviction takeover and contract upload:
+        # the allow list holds nothing for them, so verify_v2 refuses any such key at genesis.
+        for p, items in gen.GENESIS_STORAGE_ALLOW.items():
+            self.assertNotIn(p, gen.CLOSED_FEATURE_PALLETS)
+            for i in items:
+                self.assertNotIn((p, i), gen.CLOSED_FEATURE_ITEMS)
+                self.assertNotIn("child", i.lower())
+        for p, i in sorted(gen.CLOSED_FEATURE_ITEMS) + [("Contracts", "PristineCode"), ("Contracts", "CodeInfoOf")]:
+            self.assertEqual(gen.unknown_storage([storage_prefix(p, i)]), [h(storage_prefix(p, i))])
+        e = run_export(mainnet_like())
+        p = params_for(e)
+        patch = gen.make_patch(e, p, gen.plan_genesis(e, p))
+        self.assertNotIn("contracts", {k.lower() for k in patch})
+        self.assertFalse([k for k in patch["subtensorModule"] if "child" in k.lower()])
+
+    def test_boot_nodes_in_w6_format(self):
+        e = run_export(mainnet_like())
+        sha = sha256_hex(canonical_json(e))
+        gen.check_params(params_for(e, boot_nodes=[BOOT_A, BOOT_B]), e, sha)
+        gen.check_params(params_for(e, boot_nodes=["/ip4/203.0.113.9/tcp/30333/p2p/" + BOOT_A.split("/p2p/")[1]]), e, sha)
+        for nodes, why in (
+            ([BOOT_A, BOOT_A], "twice"),
+            ([BOOT_A[:-1]], "peer id"),  # 43 characters after 12D3KooW
+            ([BOOT_A.replace("30333", "99999")], "port"),
+            ([BOOT_A.replace("/tcp/30333", "")], "tcp"),
+            ([BOOT_A.replace("/dns4/", "/http/")], "dns4"),
+            ([BOOT_A + "/extra"], "dns4"),
+        ):
+            with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.check_params(params_for(e, boot_nodes=nodes), e, sha)
+
+    def test_mainnet_boot_nodes_must_be_the_approved_list(self):
+        import verify_v2
+        real = gen.MAINNET_BOOT_NODES
+        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", real)
+        self.addCleanup(setattr, verify_v2, "MAINNET_BOOT_NODES", verify_v2.MAINNET_BOOT_NODES)
+        gen.MAINNET_BOOT_NODES = verify_v2.MAINNET_BOOT_NODES = [BOOT_A, BOOT_B]
+        e = run_export(mainnet_like())
+        sha = sha256_hex(canonical_json(e))
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
+                          boot_nodes=[BOOT_A, BOOT_B])
+        base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
+        gen.check_params(base, e, sha)
+        for nodes in ([BOOT_A], [BOOT_B, BOOT_A], [BOOT_A, BOOT_B.replace("boot-b", "boot-c")]):
+            with self.subTest(nodes), self.assertRaisesRegex(gen.GenesisError, "MAINNET_BOOT_NODES"):
+                gen.check_params(base | {"boot_nodes": nodes}, e, sha)
+        # verify_v2: the spec's bootNodes equal the params' list and, on mainnet, the approved one.
+        spec = {"telemetryEndpoints": None, "protocolId": "t", "bootNodes": [BOOT_A, BOOT_B]}
+        params = {"protocol_id": "t", "network": "mainnet", "boot_nodes": [BOOT_A, BOOT_B]}
+        self.assertEqual(verify_v2.spec_fields_problems(spec, params), [])
+        self.assertTrue(verify_v2.spec_fields_problems(spec | {"bootNodes": [BOOT_A]}, params))
+        self.assertTrue(verify_v2.spec_fields_problems(spec | {"bootNodes": [BOOT_A]},
+                                                       params | {"boot_nodes": [BOOT_A]}))
+
+    def test_mainnet_template_boot_nodes_are_a_placeholder(self):
+        import json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
+        with open(path) as f:
+            m = json.load(f)
+        self.assertTrue(all(b.startswith(gen.PLACEHOLDER_PREFIX) for b in m["boot_nodes"]))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -152,15 +153,95 @@ GENESIS_STORAGE_ALLOW = {
 }
 GENESIS_WELL_KNOWN = {b":code", b":extrinsic_index", b":heappages", PREDECESSOR_KEY}
 
+# ----------------------------------------------------------------------------- approved values
+#
+# Global storage values Lee approved for v2 genesis (W7's list of the values Bittensor runs away
+# from the code default, rescaled for Silt: 3 s blocks, SILT amounts). Each entry is written raw
+# into the genesis state after the node builds it, is allowed by `unknown_storage`, and is
+# checked by verify_v2.py. Only global StorageValues (a 32-byte key) can be set this way: the
+# per-subnet maps (Tempo, Kappa, ImmunityPeriod, ...) have no entry at genesis (no subnet
+# exists) and take their values from runtime code when a subnet registers.
+#
+# Entry: {"pallet", "item", "type", "value", "approved"}; "approved" names Lee's decision
+# (date and where), e.g. "Lee, Dec 14 (W7 list item 3)". Nothing goes in before Lee approves.
+APPROVED_GENESIS_VALUES: list[dict] = []
+
+# SCALE widths of the value types an approved entry may use. PerU16 is u16 parts of 65,535;
+# Perbill is u32 parts of 10^9; Percent is u8 parts of 100.
+_SCALE_UINT = {"u8": 1, "u16": 2, "u32": 4, "u64": 8, "u128": 16, "peru16": 2, "perbill": 4, "percent": 1}
+_SCALE_MAX = {"peru16": 65_535, "perbill": 1_000_000_000, "percent": 100}
+
+# Items genesis.py already writes by its own rule (each with its own check): an approved entry
+# must never override them.
+GENESIS_RULE_ITEMS = {
+    ("SubtensorModule", "TotalIssuance"), ("SubtensorModule", "SiltMinted"),
+    ("SubtensorModule", "SiltHeightOffset"), ("SubtensorModule", "SubnetRegistrationStartBlock"),
+    ("SubtensorModule", "NetworkBurnFloor"), ("SubtensorModule", "HasMigrationRun"),
+    ("AdminUtils", "HashedAccountsEnabled"), ("Staking", "ChillThreshold"), ("Sudo", "Key"),
+}
+# Pallets whose genesis state is fully decided by the migration rules (balances, the validator,
+# the engine): no approved entry may touch them.
+GENESIS_RULE_PALLETS = {"System", "Balances", "Seats", "Session", "Historical", "VoterList", "HashedAccounts", "Sudo"}
+# Features rc13's call filter closes (Lee approved): child hotkeys, batch weights, conviction
+# ownership takeover, contract upload/instantiate. Genesis sets nothing that assumes them.
+CLOSED_FEATURE_ITEMS = {
+    ("SubtensorModule", i) for i in (
+        "PendingChildKeyCooldown", "TxChildkeyTakeRateLimit", "MaxChildkeyTake", "MinChildkeyTake",
+        "ChildkeyTake", "ChildKeys", "ParentKeys", "PendingChildKeys",
+    )
+}
+CLOSED_FEATURE_PALLETS = {"Contracts"}
+
+
+def scale_encode(typ: str, value) -> bytes:
+    """SCALE bytes of one approved value."""
+    if typ == "bool":
+        if not isinstance(value, bool):
+            raise GenesisError(f"a bool value must be true or false, not {value!r}")
+        return b"\x01" if value else b"\x00"
+    if typ not in _SCALE_UINT:
+        raise GenesisError(f"unsupported value type {typ!r}")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise GenesisError(f"a {typ} value must be a non-negative integer, not {value!r}")
+    width = _SCALE_UINT[typ]
+    limit = _SCALE_MAX.get(typ, (1 << (8 * width)) - 1)
+    if value > limit:
+        raise GenesisError(f"{value} is above the {typ} maximum {limit}")
+    return value.to_bytes(width, "little")
+
+
+def approved_writes(values: list[dict] | None = None) -> list[tuple[str, bytes, bytes]]:
+    """(`Pallet::Item`, key, SCALE value) of every approved entry, refusing anything genesis
+    may not set this way."""
+    values = APPROVED_GENESIS_VALUES if values is None else values
+    out, seen = [], set()
+    for e in values:
+        if not isinstance(e, dict) or set(e) != {"pallet", "item", "type", "value", "approved"}:
+            raise GenesisError(f"approved value entry must be {{pallet, item, type, value, approved}}: {e!r}")
+        p, i = e["pallet"], e["item"]
+        name = f"{p}::{i}"
+        if not (isinstance(e["approved"], str) and e["approved"].strip()):
+            raise GenesisError(f"{name}: no approval recorded")
+        if (p, i) in seen:
+            raise GenesisError(f"{name} is listed twice")
+        seen.add((p, i))
+        if (p, i) in GENESIS_RULE_ITEMS or p in GENESIS_RULE_PALLETS:
+            raise GenesisError(f"{name} is set by the migration rules, not by an approved value")
+        if (p, i) in CLOSED_FEATURE_ITEMS or p in CLOSED_FEATURE_PALLETS:
+            raise GenesisError(f"{name} belongs to a feature rc13 closes; genesis sets nothing for it")
+        out.append((name, storage_prefix(p, i), scale_encode(e["type"], e["value"])))
+    return out
+
 
 def unknown_storage(keys: list[bytes]) -> list[str]:
-    """Keys outside [`GENESIS_STORAGE_ALLOW`], as hex (sorted)."""
+    """Keys outside [`GENESIS_STORAGE_ALLOW`] and the approved values, as hex (sorted)."""
     from siltstate import twox128
     allowed = {storage_prefix(p, i) for p, items in GENESIS_STORAGE_ALLOW.items() for i in items}
+    approved = {key for _, key, _ in approved_writes()}
     version = twox128(":__STORAGE_VERSION__:")
     out = []
     for k in keys:
-        if k in GENESIS_WELL_KNOWN or k[:32] in allowed or (len(k) == 32 and k[16:] == version):
+        if k in GENESIS_WELL_KNOWN or k[:32] in allowed or k in approved or (len(k) == 32 and k[16:] == version):
             continue
         out.append(h(k))
     return sorted(out)
@@ -216,9 +297,20 @@ FORBIDDEN_BOOT_PEER_IDS = (
 )
 
 
+# The mainnet boot nodes W6 runs (/dns4/<name>/tcp/30333/p2p/<peer id>, a fixed node key made on
+# that machine). Empty until W6 hands them over (by Dec 17 06:00Z); once set, a mainnet params
+# file must list exactly these, in this order.
+MAINNET_BOOT_NODES: list[str] = []
+# An Ed25519 libp2p peer id (identity multihash, base58btc): "12D3KooW" + 44 characters.
+_BOOT_NODE_RE = re.compile(
+    r"/(dns|dns4|dns6|ip4|ip6)/[A-Za-z0-9.:-]+/tcp/[0-9]{1,5}(/ws|/wss)?/p2p/12D3KooW[1-9A-HJ-NP-Za-km-z]{44}")
+
+
 def check_boot_nodes(boot_nodes) -> None:
     if not isinstance(boot_nodes, list):
         raise GenesisError("params.boot_nodes must be a list of multiaddrs")
+    if len(set(map(str, boot_nodes))) != len(boot_nodes):
+        raise GenesisError("params.boot_nodes lists a boot node twice")
     for addr in boot_nodes:
         if not isinstance(addr, str) or not addr.startswith("/"):
             raise GenesisError(f"boot node {addr!r} is not a multiaddr")
@@ -229,6 +321,11 @@ def check_boot_nodes(boot_nodes) -> None:
             raise GenesisError(f"boot node {addr} is a Bittensor boot node")
         if "/p2p/12D3Koo" not in addr:
             raise GenesisError(f"boot node {addr} has no /p2p/ peer id")
+        if not _BOOT_NODE_RE.fullmatch(addr):
+            raise GenesisError(f"boot node {addr} is not /dns4|ip4|.../<host>/tcp/<port>/p2p/<Ed25519 peer id>")
+        port = int(addr.split("/tcp/")[1].split("/")[0])
+        if not 0 < port < 65536:
+            raise GenesisError(f"boot node {addr} has port {port}")
 
 
 def check_params(params: dict, export: dict, export_sha256: str) -> None:
@@ -275,6 +372,10 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
                 raise GenesisError(f"mainnet params must pin expect.{field}")
         if params["seats"].get("epochLength") != MAINNET_SESSION_SLOTS:
             raise GenesisError(f"mainnet sessions are {MAINNET_SESSION_SLOTS} slots (seats.epochLength)")
+        if not params["boot_nodes"]:
+            raise GenesisError("mainnet params must list the boot nodes")
+        if MAINNET_BOOT_NODES and params["boot_nodes"] != MAINNET_BOOT_NODES:
+            raise GenesisError("mainnet boot_nodes must be exactly the approved MAINNET_BOOT_NODES")
 
     src = export["source"]
     exp = params["expect"]
@@ -538,6 +639,27 @@ def raw_top(raw_spec: dict) -> dict[bytes, bytes]:
     return {unhex(k): unhex(v) for k, v in g["top"].items()}
 
 
+SUBNET_REGISTRATION_START_KEY = storage_prefix("SubtensorModule", "SubnetRegistrationStartBlock")
+
+
+def write_approved_values(top: dict[str, str]) -> None:
+    """Write every approved value into a raw genesis `top` (hex keys and values). A key the
+    runtime's own genesis build already wrote must already hold the approved value."""
+    for name, key, value in approved_writes():
+        have = top.get(h(key))
+        if have is not None and have != h(value):
+            raise GenesisError(f"runtime genesis wrote {name} = {have}, not the approved {h(value)}")
+        top[h(key)] = h(value)
+
+
+def check_registration_open(top: dict[str, str]) -> None:
+    """Subnet registration is open from the first v2 block (Lee): the start block is written,
+    and it is 0."""
+    start = top.get(h(SUBNET_REGISTRATION_START_KEY))
+    if start != h((0).to_bytes(8, "little")):
+        raise GenesisError(f"SubtensorModule::SubnetRegistrationStartBlock is {start} at genesis, not 0")
+
+
 def genesis_hash_of(raw_spec: dict) -> str:
     return h(genesis_block_hash(trie_root(raw_top(raw_spec), V2_STATE_VERSION)))
 
@@ -625,6 +747,8 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         top[h(HASHED_ACCOUNTS_ENABLED_KEY)] = "0x01"
     elif enabled != "0x01":
         raise GenesisError(f"AdminUtils::HashedAccountsEnabled is {enabled} at genesis, not true")
+    write_approved_values(top)
+    check_registration_open(top)
     # The node's raw output is trusted for nothing (G-M1): its :code must be the runtime we hashed.
     if sha256_hex(unhex(top.get(":code" if ":code" in top else h(b":code"), "0x"))) != code_sha256:
         raise GenesisError("the raw spec's :code is not the runtime whose sha256 was checked")
@@ -659,6 +783,9 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "pot_account": h(POT_ACCOUNT),
         "legacy_accounts": len(plan["legacy_accounts"]),
         "sudo": plan["sudo"],
+        "boot_nodes": list(params["boot_nodes"]),
+        "approved_values": [{"item": name, "value": h(value)} for name, _, value in approved_writes()],
+        "subnet_registration_start_block": 0,
     }
     with open(os.path.join(out_dir, "genesis-report.json"), "wb") as f:
         f.write(canonical_json(report))

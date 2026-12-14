@@ -8,7 +8,8 @@ Reads the node's state at block 0 and checks every rule: the genesis hash, every
 balance (free + held), that no other account exists, the validator (1,000 SILT bonded,
 session key, engine seat and key), the total issuance, `SiltMinted`, `SiltHeightOffset`,
 the predecessor record, the legacy ML-DSA records of every old account, the sudo key and
-staking's chill threshold. Then reports the best
+staking's chill threshold, every approved genesis value, that subnet registration is
+open from block 1, and that the boot nodes are the approved ones. Then reports the best
 and finalized heights and the SILT minted since genesis. Standard library only.
 """
 
@@ -25,8 +26,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from genesis import (  # noqa: E402
     CHILL_THRESHOLD_KEY,
     CHILL_THRESHOLD_PERCENT,
+    MAINNET_BOOT_NODES,
     PREDECESSOR_KEY,
+    SUBNET_REGISTRATION_START_KEY,
     GenesisError,
+    approved_writes,
     check_boot_nodes,
     SILT_MINTED_KEY,
     decode_predecessor,
@@ -59,7 +63,31 @@ def spec_fields_problems(spec: dict, params: dict) -> list[str]:
         check_boot_nodes(spec.get("bootNodes"))
     except GenesisError as e:
         out.append(str(e))
+    # The boot nodes are exactly the approved list in the signed params (W6's nodes on mainnet).
+    if spec.get("bootNodes") != params.get("boot_nodes"):
+        out.append(f"bootNodes are {spec.get('bootNodes')!r}, not the params' {params.get('boot_nodes')!r}")
+    if params.get("network") == "mainnet" and MAINNET_BOOT_NODES and spec.get("bootNodes") != MAINNET_BOOT_NODES:
+        out.append("bootNodes are not the approved MAINNET_BOOT_NODES")
     return out
+
+
+def approved_value_problems(get) -> list[str]:
+    """Every value Lee approved for genesis (genesis.APPROVED_GENESIS_VALUES) is in the state
+    with exactly its approved SCALE bytes."""
+    out = []
+    for name, key, value in approved_writes():
+        have = get(key)
+        if have != value:
+            out.append(f"{name} is {None if have is None else h(have)}, not {h(value)}")
+    return out
+
+
+def registration_problems(get) -> list[str]:
+    """Subnet registration is open from the first v2 block: the start block is written as 0."""
+    start = get(SUBNET_REGISTRATION_START_KEY)
+    if start != (0).to_bytes(8, "little"):
+        return [f"SubnetRegistrationStartBlock is {None if start is None else h(start)}, not 0"]
+    return []
 
 
 def main(argv=None) -> int:
@@ -252,6 +280,12 @@ def main(argv=None) -> int:
     check(len(node) == 50 and node[:32] == stash and node[32:34] == b"\x00\x00"
           and int.from_bytes(node[42:50], "little") == v["self_stake"],
           f"VoterList has {v['stash']} with score {v['self_stake']} (its self-stake)")
+    bad = approved_value_problems(get)
+    check(not bad, f"every approved genesis value is set ({len(approved_writes())} values)"
+          + ("" if not bad else ": " + "; ".join(bad[:5])))
+    bad = registration_problems(get)
+    check(not bad, "SubtensorModule::SubnetRegistrationStartBlock == 0: subnet registration is open from block 1"
+          + ("" if not bad else ": " + "; ".join(bad)))
     chill = get(CHILL_THRESHOLD_KEY)
     check(chill == bytes([CHILL_THRESHOLD_PERCENT]), f"Staking::ChillThreshold == {CHILL_THRESHOLD_PERCENT}%")
 
