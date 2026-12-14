@@ -143,8 +143,10 @@ t_links() {
   done
   # n4 had no --pq-peer-pin: its bootnode pin came from the chain spec alone. It also has no
   # --listen-addr (sc-cli would default a non-validator to /ws; W7 N1-3).
-  docker logs silt-pqn-n4 2>&1 | grep -q "pinned peer $(peer_id 1)" && result PASS spec-pin-learned || result FAIL spec-pin-learned
-  docker logs silt-pqn-n4 2>&1 | grep -q "/ws" && result FAIL default-flags-observer "a /ws address in its log" \
+  # (capture first: with pipefail, `docker logs | grep -q` fails when grep exits early)
+  local n4log; n4log=$(docker logs silt-pqn-n4 2>&1)
+  grep -q "pinned peer $(peer_id 1)" <<< "$n4log" && result PASS spec-pin-learned || result FAIL spec-pin-learned
+  grep -q "/ws" <<< "$n4log" && result FAIL default-flags-observer "a /ws address in its log" \
     || { pq_links_ok 4 1 && result PASS default-flags-observer "plain TCP listen, PQ links" || result FAIL default-flags-observer; }
   local f; f=$(fin 1); wait_fin 1 "$f" 60 && result PASS finality-advances "from $f" || result FAIL finality-advances "stuck at $f"
 }
@@ -174,7 +176,7 @@ PY
 refuses() { # refuses NAME "ARGS" PATTERN: a node with ARGS must exit, logging PATTERN
   local out; out=$(docker run --rm --network silt-pqn -v ${TARGET_VOL:-silt-pqn-target}:/target:ro -v "$STATE:/state:ro" "$IMAGE" \
     timeout 40 $BIN --chain /state/spec.json --tmp --no-telemetry $2 2>&1); local rc=$?
-  if [ $rc -ne 0 ] && [ $rc -ne 124 ] && echo "$out" | grep -q "$3"; then result PASS "refuse-$1"
+  if [ $rc -ne 0 ] && [ $rc -ne 124 ] && grep -q "$3" <<< "$out"; then result PASS "refuse-$1"
   else result FAIL "refuse-$1" "rc=$rc; $(echo "$out" | grep -i 'error\|refus' | tail -1)"; fi
 }
 t_refuse() {

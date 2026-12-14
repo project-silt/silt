@@ -449,3 +449,41 @@ as soon as they drop the old pin. Post-quantum identities that can be revoked co
   (separate commit).
 - **L-6 to L-9:** noted for operators. L-7: `pq-pin` run as root creates a root-owned seed, so
   run it as the node user.
+
+### Build-box results (silt-n1-build, Dec 14)
+
+| Step | Result |
+| --- | --- |
+| litep2p N1 unit tests (`cargo test --lib silt_pq`) | **67/67** |
+| litep2p full lib suite | **367 passed**, 1 ignored (upstream) |
+| litep2p integration (`silt_pq_bulk`, `silt_pq`, `silt_pq_global`, `mod`, `substream`) | **179 passed**, 2 ignored (upstream); bulk: 128 MiB each way in 10 s |
+| N1-1 regression test **without** the fix | **fails** as expected: link closed after 12,336 bytes |
+| node release build (`cargo build --locked --release -p node-subtensor`, JOBS=2, 8 GB) | compiles first time; 148 min cold, 77 min with the runtime wasm |
+| node `pqnet` tests (`cargo test --release -p node-subtensor pqnet`) | **6/6** |
+| shared pin test vector through `silt-node pq-pin` | **PASS** (`b8b62131…c52d`) |
+| `silt/openssl/test-verify-openssl.sh` | **7/7** |
+
+**PQ-only localnet** (`silt/localnet/pqnet/run.sh all`: chain `local`, 3 validators with
+finality threshold 3 of 3, plus full nodes that have only the spec): **all 24 checks pass,
+2 skipped.**
+
+| Check | Result |
+| --- | --- |
+| links, every node | 3 PQ peers each; zero Noise links opened |
+| spec pins | n4 had no `--pq-peer-pin`; it pinned v1 from `siltPqPeerPins` |
+| default flags (N1-3) | n4 ran with no `--listen-addr`: plain TCP, PQ links |
+| wire | packet capture on v1: the ClientHello offers only X25519MLKEM768 (`00 0a 00 04 00 02 11 ec`), and the ServerHello chooses it (`00 33 04 64 11 ec 04 60`) |
+| start refusals | unpinned reserved node, unpinned bootnode, malformed pin, three pins, `/ws` listen, `--network-backend libp2p`, `--pq-network`: all refused |
+| wrong pin | a fresh node whose spec has a wrong pin for v1: `pin_mismatch` 26, no link to v1 |
+| restarts | v1, v2, v3 restarted one at a time: finality moved past the mark in 88–92 s each, and each relinked to 2+ PQ peers |
+| one validator offline 2 min | finality stopped (3 of 3 needed), resumed when v3 came back, v3 caught up, no conflicting blocks |
+| standby | v3 fenced; standby v3b (new node key and PQ key) took seat Three; finality resumed |
+| fresh sync from zero | a node with only the spec reached the finalized tip (#195) in 35 s, same hashes |
+| bootnode change | a new spec naming v2 as the bootnode: a fresh node joined through it in 35 s |
+| PQ key rotation with two pins | v2 switched to a new seed; v1 and v3 (both pins) relinked |
+| rollback | SKIPPED. No earlier PQ-only build or rc12 x86-64 binary on the box. A pre-N1 node can't link (litep2p test `pq_only_n1_and_old_libp2p_never_connect`) |
+
+The first run had one false FAIL (`spec-pin-learned`). The node had logged the pin; the
+script's `docker logs | grep -q` failed under `pipefail` (SIGPIPE). The script was fixed and the
+check rerun: PASS. Logs: `/root/logs` and `silt/localnet/pqnet/state/` on the box, copied to the
+coordinator's scratchpad, `n1-box-logs/`.
