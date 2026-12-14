@@ -54,7 +54,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, OnceLock,
     },
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 /// Logging target for the file.
@@ -98,6 +98,32 @@ const CERT_LIFETIME_DAYS: i64 = 3650;
 
 /// Largest number of peers remembered as PQ-capable (learned from Noise flags).
 const MAX_KNOWN_PQ_PEERS: usize = 8192;
+
+/// At most one PQ-only redial per peer in this interval after a stripped offer. Without a
+/// redial, sc-network's own reconnect (with its backoff) still dials PQ-only.
+pub const STRIP_RETRY_INTERVAL: Duration = Duration::from_secs(60);
+
+/// After a stripped offer from a peer, keep offering it PQ-TLS only for at least this long,
+/// even if a PQ-only offer is refused (so a stripping attacker can't make the node forget the
+/// hint and loop: strip, redial, refuse, forget, strip …).
+pub const STRIP_HINT_HOLD: Duration = Duration::from_secs(600);
+
+/// OpenSSL this build must run with (`OPENSSL_VERSION_NUMBER`, 0xMNN00PP0): 3.5.5 from
+/// openssl-src 300.5.5 (silt/PQNET-N1.md §4). The node refuses PQ networking with any other.
+pub const EXPECTED_OPENSSL_VERSION_NUMBER: i64 = 0x3050_0050;
+
+/// Check the linked OpenSSL against [`EXPECTED_OPENSSL_VERSION_NUMBER`].
+pub fn check_openssl_version() -> io::Result<&'static str> {
+    let version = openssl::version::version();
+    let number = openssl::version::number() as i64;
+    if number != EXPECTED_OPENSSL_VERSION_NUMBER {
+        return Err(other(format!(
+            "linked {version} (0x{number:08x}), expected 0x{EXPECTED_OPENSSL_VERSION_NUMBER:08x}; \
+             refusing post-quantum networking with an unexpected OpenSSL"
+        )));
+    }
+    Ok(version)
+}
 
 /// Only key exchange group allowed on PQ-TLS links.
 pub const TLS_GROUP: &str = "X25519MLKEM768";
@@ -465,7 +491,7 @@ pub fn load_or_create_seed(dir: &Path) -> io::Result<Zeroizing<[u8; 32]>> {
 
     let mut file = std::fs::File::open(&path)?;
     let mut bytes = Zeroizing::new(Vec::with_capacity(33));
-    file.by_ref().take(33).read_to_end(&mut bytes)?;
+    Read::by_ref(&mut file).take(33).read_to_end(&mut bytes)?;
     if bytes.len() != 32 {
         return Err(other(format!("{} must hold exactly 32 bytes", path.display())));
     }
@@ -517,7 +543,7 @@ pub fn key_from_seed(seed: &[u8; 32]) -> io::Result<PKey<Private>> {
 /// node's "print my pin" command. Creates the seed file if it doesn't exist yet.
 pub fn local_pin(dir: &Path) -> io::Result<KeyPin> {
     let seed = load_or_create_seed(dir)?;
-    let key = key_from_seed(&seed)?;
+    let key = key_from_seed(&*seed)?;
     Ok(pin_of_spki(&key.public_key_to_der().map_err(other)?))
 }
 
@@ -686,10 +712,10 @@ pub fn build_certificate_with_binding(
     leaf.set_pubkey(key).map_err(other)?;
     let not_before = now_unix - NOT_BEFORE_BACKDATE_SECS;
     let not_after = not_before + CERT_LIFETIME_DAYS * 24 * 60 * 60;
-    leaf.set_not_before(&Asn1Time::from_unix(not_before as _).map_err(other)?)
-        .map_err(other)?;
-    leaf.set_not_after(&Asn1Time::from_unix(not_after as _).map_err(other)?)
-        .map_err(other)?;
+    let not_before = Asn1Time::from_unix(not_before as _).map_err(other)?;
+    let not_after = Asn1Time::from_unix(not_after as _).map_err(other)?;
+    leaf.set_not_before(&not_before).map_err(other)?;
+    leaf.set_not_after(&not_after).map_err(other)?;
     let oid = Asn1Object::from_str(BINDING_OID).map_err(other)?;
     let contents = Asn1OctetString::new_from_bytes(binding).map_err(other)?;
     let ext = X509Extension::new_from_der(&oid, false, &contents).map_err(other)?;
@@ -749,9 +775,15 @@ pub(crate) struct PqState {
     config: Arc<PqConfig>,
     tls: SslContext,
     local_pin: KeyPin,
-    known_pq: Mutex<HashSet<PeerId>>,
-    retry: Mutex<HashSet<ConnectionId>>,
+    /// Peers learned to be PQ-capable, with the time a stripped offer was last seen.
+    known_pq: Mutex<HashMap<PeerId, Instant>>,
+    /// Dials that saw a stripped offer, waiting for the transport to decide on a redial.
+    retry: Mutex<HashMap<ConnectionId, Option<PeerId>>>,
+    /// Last PQ-only redial per peer (rate limit).
+    last_retry: Mutex<HashMap<Option<PeerId>, Instant>>,
     force_pq: Mutex<HashSet<ConnectionId>>,
+    strip_retry_interval: Duration,
+    strip_hint_hold: Duration,
     pending_per_ip: Mutex<HashMap<IpAddr, usize>>,
 }
 
@@ -777,12 +809,14 @@ impl PqState {
         now_unix: i64,
     ) -> io::Result<Self> {
         config.validate().map_err(other)?;
+        let openssl = check_openssl_version()?;
+        tracing::info!(target: LOG_TARGET, %openssl, "OpenSSL for post-quantum node links");
         let key = match &config.seed_dir {
-            Some(dir) => key_from_seed(&load_or_create_seed(dir)?)?,
+            Some(dir) => key_from_seed(&*load_or_create_seed(dir)?)?,
             None => {
                 let mut seed = Zeroizing::new([0u8; 32]);
                 rand_bytes(&mut *seed).map_err(other)?;
-                key_from_seed(&seed)?
+                key_from_seed(&*seed)?
             }
         };
         let cert = build_certificate(&key, keypair, &config.genesis_hash, now_unix)?;
@@ -799,9 +833,12 @@ impl PqState {
             config,
             tls,
             local_pin,
-            known_pq: Mutex::new(HashSet::new()),
-            retry: Mutex::new(HashSet::new()),
+            known_pq: Mutex::new(HashMap::new()),
+            retry: Mutex::new(HashMap::new()),
+            last_retry: Mutex::new(HashMap::new()),
             force_pq: Mutex::new(HashSet::new()),
+            strip_retry_interval: STRIP_RETRY_INTERVAL,
+            strip_hint_hold: STRIP_HINT_HOLD,
             pending_per_ip: Mutex::new(HashMap::new()),
         })
     }
@@ -836,7 +873,11 @@ impl PqState {
         self.stats().refused(Refusal::PeerNotPqCapable);
         if let Some(peer) = peer {
             if !self.requires_pq(Some(peer)) {
-                self.known_pq.lock().remove(peer);
+                let mut known = self.known_pq.lock();
+                // Keep the hint while a recent strip was seen (no strip/forget loop).
+                if known.get(peer).is_some_and(|seen| seen.elapsed() >= self.strip_hint_hold) {
+                    known.remove(peer);
+                }
             }
         }
     }
@@ -848,7 +889,7 @@ impl PqState {
         peer: Option<&PeerId>,
     ) -> Vec<&'static str> {
         let forced = self.force_pq.lock().remove(&connection_id);
-        let known = peer.is_some_and(|peer| self.known_pq.lock().contains(peer));
+        let known = peer.is_some_and(|peer| self.known_pq.lock().contains_key(peer));
         if forced || known || self.requires_pq(peer) {
             vec![PQ_PROTOCOL]
         } else {
@@ -866,10 +907,10 @@ impl PqState {
 
     fn remember_pq(&self, peer: PeerId) {
         let mut known = self.known_pq.lock();
-        if known.len() >= MAX_KNOWN_PQ_PEERS && !known.contains(&peer) {
+        if known.len() >= MAX_KNOWN_PQ_PEERS && !known.contains_key(&peer) {
             known.clear();
         }
-        known.insert(peer);
+        known.insert(peer, Instant::now());
     }
 
     /// Check a finished Noise link. `remote_pq_capable` is the authenticated flag from the
@@ -885,8 +926,8 @@ impl PqState {
             // Both ends speak PQ-TLS, yet the link is Noise: the offer was stripped.
             self.remember_pq(*peer);
             self.stats().refused(Refusal::PqOfferStripped);
-            if role == Role::Dialer {
-                self.retry.lock().insert(connection_id);
+            if matches!(role, Role::Dialer) {
+                self.retry.lock().insert(connection_id, Some(*peer));
             }
             tracing::warn!(
                 target: LOG_TARGET,
@@ -917,12 +958,32 @@ impl PqState {
     /// Did `connection_id` fail because a stripped PQ offer was detected? Clears the mark and,
     /// if so, makes the next negotiation on `connection_id` offer PQ-TLS only.
     pub(crate) fn take_retry(&self, connection_id: ConnectionId) -> bool {
-        let retry = self.retry.lock().remove(&connection_id);
-        if retry {
-            self.force_pq.lock().insert(connection_id);
-            self.stats().pq_retries.fetch_add(1, Ordering::Relaxed);
+        let Some(peer) = self.retry.lock().remove(&connection_id) else {
+            return false;
+        };
+        // Rate limit: at most one PQ-only redial per peer per `strip_retry_interval`.
+        {
+            let mut last = self.last_retry.lock();
+            if last.get(&peer).is_some_and(|at| at.elapsed() < self.strip_retry_interval) {
+                tracing::debug!(target: LOG_TARGET, ?peer, "PQ-only redial rate-limited");
+                return false;
+            }
+            if last.len() >= MAX_KNOWN_PQ_PEERS {
+                let interval = self.strip_retry_interval;
+                last.retain(|_, at| at.elapsed() < interval);
+            }
+            last.insert(peer, Instant::now());
         }
-        retry
+        self.force_pq.lock().insert(connection_id);
+        self.stats().pq_retries.fetch_add(1, Ordering::Relaxed);
+        true
+    }
+
+    /// Test hook: shorten or lengthen the strip timers.
+    #[cfg(test)]
+    pub(crate) fn set_strip_timers(&mut self, retry_interval: Duration, hint_hold: Duration) {
+        self.strip_retry_interval = retry_interval;
+        self.strip_hint_hold = hint_hold;
     }
 
     /// Forget a forced PQ-only mark that wasn't used (the retry dial failed early).

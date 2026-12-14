@@ -190,6 +190,16 @@ pub struct NegotiatedConnection {
     link: LinkKind,
 }
 
+impl fmt::Debug for NegotiatedConnection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NegotiatedConnection")
+            .field("peer", &self.peer)
+            .field("endpoint", &self.endpoint)
+            .field("link", &self.link)
+            .finish()
+    }
+}
+
 impl NegotiatedConnection {
     /// Security of the link (Silt N1).
     pub fn link(&self) -> LinkKind {

@@ -41,9 +41,16 @@ Old decoders skip unknown fields (tested against an old-schema prost decoder and
 **Downgrade rule:** if both ends flag PQ-capable but the link came up as Noise, the PQ offer was
 stripped. Both ends close the link and count `pq_offer_stripped`. The dialer redials at once,
 offering PQ-TLS only, and remembers the peer as PQ-capable (dials offer PQ-TLS only from then
-on). If the PQ-only offer is refused at multistream, the hint is dropped so a node that rolled
-back to an old release is reached over Noise again; a forged refusal gains nothing, because the
-authenticated flag catches the next strip.
+on).
+
+**No redial loops (W7):** the PQ-only redial happens at most **once per peer per 60 s**
+(`STRIP_RETRY_INTERVAL`); otherwise the dial just fails and sc-network's own reconnect, with its
+backoff, dials again PQ-only. After a strip, the PQ-only hint is **held for 10 minutes**
+(`STRIP_HINT_HOLD`) even if PQ-only offers are refused, so an attacker can't make the node loop
+through strip, redial, refuse, forget. After that, a refused PQ-only offer drops the hint, so a
+node that rolled back to an old release is reached over Noise again; a forged refusal gains
+nothing, because the authenticated flag catches the next strip. Tests:
+`stripped_offer_redials_are_rate_limited`, `strip_hint_is_held_against_forget_loops`.
 
 **Pinned peers and pq-only mode never fall back:** to a pinned peer, and in pq-only mode, the
 dialer offers only `/silt/pq-tls/1`, and the listener refuses a Noise link from a pinned PeerId
@@ -184,11 +191,15 @@ or `(classic Noise: peer not upgraded)` with the PeerId (target `litep2p::silt-p
     doesn't set Suite B) and the rest QUIC, CMS, PEM, AES-SIV, DANE: not called.
   - Fixed in 3.5.5 itself (so now closed): CVE-2025-15467 (High, CMS), CVE-2025-66199 (TLS 1.3
     compressed certificates; N1 also turns certificate compression off), and eight more.
-- **Open question for W7 (see the final report):** stay on openssl-src 3.5.5 (W7's rule: newest
-  3.5.x openssl-src offers), or build OpenSSL 3.5.10 from its release tarball through a patched
-  openssl-src. None of the listed post-3.5.5 advisories is reachable from N1's code path as
-  far as I can tell, but that judgement belongs to W7.
-- Recheck the advisories before each release.
+- **W7 ruling (Dec 13):** 3.5.5 is fine for compiling and private tests. **Option (b) is
+  required before any N1 node joins the public testnet or mainnet:** the newest 3.5.x on the
+  day the public build freezes (3.5.10 today) from the signed official tarball, a vendored tree
+  provably equal to it, a small openssl-src diff, unused features disabled at build time, a
+  startup version check, a weekly advisory watch, and amd64/arm64 builds that still match.
+  Status and proof script: `silt/openssl/README.md`, `silt/openssl/verify-openssl.sh`.
+- The node logs the linked OpenSSL version at startup and refuses PQ networking if it isn't
+  the expected one (`EXPECTED_OPENSSL_VERSION_NUMBER`, today 3.5.5 = `0x30500050`).
+- Recheck the advisories weekly and before each release (owner: see `silt/openssl/README.md`).
 
 ## 5. Tests
 

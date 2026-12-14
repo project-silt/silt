@@ -7448,6 +7448,7 @@ dependencies = [
  "bytes",
  "cid 0.11.1",
  "ed25519-dalek",
+ "foreign-types",
  "futures",
  "futures-timer",
  "hickory-resolver 0.25.2",
@@ -7457,6 +7458,8 @@ dependencies = [
  "multiaddr 0.17.1",
  "multihash 0.17.0",
  "network-interface",
+ "openssl",
+ "openssl-sys",
  "parking_lot 0.12.5",
  "pin-project",
  "prost 0.13.5",
@@ -7470,6 +7473,7 @@ dependencies = [
  "socket2 0.5.10",
  "thiserror 2.0.17",
  "tokio",
+ "tokio-openssl",
  "tokio-stream",
  "tokio-tungstenite",
  "tokio-util",
@@ -8177,6 +8181,7 @@ dependencies = [
  "hex",
  "hex-literal",
  "jsonrpsee",
+ "litep2p",
  "log",
  "memmap2 0.9.8",
  "node-subtensor-runtime",
@@ -8619,9 +8624,9 @@ checksum = "d05e27ee213611ffe7d6348b942e8f942b37114c00cc03cec254295a4a17852e"
 
 [[package]]
 name = "openssl-src"
-version = "300.5.4+3.5.4"
+version = "300.5.5+3.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a507b3792995dae9b0df8a1c1e3771e8418b7c2d9f0baeba32e6fe8b06c7cb72"
+checksum = "3f1787d533e03597a7934fd0a765f0d28e94ecc5fb7789f8053b1e699a56f709"
 dependencies = [
  "cc",
 ]
@@ -18741,6 +18746,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.106",
+]
+
+[[package]]
+name = "tokio-openssl"
+version = "0.6.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59df6849caa43bb7567f9a36f863c447d95a11d5903c9cc334ba32576a27eadd"
+dependencies = [
+ "openssl",
+ "openssl-sys",
+ "tokio",
 ]
 
 [[package]]

@@ -466,3 +466,9 @@ fn mutated_certificates_never_verify() {
     // TBS, the key or the binding must not.
     assert_eq!(accepted, 0);
 }
+
+#[test]
+fn linked_openssl_is_the_expected_one() {
+    let version = check_openssl_version().expect("expected OpenSSL");
+    assert!(version.starts_with("OpenSSL 3.5."), "{version}");
+}

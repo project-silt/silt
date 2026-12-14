@@ -272,17 +272,17 @@ pub async fn run_metrics(config: Arc<PqConfig>, registry: Option<Registry>) {
                 let peer = peer.to_string();
                 if *pq > 0 {
                     pq_peers += 1;
-                    m.peer_links.with_label_values(&[&peer, "pq"]).set(*pq as u64);
+                    m.peer_links.with_label_values(&[peer.as_str(), "pq"]).set(*pq as u64);
                 }
                 if *noise > 0 {
                     noise_peers += 1;
-                    m.peer_links.with_label_values(&[&peer, "noise"]).set(*noise as u64);
+                    m.peer_links.with_label_values(&[peer.as_str(), "noise"]).set(*noise as u64);
                 }
             }
             m.peers.with_label_values(&["pq"]).set(pq_peers);
             m.peers.with_label_values(&["noise"]).set(noise_peers);
             for (reason, count) in &snapshot.refusals {
-                bump(&m.refusals.with_label_values(&[reason]), *count);
+                bump(&m.refusals.with_label_values(&[*reason]), *count);
             }
             bump(&m.opened.with_label_values(&["pq"]), snapshot.opened_pq);
             bump(&m.opened.with_label_values(&["noise"]), snapshot.opened_noise);

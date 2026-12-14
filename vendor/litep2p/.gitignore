@@ -1,1 +1,5 @@
 /target
+# Silt: standalone test lock (copied from the workspace) and fuzz build output
+/Cargo.lock
+/fuzz/target
+/fuzz/Cargo.lock

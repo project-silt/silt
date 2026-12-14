@@ -386,21 +386,22 @@ impl Transport for TcpTransport {
                 .await;
 
                 // Silt N1: a stripped PQ offer was detected; redial once, PQ-TLS only.
-                match (&result, &pq) {
-                    (Err(_), Some(state)) if !retried && state.take_retry(connection_id) => {
-                        tracing::info!(
-                            target: LOG_TARGET,
-                            ?connection_id,
-                            ?peer,
-                            "PQ offer was stripped; redialing with PQ-TLS only",
-                        );
-                        retried = true;
-                        socket_address = TcpAddress::multiaddr_to_socket_address(&address)
-                            .map_err(|error| (connection_id, error.into()))?
-                            .0;
-                    }
-                    _ => return result.map_err(|error| (connection_id, error.into())),
+                let retry = result.is_err()
+                    && !retried
+                    && pq.as_ref().is_some_and(|state| state.take_retry(connection_id));
+                if !retry {
+                    return result.map_err(|error| (connection_id, error.into()));
                 }
+                tracing::info!(
+                    target: LOG_TARGET,
+                    ?connection_id,
+                    ?peer,
+                    "PQ offer was stripped; redialing with PQ-TLS only",
+                );
+                retried = true;
+                socket_address = TcpAddress::multiaddr_to_socket_address(&address)
+                    .map_err(|error| (connection_id, DialError::from(error)))?
+                    .0;
             }
         }));
 
@@ -624,45 +625,50 @@ impl Transport for TcpTransport {
             };
 
             // Silt N1: a stripped PQ offer was detected; redial once, PQ-TLS only.
-            match (&result, &pq) {
-                (Err(_), Some(state)) if state.take_retry(connection_id) => {
-                    tracing::info!(
-                        target: LOG_TARGET,
-                        ?connection_id,
-                        ?peer,
-                        "PQ offer was stripped; redialing with PQ-TLS only",
-                    );
-                    let (socket_address, _) = TcpAddress::multiaddr_to_socket_address(&address)
-                        .map_err(|error| (connection_id, error.into()))?;
-                    let (_, stream) = TcpTransport::dial_peer(
-                        address,
-                        dial_addresses,
-                        connection_open_timeout,
-                        nodelay,
-                    )
-                    .await
-                    .map_err(|error| {
-                        state.clear_forced(connection_id);
-                        (connection_id, error)
-                    })?;
-                    TcpConnection::open_connection_with_pq(
-                        connection_id,
-                        keypair,
-                        stream,
-                        socket_address,
-                        peer,
-                        yamux_config,
-                        max_read_ahead_factor,
-                        max_write_buffer_size,
-                        connection_open_timeout,
-                        substream_open_timeout,
-                        pq,
-                    )
-                    .await
-                    .map_err(|error| (connection_id, error.into()))
-                }
-                _ => result,
+            let retry = result.is_err()
+                && pq.as_ref().is_some_and(|state| state.take_retry(connection_id));
+            if !retry {
+                return result;
             }
+            tracing::info!(
+                target: LOG_TARGET,
+                ?connection_id,
+                ?peer,
+                "PQ offer was stripped; redialing with PQ-TLS only",
+            );
+            let (socket_address, _) = TcpAddress::multiaddr_to_socket_address(&address)
+                .map_err(|error| (connection_id, DialError::from(error)))?;
+            let stream = match TcpTransport::dial_peer(
+                address,
+                dial_addresses,
+                connection_open_timeout,
+                nodelay,
+            )
+            .await
+            {
+                Ok((_, stream)) => stream,
+                Err(error) => {
+                    if let Some(state) = &pq {
+                        state.clear_forced(connection_id);
+                    }
+                    return Err((connection_id, error));
+                }
+            };
+            TcpConnection::open_connection_with_pq(
+                connection_id,
+                keypair,
+                stream,
+                socket_address,
+                peer,
+                yamux_config,
+                max_read_ahead_factor,
+                max_write_buffer_size,
+                connection_open_timeout,
+                substream_open_timeout,
+                pq,
+            )
+            .await
+            .map_err(|error| (connection_id, error.into()))
         }));
 
         Ok(())

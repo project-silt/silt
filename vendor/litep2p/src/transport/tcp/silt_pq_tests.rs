@@ -87,8 +87,30 @@ impl Node {
     }
 
     fn from_config(keypair: Keypair, config: PqConfig, now_unix: i64) -> Self {
+        Self::build(keypair, config, now_unix, None)
+    }
+
+    /// N1 node with custom strip timers (redial interval, hint hold).
+    fn n1_with_timers(retry_interval: Duration, hint_hold: Duration) -> Self {
+        Self::build(
+            Keypair::generate(),
+            PqConfig::new(PqMode::Hybrid, GENESIS, None),
+            now(),
+            Some((retry_interval, hint_hold)),
+        )
+    }
+
+    fn build(
+        keypair: Keypair,
+        config: PqConfig,
+        now_unix: i64,
+        timers: Option<(Duration, Duration)>,
+    ) -> Self {
         let stats = Arc::clone(&config.stats);
-        let pq = PqState::new_at(Arc::new(config), &keypair, now_unix).unwrap();
+        let mut pq = PqState::new_at(Arc::new(config), &keypair, now_unix).unwrap();
+        if let Some((retry, hold)) = timers {
+            pq.set_strip_timers(retry, hold);
+        }
         Self {
             keypair,
             pq: Some(Arc::new(pq)),
@@ -601,8 +623,9 @@ async fn persistent_stripping_never_yields_noise() {
 async fn rolled_back_peer_is_reached_over_noise_again() {
     init_tracing();
     // `a` learned that `b`'s PeerId is PQ-capable, then `b` rolled back to the old release
-    // (same Ed25519 key, no PQ-TLS). In hybrid mode `a` must reach it again over Noise.
-    let a = Node::n1(PqMode::Hybrid);
+    // (same Ed25519 key, no PQ-TLS). In hybrid mode `a` must reach it again over Noise once
+    // the strip hint has expired (STRIP_HINT_HOLD, 10 min in the node; zero here).
+    let a = Node::n1_with_timers(Duration::from_secs(60), Duration::ZERO);
     let b_new = Node::n1(PqMode::Hybrid);
     let b_old = Node {
         keypair: b_new.keypair.clone(),
@@ -817,4 +840,89 @@ async fn per_peer_link_stats_follow_open_and_close() {
     stats.link_closed(peer, LinkKind::Noise);
     assert!(stats.snapshot().peers.is_empty());
     assert_eq!(stats.snapshot().opened_pq, 1);
+}
+
+/// Dial `address` through a fresh TCP transport owned by `keypair`/`state`, `n` times; return
+/// the events.
+async fn dial_n_times(transport: &mut TcpTransport, address: &Multiaddr, n: usize) -> Vec<TransportEvent> {
+    let mut events = Vec::new();
+    for _ in 0..n {
+        transport.dial(connection_id(), address.clone()).unwrap();
+        let event = tokio::time::timeout(Duration::from_secs(20), transport.next())
+            .await
+            .expect("dial finishes")
+            .unwrap();
+        events.push(event);
+    }
+    events
+}
+
+#[tokio::test]
+async fn stripped_offer_redials_are_rate_limited() {
+    init_tracing();
+    // Worst case for looping: the strip hint is dropped at once (hold 0), so every dial offers
+    // Noise again and gets stripped again. The PQ-only redial still happens at most once per
+    // peer per interval, and no dial ever yields a Noise link.
+    let b = Node::n1(PqMode::Hybrid);
+    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let upstream = tcp.local_addr().unwrap();
+    let b_peer = b.peer();
+    tokio::spawn(async move {
+        loop {
+            let (stream, _) = tcp.accept().await.unwrap();
+            let _ = accept(&b, stream, OPEN_TIMEOUT).await;
+        }
+    });
+    let proxy = stripping_proxy(upstream, usize::MAX).await;
+
+    let keypair = Keypair::generate();
+    let config = PqConfig::new(PqMode::Hybrid, GENESIS, None);
+    let stats = Arc::clone(&config.stats);
+    let (mut transport, _) =
+        TcpTransport::new(handle(&keypair), transport_config(Some(config))).unwrap();
+    // swap in short timers: 60 s redial interval, no hint hold
+    {
+        let state = transport.pq.as_mut().unwrap();
+        Arc::get_mut(state).unwrap().set_strip_timers(Duration::from_secs(60), Duration::ZERO);
+    }
+    let address: Multiaddr = format!("/ip4/127.0.0.1/tcp/{}/p2p/{}", proxy.port(), b_peer)
+        .parse()
+        .unwrap();
+    let events = dial_n_times(&mut transport, &address, 5).await;
+    assert!(events.iter().all(|e| matches!(e, TransportEvent::DialFailure { .. })), "{events:?}");
+    let snapshot = stats.snapshot();
+    assert_eq!(snapshot.opened_noise, 0);
+    assert_eq!(snapshot.pq_retries, 1, "one redial per peer per interval");
+    // dials 1, 2, 3, 4, 5 each saw the strip (hint dropped every time), only dial 1 redialed
+    assert_eq!(stats.refusals(Refusal::PqOfferStripped), 5);
+}
+
+#[tokio::test]
+async fn strip_hint_is_held_against_forget_loops() {
+    init_tracing();
+    // Default timers: after one strip, refusals of the PQ-only offer don't make the node
+    // forget the hint, so later dials stay PQ-only and are never stripped again.
+    let b = Node::n1(PqMode::Hybrid);
+    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let upstream = tcp.local_addr().unwrap();
+    let b_peer = b.peer();
+    tokio::spawn(async move {
+        loop {
+            let (stream, _) = tcp.accept().await.unwrap();
+            let _ = accept(&b, stream, OPEN_TIMEOUT).await;
+        }
+    });
+    let proxy = stripping_proxy(upstream, usize::MAX).await;
+    let keypair = Keypair::generate();
+    let config = PqConfig::new(PqMode::Hybrid, GENESIS, None);
+    let stats = Arc::clone(&config.stats);
+    let (mut transport, _) =
+        TcpTransport::new(handle(&keypair), transport_config(Some(config))).unwrap();
+    let address: Multiaddr = format!("/ip4/127.0.0.1/tcp/{}/p2p/{}", proxy.port(), b_peer)
+        .parse()
+        .unwrap();
+    let _ = dial_n_times(&mut transport, &address, 4).await;
+    assert_eq!(stats.refusals(Refusal::PqOfferStripped), 1);
+    assert_eq!(stats.snapshot().pq_retries, 1);
+    assert_eq!(stats.snapshot().opened_noise, 0);
 }
