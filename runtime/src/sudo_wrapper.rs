@@ -58,7 +58,7 @@ where
         _len: usize,
         _self_implicit: Self::Implicit,
         _inherited_implication: &impl Implication,
-        _source: TransactionSource,
+        source: TransactionSource,
     ) -> ValidateResult<Self::Val, <T as Config>::RuntimeCall> {
         // Ensure the transaction is signed, else we just skip the extension.
         let Some(who) = origin.as_system_origin_signer() else {
@@ -72,6 +72,12 @@ where
         let runtime_call: &crate::RuntimeCall = sp_std::borrow::Borrow::borrow(call);
         if crate::npos::contains_closed(runtime_call) {
             return Err(InvalidTransaction::Call.into());
+        }
+        // rc13 (M1, SH-1): sealed transactions are not part of Silt. The pool refuses a carrier,
+        // bare or in any wrapper, and nothing is charged. In a block it is not refused (the
+        // carrier tests apply one): it is inert, as nothing unshields it.
+        if !matches!(source, TransactionSource::InBlock) && crate::npos::contains_sealed(runtime_call) {
+            return Err(InvalidTransaction::Custom(crate::npos::SHIELD_OFF_CODE).into());
         }
 
         // Check validity of the signer for sudo call

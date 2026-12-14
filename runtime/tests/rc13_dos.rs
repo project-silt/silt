@@ -478,3 +478,106 @@ fn cn1_ordinary_sudo_calls_stay_open() {
         })));
     });
 }
+
+// ---------------------------------------------------------------------------
+// rc13 call table (Lee, Dec 14). M1, SH-1: sealed transactions are not part of Silt.
+// ---------------------------------------------------------------------------
+
+fn shield_root_setters() -> Vec<RuntimeCall> {
+    use pallet_shield::Call;
+    vec![
+        RuntimeCall::MevShield(Call::store_encrypted { encrypted_call: vec![1].try_into().unwrap() }),
+        RuntimeCall::MevShield(Call::set_max_pending_extrinsics_number { value: 1 }),
+        RuntimeCall::MevShield(Call::set_on_initialize_weight { value: 1 }),
+        RuntimeCall::MevShield(Call::set_stored_extrinsic_lifetime { value: 1 }),
+        RuntimeCall::MevShield(Call::set_max_extrinsic_weight { value: 1 }),
+    ]
+}
+
+/// A sealed transfer from `funded()` (nonce 1), as a wallet builds it.
+fn carrier_call() -> RuntimeCall {
+    let inner = funded().sign(
+        RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive {
+            dest: unfunded().account().into(),
+            value: TaoBalance::new(1_000_000_000),
+        }),
+        extra(1),
+    );
+    let (_, tx) = shield(&inner.encode());
+    let mut wire = tx.key_hash.to_vec();
+    wire.extend_from_slice(&(tx.kem_ct.len() as u16).to_le_bytes());
+    wire.extend_from_slice(&tx.kem_ct);
+    wire.extend_from_slice(&tx.nonce);
+    wire.extend_from_slice(&tx.aead_ct);
+    RuntimeCall::MevShield(pallet_shield::Call::submit_encrypted { ciphertext: wire.try_into().unwrap() })
+}
+
+/// A well-formed carrier, signed with a valid short era (8 blocks), so nothing but SH-1 could
+/// refuse it.
+fn well_formed_carrier() -> node_subtensor_runtime::UncheckedExtrinsic {
+    let mut e = extra(0);
+    e.0.4 = check_mortality::CheckMortality::from(Era::mortal(8, 0));
+    funded().sign(carrier_call(), e)
+}
+
+// PROTECTED_REGRESSION: SH-1 sealed transactions or MEV Shield Root setters reachable through sudo, or the stored queue signed; changes require explicit human approval.
+#[test]
+fn sh1_shield_calls_are_refused_by_every_sudo_route_and_the_queue_is_closed() {
+    new_test_ext().execute_with(|| {
+        let mut all = shield_root_setters();
+        all.push(carrier_call());
+        for call in all {
+            for route in sudo_routes(call) {
+                assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
+            }
+        }
+        for call in shield_root_setters() {
+            assert!(!npos::NposCallFilter::contains(&call), "{call:?}");
+            let err = call.clone().dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+            assert_eq!(err.error, frame_system::Error::<Runtime>::CallFiltered.into(), "{call:?}");
+        }
+    });
+}
+
+#[test]
+fn sh1_the_pool_refuses_a_carrier_bare_or_wrapped_and_charges_nothing() {
+    new_test_ext().execute_with(|| {
+        let before = pallet_balances::Pallet::<Runtime>::free_balance(funded().account());
+        for source in [TransactionSource::External, TransactionSource::Local] {
+            assert_eq!(
+                Executive::validate_transaction(source, well_formed_carrier(), System::parent_hash()),
+                Err(InvalidTransaction::Custom(213).into()),
+                "{source:?}"
+            );
+        }
+        let b = |c: RuntimeCall| Box::new(c);
+        let wrapped = [
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::batch { calls: vec![carrier_call()] }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::batch_all { calls: vec![carrier_call()] }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::force_batch { calls: vec![carrier_call()] }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::as_derivative { index: 0, call: b(carrier_call()) }),
+        ];
+        for call in wrapped {
+            assert_eq!(validate_signed(&funded(), call.clone()), Err(InvalidTransaction::Custom(213).into()), "{call:?}");
+        }
+        assert_eq!(pallet_balances::Pallet::<Runtime>::free_balance(funded().account()), before);
+        // An ordinary transfer still goes in.
+        let transfer = RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive {
+            dest: unfunded().account().into(),
+            value: TaoBalance::new(1_000_000_000),
+        });
+        assert!(validate_signed(&funded(), transfer).is_ok());
+    });
+}
+
+#[test]
+fn sh1_in_a_block_the_carrier_is_inert_and_announce_next_key_stays() {
+    new_test_ext().execute_with(|| {
+        let announce = RuntimeCall::MevShield(pallet_shield::Call::announce_next_key { enc_key: None });
+        assert!(npos::NposCallFilter::contains(&announce));
+        assert!(!npos::contains_closed(&announce));
+        // Not refused in a block (other nodes accept the block), but never unshielded.
+        assert!(Executive::validate_transaction(TransactionSource::InBlock, well_formed_carrier(), System::parent_hash()).is_ok());
+        assert!(node_subtensor_runtime::decode_shielded_tx(well_formed_carrier()).is_none());
+    });
+}

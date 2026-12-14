@@ -847,6 +847,13 @@ impl CanCommit<AccountId> for AllowCommitments {
     }
 }
 
+/// Sealed transactions are not part of Silt (rc13 M1, SH-1; `npos::sealed`): the proposer is
+/// never handed a shielded transaction, so nothing is ever unshielded.
+pub fn decode_shielded_tx(uxt: UncheckedExtrinsic) -> Option<ShieldedTransaction> {
+    let _ = uxt;
+    None
+}
+
 /// L2-1: a shielded transaction's content, only if it is a signed extrinsic
 /// ([`hashed_extrinsic::is_signed`]).
 pub fn unshield_signed_tx(
@@ -2156,7 +2163,7 @@ impl_runtime_apis! {
 
     impl stp_shield::ShieldApi<Block> for Runtime {
         fn try_decode_shielded_tx(uxt: <Block as BlockT>::Extrinsic) -> Option<ShieldedTransaction> {
-            hashed_extrinsic::shielded_transaction(uxt)
+            decode_shielded_tx(uxt)
         }
 
         fn is_shielded_using_current_key(key_hash: &[u8; 16]) -> bool {

@@ -616,6 +616,17 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_subtensor::Call::batch_commit_weights { .. }
                     | pallet_subtensor::Call::batch_reveal_weights { .. }
             )
+            // rc13 (M1, SH-1): sealed (MEV Shield) transactions are not part of Silt. The
+            // stored-extrinsic queue and its Root setters are closed here; the carrier,
+            // `submit_encrypted`, is refused by [`contains_sealed`]. `announce_next_key` is a
+            // mandatory inherent and stays.
+            | RuntimeCall::MevShield(
+                pallet_shield::Call::store_encrypted { .. }
+                    | pallet_shield::Call::set_max_pending_extrinsics_number { .. }
+                    | pallet_shield::Call::set_on_initialize_weight { .. }
+                    | pallet_shield::Call::set_stored_extrinsic_lifetime { .. }
+                    | pallet_shield::Call::set_max_extrinsic_weight { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
@@ -634,7 +645,7 @@ pub fn sudo_allowed(inner: Option<&RuntimeCall>) -> bool {
     if System::block_number() >= STEWARD_UNTIL {
         return false;
     }
-    !inner.is_some_and(contains_closed)
+    !inner.is_some_and(|c| contains_closed(c) || contains_sealed(c))
 }
 
 /// The call a sudo call wraps, if any.
@@ -652,7 +663,26 @@ pub fn sudo_inner(call: &pallet_sudo::Call<Runtime>) -> Option<&RuntimeCall> {
 /// multisigs, the scheduler and nested sudo. A wrapper we do not know of is not opened, so a
 /// new wrapper pallet must be added here.
 pub fn contains_closed(call: &RuntimeCall) -> bool {
-    contains_closed_at(call, 0)
+    contains_at(call, 0, &|c| always_closed(c) || not_part_of_silt(c))
+}
+
+/// `InvalidTransaction::Custom` code for a sealed transaction (SH-1): the pool refuses it and
+/// nothing is charged.
+pub const SHIELD_OFF_CODE: u8 = 213;
+
+/// The sealed-transaction carrier, MEV Shield `submit_encrypted`. Sealed transactions are not
+/// part of Silt (rc13 M1, SH-1). The carrier is not in [`always_closed`]: in a block it is
+/// inert (nothing unshields it, `decode_shielded_tx` is `None`), so it is refused only where
+/// that costs nothing: in the pool (`SudoTransactionExtension`, every source but a block, with
+/// [`SHIELD_OFF_CODE`]) and inside sudo ([`sudo_allowed`]).
+pub fn sealed(call: &RuntimeCall) -> bool {
+    matches!(call, RuntimeCall::MevShield(pallet_shield::Call::submit_encrypted { .. }))
+}
+
+/// Whether `call` is, or wraps at any depth, a [`sealed`] carrier. Opens the same wrappers as
+/// [`contains_closed`].
+pub fn contains_sealed(call: &RuntimeCall) -> bool {
+    contains_at(call, 0, &sealed)
 }
 
 /// Contract upload and instantiation are not part of Silt. They are refused inside sudo and
@@ -672,12 +702,12 @@ pub fn not_part_of_silt(call: &RuntimeCall) -> bool {
     )
 }
 
-fn contains_closed_at(call: &RuntimeCall, depth: u32) -> bool {
+fn contains_at(call: &RuntimeCall, depth: u32, closed: &dyn Fn(&RuntimeCall) -> bool) -> bool {
     // Deeper than any honest use: refuse rather than recurse without bound.
-    if depth > 8 || always_closed(call) || not_part_of_silt(call) {
+    if depth > 8 || closed(call) {
         return true;
     }
-    let inner = |c: &RuntimeCall| contains_closed_at(c, depth.saturating_add(1));
+    let inner = |c: &RuntimeCall| contains_at(c, depth.saturating_add(1), closed);
     match call {
         RuntimeCall::Utility(u) => match u {
             pallet_utility::Call::batch { calls }
