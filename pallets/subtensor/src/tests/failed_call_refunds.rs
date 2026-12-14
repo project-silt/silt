@@ -78,8 +78,10 @@ fn failed_transfer_stake_refunds_the_walk_bound() {
             ),
             Error::<Test>::NotEnoughStakeToWithdraw,
         );
+        // rc13 (C2-5): plus the read for whether the sender locks (no lock: no locker count).
         let expected = <Test as Config>::WeightInfo::transfer_stake()
-            .saturating_add(SubtensorModule::staking_hotkeys_walk_actual(&coldkey));
+            .saturating_add(SubtensorModule::staking_hotkeys_walk_actual(&coldkey))
+            .saturating_add(SubtensorModule::locker_room_actual(&coldkey, netuid));
         assert_eq!(actual, expected);
         assert!(actual.all_lt(declared(call)));
         // The same figure a successful exit reports.
@@ -133,7 +135,9 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
                     netuid,
                     oversize,
                 ),
-                <Test as Config>::WeightInfo::transfer_stake_and_hotkey(),
+                // rc13 (C2-5): plus the read for whether the sender locks.
+                <Test as Config>::WeightInfo::transfer_stake_and_hotkey()
+                    .saturating_add(SubtensorModule::locker_room_actual(&coldkey, netuid)),
             ),
         ];
         for (result, base) in cases {

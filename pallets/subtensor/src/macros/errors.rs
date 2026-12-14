@@ -434,5 +434,8 @@ mod errors {
         /// rc13 (C2-3): the serving certificate is longer than 65 bytes (one algorithm byte
         /// and a 64-byte public key).
         CertificateTooLarge,
+        /// rc13 (C2-5): 512 (`MAX_LOCKERS_PER_HOTKEY`) coldkeys already lock to this hotkey
+        /// on this subnet. The hotkey's own coldkey can still lock to it.
+        TooManyLockers,
     }
 }

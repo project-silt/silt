@@ -144,6 +144,11 @@ pub const MAX_SWAP_RECORDS_CLEANED_PER_BLOCK: u32 = 512;
 /// rc13 (C2-7): most coldkeys that may name one hotkey as their auto-stake destination on
 /// one subnet. The list is stored as one value and rewritten in full on every change.
 pub const MAX_AUTO_STAKE_COLDKEYS: u32 = 128;
+/// rc13 (C2-5): most coldkeys that may lock to one hotkey on one subnet. `lock_stake`,
+/// `move_lock` and a locked stake transfer refuse a new locker past it (`TooManyLockers`);
+/// the hotkey's own coldkey may always lock. With the auto-stake cap this keeps a one-subnet
+/// hotkey swap with `keep_stake` under `MAX_HOTKEY_SWAP_ITEMS` (513 + 128 < 1,024).
+pub const MAX_LOCKERS_PER_HOTKEY: u32 = 512;
 /// Most destination `Lock` rows a coldkey swap may scan/purge. Sized so the
 /// declared swap envelope still fits the normal-class `max_extrinsic` after
 /// charging the full per-row admission + re-check + purge + aggregate path

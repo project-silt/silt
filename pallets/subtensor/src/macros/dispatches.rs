@@ -1234,7 +1234,10 @@ mod dispatches {
         #[pallet::call_index(86)]
         #[pallet::weight((
             <T as crate::pallet::Config>::WeightInfo::transfer_stake()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
+                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+                // rc13 (C2-5): a locked transfer to a new locker counts the hotkey's lockers.
+                .saturating_add(Pallet::<T>::locker_room_bound())
+                .saturating_add(T::DbWeight::get().reads(1)),
             DispatchClass::Normal,
             Pays::Yes
         ))]
@@ -1247,6 +1250,7 @@ mod dispatches {
             alpha_amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
+            let locker_room = Self::locker_room_actual(&coldkey, origin_netuid);
             Self::with_actual_weight(
                 Self::do_transfer_stake(
                     origin,
@@ -1257,7 +1261,8 @@ mod dispatches {
                     alpha_amount,
                 ),
                 <T as crate::pallet::Config>::WeightInfo::transfer_stake()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(locker_room),
             )
         }
 
@@ -2023,9 +2028,10 @@ mod dispatches {
         /// * `netuid`: The subnet on which to lock.
         /// * `amount`: The alpha amount to lock.
         #[pallet::call_index(136)]
-        // rc13 (C1-5): as `recycle_alpha`.
+        // rc13 (C1-5): as `recycle_alpha`. rc13 (C2-5): plus the locker cap's count.
         #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::lock_stake()
-            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+            .saturating_add(Pallet::<T>::locker_room_bound()))]
         pub fn lock_stake(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
@@ -2033,12 +2039,17 @@ mod dispatches {
             amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            // Success and failure both report the walk of the actual list.
-            let result = Self::do_lock_stake(&coldkey, netuid, &hotkey, amount);
+            // rc13 (C2-5): at most MAX_LOCKERS_PER_HOTKEY coldkeys lock to one hotkey.
+            let (room_reads, room) = Self::ensure_locker_room(&coldkey, netuid, &hotkey);
+            let result = room
+                .map_err(DispatchError::from)
+                .and_then(|()| Self::do_lock_stake(&coldkey, netuid, &hotkey, amount));
+            // Success and failure both report the work actually done.
             Self::with_actual_weight(
                 result,
                 <T as crate::pallet::Config>::WeightInfo::lock_stake()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(T::DbWeight::get().reads(room_reads)),
             )
         }
 
@@ -2055,14 +2066,25 @@ mod dispatches {
         /// # Errors
         /// * `Error::<T>::NoExistingLock`: If no lock exists for the given coldkey and subnet.
         #[pallet::call_index(137)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::move_lock())]
+        // rc13 (C2-5): plus the destination's locker cap count.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::move_lock()
+            .saturating_add(Pallet::<T>::locker_room_bound()))]
         pub fn move_lock(
             origin: OriginFor<T>,
             destination_hotkey: T::AccountId,
             netuid: NetUid,
-        ) -> DispatchResult {
+        ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            Self::do_move_lock(&coldkey, &destination_hotkey, netuid)
+            let (room_reads, room) =
+                Self::ensure_locker_room(&coldkey, netuid, &destination_hotkey);
+            let result = room
+                .map_err(DispatchError::from)
+                .and_then(|()| Self::do_move_lock(&coldkey, &destination_hotkey, netuid));
+            Self::with_actual_weight(
+                result,
+                <T as crate::pallet::Config>::WeightInfo::move_lock()
+                    .saturating_add(T::DbWeight::get().reads(room_reads)),
+            )
         }
 
         /// Sets or clears the caller's perpetual lock flag for a subnet.
@@ -2191,7 +2213,10 @@ mod dispatches {
         #[pallet::call_index(143)]
         #[pallet::weight((
             <T as crate::pallet::Config>::WeightInfo::transfer_stake_and_hotkey()
-                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()),
+                .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound())
+                // rc13 (C2-5): a locked transfer to a new locker counts the hotkey's lockers.
+                .saturating_add(Pallet::<T>::locker_room_bound())
+                .saturating_add(T::DbWeight::get().reads(1)),
             DispatchClass::Normal,
             Pays::Yes
         ))]
@@ -2205,6 +2230,7 @@ mod dispatches {
             alpha_amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
+            let locker_room = Self::locker_room_actual(&coldkey, origin_netuid);
             Self::with_actual_weight(
                 Self::do_transfer_stake_and_hotkey(
                     origin,
@@ -2216,7 +2242,8 @@ mod dispatches {
                     alpha_amount,
                 ),
                 <T as crate::pallet::Config>::WeightInfo::transfer_stake_and_hotkey()
-                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey))
+                    .saturating_add(locker_room),
             )
         }
 

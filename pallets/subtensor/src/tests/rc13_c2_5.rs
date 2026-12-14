@@ -191,3 +191,88 @@ fn rc13_load_swap_100k_positions() {
         println!("C2-5 100k positions: swap ok={ok} in {:?}", t.elapsed());
     });
 }
+
+/// Fills `hotkey`'s locker list on `netuid` with `n` other coldkeys (index rows only, as a
+/// lock would leave them).
+fn fill_lockers(netuid: NetUid, hotkey: U256, n: u64) {
+    for i in 0..n {
+        LockingColdkeys::<Test>::insert((netuid, hotkey, U256::from(200_000 + i)), ());
+    }
+}
+
+fn lock(coldkey: U256, hotkey: U256, netuid: NetUid) -> sp_runtime::DispatchResult {
+    SubtensorModule::lock_stake(RuntimeOrigin::signed(coldkey), hotkey, netuid, 1_000u64.into())
+        .map(|_| ())
+        .map_err(|e| e.error)
+}
+
+// C2-5 (W7 ruling A): at most 512 coldkeys lock to one hotkey on one subnet, through
+// lock_stake, move_lock or a locked stake transfer; the hotkey's own coldkey can always lock.
+#[test]
+fn c2_5_lockers_per_hotkey_are_capped_at_512() {
+    new_test_ext(1).execute_with(|| {
+        let netuid = NetUid::from(1);
+        let (owner, hotkey) = (U256::from(1), U256::from(2));
+        let (other_owner, other_hotkey) = (U256::from(4), U256::from(5));
+        add_network(netuid, 13, 0);
+        register_ok_neuron(netuid, hotkey, owner, 0);
+        register_ok_neuron(netuid, other_hotkey, other_owner, 1);
+        let (late, mover, recipient) = (U256::from(900), U256::from(901), U256::from(902));
+        for coldkey in [owner, late, mover, U256::from(903)] {
+            SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
+                &hotkey, &coldkey, netuid, 1_000_000u64.into(),
+            );
+        }
+        // One place left: a new locker takes it.
+        fill_lockers(netuid, hotkey, 510);
+        assert_ok!(lock(late, hotkey, netuid));
+        assert_eq!(
+            LockingColdkeys::<Test>::iter_key_prefix((netuid, hotkey)).count(),
+            crate::MAX_LOCKERS_PER_HOTKEY as usize - 1
+        );
+        LockingColdkeys::<Test>::insert((netuid, hotkey, U256::from(299_999)), ());
+        // Full: a new coldkey is refused, an existing locker can top up.
+        assert_eq!(lock(U256::from(903), hotkey, netuid), Err(Error::<Test>::TooManyLockers.into()));
+        assert_ok!(lock(late, hotkey, netuid));
+        // The hotkey's own coldkey can always lock.
+        assert_ok!(lock(owner, hotkey, netuid));
+        // move_lock to a full hotkey is refused.
+        assert_ok!(lock(mover, other_hotkey, netuid));
+        assert_eq!(
+            SubtensorModule::move_lock(RuntimeOrigin::signed(mover), hotkey, netuid)
+                .map(|_| ())
+                .map_err(|e| sp_runtime::DispatchErrorWithPostInfo::<frame_support::dispatch::PostDispatchInfo>::from(e).error),
+            Err(Error::<Test>::TooManyLockers.into())
+        );
+        // Locked alpha that would make a new locker of a full hotkey is refused.
+        SubtensorModule::set_accept_locked_alpha(&recipient, true);
+        assert_eq!(
+            SubtensorModule::transfer_lock(&owner, &recipient, &hotkey, netuid, 1_000_000u64.into()),
+            Err(Error::<Test>::TooManyLockers.into())
+        );
+    });
+}
+
+// C2-5: with lockers capped (512 plus the owner) and auto-stakers capped (128), a
+// one-subnet swap with keep_stake always fits under MAX_HOTKEY_SWAP_ITEMS.
+#[test]
+fn c2_5_one_subnet_keep_stake_swap_fits_full_caps() {
+    new_test_ext(1).execute_with(|| {
+        let netuid = NetUid::from(1);
+        let (coldkey, old_hotkey, new_hotkey) = (U256::from(1), U256::from(2), U256::from(3));
+        swap_setup(netuid, coldkey, old_hotkey);
+        fill_lockers(netuid, old_hotkey, u64::from(crate::MAX_LOCKERS_PER_HOTKEY));
+        LockingColdkeys::<Test>::insert((netuid, old_hotkey, coldkey), ());
+        let stakers: Vec<U256> = (0..crate::MAX_AUTO_STAKE_COLDKEYS)
+            .map(|i| U256::from(300_000 + u64::from(i)))
+            .collect();
+        AutoStakeDestinationColdkeys::<Test>::insert(old_hotkey, netuid, stakers);
+        assert_ok!(SubtensorModule::do_swap_hotkey(
+            RuntimeOrigin::signed(coldkey),
+            &old_hotkey,
+            &new_hotkey,
+            Some(netuid),
+            true,
+        ));
+    });
+}
