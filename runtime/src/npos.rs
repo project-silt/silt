@@ -595,6 +595,11 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_utility::Call::with_weight { .. }
                     | pallet_utility::Call::if_else { .. }
             )
+            // SM-1: safe mode is never entered. It would filter calls block production
+            // needs, and leaving it needs a block. force_exit stays open.
+            | RuntimeCall::SafeMode(
+                pallet_safe_mode::Call::force_enter { .. } | pallet_safe_mode::Call::force_extend { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }

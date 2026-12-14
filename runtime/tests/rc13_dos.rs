@@ -254,3 +254,61 @@ fn ct1_root_can_upload_and_instantiate() {
         }
     });
 }
+
+// ------------------------------------------------------------------------------- SM-1
+
+fn consensus_calls() -> Vec<RuntimeCall> {
+    vec![
+        RuntimeCall::Timestamp(pallet_timestamp::Call::set { now: 1 }),
+        RuntimeCall::Seats(pallet_silt_seats::Call::note_finality {
+            cert: sp_silt_consensus::FinalityCertificate {
+                set_id: 0,
+                round: 1,
+                target_hash: Default::default(),
+                target_number: 1,
+                precommits: vec![],
+            },
+        }),
+        RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat {}),
+        RuntimeCall::MevShield(pallet_shield::Call::announce_next_key { enc_key: None }),
+        RuntimeCall::Drand(pallet_drand::Call::write_pulse {
+            pulses_payload: pallet_drand::types::PulsesPayload {
+                block_number: 1,
+                pulses: vec![],
+                public: sp_runtime::MultiSigner::Ed25519([1u8; 32].into()),
+            },
+            signature: None,
+        }),
+    ]
+}
+
+#[test]
+fn sm1_safe_mode_keeps_every_consensus_call_and_inherent() {
+    new_test_ext().execute_with(|| {
+        pallet_safe_mode::EnteredUntil::<Runtime>::put(1_000);
+        for call in consensus_calls() {
+            assert!(
+                <Runtime as frame_system::Config>::BaseCallFilter::contains(&call),
+                "{call:?} is filtered in safe mode"
+            );
+        }
+    });
+}
+
+#[test]
+fn sm1_safe_mode_cannot_be_force_entered_or_extended() {
+    new_test_ext().execute_with(|| {
+        for call in [
+            pallet_safe_mode::Call::<Runtime>::force_enter {},
+            pallet_safe_mode::Call::<Runtime>::force_extend {},
+        ] {
+            let call = RuntimeCall::SafeMode(call);
+            assert!(npos::contains_closed(&call), "{call:?}");
+            let sudo = RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: Box::new(call.clone()) });
+            assert!(!npos::NposCallFilter::contains(&sudo), "{call:?}");
+        }
+        // Leaving safe mode stays possible.
+        let exit = RuntimeCall::SafeMode(pallet_safe_mode::Call::force_exit {});
+        assert!(!npos::contains_closed(&exit));
+    });
+}

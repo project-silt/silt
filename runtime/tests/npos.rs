@@ -1262,3 +1262,95 @@ fn the_count_drops_straight_to_1_below_4_candidates() {
         assert_eq!(pallet_staking::ValidatorCount::<Runtime>::get(), 1);
     });
 }
+
+// ---------------------------------------------------------------- SM-1 (rc13, W7 Dec 14)
+
+/// Produce the next led block with its inherents applied as real bare extrinsics through
+/// `Executive::apply_extrinsic`: the timestamp, then `Seats.note_finality` for the previous
+/// block, signed by `signers`. This is the path a block author's inherents take.
+fn produce_led_with_finality_inherent(signers: &[(SeatId, KeyGen, &Signer)]) {
+    use node_subtensor_runtime::UncheckedExtrinsic;
+    let n = System::block_number() + 1;
+    let mut slot = pallet_silt_seats::CurrentSlot::<Runtime>::get().max(S0) + 1;
+    let (seat, key_gen, _) = loop {
+        if let Some(l) = Seats::slot_leader(slot) {
+            break l;
+        }
+        slot += 1;
+        assert!(slot < S0 + 10_000_000, "no slot has a leader");
+    };
+    let digest = sp_runtime::Digest { logs: vec![SiltPreDigest { slot, seat, key_gen }.to_digest_item()] };
+    Executive::initialize_block(&Header::new(n, Default::default(), Default::default(), System::parent_hash(), digest));
+    let apply = |call: RuntimeCall| {
+        let r = Executive::apply_extrinsic(UncheckedExtrinsic::new_bare(call.clone()));
+        assert!(matches!(r, Ok(Ok(()))), "inherent {call:?} failed: {r:?}");
+    };
+    apply(RuntimeCall::Timestamp(pallet_timestamp::Call::set { now: slot * SLOT_DURATION }));
+    let set = pallet_silt_seats::CurrentSetId::<Runtime>::get();
+    let members = pallet_silt_seats::Committee::<Runtime>::get(set).expect("current set");
+    let target = n - 1;
+    let hash = System::block_hash(target);
+    let genesis = pallet_silt_seats::GenesisHash::<Runtime>::get();
+    let payload =
+        sp_silt_consensus::vote_payload(&genesis, set, 1, &sp_silt_consensus::VoteMessage::Precommit(hash, target));
+    let precommits = members
+        .iter()
+        .filter_map(|(seat, kg)| signers.iter().find(|(s, g, _)| s == seat && g == kg))
+        .map(|(seat, _, signer)| sp_silt_consensus::CertPrecommit {
+            seat: *seat,
+            target_hash: hash,
+            target_number: target,
+            signature: signer.sign(sp_silt_consensus::context::FINALITY_VOTE, &payload),
+        })
+        .collect();
+    let cert = sp_silt_consensus::FinalityCertificate { set_id: set, round: 1, target_hash: hash, target_number: target, precommits };
+    apply(RuntimeCall::Seats(pallet_silt_seats::Call::note_finality { cert }));
+    Executive::finalize_block();
+    assert_eq!(pallet_silt_seats::LastNoted::<Runtime>::get().0, target);
+}
+
+#[test]
+fn sm1_in_safe_mode_blocks_finality_check_ins_reports_and_redraws_go_on() {
+    // SM-1: safe mode filtered the mandatory Seats.note_finality inherent, so a chain in
+    // safe mode would stop at its next finality certificate. Entered here by writing the
+    // storage (force_enter is closed in rc13).
+    ext().execute_with(|| {
+        run_to(1);
+        let one = dev_signer("//One");
+        let seat = pallet_silt_seats::SeatOf::<Runtime>::get(alice()).unwrap();
+        let signers = [(seat, 0, &one)];
+        produce_led();
+        pallet_safe_mode::EnteredUntil::<Runtime>::put(System::block_number() + 100_000);
+        let block = System::block_number();
+        // A full session of blocks, each carrying a finality certificate as an inherent.
+        let session = Session::current_index();
+        while Session::current_index() == session {
+            produce_led_with_finality_inherent(&signers);
+        }
+        assert!(System::block_number() >= block + 2, "blocks continue in safe mode");
+        assert!(pallet_safe_mode::EnteredUntil::<Runtime>::get().is_some(), "still in safe mode");
+        // Check-ins and emergency redraws pass the filter; these fail on their own checks.
+        let sig = Box::new(one.sign(sp_silt_consensus::context::FINALITY_VOTE, &b"not a real message"[..]));
+        let filtered: sp_runtime::DispatchError = frame_system::Error::<Runtime>::CallFiltered.into();
+        for call in [
+            pallet_silt_seats::Call::check_in { seat, window: 0, key_gen: 0, signature: sig.clone() },
+            pallet_silt_seats::Call::emergency_redraw {
+                msg: sp_silt_consensus::EmergencyRedraw { nonce: 0, finalized_number: 0, finalized_hash: H256::zero() },
+                signature: sig,
+            },
+        ] {
+            let call = RuntimeCall::Seats(call);
+            if let Err(err) = call.clone().dispatch(RuntimeOrigin::none()) {
+                assert_ne!(err.error, filtered, "{call:?} is filtered in safe mode");
+            }
+        }
+        // An equivocation report is included, and blocks and finality still go on (R-H1).
+        report_double_seal(seat, &one);
+        let block = System::block_number();
+        let session = Session::current_index();
+        while Session::current_index() == session {
+            produce_led_with_finality_inherent(&signers);
+        }
+        assert!(System::block_number() > block);
+    });
+}

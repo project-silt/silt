@@ -545,8 +545,13 @@ impl Contains<RuntimeCall> for SafeModeWhitelistedCalls {
                         | pallet_subtensor::Call::serve_axon { .. }
                 )
                 | RuntimeCall::Commitments(pallet_commitments::Call::set_commitment { .. })
-                // The genesis validator can always give up its guaranteed seat (P-1).
-                | RuntimeCall::Seats(pallet_silt_seats::Call::end_guaranteed_seat { .. })
+                // SM-1: every Seats call (block production and finality: the mandatory
+                // note_finality inherent, check-ins, equivocation reports; and P-1, the genesis
+                // validator giving up its guaranteed seat), the shield-key inherent and drand
+                // pulses. A filtered mandatory inherent would stop the chain.
+                | RuntimeCall::Seats(_)
+                | RuntimeCall::MevShield(pallet_shield::Call::announce_next_key { .. })
+                | RuntimeCall::Drand(pallet_drand::Call::write_pulse { .. })
         )
     }
 }
