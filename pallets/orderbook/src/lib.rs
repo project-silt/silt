@@ -264,7 +264,9 @@ pub mod pallet {
         /// What is left rests on the book, unless it is too small to trade or `on_limit`
         /// says otherwise, in which case it is refunded.
         #[pallet::call_index(0)]
-        #[pallet::weight(T::WeightInfo::place_offer(T::MaxCrossingsPerCall::get()))]
+        // rc13 (C1-5): a sell from staked alpha also walks the seller's staking hotkeys.
+        #[pallet::weight(T::WeightInfo::place_offer(T::MaxCrossingsPerCall::get())
+            .saturating_add(Pallet::<T>::unstake_walk_bound(from_hotkey.is_some())))]
         #[allow(clippy::too_many_arguments)]
         pub fn place_offer(
             origin: OriginFor<T>,
@@ -277,6 +279,11 @@ pub mod pallet {
             on_limit: OnLimit,
         ) -> DispatchResultWithPostInfo {
             let who = ensure_signed(origin)?;
+            let walk = if from_hotkey.is_some() {
+                T::AlphaLedger::unstake_walk_actual(&who)
+            } else {
+                Weight::zero()
+            };
             let crossings = Self::do_place_offer(
                 &who,
                 netuid,
@@ -287,7 +294,7 @@ pub mod pallet {
                 from_hotkey,
                 on_limit,
             )?;
-            Ok(Some(T::WeightInfo::place_offer(crossings)).into())
+            Ok(Some(T::WeightInfo::place_offer(crossings).saturating_add(walk)).into())
         }
 
         /// Change an open offer's amount and price (Stellar's manage-offer).
@@ -417,6 +424,15 @@ pub fn crosses(taker_side: Side, taker: &Price, maker: &Price) -> bool {
 }
 
 impl<T: Config> Pallet<T> {
+    /// rc13 (C1-5): up-front weight of the staking-hotkey walk of a sell from staked alpha.
+    pub fn unstake_walk_bound(selling_staked: bool) -> Weight {
+        if selling_staked {
+            T::AlphaLedger::unstake_walk_bound()
+        } else {
+            Weight::zero()
+        }
+    }
+
     fn next_sequence() -> Result<u64, DispatchError> {
         NextOfferId::<T>::try_mutate(|next| {
             let id = *next;

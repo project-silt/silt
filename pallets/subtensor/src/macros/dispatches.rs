@@ -1317,14 +1317,24 @@ mod dispatches {
         /// # Events
         /// Emits a `TokensRecycled` event on success.
         #[pallet::call_index(101)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::recycle_alpha())]
+        // rc13 (C1-5): the call walks the coldkey's staking hotkeys (lock availability);
+        // charged at the bound up front and refunded to the actual list after dispatch.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::recycle_alpha()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
         pub fn recycle_alpha(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             amount: AlphaBalance,
             netuid: NetUid,
-        ) -> DispatchResult {
-            Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ())
+        ) -> DispatchResultWithPostInfo {
+            let coldkey = ensure_signed(origin.clone())?;
+            // A failure keeps the declared bound.
+            Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ())?;
+            Ok(Some(
+                <T as crate::pallet::Config>::WeightInfo::recycle_alpha()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
+            .into())
         }
 
         /// Burns alpha from a cold/hot key pair without reducing `AlphaOut`
@@ -1338,14 +1348,23 @@ mod dispatches {
         /// # Events
         /// Emits a `TokensBurned` event on success.
         #[pallet::call_index(102)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::burn_alpha())]
+        // rc13 (C1-5): as `recycle_alpha`.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::burn_alpha()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
         pub fn burn_alpha(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             amount: AlphaBalance,
             netuid: NetUid,
-        ) -> DispatchResult {
-            Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ())
+        ) -> DispatchResultWithPostInfo {
+            let coldkey = ensure_signed(origin.clone())?;
+            // A failure keeps the declared bound.
+            Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ())?;
+            Ok(Some(
+                <T as crate::pallet::Config>::WeightInfo::burn_alpha()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
+            .into())
         }
 
         /// Sets the pending childkey cooldown (in blocks). Root only.
@@ -2004,15 +2023,23 @@ mod dispatches {
         /// * `netuid`: The subnet on which to lock.
         /// * `amount`: The alpha amount to lock.
         #[pallet::call_index(136)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::lock_stake())]
+        // rc13 (C1-5): as `recycle_alpha`.
+        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::lock_stake()
+            .saturating_add(Pallet::<T>::staking_hotkeys_walk_bound()))]
         pub fn lock_stake(
             origin: OriginFor<T>,
             hotkey: T::AccountId,
             netuid: NetUid,
             amount: AlphaBalance,
-        ) -> DispatchResult {
+        ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            Self::do_lock_stake(&coldkey, netuid, &hotkey, amount)
+            // A failure keeps the declared bound.
+            Self::do_lock_stake(&coldkey, netuid, &hotkey, amount)?;
+            Ok(Some(
+                <T as crate::pallet::Config>::WeightInfo::lock_stake()
+                    .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
+            )
+            .into())
         }
 
         /// Moves an existing lock for a coldkey on a subnet from one hotkey to another.

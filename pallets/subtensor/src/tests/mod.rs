@@ -52,6 +52,7 @@ mod uids;
 mod voting_power;
 mod weights;
 mod rc13_c1_2;
+mod rc13_c1_5;
 mod rc13_c2_2;
 mod rc13_c2_3;
 mod rc13_c2_5;

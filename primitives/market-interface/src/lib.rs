@@ -124,6 +124,18 @@ pub trait AlphaLedger<AccountId> {
     /// Whether alpha on `netuid` can be traded now: the subnet exists (it is not
     /// root) and its subtoken is enabled.
     fn subnet_tradable(netuid: NetUid) -> bool;
+
+    /// rc13 (C1-5): the most weight `unstake_to_free` adds for walking a coldkey's staking
+    /// hotkeys (lock availability). Charged up front by a sell offer that unstakes.
+    fn unstake_walk_bound() -> Weight {
+        Weight::zero()
+    }
+
+    /// rc13 (C1-5): the weight of that walk for `coldkey`'s actual list, charged after
+    /// dispatch in place of [`Self::unstake_walk_bound`].
+    fn unstake_walk_actual(_coldkey: &AccountId) -> Weight {
+        Weight::zero()
+    }
 }
 
 // Silt (Dec 10): the `AlphaPriceOracle` trait is removed. No consensus, emission, reward,

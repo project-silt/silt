@@ -226,3 +226,26 @@ fn rc13_conviction_ownership_change_is_switched_off() {
         assert_eq!(pallet_subtensor::SubnetOwnerHotkey::<Runtime>::get(netuid), old_hk);
     });
 }
+
+// C1-5: a sell offer funded from stake walks the seller's staking hotkeys (lock availability),
+// so it declares that walk's bound; offers from free alpha don't.
+#[test]
+fn rc13_place_offer_from_stake_declares_the_staking_hotkeys_walk() {
+    use frame_support::dispatch::GetDispatchInfo;
+    let offer = |from_hotkey: Option<AccountId32>| {
+        RuntimeCall::OrderBook(pallet_silt_orderbook::Call::place_offer {
+            netuid: NetUid::from(1u16),
+            side: silt_market_interface::Side::Sell,
+            amount: 1,
+            price: silt_market_interface::Price { n: 1, d: 1 },
+            stake_to: None,
+            from_hotkey,
+            on_limit: pallet_silt_orderbook::OnLimit::Rest,
+        })
+        .get_dispatch_info()
+        .call_weight
+    };
+    let walk = pallet_subtensor::Pallet::<Runtime>::staking_hotkeys_walk_bound();
+    assert!(walk.ref_time() > 0);
+    assert_eq!(offer(Some(acct(2))), offer(None).saturating_add(walk));
+}
