@@ -57,5 +57,6 @@ mod rc13_c2_2;
 mod rc13_c2_3;
 mod rc13_c2_5;
 mod rc13_c2_7;
+mod rc13_c2_8;
 mod rc13_free1;
 mod rc13_immunity;

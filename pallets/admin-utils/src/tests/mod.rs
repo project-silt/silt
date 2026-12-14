@@ -2142,6 +2142,7 @@ fn test_set_sn_owner_hotkey_owner() {
 
         let owner = U256::from(10);
         pallet_subtensor::SubnetOwner::<Test>::insert(netuid, owner);
+        pallet_subtensor::Owner::<Test>::insert(hotkey, owner);
 
         // Non-owner and non-root cannot set the sn owner hotkey
         assert_eq!(

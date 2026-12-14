@@ -458,10 +458,19 @@ impl<T: Config> Pallet<T> {
         hotkey: &T::AccountId,
     ) -> DispatchResult {
         // Ensure the caller is either root or subnet owner.
-        Self::ensure_subnet_owner_or_root(origin, netuid)?;
+        let maybe_owner = Self::ensure_subnet_owner_or_root(origin, netuid)?;
 
         // Ensure that the subnet exists.
         ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
+
+        // Silt C2-8: the owner may only name a hotkey its own coldkey owns. Coinbase burns
+        // the owner hotkey's miner reward, so naming someone else's hotkey would burn theirs.
+        if let Some(owner) = maybe_owner.as_ref() {
+            ensure!(
+                Self::coldkey_owns_hotkey(owner, hotkey),
+                Error::<T>::NonAssociatedColdKey
+            );
+        }
 
         // Rate limit: 1 call per week
         ensure!(

@@ -497,7 +497,7 @@ fn coldkey_swap_after_owner_hotkey_change_keeps_the_subnet() {
             &owner, netuid, &hotkey, locked
         ));
         assert_ok!(SubtensorModule::do_set_sn_owner_hotkey(
-            RuntimeOrigin::signed(owner),
+            RuntimeOrigin::root(),
             netuid,
             &hotkey,
         ));
