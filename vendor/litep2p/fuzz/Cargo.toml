@@ -1,5 +1,6 @@
 # Silt N1 fuzz target for the PQ handshake parser (silt/PQNET-N1.md).
-# Run (nightly + cargo-fuzz): cd vendor/litep2p/fuzz && cargo +nightly fuzz run silt_pq_certificate
+# Run (nightly + cargo-fuzz): cp Cargo.lock vendor/litep2p/fuzz/ && cd vendor/litep2p/fuzz && cargo +nightly fuzz run silt_pq_certificate
+# (seed the lock from the workspace: a fresh resolution picks a yanked core2)
 [package]
 name = "litep2p-silt-pq-fuzz"
 version = "0.0.0"
@@ -22,3 +23,7 @@ bench = false
 
 [workspace]
 members = ["."]
+
+# Silt: the same OpenSSL as the node (signed 3.5.10 tarball, silt/openssl/README.md).
+[patch.crates-io]
+openssl-src = { path = "../../openssl-src" }
