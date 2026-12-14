@@ -65,8 +65,8 @@ Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book
 
 ### Archive: Silt v1
 
-- [Archive: Silt v1](https://siltnetwork.org/docs/archive-v1.html): mining and v1 pages kept for reference.
-- [Mine SILT (archive)](https://siltnetwork.org/docs/join.html): how mining worked on the v1 chain.
+- [The first Silt chain](https://siltnetwork.org/docs/archive-v1.html): mining pages, node notes and older tools for the first Silt chain.
+- [Mine SILT](https://siltnetwork.org/docs/join.html): how to mine on the first Silt chain until staking takes over.
 - [v1 node notes](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
 - [siltcli for Silt v1](https://siltnetwork.org/docs/siltcli.html): the founding command-line tool.
 - [Wallet 3 and v1 accounts](https://siltnetwork.org/docs/archive-wallet-3.html): moving a v1 account to the new wallet.
