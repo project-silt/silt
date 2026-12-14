@@ -212,7 +212,7 @@
 <li>Fees are SILT only. An account that holds only alpha needs a little SILT before it can transact.</li>
 </ul>
 <p><strong>Who earns new SILT.</strong> All new SILT goes to the chain validators and nominators who secure the chain, shared by stake. <a href="tokenomics.html">SILT supply and rewards</a></p>
-<p><strong>To be confirmed:</strong> final fee constants. The length fee is 0.5 grains per byte, and the weight fee for the call and the post-quantum signature check is much larger, so an ML-DSA-65 transfer of about 5.5 KB costs far more than its length alone suggests, though still well under 0.001 SILT. Always quote with <code>payment_queryInfo</code> instead of hard-coding.</p>
+<p><strong>To be confirmed:</strong> final fee constants. On the testnet in December 2026, an ordinary transfer (<code>transfer_keep_alive</code>, ML-DSA-65, 5,482 bytes) cost 332,352 grains, about 0.00033 SILT. About 2,700 grains of that is the length fee; the rest is the weight fee for the call and the signature check. A sender's first transfer cost the same. This can change with a runtime upgrade, so always quote with <code>payment_queryInfo</code> instead of hard-coding.</p>
 <h2 id="the-existential-deposit">The existential deposit</h2>
 <p><strong>The existential deposit (ED) is 500 grains (0.0000005 SILT).</strong> An account whose total balance falls below it loses the remainder. (A fixed account that has signed before keeps its nonce record.)</p>
 <ul>

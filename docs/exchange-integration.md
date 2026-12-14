@@ -141,7 +141,7 @@ Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any trans
 
 **Who earns new SILT.** All new SILT goes to the chain validators and nominators who secure the chain, shared by stake. [SILT supply and rewards](tokenomics.md)
 
-**To be confirmed:** final fee constants. The length fee is 0.5 grains per byte, and the weight fee for the call and the post-quantum signature check is much larger, so an ML-DSA-65 transfer of about 5.5 KB costs far more than its length alone suggests, though still well under 0.001 SILT. Always quote with `payment_queryInfo` instead of hard-coding.
+**To be confirmed:** final fee constants. On the testnet in December 2026, an ordinary transfer (`transfer_keep_alive`, ML-DSA-65, 5,482 bytes) cost 332,352 grains, about 0.00033 SILT. About 2,700 grains of that is the length fee; the rest is the weight fee for the call and the signature check. A sender's first transfer cost the same. This can change with a runtime upgrade, so always quote with `payment_queryInfo` instead of hard-coding.
 
 ## The existential deposit
 
