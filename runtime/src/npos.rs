@@ -671,6 +671,15 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_scheduler::Call::schedule_after { .. }
                     | pallet_scheduler::Call::schedule_named_after { .. }
             )
+            // rc13 (R5): Root trust holes no Silt procedure uses: spending or minting anyone's
+            // SILT, or moving the issuance the cap reads (C1-10). Not part of Silt.
+            // `sudo_unchecked_weight` and `set_heap_pages` stay for now.
+            | RuntimeCall::Sudo(pallet_sudo::Call::sudo_as { .. })
+            | RuntimeCall::Balances(
+                pallet_balances::Call::force_transfer { .. }
+                    | pallet_balances::Call::force_set_balance { .. }
+                    | pallet_balances::Call::force_adjust_total_issuance { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
@@ -784,6 +793,10 @@ fn contains_at(call: &RuntimeCall, depth: u32, closed: &dyn Fn(&RuntimeCall) -> 
 pub struct NposCallFilter;
 impl Contains<RuntimeCall> for NposCallFilter {
     fn contains(call: &RuntimeCall) -> bool {
+        // A closed call is closed whatever it is, a sudo call included (rc13 R5: `sudo_as`).
+        if always_closed(call) {
+            return false;
+        }
         // Sudo reached through a multisig, proxy or batch (the stewards' multisig calls it
         // this way) gets the same limits as a direct sudo transaction.
         if let RuntimeCall::Sudo(sudo_call) = call {

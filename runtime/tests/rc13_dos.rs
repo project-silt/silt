@@ -824,3 +824,54 @@ fn r4_preimages_and_scheduling_are_not_part_of_silt() {
         assert!(!npos::contains_closed(&cancel));
     });
 }
+
+#[test]
+fn r5_root_trust_holes_are_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        use pallet_balances::Call as B;
+        let who = || sp_runtime::MultiAddress::Id(unfunded().account());
+        let calls = [
+            RuntimeCall::Balances(B::force_transfer { source: who(), dest: who(), value: TaoBalance::new(1) }),
+            RuntimeCall::Balances(B::force_set_balance { who: who(), new_free: TaoBalance::new(1) }),
+            RuntimeCall::Balances(B::force_adjust_total_issuance {
+                direction: pallet_balances::AdjustmentDirection::Increase,
+                delta: TaoBalance::new(1),
+            }),
+        ];
+        for call in calls {
+            assert_closed(call, every_sudo_route);
+        }
+    });
+}
+
+// PROTECTED_REGRESSION: R5 sudo_as lets the sudo key act as any account; changes require explicit human approval.
+#[test]
+fn r5_sudo_as_is_refused_by_every_route() {
+    new_test_ext().execute_with(|| {
+        let remark = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
+        let sudo_as = RuntimeCall::Sudo(pallet_sudo::Call::sudo_as {
+            who: sp_runtime::MultiAddress::Id(unfunded().account()),
+            call: Box::new(remark.clone()),
+        });
+        // The filter fix: the sudo call itself is checked, not only what it carries.
+        assert!(!npos::NposCallFilter::contains(&sudo_as));
+        let err = sudo_as.clone().dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+        assert_eq!(err.error, frame_system::Error::<Runtime>::CallFiltered.into());
+        assert!(validate_signed(&funded(), sudo_as.clone()).is_err());
+        let mut carried = wrappers(sudo_as.clone());
+        carried.extend(safe_wrappers(sudo_as.clone()));
+        for w in carried {
+            assert!(npos::contains_closed(&w), "{w:?}");
+        }
+        for route in every_sudo_route(sudo_as) {
+            assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
+        }
+        // Sudo itself stays until day 90, and so (held) does sudo_unchecked_weight.
+        let b = |c: RuntimeCall| Box::new(c);
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(remark.clone()) })));
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo_unchecked_weight {
+            call: b(remark),
+            weight: frame_support::weights::Weight::zero(),
+        })));
+    });
+}
