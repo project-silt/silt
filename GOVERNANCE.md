@@ -2,6 +2,8 @@
 
 **The short answer.** For about the first 90 days of Silt, the steward keys can upgrade the chain. Today the founder holds all of them. At block 2,592,000 that power switches off by itself, for good. After that, nobody can push a change onto the chain. Every fix or new feature is a new release of the node software, and each operator decides whether to install it. That is how Bitcoin works. There is no foundation, no treasury and no token vote. Separately, Silt starts with one validator, run by the founder, and more validators join through staking elections over time. **In short: governance is decentralized after about 90 days, and chain security spreads as more validators are elected.**
 
+**The founder's guaranteed seat.** The founder's chain validator keeps one seat at launch, without needing to win an election. It has one vote like any other. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can give it up at any time and can't take it back.
+
 ## Key facts
 
 | Question | Answer |

@@ -39,7 +39,7 @@ On **Portfolio**, hover over the SILT row and press **Unstake**, then **Unstake*
 
 ## When you start earning
 
-Rewards are counted in daily rounds (24 hours each) and reach you when someone sends that round's payout. Anyone can do it with **Pay out rewards** in the wallet, which looks at the last 14 rounds. A round not paid out within 84 rounds is lost. Your stake counts from the next round. If you stake in the last 4 hours of a round, it counts from the round after that.
+Rewards are counted in daily rounds (24 hours each) and paid out every day. You don't need to claim them. Your stake counts from the next round. If you stake in the last 4 hours of a round, it counts from the round after that.
 
 People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, the part you unstaked earns nothing for that round. [How staking works](silt-consensus.md)
 

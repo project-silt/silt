@@ -83,6 +83,8 @@ These are the places where Silt relies on people instead of rules. Each one is l
 
 **The founder's power ends quickly by design.** Every special power below either expires at a fixed block or can only do one narrow thing. After about 90 days of Silt, nobody, including the founder, can change the rules on the chain. [Governance: who controls Silt's future?](../GOVERNANCE.md)
 
+**The founder's guaranteed seat.** The founder's chain validator keeps one seat at launch, without needing to win an election. It has one vote like any other. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can give it up at any time and can't take it back.
+
 **Steward keys (sudo): can change the rules; switch off by themselves after about 90 days.**
 
 Silt has a sudo key, which can make any change to the chain, including runtime upgrades. It is a multisig of three steward keys, and any two must sign. **The chain removes it by itself** at block 2,592,000, about 90 days after Silt started. Nobody has to act, and nobody can delay it except by a sudo upgrade, which would be public. After that block, the power is gone for good: no call can create a new sudo key.

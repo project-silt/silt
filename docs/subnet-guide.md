@@ -1,6 +1,6 @@
 # Subnet participation and rewards
 
-Silt is a fork of Subtensor, so subnets work the way Bittensor users expect, with Silt's own rules for registration, fees and trading. In Silt, every network fee is paid in SILT. No subnet is created at genesis, not even subnet 1: every subnet is registered after launch. [How Silt works](network.md)
+Silt is a fork of Subtensor, so subnets work the way Bittensor users expect, with Silt's own rules for registration, fees and trading. In Silt, every network fee is paid in SILT. No subnet is created at genesis, not even subnet 1: every subnet is registered after launch. Registration opens at launch. [How Silt works](network.md)
 
 A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
