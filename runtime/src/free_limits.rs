@@ -142,8 +142,10 @@ fn check<T: frame_system::Config>(
 }
 
 /// `validate`: read-only. `in_block` is true when validating for block building or import
-/// (`TransactionSource::InBlock`), where every refusal is `ExhaustsResources`. In the pool
-/// only the size limit applies (`Invalid`, since such a free call is never legal).
+/// (`TransactionSource::InBlock`), where the per-signer limit and the block share refuse with
+/// `ExhaustsResources`. In both paths a free extrinsic over [`MAX_FREE_LEN`] is
+/// `Invalid(Custom(`[`TOO_LARGE_CODE`]`))`, since such a free call is never legal; in the
+/// pool that is the only refusal.
 pub fn validate<T: frame_system::Config>(
     who: &T::AccountId,
     info: &DispatchInfo,
