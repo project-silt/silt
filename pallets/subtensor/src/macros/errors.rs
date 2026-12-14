@@ -416,5 +416,12 @@ mod errors {
         /// (one per 28,800 blocks, network-wide). Retry at the block that
         /// `SubnetRegistrationRuntimeApi::get_next_network_registration_block` returns.
         SubnetRegistrationCooldown,
+        /// rc13 (C2-2): this epoch's timelocked commit queue for the mechanism is full
+        /// (`MAX_TIMELOCKED_COMMITS_PER_QUEUE`).
+        TimelockedCommitQueueFull,
+        /// rc13 (C2-2): `reveal_round` is too far ahead of the chain's last drand round (more
+        /// than the reveal epoch plus one epoch and 64 rounds). If the drand randomness
+        /// service is behind, commits are accepted again once it catches up.
+        RevealRoundTooFar,
     }
 }

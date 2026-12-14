@@ -246,6 +246,12 @@ impl system::Config for Test {
     );
 }
 
+// rc13 (C2-2): off and 10 as inherited; the rc13 tests set the Silt v2 values.
+parameter_types! {
+    pub static MockTimelockedCommitsNeedPermit: bool = false;
+    pub static MockInitialMaxTimelockedCommits: u8 = 10;
+}
+
 parameter_types! {
     pub const BlockHashCount: u64 = 250;
     pub const SS58Prefix: u8 = 42;
@@ -441,6 +447,8 @@ impl crate::Config for Test {
     type IdentityEligible = TestIdentityEligible;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<true>;
+    type TimelockedCommitsNeedPermit = MockTimelockedCommitsNeedPermit;
+    type InitialMaxTimelockedCommitsPerHotkey = MockInitialMaxTimelockedCommits;
 }
 
 // Implement pallet_commitments::Config for Test

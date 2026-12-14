@@ -34,9 +34,36 @@ pub struct LegacyWeightsTlockPayload {
     pub version_key: u64,
 }
 
+/// rc13 (C2-2): weight of one timelocked reveal that reaches decryption: a BLS pairing to
+/// decrypt, decoding, and applying the weight row. Measured at 3.07 ms natively (128 reveals,
+/// `rc13_load_c2_2_timelock_decrypt_cost`); charged at 10 ms for wasm.
+pub const TIMELOCK_REVEAL_REF_TIME: u64 = 10_000_000_000;
+
+/// rc13 (C2-2): reveals that reach decryption per block, across all subnets and mechanisms
+/// (24 x 10 ms = 240 ms at most). The rest stay queued and are tried in the next block; a
+/// commit still queued when its reveal epoch ends expires as before.
+pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = 24;
+
 impl<T: Config> Pallet<T> {
     /// The `reveal_crv3_commits` function is run at the very beginning of epoch `n`,
     pub fn reveal_crv3_commits_for_subnet(netuid: NetUid) -> dispatch::DispatchResult {
+        let mut budget = u32::MAX;
+        let mut weight = Weight::zero();
+        Self::reveal_crv3_commits_for_subnet_bounded(netuid, &mut budget, &mut weight)
+    }
+
+    /// rc13 (C2-2): reveal at most `budget` commits that reach decryption, keeping the rest
+    /// queued, and add the work to `weight`. A queue is loaded only when its lowest waiting
+    /// round (`TimelockedQueueNextRound`) has a pulse (or drand is past it), and written back
+    /// only when an entry left it. The per-subnet reads that find nothing to do are in the
+    /// hook's fixed envelope, as before.
+    pub fn reveal_crv3_commits_for_subnet_bounded(
+        netuid: NetUid,
+        budget: &mut u32,
+        weight: &mut Weight,
+    ) -> dispatch::DispatchResult {
+        let db = T::DbWeight::get();
+        let last_round = pallet_drand::LastStoredRound::<T>::get();
         let reveal_period = Self::get_reveal_period(netuid);
         // If the subnet is deferred past this block the
         // commits are taken once here and the later block(s) become no-ops.
@@ -50,10 +77,19 @@ impl<T: Config> Pallet<T> {
         for mecid in 0..MechanismCountCurrent::<T>::get(netuid).into() {
             let netuid_index = Self::get_mechanism_storage_index(netuid, mecid.into());
 
-            // Clean expired commits
+            // Clean expired commits (at most `reveal_period + 1` epochs are kept per mechanism).
             for epoch in TimelockedWeightCommits::<T>::iter_key_prefix(netuid_index) {
+                weight.saturating_accrue(db.reads(1));
                 if epoch < reveal_epoch {
                     TimelockedWeightCommits::<T>::remove(netuid_index, epoch);
+                    weight.saturating_accrue(db.writes(1));
+                }
+            }
+            for epoch in TimelockedQueueNextRound::<T>::iter_key_prefix(netuid_index) {
+                weight.saturating_accrue(db.reads(1));
+                if epoch < reveal_epoch {
+                    TimelockedQueueNextRound::<T>::remove(netuid_index, epoch);
+                    weight.saturating_accrue(db.writes(1));
                 }
             }
 
@@ -63,21 +99,67 @@ impl<T: Config> Pallet<T> {
                 return Ok(());
             }
 
-            let mut entries = TimelockedWeightCommits::<T>::take(netuid_index, reveal_epoch);
+            // rc13 (C2-2): load the queue only when its lowest round can have a pulse and the
+            // block has budget left. A queue without a recorded round (queued before rc13)
+            // is loaded, and gets one.
+            // The gate's own reads (the round, a key check) are in the hook's fixed envelope,
+            // like the queue read they replace.
+            let next_round = TimelockedQueueNextRound::<T>::get(netuid_index, reveal_epoch);
+            let ripe = match next_round {
+                Some(round) => {
+                    round <= last_round || pallet_drand::Pulses::<T>::contains_key(round)
+                }
+                None => TimelockedWeightCommits::<T>::contains_key(netuid_index, reveal_epoch),
+            };
+            if !ripe || *budget == 0 {
+                continue;
+            }
+            let mut entries = TimelockedWeightCommits::<T>::get(netuid_index, reveal_epoch);
+            weight.saturating_accrue(db.reads(2));
+            if entries.is_empty() {
+                if next_round.is_some() {
+                    TimelockedQueueNextRound::<T>::remove(netuid_index, reveal_epoch);
+                    weight.saturating_accrue(db.writes(1));
+                }
+                continue;
+            }
             let mut unrevealed = VecDeque::new();
+            let mut changed = false;
+            let mut lowest_waiting: Option<u64> = None;
 
             // Keep popping items off the front of the queue until we successfully reveal a commit.
             while let Some((who, commit_block, serialized_compresssed_commit, round_number)) =
                 entries.pop_front()
             {
+                // rc13 (C2-2): over this block's budget, the entry waits for the next block.
+                if *budget == 0 {
+                    lowest_waiting =
+                        Some(lowest_waiting.map_or(round_number, |r| r.min(round_number)));
+                    unrevealed.push_back((
+                        who,
+                        commit_block,
+                        serialized_compresssed_commit,
+                        round_number,
+                    ));
+                    continue;
+                }
                 // Try to get the round number from pallet_drand.
+                weight.saturating_accrue(db.reads(1));
                 let pulse = match pallet_drand::Pulses::<T>::get(round_number) {
                     Some(p) => p,
                     None => {
+                        // rc13 (C2-2): drand stores rounds in sequence, so a round at or below
+                        // the last stored one that has no pulse (pruned) never gets one.
+                        if round_number <= last_round {
+                            changed = true;
+                            continue;
+                        }
                         // Round number used was not found on the chain. Skip this commit.
                         log::trace!(
                             "Failed to reveal commit for mechanism {netuid_index} submitted by {who:?} on block {commit_block} due to missing round number {round_number}; will retry every block in reveal epoch."
                         );
+                        lowest_waiting =
+                            Some(lowest_waiting.map_or(round_number, |r| r.min(round_number)));
                         unrevealed.push_back((
                             who,
                             commit_block,
@@ -87,6 +169,10 @@ impl<T: Config> Pallet<T> {
                         continue;
                     }
                 };
+                // The entry leaves the queue from here on, revealed or dropped.
+                *budget = budget.saturating_sub(1);
+                changed = true;
+                weight.saturating_accrue(Weight::from_parts(TIMELOCK_REVEAL_REF_TIME, 0));
 
                 let reader = &mut &serialized_compresssed_commit[..];
                 let commit = match TLECiphertext::<TinyBLS381>::deserialize_compressed(reader) {
@@ -202,8 +288,17 @@ impl<T: Config> Pallet<T> {
                 Self::deposit_event(Event::TimelockedWeightsRevealed(netuid_index, who));
             }
 
-            if !unrevealed.is_empty() {
-                TimelockedWeightCommits::<T>::insert(netuid_index, reveal_epoch, unrevealed);
+            if changed {
+                weight.saturating_accrue(db.writes(1));
+                if unrevealed.is_empty() {
+                    TimelockedWeightCommits::<T>::remove(netuid_index, reveal_epoch);
+                } else {
+                    TimelockedWeightCommits::<T>::insert(netuid_index, reveal_epoch, unrevealed);
+                }
+            }
+            if lowest_waiting != next_round {
+                weight.saturating_accrue(db.writes(1));
+                TimelockedQueueNextRound::<T>::set(netuid_index, reveal_epoch, lowest_waiting);
             }
         }
 

@@ -9,7 +9,7 @@ use frame_support::{
 use sp_core::H256;
 use sp_runtime::traits::Dispatchable;
 use sp_std::{collections::vec_deque::VecDeque, marker::PhantomData, vec::Vec};
-use subtensor_runtime_common::{NetUid, NetUidStorageIndex};
+use subtensor_runtime_common::{MechId, NetUid, NetUidStorageIndex};
 
 type WeightCommitQueue = VecDeque<(H256, u64, u64, u64)>;
 
@@ -47,7 +47,46 @@ impl<T: Config> CheckWeights<T> {
         Self::check_batch_size(call)?;
         Self::check_min_stake(who, call)?;
         Self::check_null_weight_row_limit(call)?;
+        Self::check_timelock_admission(who, call)?;
         Self::check_commit_reveal(who, call)
+    }
+
+    /// rc13 (C2-2): the timelocked commits are fee-free, so the pool applies the dispatch's
+    /// own reveal-round bound and Yuma admission (permit, per-hotkey limit, queue cap),
+    /// through the same functions.
+    fn check_timelock_admission(who: &T::AccountId, call: &Call<T>) -> Result<(), Error<T>> {
+        let (netuid, mecid, hotkey, reveal_round) = match call {
+            Call::commit_timelocked_weights {
+                netuid,
+                reveal_round,
+                ..
+            } => (*netuid, MechId::MAIN, who, *reveal_round),
+            Call::commit_timelocked_mechanism_weights {
+                netuid,
+                mecid,
+                reveal_round,
+                ..
+            }
+            | Call::commit_crv3_mechanism_weights {
+                netuid,
+                mecid,
+                reveal_round,
+                ..
+            } => (*netuid, *mecid, who, *reveal_round),
+            Call::commit_timelocked_mechanism_weights_for {
+                netuid,
+                mecid,
+                hotkey,
+                reveal_round,
+                ..
+            } => (*netuid, *mecid, hotkey, *reveal_round),
+            _ => return Ok(()),
+        };
+        Pallet::<T>::ensure_reveal_round_in_reach(netuid, reveal_round)?;
+        if Pallet::<T>::get_epoch_consensus(netuid) == crate::EpochConsensus::Null {
+            return Ok(());
+        }
+        Pallet::<T>::ensure_yuma_timelock_admissible(netuid, mecid, hotkey)
     }
 
     fn check_input_lengths(call: &Call<T>) -> Result<(), Error<T>> {

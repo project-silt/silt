@@ -577,6 +577,9 @@ impl<T: Config> Pallet<T> {
         // Key the commit by the epoch it belongs to under the stateful counter.
         let cur_epoch = Self::current_epoch_with_lookahead(netuid);
 
+        // rc13 (C2-2): the round must be reachable by the end of the reveal epoch.
+        Self::ensure_reveal_round_in_reach(netuid, reveal_round)?;
+
         if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
             let commit_hash = BlakeTwo256::hash(&commit);
             Self::enqueue_null_timelock(
@@ -595,6 +598,7 @@ impl<T: Config> Pallet<T> {
                 reveal_round,
             ));
             Self::set_last_update_for_uid(netuid_index, neuron_uid, commit_block);
+            Self::note_timelock_round(netuid_index, cur_epoch, reveal_round);
             return Ok(());
         }
         ensure!(
@@ -602,22 +606,16 @@ impl<T: Config> Pallet<T> {
             Error::<T>::CommitPayloadTooLarge
         );
 
-        let max_commits = usize::from(Self::get_max_timelocked_commits_per_hotkey(netuid));
+        // rc13 (C2-2): permit, per-hotkey limit and queue cap, shared with the transaction
+        // extension (`CheckWeights`).
+        Self::ensure_yuma_timelock_admissible(netuid, mecid, &who)?;
+        Self::note_timelock_round(netuid_index, cur_epoch, reveal_round);
 
         TimelockedWeightCommits::<T>::try_mutate(
             netuid_index,
             cur_epoch,
             |commits| -> DispatchResult {
-                // 7. Verify that the number of unrevealed commits is within the allowed limit.
-
-                let unrevealed_commits_for_who = commits
-                    .iter()
-                    .filter(|(account, _, _, _)| account == &who)
-                    .count();
-                ensure!(
-                    unrevealed_commits_for_who < max_commits,
-                    Error::<T>::TooManyUnrevealedCommits
-                );
+                // 7. The unrevealed-commit limit was checked above.
 
                 // 8. Append the new commit with calculated reveal blocks.
                 // Hash the commit before it is moved, for the event
@@ -639,6 +637,72 @@ impl<T: Config> Pallet<T> {
                 Ok(())
             },
         )
+    }
+
+    /// rc13 (C2-2): Yuma admission of a timelocked commit by `who` (the acting validator's
+    /// hotkey): a validator permit or the owner's UID (when `TimelockedCommitsNeedPermit`),
+    /// fewer than `MaxTimelockedCommitsPerHotkey` unrevealed commits by `who` in this epoch's
+    /// queue, and the queue below `MAX_TIMELOCKED_COMMITS_PER_QUEUE`. The dispatch and the
+    /// transaction extension both use it, so the pool never refuses what dispatch accepts.
+    pub fn ensure_yuma_timelock_admissible(
+        netuid: NetUid,
+        mecid: MechId,
+        who: &T::AccountId,
+    ) -> Result<(), Error<T>> {
+        if T::TimelockedCommitsNeedPermit::get() {
+            let uid = Self::get_uid_for_net_and_hotkey(netuid, who)
+                .map_err(|_| Error::<T>::HotKeyNotRegisteredInSubNet)?;
+            ensure!(
+                Self::get_owner_uid(netuid) == Some(uid)
+                    || Self::get_validator_permit_for_uid(netuid, uid),
+                Error::<T>::NeuronNoValidatorPermit
+            );
+        }
+        let netuid_index = Self::get_mechanism_storage_index(netuid, mecid);
+        let epoch = Self::current_epoch_with_lookahead(netuid);
+        let commits = TimelockedWeightCommits::<T>::get(netuid_index, epoch);
+        let max_commits = usize::from(Self::get_max_timelocked_commits_per_hotkey(netuid));
+        let by_who = commits
+            .iter()
+            .filter(|(account, _, _, _)| account == who)
+            .count();
+        ensure!(by_who < max_commits, Error::<T>::TooManyUnrevealedCommits);
+        ensure!(
+            commits.len() < crate::MAX_TIMELOCKED_COMMITS_PER_QUEUE as usize,
+            Error::<T>::TimelockedCommitQueueFull
+        );
+        Ok(())
+    }
+
+    /// rc13 (C2-2): record `reveal_round` as the queue's lowest waiting round if it is lower.
+    fn note_timelock_round(netuid_index: NetUidStorageIndex, epoch: u64, reveal_round: u64) {
+        TimelockedQueueNextRound::<T>::mutate(netuid_index, epoch, |lowest| {
+            *lowest = Some(lowest.map_or(reveal_round, |r| r.min(reveal_round)));
+        });
+    }
+
+    /// rc13 (C2-2): refuse a `reveal_round` more than
+    /// `4 x (reveal_period + 2) x (tempo + 1) + 64` rounds ahead of the last stored drand round:
+    /// the commit's reveal epoch ends at most `(reveal_period + 1) x (tempo + 1)` blocks away,
+    /// plus one more epoch and 64 rounds (`TIMELOCK_ROUND_MARGIN`; the SDK's 12-block security
+    /// offset and drand delay) of margin, at 4 drand rounds (3 s) per block, which covers
+    /// block times up to 12 s. Counted from `LastStoredRound`: while the drand service is
+    /// behind, far rounds are refused until it catches up. Not applied before any pulse.
+    pub fn ensure_reveal_round_in_reach(
+        netuid: NetUid,
+        reveal_round: u64,
+    ) -> Result<(), Error<T>> {
+        let last_round = pallet_drand::LastStoredRound::<T>::get();
+        if last_round == 0 {
+            return Ok(());
+        }
+        let epoch_blocks = u64::from(Self::get_tempo(netuid)).saturating_add(1);
+        let epochs = Self::get_reveal_period(netuid).saturating_add(2);
+        let reach = last_round
+            .saturating_add(epochs.saturating_mul(epoch_blocks).saturating_mul(4))
+            .saturating_add(crate::TIMELOCK_ROUND_MARGIN);
+        ensure!(reveal_round <= reach, Error::<T>::RevealRoundTooFar);
+        Ok(())
     }
 
     /// Exact eligibility and stake ordering used by Null epochs, computed only

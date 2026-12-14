@@ -343,6 +343,8 @@ impl pallet_subtensor::Config for Test {
     type WeightInfo = ();
     type AlphaAssets = AlphaAssets;
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;
+    type TimelockedCommitsNeedPermit = frame_support::traits::ConstBool<false>;
+    type InitialMaxTimelockedCommitsPerHotkey = frame_support::traits::ConstU8<10>;
 }
 
 // Swap-related parameter types

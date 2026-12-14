@@ -90,7 +90,13 @@ pub type OriginFor<T> = <T as frame_system::Config>::RuntimeOrigin;
 pub const MAX_CRV3_COMMIT_SIZE_BYTES: u32 = 32 * 1024;
 pub const YUMA_COMMIT_SIZE_BYTES: u32 = 5000;
 /// Existing per-hotkey, per-mechanism, per-epoch Yuma timelock admission limit.
+/// rc13 (C2-2): the default now comes from `Config::InitialMaxTimelockedCommitsPerHotkey`
+/// (2 on Silt v2); this inherited value is kept for the test mocks.
 pub const DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY: u8 = 10;
+/// rc13 (C2-2): most Yuma timelocked commits queued per mechanism and epoch.
+pub const MAX_TIMELOCKED_COMMITS_PER_QUEUE: u32 = 128;
+/// rc13 (C2-2): drand rounds of margin past the reveal bound's extra epoch.
+pub const TIMELOCK_ROUND_MARGIN: u64 = 64;
 /// Bound ciphertext storage and decryption work per Null subnet epoch,
 /// shared across all emission mechanisms.
 pub const NULL_COMMIT_QUEUE_BYTES: usize = 64 * 1024;
@@ -875,7 +881,7 @@ pub mod pallet {
     /// Default maximum Yuma timelocked commits per hotkey, mechanism, and epoch.
     #[pallet::type_value]
     pub fn DefaultMaxTimelockedCommitsPerHotkey<T: Config>() -> u8 {
-        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY
+        T::InitialMaxTimelockedCommitsPerHotkey::get()
     }
 
     /// Default block number at registration.
@@ -2625,6 +2631,25 @@ pub mod pallet {
         VecDeque<(H256, u64, u64, u64)>,
         OptionQuery,
     >;
+
+    /// rc13 (C2-2): DMAP ( netuid_index, epoch ) --> the lowest drand round still waiting
+    /// in that `TimelockedWeightCommits` queue. The reveal hook loads a queue only once
+    /// `LastStoredRound` reaches it. Absent for queues from before rc13, which are loaded.
+    #[pallet::storage]
+    pub type TimelockedQueueNextRound<T: Config> = StorageDoubleMap<
+        _,
+        Twox64Concat,
+        NetUidStorageIndex,
+        Twox64Concat,
+        u64,
+        u64,
+        OptionQuery,
+    >;
+
+    /// rc13 (C2-2): the subnet where the last block's timelock reveal budget ran out; the
+    /// next block starts after it.
+    #[pallet::storage]
+    pub type TimelockRevealCursor<T: Config> = StorageValue<_, NetUid, OptionQuery>;
 
     /// MAP (netuid, epoch) → VecDeque<(who, commit_block, ciphertext, reveal_round)>
     /// Stores a queue of weight commits for an account on a given subnet.
