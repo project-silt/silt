@@ -34,6 +34,7 @@ use crate::{
         Endpoint,
     },
     types::{protocol::ProtocolName, ConnectionId, SubstreamId},
+    silt_pq::{LinkKind, PqState, NOISE_PROTOCOL, PQ_PROTOCOL},
     BandwidthSink, PeerId,
 };
 
@@ -61,6 +62,69 @@ use std::{
 
 /// Logging target for the file.
 const LOG_TARGET: &str = "litep2p::tcp::connection";
+
+/// Encrypted TCP stream: Noise, or Silt PQ-TLS (silt/PQNET-N1.md).
+pub enum SecureStream {
+    /// Classic Noise.
+    Noise(NoiseSocket<Compat<TcpStream>>),
+    /// TLS 1.3, X25519MLKEM768, ML-DSA-65.
+    Tls(Compat<tokio_openssl::SslStream<TcpStream>>),
+}
+
+impl fmt::Debug for SecureStream {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Noise(_) => f.write_str("SecureStream::Noise"),
+            Self::Tls(_) => f.write_str("SecureStream::Tls"),
+        }
+    }
+}
+
+impl futures::AsyncRead for SecureStream {
+    fn poll_read(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut [u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        match self.get_mut() {
+            Self::Noise(io) => std::pin::Pin::new(io).poll_read(cx, buf),
+            Self::Tls(io) => std::pin::Pin::new(io).poll_read(cx, buf),
+        }
+    }
+}
+
+impl futures::AsyncWrite for SecureStream {
+    fn poll_write(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        match self.get_mut() {
+            Self::Noise(io) => std::pin::Pin::new(io).poll_write(cx, buf),
+            Self::Tls(io) => std::pin::Pin::new(io).poll_write(cx, buf),
+        }
+    }
+
+    fn poll_flush(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            Self::Noise(io) => std::pin::Pin::new(io).poll_flush(cx),
+            Self::Tls(io) => std::pin::Pin::new(io).poll_flush(cx),
+        }
+    }
+
+    fn poll_close(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            Self::Noise(io) => std::pin::Pin::new(io).poll_close(cx),
+            Self::Tls(io) => std::pin::Pin::new(io).poll_close(cx),
+        }
+    }
+}
 
 #[derive(Debug)]
 pub struct NegotiatedSubstream {
@@ -108,7 +172,7 @@ enum ConnectionError {
 /// Connection context for an opened connection that hasn't yet started its event loop.
 pub struct NegotiatedConnection {
     /// Yamux connection.
-    connection: crate::yamux::ControlledConnection<NoiseSocket<Compat<TcpStream>>>,
+    connection: crate::yamux::ControlledConnection<SecureStream>,
 
     /// Yamux control.
     control: crate::yamux::Control,
@@ -121,9 +185,17 @@ pub struct NegotiatedConnection {
 
     /// Substream open timeout.
     substream_open_timeout: Duration,
+
+    /// Link security (Silt N1).
+    link: LinkKind,
 }
 
 impl NegotiatedConnection {
+    /// Security of the link (Silt N1).
+    pub fn link(&self) -> LinkKind {
+        self.link
+    }
+
     /// Get `ConnectionId` of the negotiated connection.
     pub fn connection_id(&self) -> ConnectionId {
         self.endpoint.connection_id()
@@ -146,7 +218,7 @@ pub struct TcpConnection {
     protocol_set: ProtocolSet,
 
     /// Yamux connection.
-    connection: crate::yamux::ControlledConnection<NoiseSocket<Compat<TcpStream>>>,
+    connection: crate::yamux::ControlledConnection<SecureStream>,
 
     /// Yamux control.
     control: crate::yamux::Control,
@@ -194,6 +266,7 @@ impl TcpConnection {
             peer,
             endpoint,
             substream_open_timeout,
+            link: _,
         } = context;
 
         Self {
@@ -211,6 +284,7 @@ impl TcpConnection {
 
     /// Open connection to remote peer at `address`.
     // TODO: https://github.com/paritytech/litep2p/issues/347 this function can be removed
+    #[allow(clippy::too_many_arguments)]
     pub(super) async fn open_connection(
         connection_id: ConnectionId,
         keypair: Keypair,
@@ -222,6 +296,37 @@ impl TcpConnection {
         max_write_buffer_size: usize,
         connection_open_timeout: Duration,
         substream_open_timeout: Duration,
+    ) -> Result<NegotiatedConnection, NegotiationError> {
+        Self::open_connection_with_pq(
+            connection_id,
+            keypair,
+            stream,
+            address,
+            peer,
+            yamux_config,
+            max_read_ahead_factor,
+            max_write_buffer_size,
+            connection_open_timeout,
+            substream_open_timeout,
+            None,
+        )
+        .await
+    }
+
+    /// [`Self::open_connection`] with the Silt N1 state.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn open_connection_with_pq(
+        connection_id: ConnectionId,
+        keypair: Keypair,
+        stream: TcpStream,
+        address: AddressType,
+        peer: Option<PeerId>,
+        yamux_config: crate::yamux::Config,
+        max_read_ahead_factor: usize,
+        max_write_buffer_size: usize,
+        connection_open_timeout: Duration,
+        substream_open_timeout: Duration,
+        pq: Option<Arc<PqState>>,
     ) -> Result<NegotiatedConnection, NegotiationError> {
         tracing::debug!(
             target: LOG_TARGET,
@@ -242,6 +347,7 @@ impl TcpConnection {
                 max_read_ahead_factor,
                 max_write_buffer_size,
                 substream_open_timeout,
+                pq,
             )
             .await
         })
@@ -304,6 +410,7 @@ impl TcpConnection {
     }
 
     /// Accept a new connection.
+    #[allow(clippy::too_many_arguments)]
     pub(super) async fn accept_connection(
         stream: TcpStream,
         connection_id: ConnectionId,
@@ -314,6 +421,36 @@ impl TcpConnection {
         max_write_buffer_size: usize,
         connection_open_timeout: Duration,
         substream_open_timeout: Duration,
+    ) -> Result<NegotiatedConnection, NegotiationError> {
+        Self::accept_connection_with_pq(
+            stream,
+            connection_id,
+            keypair,
+            address,
+            yamux_config,
+            max_read_ahead_factor,
+            max_write_buffer_size,
+            connection_open_timeout,
+            substream_open_timeout,
+            None,
+        )
+        .await
+    }
+
+    /// [`Self::accept_connection`] with the Silt N1 state. The whole handshake (multistream,
+    /// security protocol, yamux) shares one `connection_open_timeout`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn accept_connection_with_pq(
+        stream: TcpStream,
+        connection_id: ConnectionId,
+        keypair: Keypair,
+        address: SocketAddr,
+        yamux_config: crate::yamux::Config,
+        max_read_ahead_factor: usize,
+        max_write_buffer_size: usize,
+        connection_open_timeout: Duration,
+        substream_open_timeout: Duration,
+        pq: Option<Arc<PqState>>,
     ) -> Result<NegotiatedConnection, NegotiationError> {
         tracing::debug!(target: LOG_TARGET, ?address, "accept connection");
 
@@ -329,6 +466,7 @@ impl TcpConnection {
                 max_read_ahead_factor,
                 max_write_buffer_size,
                 substream_open_timeout,
+                pq,
             )
             .await
         })
@@ -399,7 +537,8 @@ impl TcpConnection {
         }
     }
 
-    /// Negotiate noise + yamux for the connection.
+    /// Negotiate the security protocol (Silt PQ-TLS or Noise) and yamux for the connection.
+    #[allow(clippy::too_many_arguments)]
     pub(super) async fn negotiate_connection(
         stream: TcpStream,
         dialed_peer: Option<PeerId>,
@@ -411,6 +550,7 @@ impl TcpConnection {
         max_read_ahead_factor: usize,
         max_write_buffer_size: usize,
         substream_open_timeout: Duration,
+        pq: Option<Arc<PqState>>,
     ) -> Result<NegotiatedConnection, NegotiationError> {
         tracing::trace!(
             target: LOG_TARGET,
@@ -421,36 +561,85 @@ impl TcpConnection {
         let stream = TokioAsyncReadCompatExt::compat(stream).into_inner();
         let stream = TokioAsyncWriteCompatExt::compat_write(stream);
 
-        // negotiate `noise`
-        let (stream, _) =
-            Self::negotiate_protocol(stream, &role, vec!["/noise"], substream_open_timeout).await?;
+        // Silt N1: offer PQ-TLS first, then Noise (unless this link must be PQ).
+        let protocols = match (&pq, role) {
+            (None, _) => vec![NOISE_PROTOCOL],
+            (Some(pq), Role::Dialer) => pq.dial_protocols(connection_id, dialed_peer.as_ref()),
+            (Some(pq), Role::Listener) => pq.listen_protocols(),
+        };
+        let pq_only_offer = !protocols.contains(&NOISE_PROTOCOL);
 
-        tracing::trace!(
-            target: LOG_TARGET,
-            "`multistream-select` and `noise` negotiated",
-        );
+        let (stream, protocol) =
+            match Self::negotiate_protocol(stream, &role, protocols, substream_open_timeout).await
+            {
+                Ok(result) => result,
+                Err(error) => {
+                    if let (Some(pq), true) = (&pq, pq_only_offer) {
+                        if matches!(
+                            error,
+                            NegotiationError::MultistreamSelectError(
+                                crate::multistream_select::NegotiationError::Failed
+                            )
+                        ) {
+                            pq.pq_offer_refused(dialed_peer.as_ref());
+                            tracing::debug!(
+                                target: LOG_TARGET,
+                                ?role,
+                                ?dialed_peer,
+                                "remote doesn't speak PQ-TLS and this link must be PQ",
+                            );
+                        }
+                    }
+                    return Err(error);
+                }
+            };
 
-        // perform noise handshake
-        let (stream, peer) = noise::handshake(
-            stream.inner(),
-            &keypair,
-            role,
-            max_read_ahead_factor,
-            max_write_buffer_size,
-            substream_open_timeout,
-            noise::HandshakeTransport::Tcp,
-        )
-        .await?;
-
-        if let Some(dialed_peer) = dialed_peer {
-            if dialed_peer != peer {
-                tracing::debug!(target: LOG_TARGET, ?dialed_peer, ?peer, "peer id mismatch");
-                return Err(NegotiationError::PeerIdMismatch(dialed_peer, peer));
+        let (stream, peer, link) = match (&*protocol, &pq) {
+            (PQ_PROTOCOL, Some(pq)) => {
+                tracing::trace!(target: LOG_TARGET, "`multistream-select` and PQ-TLS negotiated");
+                let tcp = stream.inner().into_inner();
+                let (tls, peer) = pq.tls_handshake(tcp, role, dialed_peer.as_ref()).await?;
+                (
+                    SecureStream::Tls(TokioAsyncReadCompatExt::compat(tls)),
+                    peer,
+                    LinkKind::Pq,
+                )
             }
-        }
+            (NOISE_PROTOCOL, _) => {
+                tracing::trace!(target: LOG_TARGET, "`multistream-select` and `noise` negotiated");
 
-        tracing::trace!(target: LOG_TARGET, "noise handshake done");
-        let stream: NoiseSocket<Compat<TcpStream>> = stream;
+                // perform noise handshake
+                let (stream, peer, remote_pq_capable) = noise::handshake_with_pq_flag(
+                    stream.inner(),
+                    &keypair,
+                    role,
+                    max_read_ahead_factor,
+                    max_write_buffer_size,
+                    substream_open_timeout,
+                    noise::HandshakeTransport::Tcp,
+                    pq.is_some(),
+                )
+                .await?;
+
+                if let Some(dialed_peer) = dialed_peer {
+                    if dialed_peer != peer {
+                        tracing::debug!(target: LOG_TARGET, ?dialed_peer, ?peer, "peer id mismatch");
+                        return Err(NegotiationError::PeerIdMismatch(dialed_peer, peer));
+                    }
+                }
+
+                if let Some(pq) = &pq {
+                    pq.check_noise_link(role, connection_id, &peer, remote_pq_capable)?;
+                }
+
+                tracing::trace!(target: LOG_TARGET, "noise handshake done");
+                (SecureStream::Noise(stream), peer, LinkKind::Noise)
+            }
+            _ => {
+                // Only offered protocols can be negotiated.
+                return Err(NegotiationError::StateMismatch);
+            }
+        };
 
         // negotiate `yamux`
         let (stream, _) =
@@ -492,6 +681,7 @@ impl TcpConnection {
             connection,
             endpoint,
             substream_open_timeout,
+            link,
         })
     }
 

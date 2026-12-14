@@ -23,4 +23,8 @@ message NoiseHandshakePayload {
   optional bytes identity_key = 1;
   optional bytes identity_sig = 2;
   optional NoiseExtensions extensions = 4;
+  // Silt N1 (silt/PQNET-N1.md): set to 1 by nodes that also speak `/silt/pq-tls/1`.
+  // Older nodes skip the unknown field. Covered by the Noise handshake's authentication,
+  // so an on-path attacker can't add or remove it without breaking the handshake.
+  optional uint32 silt_pq_capable = 5117;
 }

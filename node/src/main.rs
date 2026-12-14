@@ -23,6 +23,7 @@ mod command;
 mod consensus;
 mod dev_keystore;
 mod measure;
+mod pqnet;
 mod seat_cli;
 mod v2_migration_cli;
 mod rpc;

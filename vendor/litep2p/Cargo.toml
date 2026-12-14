@@ -84,6 +84,14 @@ name = "mod"
 path = "tests/mod.rs"
 
 [[test]]
+name = "silt_pq"
+path = "tests/silt_pq.rs"
+
+[[test]]
+name = "silt_pq_global"
+path = "tests/silt_pq_global.rs"
+
+[[test]]
 name = "substream"
 path = "tests/substream.rs"
 
@@ -273,6 +281,21 @@ version = "2.0.1"
 
 [dependencies.x509-parser]
 version = "0.17.0"
+
+# Silt N1 (SILT.md, silt/PQNET-N1.md): PQ-TLS with OpenSSL 3.5 built from source and linked
+# statically (`vendored`); the openssl-src version is pinned in the workspace Cargo.lock.
+[dependencies.openssl]
+version = "=0.10.81"
+features = ["vendored"]
+
+[dependencies.openssl-sys]
+version = "=0.9.117"
+
+[dependencies.foreign-types]
+version = "0.3"
+
+[dependencies.tokio-openssl]
+version = "=0.6.5"
 
 [dependencies.yamux]
 version = "0.13.5"

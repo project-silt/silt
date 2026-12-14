@@ -47,6 +47,8 @@ sc-transaction-pool.workspace = true
 sc-transaction-pool-api.workspace = true
 sc-offchain.workspace = true
 sc-network.workspace = true
+# Silt N1: post-quantum node links (vendor/litep2p, silt/PQNET-N1.md).
+litep2p = { version = "0.9.5", default-features = false }
 sc-consensus.workspace = true
 # Silt slots and Silt finality (phase 3)
 sc-silt-finality.workspace = true

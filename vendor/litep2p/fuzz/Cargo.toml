@@ -1,0 +1,24 @@
+# Silt N1 fuzz target for the PQ handshake parser (silt/PQNET-N1.md).
+# Run (nightly + cargo-fuzz): cd vendor/litep2p/fuzz && cargo +nightly fuzz run silt_pq_certificate
+[package]
+name = "litep2p-silt-pq-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+litep2p = { path = ".." }
+
+[[bin]]
+name = "silt_pq_certificate"
+path = "fuzz_targets/silt_pq_certificate.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

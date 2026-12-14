@@ -33,6 +33,24 @@ pub struct Cli {
     /// stopped for good first, or its key gets slashed.
     #[arg(long, value_name = "ACK")]
     pub first_use_of_key: Option<String>,
+
+    /// Node-to-node encryption (silt/PQNET-N1.md). `hybrid` (default): post-quantum TLS
+    /// (X25519MLKEM768, ML-DSA-65) with every upgraded node, classic Noise with older nodes.
+    /// `pq-only`: refuse Noise in both directions; every reserved, sentry and boot node must
+    /// then have a `--pq-peer-pin`.
+    #[arg(long, value_name = "MODE", default_value = "hybrid", value_parser = ["hybrid", "pq-only"])]
+    pub pq_network: String,
+
+    /// Pin a peer's post-quantum key: `<PEER_ID>=<PIN>`, where PIN is the 64-hex SHA-256 of
+    /// the peer's DER ML-DSA-65 SubjectPublicKeyInfo (the peer prints it with `silt-node
+    /// pq-pin`). A pinned peer must use post-quantum TLS with that key, in both directions,
+    /// and never falls back to Noise. Repeat the flag; at most two pins per peer (rotation).
+    #[arg(long, value_name = "PEER_ID=PIN")]
+    pub pq_peer_pin: Vec<String>,
+
+    /// Most unfinished inbound handshakes accepted from one IP address.
+    #[arg(long, value_name = "COUNT", default_value_t = 8)]
+    pub pq_max_pending_handshakes_per_ip: usize,
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -70,6 +88,11 @@ pub enum Subcommand {
 
     // Db meta columns information.
     ChainInfo(sc_cli::ChainInfoCmd),
+
+    /// Print this node's post-quantum network pin (SHA-256 of the DER ML-DSA-65 SPKI of
+    /// `<network dir>/peer-ml-dsa-65.seed`), creating the seed file (mode 0600) if missing.
+    #[command(name = "pq-pin")]
+    PqPin(PqPinCmd),
 
     /// Seat keys (ML-DSA-65) for Silt slots and Silt finality.
     #[command(subcommand, name = "seat-key")]
@@ -115,5 +138,24 @@ impl std::str::FromStr for Sealing {
                     "unknown sealing mode '{s}': expected 'manual', 'instant', or a number of milliseconds"
                 )),
         }
+    }
+}
+
+/// `silt-node pq-pin`.
+#[derive(Debug, Clone, clap::Parser)]
+pub struct PqPinCmd {
+    /// Network directory holding `peer-ml-dsa-65.seed` (default: the chain's network
+    /// directory under the base path, the same place as the node key).
+    #[arg(long, value_name = "DIR")]
+    pub network_dir: Option<PathBuf>,
+
+    #[allow(missing_docs)]
+    #[clap(flatten)]
+    pub shared_params: sc_cli::SharedParams,
+}
+
+impl sc_cli::CliConfiguration for PqPinCmd {
+    fn shared_params(&self) -> &sc_cli::SharedParams {
+        &self.shared_params
     }
 }

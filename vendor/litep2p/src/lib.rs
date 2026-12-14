@@ -74,6 +74,7 @@ pub mod crypto;
 pub mod error;
 pub mod executor;
 pub mod protocol;
+pub mod silt_pq;
 pub mod substream;
 pub mod transport;
 pub mod types;
@@ -152,11 +153,55 @@ pub struct Litep2p {
 }
 
 impl Litep2p {
+    /// Silt N1: give the TCP transport the process-wide PQ setting (if the node installed one)
+    /// and drop every other transport. Fails closed: an installed setting without a TCP
+    /// transport, or WebSocket/QUIC/WebRTC listen addresses, is an error.
+    fn apply_silt_pq(litep2p_config: &mut Litep2pConfig) -> crate::Result<()> {
+        let global = crate::silt_pq::installed();
+        match litep2p_config.tcp.as_mut() {
+            Some(tcp) =>
+                if tcp.silt_pq.is_none() {
+                    tcp.silt_pq = global;
+                },
+            None if global.is_some() =>
+                return Err(Error::Other(
+                    "Silt PQ networking is on but the TCP transport isn't configured".into(),
+                )),
+            None => return Ok(()),
+        }
+        if litep2p_config.tcp.as_ref().is_none_or(|tcp| tcp.silt_pq.is_none()) {
+            return Ok(());
+        }
+
+        #[cfg(feature = "websocket")]
+        if let Some(config) = litep2p_config.websocket.take() {
+            if !config.listen_addresses.is_empty() {
+                return Err(Error::Other(format!(
+                    "Silt PQ networking is TCP only; remove the WebSocket listen addresses {:?}",
+                    config.listen_addresses
+                )));
+            }
+            tracing::debug!(target: LOG_TARGET, "Silt PQ networking: WebSocket transport off");
+        }
+        #[cfg(feature = "quic")]
+        if litep2p_config.quic.take().is_some() {
+            return Err(Error::Other("Silt PQ networking is TCP only; QUIC is refused".into()));
+        }
+        #[cfg(feature = "webrtc")]
+        if litep2p_config.webrtc.take().is_some() {
+            return Err(Error::Other("Silt PQ networking is TCP only; WebRTC is refused".into()));
+        }
+        Ok(())
+    }
+
     /// Create new [`Litep2p`].
     pub fn new(mut litep2p_config: Litep2pConfig) -> crate::Result<Litep2p> {
         let local_peer_id = PeerId::from_public_key(&litep2p_config.keypair.public().into());
         let bandwidth_sink = BandwidthSink::new();
         let mut listen_addresses = vec![];
+
+        // Silt N1 (silt/PQNET-N1.md): with PQ networking on, TCP is the only transport.
+        Self::apply_silt_pq(&mut litep2p_config)?;
 
         let supported_transports = Self::supported_transports(&litep2p_config);
         let (mut transport_manager, transport_handle) = TransportManager::new(

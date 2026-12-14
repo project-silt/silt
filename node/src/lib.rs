@@ -4,6 +4,7 @@ pub mod client;
 pub mod consensus;
 pub mod dev_keystore;
 pub mod measure;
+pub mod pqnet;
 pub mod seat_cli;
 pub mod v2_migration_cli;
 pub mod rpc;

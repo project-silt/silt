@@ -70,6 +70,8 @@ pub struct SiltOptions {
     pub skip_doppelganger: bool,
     /// `--first-use-of-key=i-have-fenced-the-primary` (silt/NPOS.md 6.3).
     pub first_use_of_key: bool,
+    /// `--pq-network`, `--pq-peer-pin` (silt/PQNET-N1.md).
+    pub pq: crate::pqnet::PqOptions,
 }
 
 /// Consensus parts shared by the import queue, the slot worker and Silt finality.
@@ -308,6 +310,9 @@ where
         }
     }
 
+    // Silt N1: litep2p only, TCP only (silt/PQNET-N1.md).
+    crate::pqnet::check_network_config(&config).map_err(ServiceError::Other)?;
+
     let PartialComponents {
         client,
         backend,
@@ -354,6 +359,10 @@ where
         net_config.add_notification_protocol(finality_protocol_config);
     }
 
+    // Silt N1: install the post-quantum link setting before the network starts.
+    let pq_config = crate::pqnet::install(&config, genesis_hash.0, &options.pq)
+        .map_err(ServiceError::Other)?;
+
     let (network, system_rpc_tx, tx_handler_controller, sync_service) =
         sc_service::build_network(sc_service::BuildNetworkParams {
             config: &config,
@@ -367,6 +376,14 @@ where
             block_relay: None,
             metrics,
         })?;
+
+    // Fail closed: never run with stock Noise only because the setting didn't reach litep2p.
+    crate::pqnet::ensure_active().map_err(ServiceError::Other)?;
+    task_manager.spawn_handle().spawn(
+        "silt-pqnet-metrics",
+        None,
+        crate::pqnet::run_metrics(pq_config, config.prometheus_registry().cloned()),
+    );
 
     if config.offchain_worker.enabled && config.role.is_authority() {
         let public_keys = keystore_container
@@ -616,9 +633,11 @@ pub async fn build_full(
     options: SiltOptions,
 ) -> Result<TaskManager, ServiceError> {
     match config.network.network_backend {
-        sc_network::config::NetworkBackendType::Libp2p => {
-            new_full::<sc_network::NetworkWorker<_, _>>(config, sealing, options).await
-        }
+        sc_network::config::NetworkBackendType::Libp2p => Err(ServiceError::Other(
+            "--network-backend libp2p is refused: Silt node links need the litep2p backend for \
+             post-quantum encryption (silt/PQNET-N1.md)"
+                .into(),
+        )),
         sc_network::config::NetworkBackendType::Litep2p => {
             new_full::<sc_network::Litep2pNetworkBackend>(config, sealing, options).await
         }

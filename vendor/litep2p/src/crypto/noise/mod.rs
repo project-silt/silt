@@ -67,6 +67,9 @@ pub(crate) const MAX_READ_AHEAD_FACTOR: usize = 5;
 /// Maximum write buffer size.
 pub(crate) const MAX_WRITE_BUFFER_SIZE: usize = 2;
 
+/// Value of the Silt `silt_pq_capable` Noise payload field for N1 nodes.
+pub const SILT_PQ_CAPABLE_V1: u32 = 1;
+
 /// Max. length for Noise protocol message payloads.
 pub const MAX_FRAME_LEN: usize = MAX_NOISE_MSG_LEN - NOISE_EXTRA_ENCRYPT_SPACE;
 
@@ -104,8 +107,10 @@ impl NoiseContext {
         keypair: snow::Keypair,
         id_keys: &Keypair,
         role: Role,
+        silt_pq_capable: bool,
     ) -> Result<Self, NegotiationError> {
         let noise_payload = handshake_schema::NoiseHandshakePayload {
+            silt_pq_capable: silt_pq_capable.then_some(SILT_PQ_CAPABLE_V1),
             identity_key: Some(PublicKey::Ed25519(id_keys.public()).to_protobuf_encoding()),
             identity_sig: Some(
                 id_keys.sign(&[STATIC_KEY_DOMAIN.as_bytes(), keypair.public.as_ref()].concat()),
@@ -125,6 +130,16 @@ impl NoiseContext {
     }
 
     pub fn new(keypair: &Keypair, role: Role) -> Result<Self, NegotiationError> {
+        Self::new_with_pq_flag(keypair, role, false)
+    }
+
+    /// Create a [`NoiseContext`] whose payload carries the Silt "PQ-capable" flag when
+    /// `silt_pq_capable` is set (silt/PQNET-N1.md).
+    pub fn new_with_pq_flag(
+        keypair: &Keypair,
+        role: Role,
+        silt_pq_capable: bool,
+    ) -> Result<Self, NegotiationError> {
         tracing::trace!(target: LOG_TARGET, ?role, "create new noise configuration");
 
         let builder: Builder<'_> = Builder::with_resolver(
@@ -140,7 +155,7 @@ impl NoiseContext {
             Role::Listener => builder.local_private_key(static_key).build_responder()?,
         };
 
-        Self::assemble(noise, dh_keypair, keypair, role)
+        Self::assemble(noise, dh_keypair, keypair, role, silt_pq_capable)
     }
 
     /// Create new [`NoiseContext`] with prologue.
@@ -158,7 +173,7 @@ impl NoiseContext {
             .prologue(&prologue)
             .build_initiator()?;
 
-        Self::assemble(noise, keypair, id_keys, Role::Dialer)
+        Self::assemble(noise, keypair, id_keys, Role::Dialer, false)
     }
 
     /// Get remote public key from the received Noise payload.
@@ -775,7 +790,7 @@ pub enum HandshakeTransport {
 
 /// Perform Noise handshake.
 pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
-    mut io: S,
+    io: S,
     keypair: &Keypair,
     role: Role,
     max_read_ahead_factor: usize,
@@ -783,10 +798,39 @@ pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
     timeout: std::time::Duration,
     ty: HandshakeTransport,
 ) -> Result<(NoiseSocket<S>, PeerId), NegotiationError> {
+    handshake_with_pq_flag(
+        io,
+        keypair,
+        role,
+        max_read_ahead_factor,
+        max_write_buffer_size,
+        timeout,
+        ty,
+        false,
+    )
+    .await
+    .map(|(socket, peer, _)| (socket, peer))
+}
+
+/// Perform a Noise handshake that also sends the local Silt "PQ-capable" flag (when
+/// `silt_pq_capable` is set) and returns whether the remote sent it.
+///
+/// The flag travels inside the handshake payload, which Noise XX encrypts and authenticates.
+#[allow(clippy::too_many_arguments)]
+pub async fn handshake_with_pq_flag<S: AsyncRead + AsyncWrite + Unpin>(
+    mut io: S,
+    keypair: &Keypair,
+    role: Role,
+    max_read_ahead_factor: usize,
+    max_write_buffer_size: usize,
+    timeout: std::time::Duration,
+    ty: HandshakeTransport,
+    silt_pq_capable: bool,
+) -> Result<(NoiseSocket<S>, PeerId, bool), NegotiationError> {
     let handle_handshake = async move {
         tracing::debug!(target: LOG_TARGET, ?role, ?ty, "start noise handshake");
 
-        let mut noise = NoiseContext::new(keypair, role)?;
+        let mut noise = NoiseContext::new_with_pq_flag(keypair, role, silt_pq_capable)?;
         let payload = match role {
             Role::Dialer => {
                 // write initial message
@@ -828,6 +872,7 @@ pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
             }
         };
 
+        let remote_pq_capable = matches!(payload.silt_pq_capable, Some(v) if v >= SILT_PQ_CAPABLE_V1);
         let dh_remote_pubkey = noise.get_handshake_dh_remote_pubkey()?;
         let peer = parse_and_verify_peer_id(payload, dh_remote_pubkey)?;
 
@@ -841,6 +886,7 @@ pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
                 ty,
             ),
             peer,
+            remote_pq_capable,
         ))
     };
 
@@ -924,6 +970,7 @@ mod tests {
             identity_key: Some(vec![1, 2, 3, 4]),
             identity_sig: None,
             extensions: None,
+            silt_pq_capable: None,
         };
         match parse_and_verify_peer_id(payload, &[0]).unwrap_err() {
             NegotiationError::ParseError(_) => {}

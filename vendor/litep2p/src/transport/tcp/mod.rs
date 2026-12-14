@@ -33,6 +33,7 @@ use crate::{
         },
         Transport, TransportBuilder, TransportEvent,
     },
+    silt_pq::{InboundSlot, PqState},
     types::ConnectionId,
     utils::futures_stream::FuturesStream,
 };
@@ -50,6 +51,7 @@ use std::{
     collections::HashMap,
     net::SocketAddr,
     pin::Pin,
+    sync::Arc,
     task::{Context, Poll},
     time::Duration,
 };
@@ -58,6 +60,9 @@ pub(crate) use substream::Substream;
 
 mod connection;
 mod substream;
+
+#[cfg(test)]
+mod silt_pq_tests;
 
 pub mod config;
 
@@ -70,6 +75,8 @@ struct PendingInboundConnection {
     connection: TcpStream,
     /// Address of the remote peer.
     address: SocketAddr,
+    /// Silt N1: slot in the per-IP cap on unfinished handshakes.
+    slot: Option<InboundSlot>,
 }
 
 #[derive(Debug)]
@@ -129,6 +136,9 @@ pub(crate) struct TcpTransport {
     /// Connections which have been opened and negotiated but are being validated by the
     /// `TransportManager`.
     pending_open: HashMap<ConnectionId, NegotiatedConnection>,
+
+    /// Silt N1 post-quantum state (silt/PQNET-N1.md); `None` means stock Noise.
+    pq: Option<Arc<PqState>>,
 }
 
 impl TcpTransport {
@@ -138,7 +148,9 @@ impl TcpTransport {
         connection_id: ConnectionId,
         connection: TcpStream,
         address: SocketAddr,
+        slot: Option<InboundSlot>,
     ) {
+        let pq = self.pq.clone();
         let yamux_config = self.config.yamux_config.clone();
         let max_read_ahead_factor = self.config.noise_read_ahead_frame_count;
         let max_write_buffer_size = self.config.noise_write_buffer_size;
@@ -154,7 +166,7 @@ impl TcpTransport {
         );
 
         self.pending_connections.push(Box::pin(async move {
-            TcpConnection::accept_connection(
+            let result = TcpConnection::accept_connection_with_pq(
                 connection,
                 connection_id,
                 keypair,
@@ -164,9 +176,13 @@ impl TcpTransport {
                 max_write_buffer_size,
                 connection_open_timeout,
                 substream_open_timeout,
+                pq,
             )
             .await
-            .map_err(|error| (connection_id, error.into()))
+            .map_err(|error| (connection_id, error.into()));
+            // The handshake is over: free the per-IP slot.
+            drop(slot);
+            result
         }));
     }
 
@@ -278,6 +294,21 @@ impl TransportBuilder for TcpTransport {
             "start tcp transport",
         );
 
+        // Silt N1: set up PQ-TLS before listening, so a bad setting stops the node.
+        let pq = match config.silt_pq.clone() {
+            Some(pq_config) => {
+                let is_global = crate::silt_pq::installed()
+                    .is_some_and(|global| Arc::ptr_eq(&global, &pq_config));
+                let state = PqState::new(pq_config, &context.keypair)
+                    .map_err(|error| Error::Other(format!("Silt PQ networking: {error}")))?;
+                if is_global {
+                    crate::silt_pq::mark_active();
+                }
+                Some(Arc::new(state))
+            }
+            None => None,
+        };
+
         // start tcp listeners for all listen addresses
         let (listener, listen_addresses, dial_addresses) = SocketListener::new::<TcpAddress>(
             std::mem::take(&mut config.listen_addresses),
@@ -298,6 +329,7 @@ impl TransportBuilder for TcpTransport {
                 pending_connections: FuturesStream::new(),
                 pending_raw_connections: FuturesStream::new(),
                 cancel_futures: HashMap::new(),
+                pq,
             },
             listen_addresses,
         ))
@@ -317,28 +349,59 @@ impl Transport for TcpTransport {
         let dial_addresses = self.dial_addresses.clone();
         let keypair = self.context.keypair.clone();
         let nodelay = self.config.nodelay;
+        let pq = self.pq.clone();
 
         self.pending_dials.insert(connection_id, address.clone());
         self.pending_connections.push(Box::pin(async move {
-            let (_, stream) =
-                TcpTransport::dial_peer(address, dial_addresses, connection_open_timeout, nodelay)
-                    .await
-                    .map_err(|error| (connection_id, error))?;
+            let mut socket_address = socket_address;
+            let mut retried = false;
+            loop {
+                let (_, stream) = TcpTransport::dial_peer(
+                    address.clone(),
+                    dial_addresses.clone(),
+                    connection_open_timeout,
+                    nodelay,
+                )
+                .await
+                .map_err(|error| {
+                    if let Some(pq) = &pq {
+                        pq.clear_forced(connection_id);
+                    }
+                    (connection_id, error)
+                })?;
 
-            TcpConnection::open_connection(
-                connection_id,
-                keypair,
-                stream,
-                socket_address,
-                peer,
-                yamux_config,
-                max_read_ahead_factor,
-                max_write_buffer_size,
-                connection_open_timeout,
-                substream_open_timeout,
-            )
-            .await
-            .map_err(|error| (connection_id, error.into()))
+                let result = TcpConnection::open_connection_with_pq(
+                    connection_id,
+                    keypair.clone(),
+                    stream,
+                    socket_address,
+                    peer,
+                    yamux_config.clone(),
+                    max_read_ahead_factor,
+                    max_write_buffer_size,
+                    connection_open_timeout,
+                    substream_open_timeout,
+                    pq.clone(),
+                )
+                .await;
+
+                // Silt N1: a stripped PQ offer was detected; redial once, PQ-TLS only.
+                match (&result, &pq) {
+                    (Err(_), Some(state)) if !retried && state.take_retry(connection_id) => {
+                        tracing::info!(
+                            target: LOG_TARGET,
+                            ?connection_id,
+                            ?peer,
+                            "PQ offer was stripped; redialing with PQ-TLS only",
+                        );
+                        retried = true;
+                        socket_address = TcpAddress::multiaddr_to_socket_address(&address)
+                            .map_err(|error| (connection_id, error.into()))?
+                            .0;
+                    }
+                    _ => return result.map_err(|error| (connection_id, error.into())),
+                }
+            }
         }));
 
         Ok(())
@@ -359,6 +422,25 @@ impl Transport for TcpTransport {
             "start connection",
         );
 
+        // Silt N1: per-peer link security for metrics and logs.
+        let link_stats = self.pq.as_ref().map(|pq| {
+            let (peer, link) = (context.peer(), context.link());
+            let stats = pq.stats_arc();
+            stats.link_opened(peer, link);
+            tracing::info!(
+                target: "litep2p::silt-pq",
+                ?peer,
+                ?connection_id,
+                link = link.label(),
+                "peer link open ({})",
+                match link {
+                    crate::silt_pq::LinkKind::Pq => "post-quantum encryption",
+                    crate::silt_pq::LinkKind::Noise => "classic Noise: peer not upgraded",
+                },
+            );
+            (stats, peer, link)
+        });
+
         self.context.executor.run(Box::pin(async move {
             if let Err(error) =
                 TcpConnection::new(context, protocol_set, bandwidth_sink, next_substream_id)
@@ -371,6 +453,9 @@ impl Transport for TcpTransport {
                     ?error,
                     "connection exited with error",
                 );
+            }
+            if let Some((stats, peer, link)) = link_stats {
+                stats.link_closed(peer, link);
             }
         }));
 
@@ -388,7 +473,12 @@ impl Transport for TcpTransport {
             Error::ConnectionDoesntExist(connection_id)
         })?;
 
-        self.on_inbound_connection(connection_id, pending.connection, pending.address);
+        self.on_inbound_connection(
+            connection_id,
+            pending.connection,
+            pending.address,
+            pending.slot,
+        );
 
         Ok(())
     }
@@ -490,6 +580,9 @@ impl Transport for TcpTransport {
         let connection_open_timeout = self.config.connection_open_timeout;
         let substream_open_timeout = self.config.substream_open_timeout;
         let keypair = self.context.keypair.clone();
+        let pq = self.pq.clone();
+        let dial_addresses = self.dial_addresses.clone();
+        let nodelay = self.config.nodelay;
 
         tracing::trace!(
             target: LOG_TARGET,
@@ -499,29 +592,76 @@ impl Transport for TcpTransport {
             "negotiate connection",
         );
 
-        self.pending_dials.insert(connection_id, address);
+        self.pending_dials.insert(connection_id, address.clone());
         self.pending_connections.push(Box::pin(async move {
-            match tokio::time::timeout(connection_open_timeout, async move {
-                TcpConnection::negotiate_connection(
-                    stream,
-                    peer,
-                    connection_id,
-                    keypair,
-                    Role::Dialer,
-                    socket_address,
-                    yamux_config,
-                    max_read_ahead_factor,
-                    max_write_buffer_size,
-                    substream_open_timeout,
-                )
-                .await
-                .map_err(|error| (connection_id, error.into()))
+            let result = match tokio::time::timeout(connection_open_timeout, {
+                let keypair = keypair.clone();
+                let yamux_config = yamux_config.clone();
+                let pq = pq.clone();
+                async move {
+                    TcpConnection::negotiate_connection(
+                        stream,
+                        peer,
+                        connection_id,
+                        keypair,
+                        Role::Dialer,
+                        socket_address,
+                        yamux_config,
+                        max_read_ahead_factor,
+                        max_write_buffer_size,
+                        substream_open_timeout,
+                        pq,
+                    )
+                    .await
+                    .map_err(|error| (connection_id, error.into()))
+                }
             })
             .await
             {
                 Err(_) => Err((connection_id, DialError::Timeout)),
                 Ok(Err(error)) => Err(error),
                 Ok(Ok(connection)) => Ok(connection),
+            };
+
+            // Silt N1: a stripped PQ offer was detected; redial once, PQ-TLS only.
+            match (&result, &pq) {
+                (Err(_), Some(state)) if state.take_retry(connection_id) => {
+                    tracing::info!(
+                        target: LOG_TARGET,
+                        ?connection_id,
+                        ?peer,
+                        "PQ offer was stripped; redialing with PQ-TLS only",
+                    );
+                    let (socket_address, _) = TcpAddress::multiaddr_to_socket_address(&address)
+                        .map_err(|error| (connection_id, error.into()))?;
+                    let (_, stream) = TcpTransport::dial_peer(
+                        address,
+                        dial_addresses,
+                        connection_open_timeout,
+                        nodelay,
+                    )
+                    .await
+                    .map_err(|error| {
+                        state.clear_forced(connection_id);
+                        (connection_id, error)
+                    })?;
+                    TcpConnection::open_connection_with_pq(
+                        connection_id,
+                        keypair,
+                        stream,
+                        socket_address,
+                        peer,
+                        yamux_config,
+                        max_read_ahead_factor,
+                        max_write_buffer_size,
+                        connection_open_timeout,
+                        substream_open_timeout,
+                        pq,
+                    )
+                    .await
+                    .map_err(|error| (connection_id, error.into()))
+                }
+                _ => result,
             }
         }));
 
@@ -561,6 +701,18 @@ impl Stream for TcpTransport {
                     Poll::Ready(None)
                 }
                 Some(Ok((connection, address))) => {
+                    // Silt N1: cap unfinished inbound handshakes per IP address.
+                    let slot = match &self.pq {
+                        Some(pq) => match pq.reserve_inbound(address.ip()) {
+                            Some(slot) => Some(slot),
+                            None => {
+                                drop(connection);
+                                cx.waker().wake_by_ref();
+                                return Poll::Pending;
+                            }
+                        },
+                        None => None,
+                    };
                     let connection_id = self.context.next_connection_id();
                     tracing::trace!(
                         target: LOG_TARGET,
@@ -574,6 +726,7 @@ impl Stream for TcpTransport {
                         PendingInboundConnection {
                             connection,
                             address,
+                            slot,
                         },
                     );
 

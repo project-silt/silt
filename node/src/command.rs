@@ -185,6 +185,25 @@ pub fn run() -> sc_cli::Result<()> {
             let runner = cli.create_runner(cmd)?;
             runner.sync_run(|config| cmd.run::<Block>(&config))
         }
+        Some(Subcommand::PqPin(cmd)) => {
+            let runner = cli.create_runner(cmd)?;
+            let dir = cmd.network_dir.clone();
+            runner.sync_run(|config| {
+                let dir = dir
+                    .or(config.network.net_config_path.clone())
+                    .ok_or_else(|| sc_cli::Error::Input("no network directory; pass --network-dir".into()))?;
+                let pin = litep2p::silt_pq::local_pin(&dir)
+                    .map_err(|e| sc_cli::Error::Input(format!("{}: {e}", dir.display())))?;
+                println!("{}", litep2p::silt_pq::hex(&pin));
+                eprintln!(
+                    "pin of {} (SHA-256 of the DER ML-DSA-65 SubjectPublicKeyInfo); peers pin this \
+                     node with --pq-peer-pin <this node's peer id>={}",
+                    dir.join(litep2p::silt_pq::SEED_FILE).display(),
+                    litep2p::silt_pq::hex(&pin)
+                );
+                Ok(())
+            })
+        }
         Some(Subcommand::SeatKey(cmd)) => {
             // R-M3: dev keys are for dev chains only.
             if let crate::seat_cli::SeatKeyCmd::InsertDev { ks, .. } = cmd {
@@ -253,6 +272,12 @@ fn start_service(arg_matches: &ArgMatches) -> Result<(), sc_cli::Error> {
                 )));
             }
         },
+        pq: crate::pqnet::PqOptions::parse(
+            &cli.pq_network,
+            &cli.pq_peer_pin,
+            cli.pq_max_pending_handshakes_per_ip,
+        )
+        .map_err(sc_cli::Error::Input)?,
     };
     runner
         .run_node_until_exit(|config| async move {
