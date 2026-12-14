@@ -581,3 +581,53 @@ fn sh1_in_a_block_the_carrier_is_inert_and_announce_next_key_stays() {
         assert!(node_subtensor_runtime::decode_shielded_tx(well_formed_carrier()).is_none());
     });
 }
+
+// ---------------------------------------------------------------------------
+// rc13 call table: calls that are not part of Silt.
+// ---------------------------------------------------------------------------
+
+/// `call` is refused bare (a signed dispatch is filtered, and the pool refuses it), inside
+/// every wrapper, and by every route in `routes` (sudo around the call and its wrappers).
+fn assert_closed(call: RuntimeCall, routes: fn(RuntimeCall) -> Vec<RuntimeCall>) {
+    assert!(!npos::NposCallFilter::contains(&call), "bare {call:?}");
+    assert!(npos::contains_closed(&call), "{call:?}");
+    let err = call.clone().dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+    assert_eq!(err.error, frame_system::Error::<Runtime>::CallFiltered.into(), "{call:?}");
+    assert!(validate_signed(&funded(), call.clone()).is_err(), "pool {call:?}");
+    for w in wrappers(call.clone()) {
+        assert!(npos::contains_closed(&w), "{w:?}");
+    }
+    for route in routes(call.clone()) {
+        assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
+    }
+    let sudo = RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: Box::new(call.clone()) });
+    let err = sudo.dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+    assert_eq!(err.error, frame_system::Error::<Runtime>::CallFiltered.into(), "sudo {call:?}");
+}
+
+fn netuid1() -> subtensor_runtime_common::NetUid {
+    subtensor_runtime_common::NetUid::from(1u16)
+}
+
+fn m2_child_key_setters() -> Vec<RuntimeCall> {
+    use sp_runtime::PerU16;
+    vec![
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::sudo_set_tx_childkey_take_rate_limit { tx_rate_limit: 1 }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::sudo_set_min_childkey_take { take: PerU16::from_parts(1) }),
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::sudo_set_max_childkey_take { take: PerU16::from_parts(1) }),
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_min_childkey_take_per_subnet {
+            netuid: netuid1(),
+            take: PerU16::from_parts(1),
+        }),
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_ck_burn { burn: 1 }),
+    ]
+}
+
+#[test]
+fn m2_child_key_setters_are_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        for call in m2_child_key_setters() {
+            assert_closed(call, sudo_routes);
+        }
+    });
+}

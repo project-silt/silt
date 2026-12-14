@@ -627,6 +627,17 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_shield::Call::set_stored_extrinsic_lifetime { .. }
                     | pallet_shield::Call::set_max_extrinsic_weight { .. }
             )
+            // rc13 (M2): child keys are not part of Silt; their Root and owner setters go with
+            // them. `sudo_set_ck_burn` stays 0 (C1-9).
+            | RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::sudo_set_tx_childkey_take_rate_limit { .. }
+                    | pallet_subtensor::Call::sudo_set_min_childkey_take { .. }
+                    | pallet_subtensor::Call::sudo_set_max_childkey_take { .. }
+            )
+            | RuntimeCall::AdminUtils(
+                pallet_admin_utils::Call::sudo_set_min_childkey_take_per_subnet { .. }
+                    | pallet_admin_utils::Call::sudo_set_ck_burn { .. }
+            )
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
