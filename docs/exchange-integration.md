@@ -11,7 +11,7 @@ Anything marked **To be confirmed** may change. The final values are in the sign
 | Item | Value |
 | --- | --- |
 | Token | SILT. 9 decimals: 1 SILT = 1,000,000,000 grains (siltcli calls a grain a "rao"). Cap 21,000,000. |
-| Supply | Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so are being mined openly on the first Silt chain, from block 1 to block 400,000, until staking takes over ([How Silt started](https://siltnetwork.org/how-silt-started)). From block 400,001, all new SILT goes to chain validators and nominators. |
+| Supply | Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so are being mined openly on the first Silt chain, from block 1 to block 400,000, until staking takes over ([How Silt started](https://siltnetwork.org/how-silt-started)). After block 400,000 of the first chain, all new SILT goes to chain validators and nominators. Block numbers on Silt will start again from 0, so don't reuse the first chain's block numbers. |
 | Address format | SS58, prefix **42**, 32-byte account IDs. |
 | Account keys | ML-DSA-65 (FIPS 204). No EVM. |
 | Block time | 3 seconds |
@@ -77,6 +77,8 @@ Keep accepting `5…` deposits either way.
 ## Detect deposits
 
 Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each customer their own deposit address. No memo or tag is needed.
+
+**Block numbers start again from 0.** When Silt takes over from the first chain, its block numbers will start again from 0. Don't reuse the first chain's block numbers. Identify a block by its hash, and keep the first chain's history apart from Silt's.
 
 **Recommended method: follow finalized blocks and read events.**
 
