@@ -1,0 +1,152 @@
+//! rc13: chain-halt and free-work paths found in the inherited runtime (AUDIT-V2, Dec 14).
+//!
+//! - FB-1: an empty `Utility` batch was `Pays::No`, so an account with no SILT could fill
+//!   blocks with it for free.
+//! - CT-1: anyone could upload and instantiate contracts, and three chain-extension getters
+//!   read storage without charging. Contracts are now Root-only.
+//! - SM-1: `SafeMode.force_enter` filtered the mandatory `Seats.note_finality` inherent, so
+//!   entering safe mode would stop the chain. Every consensus call is whitelisted, and
+//!   `force_enter`/`force_extend` are always closed.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use frame_support::dispatch::{GetDispatchInfo, Pays};
+use frame_support::traits::Contains;
+use node_subtensor_runtime::{
+    BuildStorage, Executive, Runtime, RuntimeCall, RuntimeGenesisConfig, RuntimeOrigin, System,
+    TxExtension, check_mortality, check_nonce, check_nonzero_sender, npos, sudo_wrapper,
+    transaction_payment_wrapper,
+};
+use sp_runtime::DispatchError;
+use sp_runtime::generic::Era;
+use sp_runtime::traits::Dispatchable;
+use sp_runtime::transaction_validity::{
+    InvalidTransaction, TransactionSource, TransactionValidity, TransactionValidityError,
+};
+use subtensor_runtime_common::TaoBalance;
+
+#[path = "support/pq_signer.rs"]
+mod pq_signer;
+use pq_signer::PqKey;
+
+const BALANCE: TaoBalance = TaoBalance::new(1_000_000_000_000_u64);
+
+fn funded() -> PqKey {
+    PqKey::new(1)
+}
+
+/// An account that holds no SILT at all.
+fn unfunded() -> PqKey {
+    PqKey::new(3)
+}
+
+fn new_test_ext() -> sp_io::TestExternalities {
+    let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig {
+        balances: pallet_balances::GenesisConfig {
+            balances: vec![(funded().account(), BALANCE)],
+            dev_accounts: None,
+        },
+        sudo: pallet_sudo::GenesisConfig { key: Some(funded().account()) },
+        ..Default::default()
+    }
+    .build_storage()
+    .unwrap()
+    .into();
+    ext.execute_with(|| System::set_block_number(1));
+    ext
+}
+
+fn extra(nonce: u32) -> TxExtension {
+    (
+        (
+            check_nonzero_sender::CheckNonZeroSender::new(),
+            frame_system::CheckSpecVersion::new(),
+            frame_system::CheckTxVersion::new(),
+            frame_system::CheckGenesis::new(),
+            check_mortality::CheckMortality::from(Era::Immortal),
+            check_nonce::CheckNonce::from(nonce),
+            frame_system::CheckWeight::new(),
+        ),
+        (
+            transaction_payment_wrapper::ChargeTransactionPaymentWrapper::new(TaoBalance::new(0)),
+            sudo_wrapper::SudoTransactionExtension::new(),
+            pallet_shield::CheckShieldedTxValidity::new(),
+            pallet_subtensor::SubtensorTransactionExtension::new(),
+            pallet_drand::drand_priority::DrandPriority::new(),
+        ),
+        frame_metadata_hash_extension::CheckMetadataHash::new(false),
+    )
+}
+
+fn validate_signed(pair: &PqKey, call: RuntimeCall) -> TransactionValidity {
+    let who = pair.account();
+    let xt = pair.sign(call, extra(System::account_nonce(&who)));
+    Executive::validate_transaction(TransactionSource::External, xt, System::parent_hash())
+}
+
+fn empty_batches() -> [RuntimeCall; 3] {
+    use pallet_subtensor_utility::Call;
+    [
+        RuntimeCall::Utility(Call::batch { calls: vec![] }),
+        RuntimeCall::Utility(Call::batch_all { calls: vec![] }),
+        RuntimeCall::Utility(Call::force_batch { calls: vec![] }),
+    ]
+}
+
+// ------------------------------------------------------------------------------- FB-1
+
+#[test]
+fn fb1_an_empty_batch_pays_a_normal_fee() {
+    new_test_ext().execute_with(|| {
+        for call in empty_batches() {
+            assert_eq!(call.get_dispatch_info().pays_fee, Pays::Yes, "{call:?}");
+        }
+    });
+}
+
+#[test]
+fn fb1_an_account_with_no_silt_cannot_submit_an_empty_batch() {
+    new_test_ext().execute_with(|| {
+        for call in empty_batches() {
+            assert_eq!(
+                validate_signed(&unfunded(), call.clone()),
+                Err(TransactionValidityError::Invalid(InvalidTransaction::Payment)),
+                "{call:?}"
+            );
+            // A funded account can still send one, and pays for it.
+            assert!(validate_signed(&funded(), call).is_ok());
+        }
+    });
+}
+
+/// What the fee wrapper bills for `call` at 100 bytes (as fee_baseline.rs quotes it).
+fn quoted_fee_rao(call: &RuntimeCall) -> u64 {
+    use node_subtensor_runtime::TransactionPayment;
+    use node_subtensor_runtime::transaction_payment_wrapper::{FeeWeightDiscount, fee_dispatch_info};
+    use subtensor_runtime_common::Token;
+    let info = call.get_dispatch_info();
+    let fee_info = fee_dispatch_info(&info, Runtime::fee_weight_discount(call, &info));
+    TransactionPayment::compute_fee(100, &fee_info, TaoBalance::new(0)).to_u64()
+}
+
+/// Fees of `one_remark_batches()` at 100 bytes on a420d3731, before FB-1.
+const FEES_BEFORE: [u64; 3] = [75704, 74168, 79128];
+
+fn one_remark_batches() -> [RuntimeCall; 3] {
+    use pallet_subtensor_utility::Call;
+    let remark = || vec![RuntimeCall::System(frame_system::Call::remark { remark: vec![1] })];
+    [
+        RuntimeCall::Utility(Call::batch { calls: remark() }),
+        RuntimeCall::Utility(Call::batch_all { calls: remark() }),
+        RuntimeCall::Utility(Call::force_batch { calls: remark() }),
+    ]
+}
+
+#[test]
+fn fb1_a_non_empty_batch_costs_the_same_as_before() {
+    // Measured on a420d3731 (before the fix) with this same function.
+    new_test_ext().execute_with(|| {
+        let fees = one_remark_batches().map(|c| quoted_fee_rao(&c));
+        println!("FB1-FEES {fees:?}");
+        assert_eq!(fees, FEES_BEFORE);
+    });
+}
