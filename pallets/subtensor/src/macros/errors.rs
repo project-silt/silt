@@ -426,5 +426,10 @@ mod errors {
         /// rc13 (C2-7): this hotkey already has `MAX_AUTO_STAKE_COLDKEYS` coldkeys auto-staking
         /// to it on this subnet.
         TooManyAutoStakeColdkeys,
+        /// rc13 (C2-5): the hotkey swap would move more than 1,024 (`MAX_HOTKEY_SWAP_ITEMS`)
+        /// stake positions, lockers and auto-stake coldkeys together. Swap with
+        /// `keep_stake = true` (stake positions are then not moved or counted), or have
+        /// stake moved off the hotkey first.
+        HotkeySwapTooHeavy,
     }
 }
