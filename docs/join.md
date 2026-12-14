@@ -1,12 +1,12 @@
-# Archive: Mine SILT on the v1 chain
+# Mine SILT
 
-> **Archive.** Mining ends around December 19, when staking takes over. This guide is kept for reference. New users: see [Stake on day one](stake-day-1.md). [All archived v1 pages](archive-v1.md)
+> **Mining runs until staking takes over, planned for December 19.** New to Silt? See [Stake on day one](stake-day-1.md).
 
 Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v47** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v47](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
 
 **v47 is required before block 300,000 (around December 15, 2026).** Block 300,000 is where the chain installs the v47 rules on itself. Nodes on v46 or older can't follow it past that block. Don't install v46. If you already mine, keep your payout address and database and switch to v47. See [Upgrade an existing node](#upgrade-an-existing-node).
 
-**Staking from Silt v2 (December 19).** Mine to a Silt v1 account and keep its recovery phrase or backup file safe. On launch day you can stake that SILT in Silt Wallet 4. [Stake on day one](stake-day-1.md)
+**Staking after mining.** Mine to an account and keep its recovery phrase or backup file safe. When staking takes over you can stake that SILT in Silt Wallet. [Stake on day one](stake-day-1.md)
 
 ## Use an AI agent
 
@@ -28,7 +28,7 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 | Last mined block | 400,000. Mining stops there permanently. |
 | Peer port | TCP 30333. Outbound access is enough to mine. |
 | Local RPC | `http://127.0.0.1:9944` |
-| Public RPC | `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` today. This address needs a program that supports post-quantum TLS (TLS 1.3 with X25519MLKEM768), such as OpenSSL 3.5 or newer. Older tools, including the curl that comes with macOS, can't connect. From launch day the v1 chain moves to `https://v1-rpc.siltnetwork.org/` and `wss://v1-rpc.siltnetwork.org/ws`, and `rpc.siltnetwork.org` serves Silt v2. |
+| Public RPC | `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` today. This address needs a program that supports post-quantum TLS (TLS 1.3 with X25519MLKEM768), such as OpenSSL 3.5 or newer. Older tools, including the curl that comes with macOS, can't connect. From launch day the first Silt chain moves to `https://v1-rpc.siltnetwork.org/` and `wss://v1-rpc.siltnetwork.org/ws`, and `rpc.siltnetwork.org` serves Silt v2. |
 | Bootnodes (built into the release) | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J` and `/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT` |
 
 ## What you need
@@ -118,6 +118,8 @@ python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state -
 ```
 
 The node now tries proofs of work continuously. It stops mining by itself after block 400,000. Use the same `--base-path` and `--state` folders each time you restart.
+
+If your internet drops, stop mining until your node has peers again: stop the node and start it without `--mine-to`, as in [Step 3](#step-3-sync-the-chain). When `peers` is at least 1 and `isSyncing` is `false`, start mining again. Otherwise your blocks can end up on a branch nobody else uses.
 
 To keep it running after you log out, use a service manager. Here is a systemd example. Replace `you` with your user name:
 
