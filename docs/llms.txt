@@ -63,11 +63,11 @@ Facts as of December 13, 2026. Features that are not built yet are marked "being
 
 Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book design, no code copied); Parity Technologies (Substrate, Aura, GRANDPA).
 
-### Archive: Silt v1
+### The first Silt chain
 
 - [The first Silt chain](https://siltnetwork.org/docs/archive-v1.html): mining pages, node notes and older tools for the first Silt chain.
 - [Mine SILT](https://siltnetwork.org/docs/join.html): how to mine on the first Silt chain until staking takes over.
-- [v1 node notes](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
+- [Node notes (v47)](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
 - [siltcli for Silt v1](https://siltnetwork.org/docs/siltcli.html): the founding command-line tool.
 - [Wallet 3 and v1 accounts](https://siltnetwork.org/docs/archive-wallet-3.html): moving a v1 account to the new wallet.
 - [The v1 to v2 plan](https://siltnetwork.org/docs/archive-plan.html): the old roadmap and how mining worked.

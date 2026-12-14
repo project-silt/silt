@@ -1,6 +1,6 @@
-# Archive: v1 node notes (v47)
+# Node notes (v47)
 
-These notes are for operators of the mined v1 chain. A node for Silt v2 is described on [Run a node](launch.md). To start mining from scratch, see [Mine SILT](join.md).
+These notes are for operators of the first Silt chain. A node for Silt v2 is described on [Run a node](launch.md). To start mining from scratch, see [Mine SILT](join.md).
 
 ## Key facts
 

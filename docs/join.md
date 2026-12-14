@@ -119,7 +119,7 @@ python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state -
 
 The node now tries proofs of work continuously. It stops mining by itself after block 400,000. Use the same `--base-path` and `--state` folders each time you restart.
 
-If your internet drops, stop mining until your node has peers again. Check `peers` as in [Step 3](#step-3-sync-the-chain). Otherwise your blocks can end up on a branch nobody else uses.
+If your internet drops, stop mining until your node has peers again: stop the node and start it without `--mine-to`, as in [Step 3](#step-3-sync-the-chain). When `peers` is at least 1 and `isSyncing` is `false`, start mining again. Otherwise your blocks can end up on a branch nobody else uses.
 
 To keep it running after you log out, use a service manager. Here is a systemd example. Replace `you` with your user name:
 

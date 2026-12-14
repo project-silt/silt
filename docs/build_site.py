@@ -18,7 +18,7 @@ NETWORK_HOME = "https://siltnetwork.org/"
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
-ARCHIVE = "Archive: Silt v1"  # built and searchable, but not in the sidebar or home cards; linked once from the footer
+ARCHIVE = "The first Silt chain"  # built and searchable, but not in the sidebar or home cards; linked once from the footer
 PAGES = [
     ("network", "How Silt works", "Understand Silt"),
     ("tokenomics", "SILT supply", "Understand Silt"),
@@ -36,14 +36,14 @@ PAGES = [
     ("governance", "Governance", "Trust and governance"),
     ("security", "Security model", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
-    ("archive-v1", "The first Silt chain", "Archive: Silt v1"),
+    ("archive-v1", "The first Silt chain", "The first Silt chain"),
     ("join", "Mine SILT", "Take part"),
-    ("archive-v47-node", "v1 node notes", "Archive: Silt v1"),
-    ("siltcli", "siltcli for Silt v1", "Archive: Silt v1"),
-    ("archive-wallet-3", "Wallet 3 and v1 accounts", "Archive: Silt v1"),
-    ("archive-plan", "The v1 to v2 plan", "Archive: Silt v1"),
-    ("archive-technical", "v1 chain technical notes", "Archive: Silt v1"),
-    ("archive-founding", "The founding software", "Archive: Silt v1"),
+    ("archive-v47-node", "Node notes (v47)", "Take part"),
+    ("siltcli", "siltcli for Silt v1", "The first Silt chain"),
+    ("archive-wallet-3", "Wallet 3 and v1 accounts", "The first Silt chain"),
+    ("archive-plan", "The v1 to v2 plan", "The first Silt chain"),
+    ("archive-technical", "v1 chain technical notes", "The first Silt chain"),
+    ("archive-founding", "The founding software", "The first Silt chain"),
 ]
 # Public guides describe current behavior directly. Put Silt release comparisons
 # and pinned reproduction commands in the audit record or linked archives.
@@ -284,7 +284,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}{pager(slug)}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">Archive: Silt v1</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}{pager(slug)}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">The first Silt chain</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -367,7 +367,7 @@ def main():
         "roadmap": ("The plan", "What Silt is, what is built and what is still being built."),
         "join": ("Mine SILT", "Mine SILT on the first Silt chain until staking takes over: download, sync and upgrade steps."),
         "archive-v1": ("The first Silt chain", "Mining, node notes, the founding command-line tool and Wallet 3 for the first Silt chain."),
-        "archive-v47-node": ("v1 node notes", "What a v47 node did at each height, upgrades, checkpoints and how upgrades were approved."),
+        "archive-v47-node": ("Node notes (v47)", "What a v47 node did at each height, upgrades, checkpoints and how upgrades were approved."),
         "archive-wallet-3": ("Wallet 3 and v1 accounts", "What happens to Silt Wallet 3 on December 19 and how to import a v1 account."),
         "launch": ("Run a node", "Run an observer, RPC node or chain validator."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
