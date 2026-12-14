@@ -753,8 +753,12 @@ fn contains_at(call: &RuntimeCall, depth: u32, closed: &dyn Fn(&RuntimeCall) -> 
         RuntimeCall::Proxy(
             pallet_proxy::Call::proxy { call, .. } | pallet_proxy::Call::proxy_announced { call, .. },
         ) => inner(call),
+        // C3-L12: the `_safe` forms carry a call too.
         RuntimeCall::Multisig(
-            pallet_multisig::Call::as_multi { call, .. } | pallet_multisig::Call::as_multi_threshold_1 { call, .. },
+            pallet_multisig::Call::as_multi { call, .. }
+            | pallet_multisig::Call::as_multi_threshold_1 { call, .. }
+            | pallet_multisig::Call::as_multi_safe { call, .. }
+            | pallet_multisig::Call::as_multi_threshold_1_safe { call, .. },
         ) => inner(call),
         RuntimeCall::Scheduler(
             pallet_scheduler::Call::schedule { call, .. }

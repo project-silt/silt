@@ -679,3 +679,66 @@ fn m4_voting_power_tracking_is_not_part_of_silt() {
         }
     });
 }
+
+/// The `_safe` multisig wrappers (C3-L12).
+fn safe_wrappers(call: RuntimeCall) -> Vec<RuntimeCall> {
+    let b = |c: RuntimeCall| Box::new(c);
+    vec![
+        RuntimeCall::Multisig(pallet_multisig::Call::as_multi_threshold_1_safe {
+            other_signatories: vec![unfunded().account()],
+            call: b(call.clone()),
+        }),
+        RuntimeCall::Multisig(pallet_multisig::Call::as_multi_safe {
+            threshold: 2,
+            other_signatories: vec![unfunded().account()],
+            maybe_timepoint: None,
+            call: b(call),
+            max_weight: frame_support::weights::Weight::zero(),
+        }),
+    ]
+}
+
+/// Every sudo route: [`sudo_routes`], plus sudo around each `_safe` multisig wrapper.
+fn every_sudo_route(call: RuntimeCall) -> Vec<RuntimeCall> {
+    let mut out = sudo_routes(call.clone());
+    for w in safe_wrappers(call) {
+        out.push(RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: Box::new(w) }));
+    }
+    out
+}
+
+// PROTECTED_REGRESSION: C3-L12 a closed call carried past the filter inside a _safe multisig wrapper; changes require explicit human approval.
+#[test]
+fn c3l12_the_safe_multisig_wrappers_are_opened() {
+    new_test_ext().execute_with(|| {
+        let mut closed = vec![
+            RuntimeCall::System(frame_system::Call::set_storage { items: vec![] }),
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::batch_set_weights {
+                netuids: vec![],
+                weights: vec![],
+                version_keys: vec![],
+            }),
+        ];
+        closed.extend(contract_entry_calls());
+        closed.extend(shield_root_setters());
+        closed.extend(m2_child_key_setters());
+        closed.extend(m3_lock_calls());
+        closed.extend(m4_voting_power_calls());
+        for call in closed {
+            for w in safe_wrappers(call.clone()) {
+                assert!(npos::contains_closed(&w), "{w:?}");
+                assert!(validate_signed(&funded(), w.clone()).is_err(), "pool {w:?}");
+                let sudo = RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: Box::new(w) });
+                assert!(!npos::NposCallFilter::contains(&sudo), "{sudo:?}");
+            }
+        }
+        for w in safe_wrappers(carrier_call()) {
+            assert_eq!(validate_signed(&funded(), w.clone()), Err(InvalidTransaction::Custom(213).into()), "{w:?}");
+        }
+        // An ordinary call inside them stays open.
+        let remark = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
+        for w in safe_wrappers(remark) {
+            assert!(!npos::contains_closed(&w), "{w:?}");
+        }
+    });
+}
