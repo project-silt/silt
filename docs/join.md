@@ -28,7 +28,7 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 | Last mined block | 400,000. Mining stops there permanently. |
 | Peer port | TCP 30333. Outbound access is enough to mine. |
 | Local RPC | `http://127.0.0.1:9944` |
-| Public RPC | `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` today. This address needs a program that supports post-quantum TLS (TLS 1.3 with X25519MLKEM768), such as OpenSSL 3.5 or newer. Older tools, including the curl that comes with macOS, can't connect. From launch day the v1 chain moves to `https://v1-rpc.siltnetwork.org/` and `wss://v1-rpc.siltnetwork.org/ws`, and `rpc.siltnetwork.org` serves Silt v2. |
+| Public RPC | `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` today. This address needs a program that supports post-quantum TLS (TLS 1.3 with X25519MLKEM768), such as OpenSSL 3.5 or newer. Older tools, including the curl that comes with macOS, can't connect. From launch day the first Silt chain moves to `https://v1-rpc.siltnetwork.org/` and `wss://v1-rpc.siltnetwork.org/ws`, and `rpc.siltnetwork.org` serves Silt v2. |
 | Bootnodes (built into the release) | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J` and `/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT` |
 
 ## What you need
