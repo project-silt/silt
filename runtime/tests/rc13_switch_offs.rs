@@ -249,3 +249,33 @@ fn rc13_place_offer_from_stake_declares_the_staking_hotkeys_walk() {
     assert!(walk.ref_time() > 0);
     assert_eq!(offer(Some(acct(2))), offer(None).saturating_add(walk));
 }
+
+// C1-5 (W7): a failed sell offer from stake reports the walk of the seller's actual list, not
+// the declared 256-hotkey bound.
+#[test]
+fn rc13_failed_place_offer_from_stake_reports_the_small_weight() {
+    use frame_support::dispatch::GetDispatchInfo;
+    ext().execute_with(|| {
+        let who = acct(9);
+        let call = RuntimeCall::OrderBook(pallet_silt_orderbook::Call::place_offer {
+            netuid: NetUid::from(1u16),
+            side: silt_market_interface::Side::Sell,
+            amount: 1_000_000,
+            price: silt_market_interface::Price { n: 1, d: 1 },
+            stake_to: None,
+            from_hotkey: Some(acct(2)),
+            on_limit: pallet_silt_orderbook::OnLimit::Rest,
+        });
+        let declared = call.get_dispatch_info().call_weight;
+        let bound = pallet_subtensor::Pallet::<Runtime>::staking_hotkeys_walk_bound();
+        let walk = pallet_subtensor::Pallet::<Runtime>::staking_hotkeys_walk_actual(&who);
+        let failed = call.dispatch(RuntimeOrigin::signed(who)).unwrap_err();
+        type OB = <Runtime as pallet_silt_orderbook::Config>::WeightInfo;
+        let base = <OB as pallet_silt_orderbook::WeightInfo>::place_offer(
+            <<Runtime as pallet_silt_orderbook::Config>::MaxCrossingsPerCall as frame_support::traits::Get<u32>>::get(),
+        );
+        assert_eq!(failed.post_info.actual_weight, Some(base.saturating_add(walk)));
+        assert!(base.saturating_add(walk).ref_time() < declared.ref_time());
+        assert!(walk.ref_time() * 10 < bound.ref_time());
+    });
+}

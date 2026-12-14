@@ -284,6 +284,9 @@ pub mod pallet {
             } else {
                 Weight::zero()
             };
+            // rc13 (C1-5): a failed sell from stake reports the walk of the actual list, not
+            // the bound (other failures keep the declared weight, which has no walk).
+            let selling_staked = from_hotkey.is_some();
             let crossings = Self::do_place_offer(
                 &who,
                 netuid,
@@ -293,7 +296,19 @@ pub mod pallet {
                 stake_to,
                 from_hotkey,
                 on_limit,
-            )?;
+            )
+            .map_err(|error| frame_support::dispatch::DispatchErrorWithPostInfo {
+                post_info: if selling_staked {
+                    Some(
+                        T::WeightInfo::place_offer(T::MaxCrossingsPerCall::get())
+                            .saturating_add(walk),
+                    )
+                    .into()
+                } else {
+                    Default::default()
+                },
+                error,
+            })?;
             Ok(Some(T::WeightInfo::place_offer(crossings).saturating_add(walk)).into())
         }
 

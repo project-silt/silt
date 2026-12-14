@@ -1328,13 +1328,13 @@ mod dispatches {
             netuid: NetUid,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
-            // A failure keeps the declared bound.
-            Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ())?;
-            Ok(Some(
+            // Success and failure both report the walk of the actual list.
+            let result = Self::do_recycle_alpha(origin, hotkey, amount, netuid).map(|_| ());
+            Self::with_actual_weight(
+                result,
                 <T as crate::pallet::Config>::WeightInfo::recycle_alpha()
                     .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
             )
-            .into())
         }
 
         /// Burns alpha from a cold/hot key pair without reducing `AlphaOut`
@@ -1358,13 +1358,13 @@ mod dispatches {
             netuid: NetUid,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin.clone())?;
-            // A failure keeps the declared bound.
-            Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ())?;
-            Ok(Some(
+            // Success and failure both report the walk of the actual list.
+            let result = Self::do_burn_alpha(origin, hotkey, amount, netuid).map(|_| ());
+            Self::with_actual_weight(
+                result,
                 <T as crate::pallet::Config>::WeightInfo::burn_alpha()
                     .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
             )
-            .into())
         }
 
         /// Sets the pending childkey cooldown (in blocks). Root only.
@@ -2033,13 +2033,13 @@ mod dispatches {
             amount: AlphaBalance,
         ) -> DispatchResultWithPostInfo {
             let coldkey = ensure_signed(origin)?;
-            // A failure keeps the declared bound.
-            Self::do_lock_stake(&coldkey, netuid, &hotkey, amount)?;
-            Ok(Some(
+            // Success and failure both report the walk of the actual list.
+            let result = Self::do_lock_stake(&coldkey, netuid, &hotkey, amount);
+            Self::with_actual_weight(
+                result,
                 <T as crate::pallet::Config>::WeightInfo::lock_stake()
                     .saturating_add(Self::staking_hotkeys_walk_actual(&coldkey)),
             )
-            .into())
         }
 
         /// Moves an existing lock for a coldkey on a subnet from one hotkey to another.
