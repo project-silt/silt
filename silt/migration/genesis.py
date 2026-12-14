@@ -164,23 +164,24 @@ GENESIS_WELL_KNOWN = {b":code", b":extrinsic_index", b":heappages", PREDECESSOR_
 #
 # Entry: {"pallet", "item", "type", "value", "approved"}; "approved" names Lee's decision
 # (date and where), e.g. "Lee, Dec 14 (W7 list item 3)". Nothing goes in before Lee approves.
-APPROVED_GENESIS_VALUES: list[dict] = []
-
-# W7's proposals, NOT approved (coordinator, Dec 13): prepared and tested, never written. Move an
-# entry to APPROVED_GENESIS_VALUES, with Lee's approval in "approved", once he decides.
-STAKE_THRESHOLD_PROPOSED = 10 * SILT  # 10 alpha (alpha has 9 decimals, like SILT)
-PROPOSED_GENESIS_VALUES: list[dict] = [
+STAKE_THRESHOLD = 10 * SILT  # 10 alpha (alpha has 9 decimals, like SILT)
+APPROVED_GENESIS_VALUES: list[dict] = [
     # Weights and validator permits need 10 alpha of stake weight; the subnet owner is exempt.
     {"pallet": "SubtensorModule", "item": "StakeThreshold", "type": "u64",
-     "value": STAKE_THRESHOLD_PROPOSED, "approved": "PROPOSED by W7, not approved"},
-    # Stays 0 (the code default); written explicitly so verify_v2 proves it.
+     "value": STAKE_THRESHOLD, "approved": "Lee, Dec 14, via W7"},
+]
+
+# W7's proposals that Lee has NOT approved: tested, never written. Move an entry to
+# APPROVED_GENESIS_VALUES, with Lee's approval in "approved", only once he decides.
+PROPOSED_GENESIS_VALUES: list[dict] = [
+    # Not approved (coordinator, Dec 14); 0 is already the code default, so genesis leaves it out.
     {"pallet": "SubtensorModule", "item": "NominatorMinRequiredStake", "type": "u64",
      "value": 0, "approved": "PROPOSED by W7, not approved"},
 ]
 
 # ----------------------------------------------------------------------------- drand anchor
 #
-# W7 proposal (pending Lee): anchor the drand beacon at genesis. With LastStoredRound and
+# Lee approved (Dec 14, via W7): anchor the drand beacon at genesis. With LastStoredRound and
 # OldestStoredRound both 0, the first verified pulse of ANY round anchors the chain (drand
 # write_pulse, validate_unsigned), so a pulse for round 1 would leave the chain ~35M rounds
 # behind, catching up 50 rounds a block. `params.drand_round` is one recent quicknet round, a
@@ -193,8 +194,10 @@ DRAND_OLDEST_KEY = storage_prefix("Drand", "OldestStoredRound")
 DRAND_GENESIS_TIME, DRAND_PERIOD = 1_692_803_367, 3  # quicknet (pallets/drand/src/lib.rs)
 # The quicknet round at 2026-12-01 00:00 UTC: an anchor must be newer than this.
 DRAND_ROUND_FLOOR = (1_796_083_200 - DRAND_GENESIS_TIME) // DRAND_PERIOD + 1
-# False until Lee approves the anchor; then a mainnet params file must carry drand_round.
-REQUIRE_DRAND_ROUND_ON_MAINNET = False
+# Lee approved the anchor (Dec 14, via W7): a mainnet params file must carry drand_round. Pick
+# it once, when the params are finalized for signing, from the public quicknet beacon
+# (https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/latest).
+REQUIRE_DRAND_ROUND_ON_MAINNET = True
 
 
 def drand_round_now(now: float | None = None) -> int:
@@ -359,12 +362,17 @@ FORBIDDEN_BOOT_PEER_IDS = (
 
 
 # The mainnet boot nodes W6 runs (/dns4/<name>/tcp/30333/p2p/<peer id>, a fixed node key made on
-# that machine). Empty until W6 hands them over (by Dec 17 06:00Z); once set, a mainnet params
-# file must list exactly these, in this order.
+# that machine). Lee approved (Dec 14) listing them in the mainnet spec's bootNodes, so a node
+# finds peers without --bootnodes. Empty until Lee confirms the real address(es); once set, a
+# mainnet params file must list exactly these, in this order. A DNS name, never an IP literal
+# (the spec is public). They change the raw spec, so its sha256 and the signed manifest.
 MAINNET_BOOT_NODES: list[str] = []
-# An Ed25519 libp2p peer id (identity multihash, base58btc): "12D3KooW" + 44 characters.
+# A libp2p peer id, base58btc: Ed25519 (identity multihash) "12D3KooW" + 44 characters, or a
+# sha256 multihash "Qm" + 44 characters (ML-DSA-65 node keys, if the post-quantum transport of
+# PQNET.md ships).
+_PEER_ID = r"(12D3KooW[1-9A-HJ-NP-Za-km-z]{44}|Qm[1-9A-HJ-NP-Za-km-z]{44})"
 _BOOT_NODE_RE = re.compile(
-    r"/(dns|dns4|dns6|ip4|ip6)/[A-Za-z0-9.:-]+/tcp/[0-9]{1,5}(/ws|/wss)?/p2p/12D3KooW[1-9A-HJ-NP-Za-km-z]{44}")
+    r"/(dns|dns4|dns6|ip4|ip6)/[A-Za-z0-9.:-]+/tcp/[0-9]{1,5}(/ws|/wss)?/p2p/" + _PEER_ID)
 
 
 def check_boot_nodes(boot_nodes) -> None:
@@ -380,7 +388,7 @@ def check_boot_nodes(boot_nodes) -> None:
             raise GenesisError(f"boot node {addr} is a Bittensor host")
         if any(peer in addr for peer in FORBIDDEN_BOOT_PEER_IDS):
             raise GenesisError(f"boot node {addr} is a Bittensor boot node")
-        if "/p2p/12D3Koo" not in addr:
+        if "/p2p/" not in addr:
             raise GenesisError(f"boot node {addr} has no /p2p/ peer id")
         if not _BOOT_NODE_RE.fullmatch(addr):
             raise GenesisError(f"boot node {addr} is not /dns4|ip4|.../<host>/tcp/<port>/p2p/<Ed25519 peer id>")
@@ -436,6 +444,8 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
             raise GenesisError(f"mainnet sessions are {MAINNET_SESSION_SLOTS} slots (seats.epochLength)")
         if not params["boot_nodes"]:
             raise GenesisError("mainnet params must list the boot nodes")
+        if not all(b.startswith(("/dns/", "/dns4/", "/dns6/")) for b in params["boot_nodes"]):
+            raise GenesisError("mainnet boot nodes must be DNS names, not IP addresses (the spec is public)")
         if MAINNET_BOOT_NODES and params["boot_nodes"] != MAINNET_BOOT_NODES:
             raise GenesisError("mainnet boot_nodes must be exactly the approved MAINNET_BOOT_NODES")
 

@@ -393,7 +393,7 @@ class Genesis(unittest.TestCase):
         boot = ["/dns4/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"]
         base = params_for(self.e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
                           sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats,
-                          boot_nodes=boot)
+                          boot_nodes=boot, drand_round=gen.drand_round_now() - 100)
         base["expect"] |= {"block_hash": self.e["source"]["block_hash"], "export_sha256": self.sha}
         gen.check_params(base, self.e, self.sha)
         for over, why in (
@@ -408,6 +408,7 @@ class Genesis(unittest.TestCase):
             ({"seats": seats | {"epochLength": 1_200}}, "4800 slots"),
             ({"seats": seats | {"emergencyKey": h(mldsa_key(9))}}, "unknown"),
             ({"boot_nodes": []}, "list the boot nodes"),
+            ({"drand_round": None}, "must pin drand_round"),
         ):
             with self.subTest(why), self.assertRaisesRegex(gen.GenesisError, why):
                 gen.check_params(base | over, self.e, self.sha)
@@ -636,10 +637,14 @@ class GenesisValues(unittest.TestCase):
             with self.subTest((typ, v)), self.assertRaises(gen.GenesisError):
                 gen.scale_encode(typ, v)
 
-    def test_the_table_is_empty_until_lee_approves(self):
-        # Nothing is set before Lee approves it (W19 brief). Fill this in from the approved list.
-        self.assertEqual(gen.APPROVED_GENESIS_VALUES, [])
-        self.assertEqual(gen.approved_writes(), [])
+    def test_the_table_holds_only_what_lee_approved(self):
+        # Nothing is set before Lee approves it (W19 brief). Lee, Dec 14 via W7: StakeThreshold.
+        self.assertEqual(gen.APPROVED_GENESIS_VALUES, [
+            {"pallet": "SubtensorModule", "item": "StakeThreshold", "type": "u64",
+             "value": 10 * GRAIN, "approved": "Lee, Dec 14, via W7"}])
+        self.assertEqual(gen.approved_writes(), [
+            ("SubtensorModule::StakeThreshold", storage_prefix("SubtensorModule", "StakeThreshold"),
+             (10 * GRAIN).to_bytes(8, "little"))])
 
     def test_approved_table_names_real_storage_values(self):
         self.assertEqual(storage_value_source_problems(gen.APPROVED_GENESIS_VALUES), [])
@@ -755,7 +760,7 @@ class GenesisValues(unittest.TestCase):
         base = params_for(e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
                           sudo={"multisig": {"threshold": 2, "signatories": stewards}},
                           seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
-                          boot_nodes=[BOOT_A, BOOT_B])
+                          boot_nodes=[BOOT_A, BOOT_B], drand_round=gen.drand_round_now() - 100)
         base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
         gen.check_params(base, e, sha)
         for nodes in ([BOOT_A], [BOOT_B, BOOT_A], [BOOT_A, BOOT_B.replace("boot-b", "boot-c")]):
@@ -768,6 +773,24 @@ class GenesisValues(unittest.TestCase):
         self.assertTrue(verify_v2.spec_fields_problems(spec | {"bootNodes": [BOOT_A]}, params))
         self.assertTrue(verify_v2.spec_fields_problems(spec | {"bootNodes": [BOOT_A]},
                                                        params | {"boot_nodes": [BOOT_A]}))
+
+    def test_post_quantum_peer_ids_and_dns_only_on_mainnet(self):
+        e = run_export(mainnet_like())
+        sha = sha256_hex(canonical_json(e))
+        qm = "/dns4/boot1.example.org/tcp/30333/p2p/QmSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+        gen.check_params(params_for(e, boot_nodes=[qm, BOOT_A]), e, sha)
+        with self.assertRaisesRegex(gen.GenesisError, "peer id"):
+            gen.check_params(params_for(e, boot_nodes=[qm[:-1]]), e, sha)
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
+                          boot_nodes=[BOOT_A], drand_round=gen.drand_round_now() - 100)
+        base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
+        gen.check_params(base, e, sha)
+        ip = "/ip4/203.0.113.9/tcp/30333/p2p/" + BOOT_A.split("/p2p/")[1]
+        with self.assertRaisesRegex(gen.GenesisError, "DNS names"):
+            gen.check_params(base | {"boot_nodes": [ip]}, e, sha)
 
     def test_mainnet_template_boot_nodes_are_a_placeholder(self):
         import json
@@ -789,21 +812,30 @@ class ProposedValues(unittest.TestCase):
         self.sha = sha256_hex(canonical_json(self.e))
 
     def test_proposals_are_not_applied(self):
-        self.assertEqual(gen.APPROVED_GENESIS_VALUES, [])
-        self.assertFalse(gen.REQUIRE_DRAND_ROUND_ON_MAINNET)
+        # Lee, Dec 14 via W7: StakeThreshold 10 alpha and the drand anchor are approved;
+        # NominatorMinRequiredStake is not (it stays at the code default, 0, and is not written).
+        self.assertEqual([(e["item"], e["value"], e["approved"]) for e in gen.APPROVED_GENESIS_VALUES],
+                         [("StakeThreshold", 10 * GRAIN, "Lee, Dec 14, via W7")])
+        self.assertTrue(gen.REQUIRE_DRAND_ROUND_ON_MAINNET)
+        self.assertEqual([e["item"] for e in gen.PROPOSED_GENESIS_VALUES], ["NominatorMinRequiredStake"])
         for e in gen.PROPOSED_GENESIS_VALUES:
             self.assertIn("not approved", e["approved"])
+        nm = storage_prefix("SubtensorModule", "NominatorMinRequiredStake")
+        self.assertNotIn(nm, [k for _, k, _ in gen.approved_writes()])
+        self.assertEqual(gen.unknown_storage([nm]), [h(nm)])
 
     def test_proposals_are_valid_entries(self):
-        self.assertEqual(storage_value_source_problems(gen.PROPOSED_GENESIS_VALUES), [])
-        w = {name: v for name, _, v in gen.approved_writes(gen.PROPOSED_GENESIS_VALUES)}
+        both = gen.APPROVED_GENESIS_VALUES + gen.PROPOSED_GENESIS_VALUES
+        self.assertEqual(storage_value_source_problems(both), [])
+        w = {name: v for name, _, v in gen.approved_writes(both)}
         self.assertEqual(w, {"SubtensorModule::StakeThreshold": (10 * GRAIN).to_bytes(8, "little"),
                              "SubtensorModule::NominatorMinRequiredStake": bytes(8)})
 
     def test_proposals_once_approved_are_written_and_checked(self):
         import verify_v2
         real = gen.APPROVED_GENESIS_VALUES
-        gen.APPROVED_GENESIS_VALUES = [dict(e, approved="test") for e in gen.PROPOSED_GENESIS_VALUES]
+        gen.APPROVED_GENESIS_VALUES = [dict(e, approved="test")
+                                       for e in gen.APPROVED_GENESIS_VALUES + gen.PROPOSED_GENESIS_VALUES]
         self.addCleanup(setattr, gen, "APPROVED_GENESIS_VALUES", real)
         top = {}
         gen.write_approved_values(top)

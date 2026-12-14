@@ -137,6 +137,22 @@ from the Caddy container being recreated during deploys. That is fixed:
 - **Don't restart the node behind Caddy once the Dec 19 announcement is out.** A restart
   drops every client's stream. The one exception is the documented recovery.
 
+## Boot nodes and genesis values (Lee, Dec 14)
+
+- **Boot nodes in the spec.** The mainnet raw spec's `bootNodes` lists W6's boot node(s), so a
+  node finds peers without `--bootnodes`. The address is a DNS name, never an IP:
+  `/dns4/boot1.siltnetwork.org/tcp/30333/p2p/<peer id>` (placeholder until Lee confirms the
+  real address and peer id). It goes in `params.boot_nodes` and `genesis.MAINNET_BOOT_NODES`;
+  `genesis.py` refuses a mainnet params file whose list differs, is empty or uses an IP, and
+  `verify_v2.py` checks the spec lists exactly these. The list is part of the raw spec, so it
+  changes `raw_spec_sha256`: it is fixed before the genesis is built and signed.
+- **StakeThreshold = 10 alpha** (`genesis.APPROVED_GENESIS_VALUES`), written at genesis and
+  checked by `verify_v2.py`.
+- **Drand anchor.** `params.drand_round` is one recent quicknet round, picked once when the
+  params are finalized for signing and checked against the public beacon. Genesis writes it as
+  `Drand::LastStoredRound` and `OldestStoredRound`, so the beacon cannot be anchored at an old
+  round; nodes catch up about 49 rounds a block. Mainnet params without it are refused.
+
 ## Signed genesis (Lee, Dec 11)
 
 The v2 genesis hash is signed with the same key and format as the code release:
@@ -159,8 +175,8 @@ The v2 genesis hash is signed with the same key and format as the code release:
   empty context) over the exact bytes of the file, newline included.
 - **Published:** at the fixed URLs `https://siltnetwork.org/mainnet-genesis.json` and
   `https://siltnetwork.org/mainnet-genesis.sig` (pages repo; Silt Wallet 4.1 has these
-  URLs built in; siltnetwork.org sends `Access-Control-Allow-Origin: *`), with copies on the
-  GitHub release tag `silt-mainnet-v2-genesis` on project-silt/silt.
+  URLs built in; siltnetwork.org sends `Access-Control-Allow-Origin: *`), next to the raw
+  chain spec.
 - **Checked by:** Wallet 4.1 verifies the signature and compares `chain_getBlockHash(0)` with
   `genesis_hash`.
 - **SG-2: rehearsals are NEVER signed with the release key.** They (H5 included) use a test
@@ -176,7 +192,7 @@ The v2 genesis hash is signed with the same key and format as the code release:
    already on mainnet switch as soon as they see a valid, higher sequence, so a mistaken
    signed file takes them offline until a higher one is published. On the signing machine, start an isolated
    node from the raw spec with **no network at all**: a container run with `--network none`
-   (the raw spec lists bootnodes, and `--reserved-only` alone may not stop the node dialling
+   (the raw spec's `bootNodes` lists the mainnet boot nodes, and `--reserved-only` alone may not stop the node dialling
    them), no seat key, a throwaway base path. Query its RPC from inside the container with
    `docker exec`. Check that `chain_getBlockHash(0)` equals the genesis hash, then run
    `verify_v2.py` against it (also inside the container, or through `docker exec`) with the independently rebuilt spec
@@ -188,8 +204,8 @@ The v2 genesis hash is signed with the same key and format as the code release:
      `.gitattributes` with `mainnet-genesis.* -text` to the pages repo beforehand (a commit
      ahead of launch day).
    - The files go in the top folder of `project-silt.github.io` `main`, which serves
-     siltnetwork.org and the wallet's backup address (raw.githubusercontent.com); copies (plus
-     the raw spec) go on the GitHub release `silt-mainnet-v2-genesis`.
+     siltnetwork.org and the wallet's backup address (raw.githubusercontent.com), with the raw
+     spec beside them (`.gitattributes` also has `*.raw.json -text`).
    - After publishing, download both files from `https://siltnetwork.org/` AND from
      `raw.githubusercontent.com`, compare their sha256 with the signed originals, and verify
      each with `openssl pkeyutl -verify -rawin -pubin -inkey release-public.pem`. Only then
