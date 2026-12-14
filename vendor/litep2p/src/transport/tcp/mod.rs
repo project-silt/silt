@@ -356,9 +356,11 @@ impl Transport for TcpTransport {
             let mut socket_address = socket_address;
             let mut retried = false;
             loop {
+                // The redial uses an ephemeral local port: the stripped connection we just
+                // closed holds the listen port's 4-tuple in TIME_WAIT (EADDRNOTAVAIL).
                 let (_, stream) = TcpTransport::dial_peer(
                     address.clone(),
-                    dial_addresses.clone(),
+                    if retried { DialAddresses::NoReuse } else { dial_addresses.clone() },
                     connection_open_timeout,
                     nodelay,
                 )
@@ -638,9 +640,11 @@ impl Transport for TcpTransport {
             );
             let (socket_address, _) = TcpAddress::multiaddr_to_socket_address(&address)
                 .map_err(|error| (connection_id, DialError::from(error)))?;
+            // Ephemeral local port: the stripped connection holds the reused 4-tuple.
+            let _ = dial_addresses;
             let stream = match TcpTransport::dial_peer(
                 address,
-                dial_addresses,
+                DialAddresses::NoReuse,
                 connection_open_timeout,
                 nodelay,
             )

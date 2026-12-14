@@ -518,8 +518,15 @@ fn handle(keypair: &Keypair) -> TransportHandle {
 }
 
 fn transport_config(pq: Option<PqConfig>) -> Config {
+    transport_config_reuse(pq, false)
+}
+
+/// `reuse_port` is on in the node (sc-network's default); repeated dials to one address from
+/// the listen port then collide with our own TIME_WAIT entries, so most tests turn it off.
+fn transport_config_reuse(pq: Option<PqConfig>, reuse_port: bool) -> Config {
     Config {
         listen_addresses: vec!["/ip4/127.0.0.1/tcp/0".parse().unwrap()],
+        reuse_port,
         connection_open_timeout: OPEN_TIMEOUT,
         substream_open_timeout: STEP_TIMEOUT,
         silt_pq: pq.map(Arc::new),
@@ -549,8 +556,9 @@ async fn stripped_offer_retried_pq_only_and_connects() {
     let keypair = Keypair::generate();
     let config = PqConfig::new(PqMode::Hybrid, GENESIS, None);
     let stats = Arc::clone(&config.stats);
+    // reuse_port on, as in the node: the redial must not collide with the stripped link.
     let (mut transport, _) =
-        TcpTransport::new(handle(&keypair), transport_config(Some(config))).unwrap();
+        TcpTransport::new(handle(&keypair), transport_config_reuse(Some(config), true)).unwrap();
     let address: Multiaddr = format!("/ip4/127.0.0.1/tcp/{}/p2p/{}", proxy.port(), b_peer)
         .parse()
         .unwrap();
@@ -893,8 +901,10 @@ async fn stripped_offer_redials_are_rate_limited() {
     let snapshot = stats.snapshot();
     assert_eq!(snapshot.opened_noise, 0);
     assert_eq!(snapshot.pq_retries, 1, "one redial per peer per interval");
-    // dials 1, 2, 3, 4, 5 each saw the strip (hint dropped every time), only dial 1 redialed
-    assert_eq!(stats.refusals(Refusal::PqOfferStripped), 5);
+    // With no hint hold, dials alternate: 1 strip (+ the one redial, refused), 2 strip (no
+    // redial: rate-limited), 3 PQ-only (refused, hint dropped), 4 strip, 5 PQ-only.
+    assert_eq!(stats.refusals(Refusal::PqOfferStripped), 3);
+    assert_eq!(stats.refusals(Refusal::PeerNotPqCapable), 3);
 }
 
 #[tokio::test]

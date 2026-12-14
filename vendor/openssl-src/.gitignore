@@ -1,0 +1,3 @@
+# Silt: the OpenSSL tree is rebuilt from the signed tarball by silt/openssl/verify-openssl.sh --fetch
+/openssl/
+!/Cargo.toml.orig

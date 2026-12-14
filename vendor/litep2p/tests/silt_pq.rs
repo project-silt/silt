@@ -194,6 +194,7 @@ async fn two_n1_nodes_ping_over_pq_tls() {
     assert_eq!(a_stats.snapshot().peers.len(), 1);
 }
 
+#[cfg(feature = "websocket")]
 #[tokio::test]
 async fn websocket_listen_address_is_refused_with_pq() {
     init_tracing();
@@ -214,6 +215,7 @@ async fn websocket_listen_address_is_refused_with_pq() {
     assert!(result.is_err());
 }
 
+#[cfg(feature = "websocket")]
 #[tokio::test]
 async fn websocket_peer_addresses_are_skipped_not_banned() {
     init_tracing();
@@ -226,7 +228,10 @@ async fn websocket_peer_addresses_are_skipped_not_banned() {
                 silt_pq: Some(Arc::new(PqConfig::new(PqMode::Hybrid, GENESIS, None))),
                 ..Default::default()
             })
-            .with_websocket(Default::default())
+            .with_websocket(litep2p::transport::websocket::config::Config {
+                listen_addresses: Vec::new(),
+                ..Default::default()
+            })
             .build(),
     )
     .unwrap();

@@ -41,7 +41,6 @@ async fn install_is_write_once_and_picked_up_by_default_tcp_config() {
                 listen_addresses: vec!["/ip4/127.0.0.1/tcp/0".parse().unwrap()],
                 ..Default::default()
             })
-            .with_websocket(Default::default())
             .build(),
     )
     .unwrap();

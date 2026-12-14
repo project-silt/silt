@@ -231,4 +231,33 @@ rc12 tree uses `/ws` or `/wss`. The only hit is the Bittensor `…/tcp/30333/ws/
 
 ## 6. Test results
 
-(Filled in as runs complete.)
+Run on Dec 14, 00:16–00:32 UTC, in a Docker container capped at 2 GB (`silt-pqnet-cargo`,
+toolchain image `silt-subtensor-toolchain:1.89`, aarch64). Logs are in the coordinator's
+scratchpad, `pqnet-logs/t4.log` through `t10.log`.
+
+| Command (in `vendor/litep2p`) | Result |
+|---|---|
+| `cargo test --lib silt_pq` | **54 passed**, 0 failed (`t4.log`) |
+| `cargo test --features websocket --test silt_pq --test silt_pq_global` | **7 passed**: rust-libp2p interop both ways, pq-only vs old never connect, N1 ping over PQ-TLS, /ws listen refused, /ws peer addresses skipped without a ban, global setting write-once (`t7.log`) |
+| `cargo test --features websocket --lib` (all of litep2p) | **355 passed**, 0 failed, 1 ignored (upstream) (`t8.log`) |
+| `cargo test -j1 --features websocket --test mod --test substream --test user_protocol --test user_protocol_2 --test custom_executor` | **174 passed**, 0 failed, 2 ignored (upstream) (`t10.log`) |
+| `sh silt/openssl/verify-openssl.sh` | signature good (OpenSSL release key), tree == openssl-3.5.10.tar.gz, base crate checksum OK |
+
+The unit tests that matter for review: old↔N1 both ways; stripped offer detected, redialled
+PQ-only and rate-limited; persistent stripping never yields Noise; wrong genesis both ways;
+wrong pin at the dialer and the listener; pinned peers never fall back; forged and replayed
+certificates; oversized certificates; classic-only key exchange refused; silent and stalled
+handshakes time out; per-IP cap; clock skew of +1 day accepted and +3 days refused;
+`linked_openssl_is_the_expected_one`.
+
+Fix found by the tests: after a stripped connection closes, a redial from the listen port (port
+reuse, on in the node) hits our own TIME_WAIT entry (`EADDRNOTAVAIL`). The PQ-only redial now
+uses an ephemeral local port, and the test runs with port reuse on, as the node does.
+
+**Not yet run (need a node build at ≥3,300 MB free, or a build box):** node crate compile and
+its `pqnet` unit tests, `pq-pin` output against the test vector, and the localnet: a mixed
+old/N1 network, pq-only, sentry links, validators restarted one at a time with finality watched,
+rollback to the old release, sc-network's reconnect path with pinned and pq-only peers, and a
+packet capture showing X25519MLKEM768. The fuzz target (`vendor/litep2p/fuzz`) builds with
+nightly cargo-fuzz and hasn't been run; `mutated_certificates_never_verify` (3,000 mutations)
+stands in for it on stable.
