@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PQ-only localnet for N1 (silt/PQNET-N1.md §7). Runs on the build box after
-# silt/pqnet/buildbox.sh has built the release node into the volume silt-pqn-target.
+# silt/pqnet/buildbox.sh has built the release node into the volume ${TARGET_VOL:-silt-pqn-target}.
 #
 # Chain `local` (seats One, Two, Three): validators v1..v3, and full nodes that know only the
 # chain spec (bootnode v1 + its pin in `siltPqPeerPins`). Validators reserve each other with
@@ -24,7 +24,7 @@ ACK=i-have-fenced-the-primary
 
 say() { echo "$(date -u +%T) $*"; }
 result() { echo "$1 $2 ${3:-}" | tee -a "$RES"; }
-dk() { docker run --rm -v silt-pqn-target:/target:ro -v "$STATE:/state:ro" "$IMAGE" "$@"; }
+dk() { docker run --rm -v ${TARGET_VOL:-silt-pqn-target}:/target:ro -v "$STATE:/state:ro" "$IMAGE" "$@"; }
 
 # ---- identities: node key i = 0x60+i; PQ seed i = sha256("silt-pqn-localnet-<i>") -------------
 node_key() { printf '%064x' "$((96 + $1))"; }
@@ -72,7 +72,7 @@ start() {
   local vol=""; [ "$persist" = 1 ] && vol="-v silt-pqn-data-$name:/data"
   docker run -d --name "silt-pqn-$name" --hostname "silt-pqn-$name" --network silt-pqn -m "$MEM" \
     -p "127.0.0.1:$((29970 + i)):9944" -p "127.0.0.1:$((29670 + i)):9615" \
-    -v silt-pqn-target:/target:ro -v "$STATE:/state:ro" $vol --entrypoint sh "$IMAGE" -c \
+    -v ${TARGET_VOL:-silt-pqn-target}:/target:ro -v "$STATE:/state:ro" $vol --entrypoint sh "$IMAGE" -c \
     "mkdir -p $net && cp /state/pq/seed-$sname $net/$SEED_FILE && chmod 600 $net/$SEED_FILE && $ks \
      exec $bin --chain /state/$sp --base-path /data --name $name --node-key $(node_key "$k") \
      --rpc-external --rpc-methods unsafe --rpc-cors all --prometheus-external --no-telemetry $extra" >/dev/null
@@ -172,7 +172,7 @@ PY
   else result FAIL wire-x25519mlkem768 "client=${1:-0} server=${2:-0} (pcap in state/cap)"; fi
 }
 refuses() { # refuses NAME "ARGS" PATTERN: a node with ARGS must exit, logging PATTERN
-  local out; out=$(docker run --rm --network silt-pqn -v silt-pqn-target:/target:ro -v "$STATE:/state:ro" "$IMAGE" \
+  local out; out=$(docker run --rm --network silt-pqn -v ${TARGET_VOL:-silt-pqn-target}:/target:ro -v "$STATE:/state:ro" "$IMAGE" \
     timeout 40 $BIN --chain /state/spec.json --tmp --no-telemetry $2 2>&1); local rc=$?
   if [ $rc -ne 0 ] && [ $rc -ne 124 ] && echo "$out" | grep -q "$3"; then result PASS "refuse-$1"
   else result FAIL "refuse-$1" "rc=$rc; $(echo "$out" | grep -i 'error\|refus' | tail -1)"; fi
@@ -260,7 +260,7 @@ t_rollback() {
   else result SKIP rollback-previous-pq "set OLD_BIN"; fi
   if [ -n "${PRE_N1_BIN:-}" ]; then # a node without N1 (Noise only) must get no peers
     docker rm -f silt-pqn-old >/dev/null 2>&1
-    docker run -d --name silt-pqn-old --network silt-pqn -p 127.0.0.1:29979:9944 -v silt-pqn-target:/target:ro \
+    docker run -d --name silt-pqn-old --network silt-pqn -p 127.0.0.1:29979:9944 -v ${TARGET_VOL:-silt-pqn-target}:/target:ro \
       -v "$STATE:/state:ro" --entrypoint "$PRE_N1_BIN" "$IMAGE" --chain /state/spec.json --tmp --no-telemetry \
       --rpc-external --rpc-methods unsafe --bootnodes "$(addr v1 1)" >/dev/null
     sleep 40

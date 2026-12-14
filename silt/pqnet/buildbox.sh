@@ -18,12 +18,12 @@ cargo_run() { # cargo_run LOG SUBDIR ARGS...
   local log="$1" sub="$2"; shift 2
   docker run --rm --name silt-pqn-cargo -m "${CARGO_MEM:-12g}" \
     -v "$ROOT:/src" -v silt-pqn-cargo:/usr/local/cargo/registry -v silt-pqn-git:/usr/local/cargo/git \
-    -v silt-pqn-target:/target -e CARGO_TARGET_DIR=/target -e CARGO_BUILD_JOBS="$JOBS" \
+    -v ${TARGET_VOL:-silt-pqn-target}:/target -e CARGO_TARGET_DIR=/target -e WASM_BUILD_WORKSPACE_HINT=/src -e CARGO_BUILD_JOBS="$JOBS" \
     -w "/src/$sub" "$IMAGE" "$@" > "$OUT/$log.log" 2>&1
 }
 step() { case " $STEPS " in *" $1 "*) return 0;; *) return 1;; esac; }
 
-note "commit $(git rev-parse HEAD) $(git status --porcelain | wc -l) changed files; jobs $JOBS"
+note "commit $(git rev-parse HEAD 2>/dev/null || cat .commit 2>/dev/null) jobs $JOBS"
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker build -t "$IMAGE" -f silt/toolchain.Dockerfile silt
 
 if step openssl; then # fills vendor/openssl-src/openssl from the signed tarball and proves it
@@ -32,7 +32,7 @@ if step openssl; then # fills vendor/openssl-src/openssl from the signed tarball
 fi
 if step build; then
   cargo_run build . cargo build --locked --release -p node-subtensor \
-    && note "PASS build: $(docker run --rm -v silt-pqn-target:/target alpine sha256sum /target/release/node-subtensor)" \
+    && note "PASS build: $(docker run --rm -v ${TARGET_VOL:-silt-pqn-target}:/target alpine sha256sum /target/release/node-subtensor)" \
     || { note "FAIL build (out/build.log)"; exit 1; }
 fi
 if step nodetests; then
@@ -50,7 +50,7 @@ if step vector; then # shared pin test vector: seed 00..1f
   want=b8b62131bfbe84433efb2273d7f5b87f7a22854a2cfd366fc2aead86d837c52d
   mkdir -p "$OUT/vector"; python3 -c "import sys;sys.stdout.buffer.write(bytes(range(32)))" > "$OUT/vector/peer-ml-dsa-65.seed"
   chmod 600 "$OUT/vector/peer-ml-dsa-65.seed"
-  got=$(docker run --rm -v silt-pqn-target:/target:ro -v "$OUT/vector:/v:ro" "$IMAGE" sh -c \
+  got=$(docker run --rm -v ${TARGET_VOL:-silt-pqn-target}:/target:ro -v "$OUT/vector:/v:ro" "$IMAGE" sh -c \
     "mkdir -p /tmp/n && cp /v/peer-ml-dsa-65.seed /tmp/n/ && chmod 600 /tmp/n/peer-ml-dsa-65.seed \
      && /target/release/node-subtensor pq-pin --chain local --base-path /tmp/b --network-dir /tmp/n 2>/dev/null")
   [ "$got" = "$want" ] && note "PASS pin test vector" || note "FAIL pin test vector: got $got want $want"
