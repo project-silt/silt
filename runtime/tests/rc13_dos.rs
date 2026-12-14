@@ -150,3 +150,107 @@ fn fb1_a_non_empty_batch_costs_the_same_as_before() {
         assert_eq!(fees, FEES_BEFORE);
     });
 }
+
+// ------------------------------------------------------------------------------- CT-1
+
+fn contract_entry_calls() -> Vec<RuntimeCall> {
+    use frame_support::weights::Weight;
+    use pallet_contracts::{Call, Determinism};
+    let gas = Weight::from_parts(1_000_000_000, 100_000);
+    vec![
+        RuntimeCall::Contracts(Call::upload_code {
+            code: vec![0, 97, 115, 109],
+            storage_deposit_limit: None,
+            determinism: Determinism::Enforced,
+        }),
+        RuntimeCall::Contracts(Call::instantiate_with_code {
+            value: TaoBalance::new(0),
+            gas_limit: gas,
+            storage_deposit_limit: None,
+            code: vec![0, 97, 115, 109],
+            data: vec![],
+            salt: vec![],
+        }),
+        RuntimeCall::Contracts(Call::instantiate {
+            value: TaoBalance::new(0),
+            gas_limit: gas,
+            storage_deposit_limit: None,
+            code_hash: [1u8; 32].into(),
+            data: vec![],
+            salt: vec![],
+        }),
+        RuntimeCall::Contracts(Call::instantiate_with_code_old_weight {
+            value: TaoBalance::new(0),
+            gas_limit: 1_000_000_000,
+            storage_deposit_limit: None,
+            code: vec![0, 97, 115, 109],
+            data: vec![],
+            salt: vec![],
+        }),
+        RuntimeCall::Contracts(Call::instantiate_old_weight {
+            value: TaoBalance::new(0),
+            gas_limit: 1_000_000_000,
+            storage_deposit_limit: None,
+            code_hash: [1u8; 32].into(),
+            data: vec![],
+            salt: vec![],
+        }),
+    ]
+}
+
+#[test]
+fn ct1_signed_accounts_cannot_upload_or_instantiate_contracts() {
+    new_test_ext().execute_with(|| {
+        for call in contract_entry_calls() {
+            let err = call.clone().dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+            assert_eq!(err.error, DispatchError::BadOrigin, "{call:?}");
+        }
+    });
+}
+
+/// The repo's ink! test contract (ts-tests/ink), constructor `new` (selector 0x9bae9d5e).
+const CONTRACT: &[u8] = include_bytes!("../../ts-tests/ink/bittensor.wasm");
+const NEW: [u8; 4] = [0x9b, 0xae, 0x9d, 0x5e];
+
+#[test]
+fn ct1_root_can_upload_and_instantiate() {
+    use frame_support::weights::Weight;
+    use pallet_contracts::{Call, Determinism};
+    new_test_ext().execute_with(|| {
+        let gas = Weight::from_parts(50_000_000_000, 1_000_000);
+        RuntimeCall::Contracts(Call::upload_code {
+            code: CONTRACT.to_vec(),
+            storage_deposit_limit: None,
+            determinism: Determinism::Enforced,
+        })
+        .dispatch(RuntimeOrigin::root())
+        .expect("Root uploads");
+        let code_hash = sp_io::hashing::blake2_256(CONTRACT).into();
+        RuntimeCall::Contracts(Call::instantiate {
+            value: TaoBalance::new(0),
+            gas_limit: gas,
+            storage_deposit_limit: None,
+            code_hash,
+            data: NEW.to_vec(),
+            salt: vec![1],
+        })
+        .dispatch(RuntimeOrigin::root())
+        .expect("Root instantiates");
+        RuntimeCall::Contracts(Call::instantiate_with_code {
+            value: TaoBalance::new(0),
+            gas_limit: gas,
+            storage_deposit_limit: None,
+            code: CONTRACT.to_vec(),
+            data: NEW.to_vec(),
+            salt: vec![2],
+        })
+        .dispatch(RuntimeOrigin::root())
+        .expect("Root instantiates with code");
+        // The old-weight variants reach the same origin check.
+        for call in contract_entry_calls() {
+            if let Err(err) = call.clone().dispatch(RuntimeOrigin::root()) {
+                assert_ne!(err.error, DispatchError::BadOrigin, "{call:?}");
+            }
+        }
+    });
+}

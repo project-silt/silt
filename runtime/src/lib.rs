@@ -41,7 +41,7 @@ use frame_support::{
     pallet_prelude::Get,
     traits::{Contains, InsideBoth, LinearStoragePrice, fungible::HoldConsideration},
 };
-use frame_system::{EnsureRoot, EnsureRootWithSuccess, EnsureSigned};
+use frame_system::{EnsureRoot, EnsureRootWithSuccess};
 use pallet_commitments::{CanCommit, OnMetadataCommitment};
 pub use pallet_shield;
 use pallet_subtensor::rpc_info::{
@@ -1203,6 +1203,26 @@ impl Contains<RuntimeCall> for ContractCallFilter {
     }
 }
 
+/// CT-1: Root only. The sudo key pays the contract's storage deposit. Sudo and upgrades
+/// both end at day 90, so from then on no contract can ever be uploaded or instantiated.
+pub struct EnsureRootAsSudoKey;
+impl frame_support::traits::EnsureOrigin<RuntimeOrigin> for EnsureRootAsSudoKey {
+    type Success = AccountId;
+
+    fn try_origin(o: RuntimeOrigin) -> Result<AccountId, RuntimeOrigin> {
+        let raw: Result<frame_system::RawOrigin<AccountId>, RuntimeOrigin> = o.clone().into();
+        match raw {
+            Ok(frame_system::RawOrigin::Root) => pallet_sudo::Key::<Runtime>::get().ok_or(o),
+            _ => Err(o),
+        }
+    }
+
+    #[cfg(feature = "runtime-benchmarks")]
+    fn try_successful_origin() -> Result<RuntimeOrigin, ()> {
+        Ok(RuntimeOrigin::root())
+    }
+}
+
 impl pallet_contracts::Config for Runtime {
     type Time = Timestamp;
     type Randomness = RandomnessCollectiveFlip;
@@ -1234,8 +1254,10 @@ impl pallet_contracts::Config for Runtime {
     type Environment = ();
     type Xcm = ();
     type MaxTransientStorageSize = ConstU32<{ 1024 * 1024 }>;
-    type UploadOrigin = EnsureSigned<AccountId>;
-    type InstantiateOrigin = EnsureSigned<AccountId>;
+    // CT-1: contracts are not needed at launch, and their chain-extension getters can do
+    // more work than they pay for. Only Root uploads or instantiates.
+    type UploadOrigin = EnsureRootAsSudoKey;
+    type InstantiateOrigin = EnsureRootAsSudoKey;
     type ApiVersion = ();
 }
 
