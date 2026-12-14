@@ -270,6 +270,6 @@ Operators can track the number of resting orders, the disk space their node uses
 
 The founding SDK guide includes signed order formats and the fields for fees and path payments. The saved depth rehearsal shows funded orders at several prices and finalized trades. For work payments and staking redeemed in the original alpha, see the subnet guide. [Exchange call formats](../substrate/clients/SDK-WALLET.md#funded-offers-and-path-payments-in-sdk-v11) · [Recorded depth rehearsal](../tools/market-ui/verified-depth-repeat.json) · [Founding matching code](../substrate/runtime/src/market.rs) · [Subnet guide](subnet-guide.md)
 
-## Before launch: do not bond
+## On the mined chain: do not bond
 
 Before Silt v2, the mined chain did not need bonding, and a bond there carried over to Silt v2 as nothing special. People were told not to use `siltcli participate` or bond on that chain and to stake or nominate after Silt v2 launched.

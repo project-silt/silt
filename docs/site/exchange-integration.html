@@ -38,7 +38,7 @@
 </tr>
 <tr>
 <td>Supply</td>
-<td>Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so were mined openly before staking took over (<a href="https://siltnetwork.org/how-silt-started">How Silt started</a>).</td>
+<td>Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so were mined openly on the first Silt chain, from block 1 to block 400,000, before staking took over (<a href="https://siltnetwork.org/how-silt-started">How Silt started</a>).</td>
 </tr>
 <tr>
 <td>Address format</td>
@@ -105,7 +105,7 @@
 </ol>
 <p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
 <h2 id="addresses-and-account-types">Addresses and account types</h2>
-<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a <code>silt_</code> address, which Silt Wallet shows, and its <code>5…</code> form. Treat either as a normal deposit and withdrawal address. Every account created with Silt's post-quantum keys also has a second, 104-character form of the same address that starts with <code>silt_</code>. Accounts made before launch keep their <code>5…</code> address and have no <code>silt_</code> form. It is a client-side encoding: the chain sees the same account. Keep accepting <code>5…</code> deposits either way. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
+<p>Every Silt address is an SS58 string with prefix <strong>42</strong> that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a <code>silt_</code> address, which Silt Wallet shows, and its <code>5…</code> form. Treat either as a normal deposit and withdrawal address. Every account created with Silt's post-quantum keys also has a second, 104-character form of the same address that starts with <code>silt_</code>. Accounts from the first Silt chain keep their <code>5…</code> address and have no <code>silt_</code> form. It is a client-side encoding: the chain sees the same account. Keep accepting <code>5…</code> deposits either way. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
 <table>
 <thead>
 <tr>
@@ -130,7 +130,7 @@
 </tr>
 </tbody>
 </table>
-<p>The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and ML-DSA-65 accounts made before launch (profile 11). Credit and pay their <code>5…</code> addresses as usual.</p>
+<p>The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and ML-DSA-65 accounts from the first Silt chain (profile 11). Credit and pay their <code>5…</code> addresses as usual.</p>
 <p><strong>Fixed ML-DSA-65 accounts.</strong> The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.</p>
 <p><strong>Rotating accounts.</strong> Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Its address shows in the <code>silt_</code> form; credit and pay the <code>5…</code> account it names, as with any <code>silt_</code> address. A <code>tao_</code> string is a Bittensor address: reject it.</p>
 <p><strong>Why post-quantum keys?</strong> A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses use it. <a href="security.html">Security model</a></p>

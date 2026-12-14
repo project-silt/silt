@@ -17,7 +17,7 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 ## 2. Get SILT
 
 - **On the testnet:** connect the wallet to [testnet.siltapp.io](https://testnet.siltapp.io) and use its faucet to get free test SILT. Test SILT has no value.
-- **If you already have SILT from before launch:** don't look for it in a new account. Import your recovery words or backup file first: [moving an older account](archive-wallet-3.md).
+- **If you have SILT from mining:** it is in your mining account, so don't look for it in a new account. Import your recovery words or backup file first: [moving an older account](archive-wallet-3.md).
 - **Otherwise, on mainnet:** receive SILT from someone who already holds some.
 
 ## 3. Stake

@@ -1,6 +1,6 @@
 # Archive: Silt Wallet 3 and moving a v1 account
 
-For people who held SILT before Silt v2 in Silt Wallet 3 or the v1 command-line tool. New users don't need this page: see [Stake on day one](stake-day-1.md).
+For people who mined SILT or hold it from the first Silt chain, in Silt Wallet 3 or the v1 command-line tool. New users don't need this page: see [Stake on day one](stake-day-1.md).
 
 **Silt Wallet 3 stops showing balances on December 19.** It can only connect to `rpc.siltnetwork.org`, and that address switches to Silt v2 on December 19. It won't update itself. Your keys and recovery phrases are not affected.
 
@@ -13,7 +13,7 @@ Keep your recovery phrase or backup file. Install the new Silt Wallet from the [
 
 ## Addresses
 
-Accounts from before Silt v2 keep their address that starts with `5`. Both kinds of address work the same way. Only send to Silt addresses: other networks, such as Bittensor and Polkadot, also use addresses that start with `5`, and SILT sent to one of those is lost for good.
+Accounts from the first Silt chain keep their address that starts with `5`. Both kinds of address work the same way. Only send to Silt addresses: other networks, such as Bittensor and Polkadot, also use addresses that start with `5`, and SILT sent to one of those is lost for good.
 
 ## Accounts made with the command-line tool
 
