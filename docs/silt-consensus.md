@@ -61,7 +61,7 @@ Silt launches with **one chain validator, run by the founder**, backed at genesi
 
 ## Archive, RPC and indexer nodes
 
-Archive, RPC and indexer nodes need a runtime cache of at least 8 (`--runtime-cache-size 8`); the Silt node enforces this minimum. Without it, a node that replays blocks past runtime upgrades can thrash. On the testnet, an archive node used 740% CPU without the flag and 6% with it.
+Archive, RPC and indexer nodes need a runtime cache of at least 8; the Silt node already keeps 8 and enforces this minimum, so you don't need to set `--runtime-cache-size`. Without it, a node that replays blocks past runtime upgrades can thrash. On the testnet, an archive node used 740% CPU without the flag and 6% with it.
 
 ## Rewards
 

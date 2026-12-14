@@ -31,7 +31,7 @@ A chain validator secures the whole chain. A subnet validator grades work for on
 
 ## Subnets are permanent
 
-Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are fixed at genesis. [Registration pricing](tokenomics.md#burns)
+Once a subnet is registered, it can never be removed. There is no deregistration, no pruning of low-ranked subnets, and no limit on the number of subnets. Registration is paced, though: the whole network accepts at most one new subnet every 28,800 blocks (about 24 hours). Registering burns SILT: 1 SILT at first, doubling with each registration and with a price that starts at twice the last price paid, is back at the last price paid after 7 days and reaches the 1 SILT floor after at most 14 days. The pace and the decay are constants in the runtime, and no call can change them. Until block 2,592,000, the steward keys could change them only by replacing the runtime. [Registration pricing](tokenomics.md#burns)
 
 **Why?** Real work takes time. A research group might spend six months on an experiment before it has anything to show. In Bittensor, subnets compete for a limited number of slots, and a quiet subnet can be pruned and lose everything its contributors built. On Silt, a subnet keeps its number, its token and its history for good. People can commit to a subnet knowing it won't vanish under them. The daily pace and the registration burn, not a slot limit, keep registrations from being spammed.
 
@@ -49,7 +49,7 @@ Alpha is a balance you hold. It is either **free**, which earns nothing and is r
 
 ## Why order books instead of pools
 
-Each alpha has one order book against SILT, for example GAMMA/SILT. A **bid** commits SILT to buy alpha at a price you choose. An **ask** commits alpha for sale. When prices cross, the orders match at the resting order's price. What fills stands. The rest of the order rests on the book or is refunded, as the trader chooses. If the order hits the 32-offer limit and would still match more offers, the rest is always refunded.
+Each alpha has one order book against SILT, for example GAMMA/SILT. A **bid** commits SILT to buy alpha at a price you choose. An **ask** commits alpha for sale. When prices cross, the orders match at the resting order's price. What is left of an order waits on the book. If the order reaches the limit of 32 offers, what is left comes back to you if it would still match more offers, or if the order asked for that. Otherwise it waits on the book. A remainder too small to trade is always returned.
 
 The design is modelled on the decentralized exchange built into Stellar (the SDEX): offers held on the ledger, price-time priority and a small refundable deposit per open offer. Silt credits Stellar for this design and uses none of its code. One difference: if an order would cross more resting offers than one block can handle, Silt fills what fits instead of rejecting the whole order.
 

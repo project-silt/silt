@@ -59,7 +59,7 @@ There is no Silt foundation, company or treasury. New SILT pays only the chain v
 
 **Signed releases.** Each release has a manifest (`release.json`) that lists every file and its SHA-256 hash. The founder signs the manifest with the Silt release key, a post-quantum ML-DSA-65 key, and the signature ships as `release.sig`. Before installing, check the signature and the manifest hash. The release key fingerprint is `f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f`. [How to verify a release](docs/join.md)
 
-**Reproducible builds.** Silt's binaries are built with a fixed container and pinned dependencies, so anyone can rebuild them from the published source and compare the node and runtime hashes. We have repeated the build ourselves with identical hashes. No independent rebuild has been published yet. If you rebuild a release and compare the hashes, please publish the result.
+**Reproducible builds.** Silt's binaries are built with a fixed container and pinned dependencies. Once the source is published, anyone can rebuild them and compare the node and runtime hashes. No independent rebuild has been published yet. If you rebuild a release and compare the hashes, please publish the result.
 
 **Release notes.** Every release has notes on its [GitHub release page](https://github.com/project-silt/silt/releases). They say what changed, why, whether it changes the chain's rules, the activation height if it does, and the deadline for upgrading.
 

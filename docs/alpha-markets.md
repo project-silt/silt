@@ -6,7 +6,7 @@ Participants supply the bids and asks. There are no liquidity pools or protocol 
 
 Each subnet has a permanent number (its **netuid**) and an alpha ticker. If someone gives you a subnet number, look up its ticker, then select that ticker in Markets. Each subnet has one alpha/SILT order book. It opens when the subnet's owner starts the subnet after registering it. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote, open the trading simulation and choose a pair. It uses recorded practice orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Why order books](network.md#why-order-books-instead-of-pools)
 
-**Order book details.** One book per alpha against SILT, funded offers and no pools. Prices are exact ratios. Each open offer holds a small refundable deposit (as on Stellar). There is no trading fee. One order trades with at most 32 offers; what is left then waits as an open offer, or comes back to you if the order asked for that. Network fees are SILT only: you can't pay a fee by selling alpha,. Each open offer holds a refundable deposit of 0.01 SILT, the smallest offer is 0.001, an account can have at most 64 open offers.
+**Order book details.** One book per alpha against SILT, funded offers and no pools. Prices are exact ratios. Each open offer holds a small refundable deposit (as on Stellar). There is no trading fee. What is left of an order waits on the book. If the order reaches the limit of 32 offers, what is left comes back to you if it would still match more offers, or if the order asked for that. Otherwise it waits on the book. A remainder too small to trade is always returned. Network fees are SILT only: you can't pay a fee by selling alpha. Each open offer holds a refundable deposit of 0.01 SILT, the smallest offer is 0.001, and an account can have at most 64 open offers.
 
 **Staking what you buy.** Alpha you buy is free unless you tell the chain to stake it. Name a validator on the order, or choose an auto-stake validator for the subnet once, and everything you buy there is staked to that validator automatically, so it starts earning dividends right away. Unstaking is instant.
 
@@ -57,14 +57,14 @@ Every transaction, including placing or cancelling an order, pays its network fe
 | Operation | What you authorize |
 | --- | --- |
 | Limit offer | Trades now at the best available prices within your limit and rests the remainder. Orders at the same price fill oldest first. |
-| Order that stops at the limit | Trades like a limit offer. If it meets 32 offers, what is left comes back to you instead of waiting. In every other case the rest still waits on the book. |
+| Order that stops at the limit | Trades like a limit offer. If it reaches 32 offers, what is left comes back to you instead of waiting. In every other case the rest waits on the book. Silt Wallet's **Now, best price** only sends what can fill. |
 | Cancel or replace | The offer owner can cancel the remainder or replace the offer in one transaction. A new price or a larger amount gets new time priority. Lowering the amount at the same price keeps its place. A failed replacement keeps the original order. |
 
 A buy on GAMMA/SILT uses one book. Stellar's order books informed this design. [Stellar order books](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools)
 
 ## How many orders fit in a pair?
 
-**A better bid can enter even when many bids are already open.** The new buyer gets the place its price deserves. Every earlier trader keeps their funded order and its original time priority. The same rule applies to asks. At an equal price the oldest order fills first. Each open offer holds a refundable deposit of 0.01 SILT, and its owner pays the network fee.
+**A better bid can enter even when many bids are already open.** The new buyer gets the place its price deserves. Every earlier trader keeps their funded order and its original time priority. The same rule applies to asks. At an equal price the oldest order fills first. Its owner pays the network fee.
 
 ## Pay for a subnet service
 
