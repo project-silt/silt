@@ -38,7 +38,7 @@
 </tr>
 <tr>
 <td>Supply</td>
-<td>Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so are being mined openly on the first Silt chain, from block 1 to block 400,000, until staking takes over (<a href="https://siltnetwork.org/how-silt-started">How Silt started</a>). From block 400,001, all new SILT goes to chain validators and nominators.</td>
+<td>Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so are being mined openly on the first Silt chain, from block 1 to block 400,000, until staking takes over (<a href="https://siltnetwork.org/how-silt-started">How Silt started</a>). After block 400,000 of the first chain, all new SILT goes to chain validators and nominators. Block numbers on Silt will start again from 0, so don't reuse the first chain's block numbers.</td>
 </tr>
 <tr>
 <td>Address format</td>
@@ -154,6 +154,7 @@
 <p>Keep accepting <code>5…</code> deposits either way.</p>
 <h2 id="detect-deposits">Detect deposits</h2>
 <p>Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each customer their own deposit address. No memo or tag is needed.</p>
+<p><strong>Block numbers start again from 0.</strong> When Silt takes over from the first chain, its block numbers will start again from 0. Don't reuse the first chain's block numbers. Identify a block by its hash, and keep the first chain's history apart from Silt's.</p>
 <p><strong>Recommended method: follow finalized blocks and read events.</strong></p>
 <ol>
 <li>Subscribe to <code>chain_subscribeFinalizedHeads</code>, or poll <code>chain_getFinalizedHead</code>.</li>
