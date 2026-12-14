@@ -133,6 +133,9 @@ pub const MAX_COLDKEY_SWAP_HOTKEYS: u32 = MAX_STAKING_HOTKEYS;
 /// quarters of the normal block budget) and refunds the rest post-dispatch. Four production
 /// coldkeys exceed it today.
 pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
+/// rc13 (C2-7): most coldkeys that may name one hotkey as their auto-stake destination on
+/// one subnet. The list is stored as one value and rewritten in full on every change.
+pub const MAX_AUTO_STAKE_COLDKEYS: u32 = 128;
 /// Most destination `Lock` rows a coldkey swap may scan/purge. Sized so the
 /// declared swap envelope still fits the normal-class `max_extrinsic` after
 /// charging the full per-row admission + re-check + purge + aggregate path

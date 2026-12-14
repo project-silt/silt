@@ -1462,6 +1462,14 @@ mod dispatches {
 
             Self::ensure_staking_hotkeys_can_grow(&coldkey, &hotkey)?;
 
+            // rc13 (C2-7): the list is one value rewritten in full under a fixed weight, and
+            // any coldkey may join it; refuse to grow it past MAX_AUTO_STAKE_COLDKEYS.
+            ensure!(
+                AutoStakeDestinationColdkeys::<T>::decode_len(&hotkey, netuid).unwrap_or(0)
+                    < crate::MAX_AUTO_STAKE_COLDKEYS as usize,
+                Error::<T>::TooManyAutoStakeColdkeys
+            );
+
             let current_hotkey = AutoStakeDestination::<T>::get(coldkey.clone(), netuid);
             if let Some(current_hotkey) = &current_hotkey {
                 ensure!(

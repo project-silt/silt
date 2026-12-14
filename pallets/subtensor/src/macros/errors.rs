@@ -423,5 +423,8 @@ mod errors {
         /// than the reveal epoch plus one epoch and 64 rounds). If the drand randomness
         /// service is behind, commits are accepted again once it catches up.
         RevealRoundTooFar,
+        /// rc13 (C2-7): this hotkey already has `MAX_AUTO_STAKE_COLDKEYS` coldkeys auto-staking
+        /// to it on this subnet.
+        TooManyAutoStakeColdkeys,
     }
 }
