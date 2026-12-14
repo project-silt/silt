@@ -394,3 +394,35 @@ fn numbers_and_extra_weight_only_for_free_calls() {
         let _ = paid;
     });
 }
+
+// PROTECTED_REGRESSION: L2-3 a free set_commitment with ResetBondsFlag rewrites every bonds row outside its declared weight; changes require explicit human approval.
+#[test]
+fn l23_a_reset_bonds_commitment_rewrites_no_bonds_rows() {
+    new_test_ext().execute_with(|| {
+        // A subnet with bonds reset on and many validators holding bonds to hotkey 0.
+        SubtensorModule::set_bonds_reset(netuid(), true);
+        let index = SubtensorModule::get_mechanism_storage_index(netuid(), 0u8.into());
+        let uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid(), &hotkey(0).account())
+            .unwrap();
+        for i in 0..u16::from(HOTKEYS) {
+            pallet_subtensor::Bonds::<Runtime>::insert(index, i, vec![(uid, 7), (i, 9)]);
+        }
+        let before: Vec<_> = pallet_subtensor::Bonds::<Runtime>::iter_prefix(index).collect();
+
+        let call = RuntimeCall::Commitments(pallet_commitments::Call::set_commitment {
+            netuid: netuid(),
+            info: Box::new(pallet_commitments::CommitmentInfo {
+                fields: vec![pallet_commitments::Data::ResetBondsFlag].try_into().unwrap(),
+            }),
+        });
+        assert_eq!(call.get_dispatch_info().pays_fee, Pays::No);
+        assert!(matches!(apply(&hotkey(0), call), Ok(Ok(()))));
+
+        // No unpaid per-row work: every bonds row is untouched.
+        let mut after: Vec<_> = pallet_subtensor::Bonds::<Runtime>::iter_prefix(index).collect();
+        let mut before = before;
+        before.sort();
+        after.sort();
+        assert_eq!(after, before);
+    });
+}

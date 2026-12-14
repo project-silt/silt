@@ -875,7 +875,9 @@ impl pallet_commitments::Config for Runtime {
     type WeightInfo = pallet_commitments::weights::SubstrateWeight<Runtime>;
 
     type CanCommit = AllowCommitments;
-    type OnMetadataCommitment = ResetBondsOnCommit;
+    // L2-3: no bonds reset on commit. A free set_commitment with ResetBondsFlag would
+    // rewrite every bonds row of the subnet outside its declared weight.
+    type OnMetadataCommitment = ();
 
     type MaxFields = MaxCommitFields;
     type InitialDeposit = CommitmentInitialDeposit;
