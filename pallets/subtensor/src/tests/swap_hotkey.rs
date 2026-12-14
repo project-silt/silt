@@ -2539,19 +2539,33 @@ fn hotkey_swap_has_no_hard_position_cap() {
             );
         }
 
+        // rc13 (C2-5, W7 ruling A): a swap that moves the stake has a 1,024-item cap and
+        // is refused before any write; with keep_stake the positions are not moved and
+        // the swap goes through.
+        assert_eq!(
+            SubtensorModule::do_swap_hotkey(
+                RuntimeOrigin::signed(owner),
+                &old_hotkey,
+                &new_hotkey,
+                None,
+                false,
+            )
+            .map_err(|e| e.error),
+            Err(Error::<Test>::HotkeySwapTooHeavy.into())
+        );
         assert_ok!(SubtensorModule::do_swap_hotkey(
             RuntimeOrigin::signed(owner),
             &old_hotkey,
             &new_hotkey,
             None,
-            false,
+            true,
         ));
 
         let first_staker = U256::from(10_000_u64);
         assert_eq!(Owner::<Test>::get(new_hotkey), owner);
         assert_eq!(
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &new_hotkey,
+                &old_hotkey,
                 &first_staker,
                 netuid,
             ),

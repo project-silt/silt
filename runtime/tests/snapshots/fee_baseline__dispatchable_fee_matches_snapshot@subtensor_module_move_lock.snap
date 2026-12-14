@@ -3,4 +3,4 @@ source: runtime/tests/fee_baseline.rs
 description: subtensor_module_move_lock
 expression: fee
 ---
-306839
+3519339

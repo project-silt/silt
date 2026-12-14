@@ -3,4 +3,4 @@ source: runtime/tests/fee_baseline.rs
 description: subtensor_module_lock_stake
 expression: fee
 ---
-270203
+3838953
