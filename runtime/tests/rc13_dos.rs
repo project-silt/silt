@@ -781,3 +781,20 @@ fn r1_every_other_contract_call_is_refused_by_every_sudo_route_and_the_pool() {
         }
     });
 }
+
+#[test]
+fn r3_r6_dead_stubs_and_the_unread_emission_switch_are_not_part_of_silt() {
+    new_test_ext().execute_with(|| {
+        let calls = [
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::set_tempo { netuid: netuid1(), tempo: 1 }),
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::set_activity_cutoff_factor { netuid: netuid1(), factor_milli: 1 }),
+            RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_subnet_emission_enabled { netuid: netuid1(), enabled: false }),
+        ];
+        for call in calls {
+            assert_closed(call, every_sudo_route);
+        }
+        let tempo = RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_tempo { netuid: netuid1(), tempo: 1_440 });
+        assert!(npos::NposCallFilter::contains(&tempo));
+        assert!(!npos::contains_closed(&tempo));
+    });
+}

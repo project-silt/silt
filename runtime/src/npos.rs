@@ -654,6 +654,13 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                     | pallet_subtensor::Call::disable_voting_power_tracking { .. }
                     | pallet_subtensor::Call::sudo_set_voting_power_ema_alpha { .. }
             )
+            // rc13 (R3): dead stubs that charge a fee and change nothing (C2-L7). The working
+            // tempo setter is AdminUtils `sudo_set_tempo`, which stays. (R6) The subnet
+            // emission switch writes a flag nothing reads (C1-7). Not part of Silt.
+            | RuntimeCall::SubtensorModule(
+                pallet_subtensor::Call::set_tempo { .. } | pallet_subtensor::Call::set_activity_cutoff_factor { .. }
+            )
+            | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_subnet_emission_enabled { .. })
             | RuntimeCall::Staking(
             pallet_staking::Call::set_invulnerables { .. }
                 | pallet_staking::Call::force_unstake { .. }
