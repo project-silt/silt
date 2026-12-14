@@ -337,7 +337,8 @@ impl<T: Config> Pallet<T> {
         Self::set_max_allowed_uids(netuid, 256);
         Self::set_max_allowed_validators(netuid, 64);
         Self::set_min_allowed_weights(netuid, 1);
-        Self::set_immunity_period(netuid, 5000);
+        // rc13 (Lee, Dec 14): 20,000 blocks (16.7 h at 3 s); was 5,000 (4.2 h).
+        Self::set_immunity_period(netuid, 20_000);
         Self::set_yuma3_enabled(netuid, true);
         Self::set_burn(netuid, DefaultNeuronBurnCost::<T>::get());
 
