@@ -1,9 +1,10 @@
 # Silt N1: post-quantum encryption between upgraded nodes
 
 **Status (Dec 14):** on branch `silt/pqnet-n1` (based on rc12 `a420d3731`), local only.
-**Lee, Dec 14: N1 ships in the launch node, PQ-only.** Every mainnet node is new at genesis, so
-there is no hybrid phase. Plan: port by Dec 15, testnet (all 7 validators) Dec 15–17, W7 review
-by Dec 17, release builds Dec 18. The runtime is unchanged. Section 7 has the launch plan and
+PQ-only, no hybrid phase. **Lee, Dec 14 (later):** N1 continues on its own build machine
+(`silt-n1-build`). W7 reviews it right after rc13 freezes. If it clears before genesis, it goes
+in the launch node; otherwise it ships as a node update right after launch. Final commit due
+Dec 17 12:00Z. The runtime is unchanged. W7's findings and the fixes are in section 8. Section 7 has the launch plan and
 test list. Master plan: A12 (`SILT-V2-PLAN.md`). Earlier notes: `silt/PQNET.md`.
 
 **What the launch node does, in one line:** every node link uses post-quantum encryption
@@ -397,3 +398,54 @@ same.
 **Before W7's review:** the node-crate tests, the localnet results, the testnet results, and the
 dependency diff, which is unchanged since `5c2b1135e` (openssl-src 3.5.10 path,
 tokio-openssl 0.6.5).
+
+## 8. W7's review of `5c2b1135e` (AUDIT-HELPER-N1-pq-networking.md) and the fixes
+
+Each fix is its own commit with its test. The test logs are from the build box
+(`silt-n1-build`, Ubuntu 24.04 x86-64, toolchain image `silt-subtensor-toolchain:1.89`).
+
+| Finding | Fix | Test |
+| --- | --- | --- |
+| **N1-1** links die under send backpressure (`bad write retry`) | `SSL_MODE_AUTO_RETRY \| ACCEPT_MOVING_WRITE_BUFFER \| ENABLE_PARTIAL_WRITE` on the TLS context | `tls_survives_moving_write_buffers_under_backpressure`: yamux-shaped writes from alternating buffers, 4 KiB socket buffers, slow readers, both ways, multi-thread. **Without the fix it fails** (link closed after 12,336 bytes; box log `n1-1-before.log`); with it, it passes. Also `tests/silt_pq_bulk.rs`: 4 substreams × 32 MiB each way through yamux |
+| **N1-2** handshake CPU on the network worker; per-IP cap only, IPv6 unlimited | PQ inbound handshakes run on their own tasks (aborted if dropped). Limits per prefix (IPv4 address, IPv6 /64, mapped IPv4 as IPv4): at most 8 unfinished and 10 starts/s (burst 20). Global: at most 64 unfinished and 200 starts/s. Memory bounded at 8,192 prefixes. Reserved and boot node literal IPs are exempt (up to 32 each). A refusal no longer stalls the poll (L-2). The warning is rate-limited to one per 10 s (L-1) | `handshake_limits::*` (8 unit tests: /64 grouping, global cap and release, refill, address spray, exemption, bounded memory, warning limit, validation); `handshake_flood_from_many_addresses_spares_reserved_peers` (120 silent connections from 40 addresses fill the global cap, the rest are refused, and a reserved peer still completes a PQ handshake during the flood) |
+| **N1-3** non-validators refused at start (sc-cli default listen is `/ws`) | With no `--listen-addr`, the node drops `/ws` from sc-cli's defaults (plain TCP, same port). An explicit `/ws` is still refused | `default_ws_listen_addresses_become_tcp` (node crate); localnet: the full node n4 starts with default flags |
+| **N1-4** `verify-openssl.sh` passed on a differing tree | Every check is fatal; build files are compared to a recorded patch; no extra files allowed; requires both GOODSIG and VALIDSIG; alpine pinned by digest | `silt/openssl/test-verify-openssl.sh`: 7 cases (untouched passes; 6 tamperings fail) |
+| **N1-5** release build can't build (git-ignored tree, no Perl) | The signed tarball and its `.asc` are committed; the openssl-src build checks the SHA-256 (pure Rust) and unpacks it. `perl` is added to the repro image | `sha256_vectors`; litep2p built and tested from a `git archive` of the commit on the box |
+| **N1-6** (rc12, not N1) one `accept()` error ends networking | Not changed here: it's rc12 code, and rc13 isn't mine. For operators: a per-source connection limit on port 30333 (per /64 for IPv6), a high file limit, and an alert on "Litep2p backend terminated" | none |
+
+### N1-7: slot lock-out behind a shared address (decision)
+
+The fixes for N1-2 cover most of it:
+- reserved and boot nodes at literal IPs are exempt from the flood limits;
+- refusals are logged as a rate-limited WARN that says "don't put the p2p port behind a proxy".
+
+**Decision:** no further code change. Operators must not put port 30333 behind anything that
+collapses source addresses (Docker Desktop, rootless Docker, the userland proxy, a TCP proxy or
+load balancer). Ordinary Linux Docker port publishing and host networking keep source
+addresses. A sentry link is a reserved peer, so it's exempt. The pre-TLS timeout stays at
+multistream's 5 s, and the whole handshake at 10 s.
+
+### N1-8: no revocation of a stolen ML-DSA seed for unpinned peers (decision)
+
+**Decision:** documented, with no binding expiry. The seed file sits in the same directory as
+the Ed25519 node key (`secret_ed25519`), so whoever can copy one can almost always copy both.
+With the node key, the attacker can impersonate the PeerId whatever the binding says: they can
+sign a fresh binding for their own ML-DSA key. An expiry in the binding would only help in the
+narrow case where the seed leaks and the node key doesn't. It would cost clock-dependent
+checks, which adds to the L-8 skew risk, and a renewal loop.
+
+**Operator rule:** if the network directory may have leaked, make a new node key AND a new seed
+(a new PeerId and a new pin), and update pins and bootnode lists. Pinned peers refuse the old key
+as soon as they drop the old pin. Post-quantum identities that can be revoked come with N4.
+
+### Low findings
+
+- **L-1:** the flood warning is rate-limited (one per 10 s, with a count). The per-link
+  "peer link open" line is at INFO and still fires once per link; whether to rate-limit it is
+  for W7.
+- **L-2:** fixed with N1-2: a refused connection no longer returns `Pending`.
+- **L-3, L-4:** apply only to hybrid mode, which the node doesn't use.
+- **L-5:** the TLS 1.3 cipher suites are restricted to AES-256-GCM and ChaCha20-Poly1305
+  (separate commit).
+- **L-6 to L-9:** noted for operators. L-7: `pq-pin` run as root creates a root-owned seed, so
+  run it as the node user.
