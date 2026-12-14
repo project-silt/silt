@@ -12,6 +12,7 @@ pub mod check_mortality;
 pub mod check_nonce;
 pub mod check_nonzero_sender;
 mod fee_filters;
+pub mod free_limits;
 pub mod hashed_auth;
 pub mod hashed_extrinsic;
 pub mod npos;

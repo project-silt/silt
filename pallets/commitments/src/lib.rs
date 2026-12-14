@@ -545,44 +545,10 @@ pub mod pallet {
             info: Box<CommitmentInfo<T::MaxFields>>,
         ) -> DispatchResult {
             let who = ensure_signed(origin.clone())?;
-            ensure!(
-                !T::CommitBurn::burn_enabled(netuid, MechId::MAIN, 0),
-                Error::<T>::FreeCommitmentDisabled
-            );
-            T::CanCommit::validate(netuid, &who)
-                .map_err(|_| Error::<T>::AccountNotAllowedCommit)?;
-
+            // FREE-1: the same checks the transaction extension runs before inclusion.
+            let usage = Self::free_commitment_usage(netuid, &who, &info)?;
             let extra_fields = info.fields.len() as u32;
-            ensure!(
-                extra_fields <= T::MaxFields::get(),
-                Error::<T>::TooManyFieldsInCommitmentInfo
-            );
-            ensure!(
-                !info
-                    .fields
-                    .iter()
-                    .any(|field| matches!(field, Data::TimelockRevealFailed { .. })),
-                Error::<T>::TimelockRevealFailedNotAllowed
-            );
-
             let cur_block = <frame_system::Pallet<T>>::block_number();
-
-            let min_used_space: u64 = 100;
-            let required_space: u64 = info
-                .fields
-                .iter()
-                .map(|field| field.len_for_rate_limit())
-                .sum::<u64>()
-                .max(min_used_space);
-
-            let mut usage = UsedSpaceOf::<T>::get(netuid, &who).unwrap_or_default();
-            let cur_block_u64 = cur_block.saturated_into::<u64>();
-            let current_epoch = T::TempoInterface::get_epoch_index(netuid, cur_block_u64);
-
-            if usage.last_epoch != current_epoch {
-                usage.last_epoch = current_epoch;
-                usage.used_space = 0;
-            }
 
             // check if ResetBondsFlag is set in the fields
             for field in info.fields.iter() {
@@ -593,14 +559,6 @@ pub mod pallet {
                     break;
                 }
             }
-
-            let max_allowed = MaxSpace::<T>::get() as u64;
-            ensure!(
-                usage.used_space.saturating_add(required_space) <= max_allowed,
-                Error::<T>::SpaceLimitExceeded
-            );
-
-            usage.used_space = usage.used_space.saturating_add(required_space);
 
             UsedSpaceOf::<T>::insert(netuid, &who, usage);
 
@@ -967,6 +925,64 @@ pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = 32;
 pub const MAX_TIMELOCK_VISITS_PER_BLOCK: u32 = 256;
 
 impl<T: Config> Pallet<T> {
+
+    /// The checks a free `set_commitment` must pass, and the space usage it leaves.
+    ///
+    /// FREE-1: dispatch and the transaction extension both call this, so the extension never
+    /// refuses a commitment that dispatch would accept, and a commitment that would fail
+    /// (`SpaceLimitExceeded` and the rest) is refused before it takes free block space.
+    pub fn free_commitment_usage(
+        netuid: NetUid,
+        who: &T::AccountId,
+        info: &CommitmentInfo<T::MaxFields>,
+    ) -> Result<UsageTracker, Error<T>> {
+        ensure!(
+            !T::CommitBurn::burn_enabled(netuid, MechId::MAIN, 0),
+            Error::<T>::FreeCommitmentDisabled
+        );
+        T::CanCommit::validate(netuid, who).map_err(|_| Error::<T>::AccountNotAllowedCommit)?;
+
+        let extra_fields = info.fields.len() as u32;
+        ensure!(
+            extra_fields <= T::MaxFields::get(),
+            Error::<T>::TooManyFieldsInCommitmentInfo
+        );
+        ensure!(
+            !info
+                .fields
+                .iter()
+                .any(|field| matches!(field, Data::TimelockRevealFailed { .. })),
+            Error::<T>::TimelockRevealFailedNotAllowed
+        );
+
+        let cur_block = <frame_system::Pallet<T>>::block_number();
+
+        let min_used_space: u64 = 100;
+        let required_space: u64 = info
+            .fields
+            .iter()
+            .map(|field| field.len_for_rate_limit())
+            .sum::<u64>()
+            .max(min_used_space);
+
+        let mut usage = UsedSpaceOf::<T>::get(netuid, who).unwrap_or_default();
+        let cur_block_u64 = cur_block.saturated_into::<u64>();
+        let current_epoch = T::TempoInterface::get_epoch_index(netuid, cur_block_u64);
+
+        if usage.last_epoch != current_epoch {
+            usage.last_epoch = current_epoch;
+            usage.used_space = 0;
+        }
+
+        let max_allowed = MaxSpace::<T>::get() as u64;
+        ensure!(
+            usage.used_space.saturating_add(required_space) <= max_allowed,
+            Error::<T>::SpaceLimitExceeded
+        );
+        usage.used_space = usage.used_space.saturating_add(required_space);
+        Ok(usage)
+    }
+
     // Keep the shared storage allowance when refunding the unused payment envelope.
     fn set_commitment_to_base_weight() -> Weight {
         <T as Config>::WeightInfo::set_commitment_to_free()

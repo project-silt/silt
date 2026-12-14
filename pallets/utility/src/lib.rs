@@ -724,8 +724,9 @@ pub mod pallet {
         fn weight_and_dispatch_class(calls: &[<T as Config>::RuntimeCall]) -> (Weight, Pays) {
             let mut total_weight = Weight::zero();
             // Silt FB-1: an empty batch pays. Otherwise it would be fee-free work that an
-            // account with no SILT could send without end.
-            let mut pays = if calls.is_empty() { Pays::Yes } else { Pays::No };
+            // account with no SILT could send without end. FREE-1: so does a batch of more
+            // than one call; only a single-call batch keeps its call's fee rule.
+            let mut pays = if calls.len() == 1 { Pays::No } else { Pays::Yes };
 
             for di in calls.iter().map(|call| call.get_dispatch_info()) {
                 total_weight = total_weight.saturating_add(di.call_weight);

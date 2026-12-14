@@ -129,8 +129,11 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
         // Silt: the `spend_gamma` check is removed with gamma credits (Dec 10).
 
         let commitment_call: Option<&pallet_commitments::Call<T>> = call.is_sub_type();
-        if let Some(pallet_commitments::Call::set_commitment { netuid, .. }) = commitment_call {
+        if let Some(pallet_commitments::Call::set_commitment { netuid, info }) = commitment_call {
             CommitmentPolicy::<T>::validate(*netuid, who)?;
+            // FREE-1: the same checks dispatch runs (space per epoch and the rest).
+            pallet_commitments::Pallet::<T>::free_commitment_usage(*netuid, who, info)
+                .map_err(|_| Error::<T>::CommitmentRefused)?;
         }
 
         if let Some(call) = applicable_call(call, CheckWeights::<T>::applies_to) {

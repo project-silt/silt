@@ -416,5 +416,8 @@ mod errors {
         /// (one per 28,800 blocks, network-wide). Retry at the block that
         /// `SubnetRegistrationRuntimeApi::get_next_network_registration_block` returns.
         SubnetRegistrationCooldown,
+        /// Silt FREE-1: this free commitment would fail at dispatch (for example, over the
+        /// space allowed per epoch), so it is refused before it takes block space.
+        CommitmentRefused,
     }
 }

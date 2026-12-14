@@ -1,7 +1,7 @@
 use crate::{NORMAL_DISPATCH_BASE_PRIORITY, OPERATIONAL_DISPATCH_PRIORITY, Weight};
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use frame_election_provider_support::private::sp_arithmetic::traits::SaturatedConversion;
-use frame_support::dispatch::{DispatchClass, DispatchInfo, PostDispatchInfo};
+use frame_support::dispatch::{DispatchClass, DispatchInfo, GetDispatchInfo, Pays, PostDispatchInfo};
 use frame_support::pallet_prelude::TypeInfo;
 use frame_support::traits::{Get, IsSubType, IsType};
 use pallet_subtensor_proxy as pallet_proxy;
@@ -217,6 +217,18 @@ where
     ///
     /// One read of a single storage value, made only for Operational calls;
     /// `SudoTransactionExtension` reads the same key for top-level `Sudo` calls.
+    /// FREE-1: the signer of a fee-free signed extrinsic that the free limits apply to. The
+    /// sudo key is exempt; unsigned extrinsics and inherents never get here.
+    fn free_signer<'a>(
+        origin: &'a RuntimeOriginOf<T>,
+        info: &DispatchInfo,
+    ) -> Option<&'a AccountIdOf<T>> {
+        if info.pays_fee != Pays::No || Self::is_sudo_signer(origin) {
+            return None;
+        }
+        origin.as_system_origin_signer()
+    }
+
     fn is_sudo_signer(origin: &RuntimeOriginOf<T>) -> bool {
         let Some(signer) = origin.as_system_origin_signer() else {
             return false;
@@ -252,10 +264,17 @@ where
         // Three proxy consent reads (including a final batch lookup), plus margin. The margin
         // also covers the sudo key read made for Operational calls, which are never proxy or
         // batch calls (both are declared Normal).
-        self.inner
+        let weight = self
+            .inner
             .weight(call)
             .saturating_add(T::DbWeight::get().reads(4))
-            .saturating_add(T::fee_discount_overhead(call))
+            .saturating_add(T::fee_discount_overhead(call));
+        // FREE-1: the free limits' reads and writes, for fee-free calls only.
+        if call.get_dispatch_info().pays_fee == Pays::No {
+            weight.saturating_add(crate::free_limits::weight::<T>())
+        } else {
+            weight
+        }
     }
 
     fn validate(
@@ -315,6 +334,15 @@ where
 
         valid_transaction.priority = overridden_priority;
 
+        // FREE-1: fee-free signed extrinsics are limited per block and per signer, and rank
+        // below every paid one.
+        if let Some(who) = Self::free_signer(&origin, info) {
+            // `InBlock` is block building and import (validate runs right before prepare).
+            let in_block = matches!(source, TransactionSource::InBlock);
+            crate::free_limits::validate::<T>(who, info, len, in_block)?;
+            valid_transaction.priority = 0;
+        }
+
         // Always return the original origin so the actual signer remains
         // the origin for dispatch and all subsequent extensions.
         Ok((valid_transaction, val, origin))
@@ -328,6 +356,10 @@ where
         info: &DispatchInfoOf<RuntimeCallOf<T>>,
         len: usize,
     ) -> Result<Self::Pre, TransactionValidityError> {
+        // FREE-1: counted here, before dispatch, so a call that fails still counts.
+        if let Some(who) = Self::free_signer(origin, info) {
+            crate::free_limits::prepare::<T>(who, info, len)?;
+        }
         let discount = T::fee_weight_discount(call, info);
         let fee_info = fee_dispatch_info(info, discount);
         let pre = self.inner.prepare(val, origin, call, &fee_info, len)?;
