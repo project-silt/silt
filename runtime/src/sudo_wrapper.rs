@@ -40,6 +40,7 @@ where
     <T as Config>::RuntimeCall: Dispatchable<Info = DispatchInfo, PostInfo = PostDispatchInfo>,
     <T as Config>::RuntimeOrigin: AsSystemOriginSigner<T::AccountId> + Clone,
     <T as Config>::RuntimeCall: IsSubType<SudoCall<T>>,
+    <T as Config>::RuntimeCall: sp_std::borrow::Borrow<crate::RuntimeCall>,
 {
     const IDENTIFIER: &'static str = "SudoTransactionExtension";
 
@@ -63,6 +64,15 @@ where
         let Some(who) = origin.as_system_origin_signer() else {
             return Ok((Default::default(), (), origin));
         };
+
+        // rc13 (FW-B1, CK-1): a call nobody may make (`npos::always_closed`), directly or in
+        // any wrapper (batches, derivatives, proxies, multisigs, the scheduler, sudo), is
+        // refused here, in the pool, not at dispatch. Filtered at dispatch only, a fee-free
+        // closed call (the weight batches) would still land in a block for nothing.
+        let runtime_call: &crate::RuntimeCall = sp_std::borrow::Borrow::borrow(call);
+        if crate::npos::contains_closed(runtime_call) {
+            return Err(InvalidTransaction::Call.into());
+        }
 
         // Check validity of the signer for sudo call
         if let Some(sudo_call) = IsSubType::<pallet_sudo::Call<T>>::is_sub_type(call) {
