@@ -1,6 +1,6 @@
 # Mine SILT
 
-> **Mining runs until staking takes over, planned for December 19.** New to Silt? See [Stake on day one](stake-day-1.md).
+> **Mining runs until staking takes over, planned for December 19.** The current mining guide is at [mining.siltnetwork.org](https://mining.siltnetwork.org/). This page is kept for its step links. New to Silt? See [Stake on day one](stake-day-1.md).
 
 Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v47** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v47](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
 
