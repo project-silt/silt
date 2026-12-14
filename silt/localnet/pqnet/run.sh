@@ -141,8 +141,11 @@ t_links() {
     if pq_links_ok "$i" 1; then result PASS "links-n$i" "pq=$(metric $i silt_pqnet_peers 'transport="pq"') noise_opened=0"
     else result FAIL "links-n$i" "pq=$(metric $i silt_pqnet_peers 'transport="pq"') noise_opened=$(metric $i silt_pqnet_links_opened_total 'transport="noise"')"; fi
   done
-  # n4 had no --pq-peer-pin: its bootnode pin came from the chain spec alone.
+  # n4 had no --pq-peer-pin: its bootnode pin came from the chain spec alone. It also has no
+  # --listen-addr (sc-cli would default a non-validator to /ws; W7 N1-3).
   docker logs silt-pqn-n4 2>&1 | grep -q "pinned peer $(peer_id 1)" && result PASS spec-pin-learned || result FAIL spec-pin-learned
+  docker logs silt-pqn-n4 2>&1 | grep -q "/ws" && result FAIL default-flags-observer "a /ws address in its log" \
+    || { pq_links_ok 4 1 && result PASS default-flags-observer "plain TCP listen, PQ links" || result FAIL default-flags-observer; }
   local f; f=$(fin 1); wait_fin 1 "$f" 60 && result PASS finality-advances "from $f" || result FAIL finality-advances "stuck at $f"
 }
 t_wire() { # X25519MLKEM768 on the wire: capture v1 while n4 reconnects

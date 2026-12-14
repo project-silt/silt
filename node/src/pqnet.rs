@@ -138,6 +138,33 @@ pub fn spec_pins(
     Ok(out)
 }
 
+/// sc-cli's default listen addresses with `/ws` (or `/wss`) removed, so a node started
+/// without `--listen-addr` listens on plain TCP on the same port (W7 N1-3).
+pub fn tcp_listen_defaults(addresses: &[sc_network::Multiaddr]) -> Vec<sc_network::Multiaddr> {
+    addresses
+        .iter()
+        .map(|address| {
+            let text = address.to_string();
+            let kept: Vec<&str> = {
+                let segments: Vec<&str> = text.split('/').collect();
+                let mut kept = Vec::new();
+                let mut i = 0;
+                while i < segments.len() {
+                    // `/ws` takes no value; skip it and `/wss` too.
+                    if segments[i] == "ws" || segments[i] == "wss" {
+                        i += 1;
+                        continue;
+                    }
+                    kept.push(segments[i]);
+                    i += 1;
+                }
+                kept
+            };
+            kept.join("/").parse().unwrap_or_else(|_| address.clone())
+        })
+        .collect()
+}
+
 /// Literal IP addresses in a multiaddr (`/ip4/…`, `/ip6/…`); DNS names are not resolved.
 pub fn literal_ips(address: &str) -> Vec<std::net::IpAddr> {
     let segments: Vec<&str> = address.split('/').filter(|s| !s.is_empty()).collect();
@@ -372,6 +399,19 @@ mod tests {
         assert!(PqOptions::parse(&[format!("{peer}=abc")], 8).is_err());
         assert!(PqOptions::parse(&[format!("nope={pin}")], 8).is_err());
         assert!(PqOptions::parse(&[], 0).is_err());
+    }
+
+    #[test]
+    fn default_ws_listen_addresses_become_tcp() {
+        let defaults: Vec<sc_network::Multiaddr> =
+            vec!["/ip6/::/tcp/30333/ws".parse().unwrap(), "/ip4/0.0.0.0/tcp/30333/ws".parse().unwrap()];
+        let tcp: Vec<String> = tcp_listen_defaults(&defaults).iter().map(|a| a.to_string()).collect();
+        assert_eq!(tcp, vec!["/ip6/::/tcp/30333".to_string(), "/ip4/0.0.0.0/tcp/30333".to_string()]);
+        for address in &tcp {
+            assert_eq!(non_tcp_protocol(address), None);
+        }
+        let plain: Vec<sc_network::Multiaddr> = vec!["/ip4/0.0.0.0/tcp/30333".parse().unwrap()];
+        assert_eq!(tcp_listen_defaults(&plain), plain);
     }
 
     #[test]

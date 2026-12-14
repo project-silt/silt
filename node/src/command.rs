@@ -292,6 +292,14 @@ fn customise_config(arg_matches: &ArgMatches, config: Configuration) -> Configur
 
     let mut config = override_default_heap_pages(config, 60_000);
 
+    // Silt N1 (W7 N1-3): without --listen-addr, sc-cli makes non-validators (RPC nodes,
+    // observers) listen on /ws only, which PQ node links refuse. Listen on plain TCP instead,
+    // same port. An explicit /ws --listen-addr is still refused at start.
+    if cli.run.network_params.listen_addr.is_empty() {
+        config.network.listen_addresses =
+            crate::pqnet::tcp_listen_defaults(&config.network.listen_addresses);
+    }
+
     // If the operator did **not** supply `--rpc-rate-limit`, disable the limiter.
     if cli.run.rpc_params.rpc_rate_limit.is_none() {
         config.rpc.rate_limit = None;
