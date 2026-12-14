@@ -41,6 +41,9 @@ fn hotkey(i: u8) -> PqKey {
 
 const HOTKEYS: u8 = 48;
 
+/// rc13 integration: uids on subnet 1, so a weight row of real, distinct uids can be long.
+const FILLER_UIDS: u16 = 2_048;
+
 fn new_test_ext() -> sp_io::TestExternalities {
     let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig {
         balances: pallet_balances::GenesisConfig {
@@ -59,6 +62,14 @@ fn new_test_ext() -> sp_io::TestExternalities {
         SubtensorModule::set_weights_set_rate_limit(netuid(), 400);
         for i in 0..HOTKEYS {
             SubtensorModule::append_neuron(netuid(), &hotkey(i).account(), 0);
+        }
+        // rc13 integration: filler neurons, so a long row of real uids exists (see
+        // `unpermitted_weights`). They are never signers.
+        SubtensorModule::set_max_allowed_uids(netuid(), FILLER_UIDS);
+        for i in u16::from(HOTKEYS)..FILLER_UIDS {
+            let mut raw = [0xF1u8; 32];
+            raw[..2].copy_from_slice(&i.to_le_bytes());
+            SubtensorModule::append_neuron(netuid(), &sp_runtime::AccountId32::new(raw), 0);
         }
     });
     ext
@@ -128,6 +139,20 @@ fn bad_weights(fill: usize) -> RuntimeCall {
     })
 }
 
+/// rc13 integration (W21's FREE-1 5b): the pool and block building now refuse a row that
+/// dispatch would refuse (bad uids, duplicates, unequal lengths, max-weight rule), so
+/// `bad_weights` is refused before inclusion. The fee-free call that still fails at
+/// dispatch is a well-formed row of real, distinct uids from a hotkey with no validator
+/// permit (NeuronNoValidatorPermit); that is what these tests now send.
+fn unpermitted_weights(fill: usize) -> RuntimeCall {
+    RuntimeCall::SubtensorModule(pallet_subtensor::Call::set_weights {
+        netuid: netuid(),
+        dests: (0..fill as u16).collect(),
+        weights: vec![1; fill],
+        version_key: 0,
+    })
+}
+
 fn commitment(bytes: usize) -> RuntimeCall {
     let field = pallet_commitments::Data::Raw(vec![7u8; bytes].try_into().unwrap());
     RuntimeCall::Commitments(pallet_commitments::Call::set_commitment {
@@ -175,7 +200,7 @@ fn per_signer_a_ninth_free_call_waits_for_the_next_window_and_is_never_banned() 
 fn a_failing_call_still_counts() {
     new_test_ext().execute_with(|| {
         let key = hotkey(1);
-        let r = apply(&key, bad_weights(1)).expect("included");
+        let r = apply(&key, unpermitted_weights(1)).expect("included");
         assert!(r.is_err(), "the call itself fails at dispatch");
         let window = 1 / free_limits::WINDOW;
         assert_eq!(free_limits::FreeSignerCount::<Runtime>::get(window, key.account()), 1);
@@ -191,7 +216,7 @@ fn b_bad_weights_from_many_keys_stop_at_the_block_ceiling_and_a_paid_transfer_st
         let mut refused = None;
         'keys: for i in 0..HOTKEYS {
             for _ in 0..free_limits::SIGNER_LIMIT {
-                match apply(&hotkey(i), bad_weights(fill)) {
+                match apply(&hotkey(i), unpermitted_weights(fill)) {
                     Ok(_) => included += 1,
                     Err(e) => {
                         refused = Some(e);
@@ -221,7 +246,7 @@ fn b_bad_weights_from_many_keys_stop_at_the_block_ceiling_and_a_paid_transfer_st
         assert!(matches!(apply(&payer(), transfer()), Ok(Ok(()))));
         // The next block has a fresh share.
         new_block(2);
-        assert!(apply(&hotkey(HOTKEYS - 1), bad_weights(fill)).is_ok());
+        assert!(apply(&hotkey(HOTKEYS - 1), unpermitted_weights(fill)).is_ok());
     });
 }
 
