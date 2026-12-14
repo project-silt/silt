@@ -1355,3 +1355,151 @@ fn sm1_in_safe_mode_blocks_finality_check_ins_reports_and_redraws_go_on() {
         assert!(System::block_number() > block);
     });
 }
+
+// ---------------------------------------------------------------- rc13: votes kept by target set
+
+/// The election as it was before rc13 (a session-key lookup per vote): the reference that
+/// the rc13 election must match exactly.
+fn elect_before_rc13() -> String {
+    use frame_election_provider_support::{InstantElectionProvider, onchain};
+    let run = || -> Result<_, onchain::Error> {
+        let bounds = npos::ElectionBoundsOnChain::get();
+        let err = onchain::Error::DataProvider;
+        let mut targets = Staking::electable_targets(bounds.targets, 0).map_err(err)?;
+        targets.retain(npos::has_session_keys);
+        let mut voters = Staking::electing_voters(bounds.voters, 0).map_err(err)?;
+        for (_, _, votes) in voters.iter_mut() {
+            votes.retain(|t| npos::has_session_keys(t));
+        }
+        voters.retain(|(_, _, votes)| !votes.is_empty());
+        let desired = Staking::desired_targets().map_err(err)?;
+        let guarantee = pallet_silt_seats::GuaranteedValidator::<Runtime>::get();
+        let phantom = AccountId::new(npos::GUARANTEE_VOTER);
+        if let Some(stash) = &guarantee {
+            if !npos::guaranteed_seat_ready(stash) {
+                return Err(err("guaranteed validator is not ready"));
+            }
+            let all = voters.iter().fold(1u64, |sum, (_, w, _)| sum.saturating_add(*w));
+            let vote = sp_runtime::BoundedVec::truncate_from(vec![stash.clone()]);
+            voters.push((phantom.clone(), all, vote));
+        }
+        let mut supports =
+            onchain::OnChainExecution::<npos::OnChainSeqPhragmen>::instant_elect(voters, targets, desired)?;
+        for (_, support) in supports.0.iter_mut() {
+            if let Some(i) = support.voters.iter().position(|(v, _)| *v == phantom) {
+                let (_, weight) = support.voters.remove(i);
+                support.total = support.total.saturating_sub(weight);
+            }
+        }
+        if let Some(stash) = &guarantee {
+            if !supports.0.iter().any(|(v, _)| v == stash) {
+                return Err(err("guaranteed validator not elected"));
+            }
+        }
+        Ok(supports)
+    };
+    format!("{:?}", run())
+}
+
+fn elect_now() -> String {
+    format!("{:?}", npos::SiltElection::elect(0))
+}
+
+/// A validator with session keys that then chills: votes for it stay in its nominators'
+/// lists but it is no longer a target.
+fn chilled_with_keys(seed: &str) -> AccountId {
+    let who = candidate(seed, 1_000, true);
+    assert!(signed(&who, staking(pallet_staking::Call::chill {})).is_ok());
+    who
+}
+
+#[test]
+fn rc13_the_election_result_is_unchanged_on_mixed_cases() {
+    ext().execute_with(|| {
+        run_to(1);
+        let keyed: Vec<_> = (0..4).map(|i| candidate(&format!("//Mk{i}"), 2_000 + 300 * i, true)).collect();
+        let keyless = candidate("//MKeyless", 5_000, false);
+        let chilled = chilled_with_keys("//MChilled");
+        // Mixed voters: keyed + keyless + chilled; only keyless (left with no votes); only
+        // chilled (no votes left either); keyed only.
+        nominators("MixA", 6, 300, &[keyed[0].clone(), keyless.clone(), chilled.clone()]);
+        nominators("MixB", 3, 900, &[keyless.clone()]);
+        nominators("MixC", 2, 700, &[chilled.clone()]);
+        nominators("MixD", 4, 250, &[keyed[2].clone(), keyed[3].clone()]);
+        for count in [1, 3, 6] {
+            pallet_staking::ValidatorCount::<Runtime>::put(count);
+            // Guaranteed seat on.
+            assert_eq!(elect_now(), elect_before_rc13(), "count {count}, guaranteed seat on");
+        }
+        assert!(end_guarantee(&alice()).is_ok());
+        for count in [1, 3, 6] {
+            pallet_staking::ValidatorCount::<Runtime>::put(count);
+            assert_eq!(elect_now(), elect_before_rc13(), "count {count}, guaranteed seat off");
+        }
+    });
+}
+
+#[test]
+fn rc13_over_the_1000_target_bound_both_elections_give_the_same_result() {
+    ext().execute_with(|| {
+        run_to(1);
+        // 1,001 keyed validators besides Alice. Staking's own cap (1,000 at genesis) is raised
+        // for the test. Past the 1,000-target bound staking refuses the target snapshot, so a
+        // vote can never fall outside the bound; both elections must still agree.
+        pallet_staking::MaxValidatorsCount::<Runtime>::put(2_000);
+        let all: Vec<_> = (0..1_001).map(|i| candidate(&format!("//Big{i}"), 1_000, true)).collect();
+        nominators("Out", 3, 2_000, &[all[1_000].clone(), all[5].clone()]);
+        pallet_staking::ValidatorCount::<Runtime>::put(5);
+        assert_eq!(elect_now(), elect_before_rc13(), "guaranteed seat on");
+        assert!(end_guarantee(&alice()).is_ok());
+        assert_eq!(elect_now(), elect_before_rc13(), "guaranteed seat off");
+    });
+}
+
+// PROTECTED_REGRESSION: rc13 election reads a session key per vote, so storage reads scale with votes; changes require explicit human approval.
+#[test]
+fn rc13_election_reads_scale_with_candidates_not_votes() {
+    let mut ext = ext();
+    let chilled = ext.execute_with(|| {
+        run_to(1);
+        let keyed: Vec<_> = (0..3).map(|i| candidate(&format!("//Rk{i}"), 2_000, true)).collect();
+        // 10 nominators, each voting for one candidate and 15 accounts of its own that have
+        // session keys but are no longer validators: 150 votes outside the targets.
+        let mut chilled = Vec::new();
+        for n in 0..10 {
+            let seeds: Vec<_> = (0..15).map(|i| format!("//Rc{n}x{i}")).collect();
+            let own: Vec<_> = seeds.iter().map(|seed| candidate(seed, 1_000, true)).collect();
+            let mut votes = vec![keyed[n % 3].clone()];
+            votes.extend(own.iter().cloned());
+            nominators(&format!("Rn{n}x"), 1, 500, &votes);
+            for who in &own {
+                assert!(signed(who, staking(pallet_staking::Call::chill {})).is_ok());
+            }
+            chilled.extend(seeds);
+        }
+        pallet_staking::ValidatorCount::<Runtime>::put(3);
+        chilled
+    });
+    ext.commit_all().unwrap();
+    let (result, proof) = ext.execute_and_prove(|| npos::SiltElection::elect(0));
+    assert!(result.is_ok());
+    // A chilled account's session key (the 32 bytes `candidate` set) is in the proof only if
+    // the election read it.
+    let nodes: Vec<Vec<u8>> = proof.into_iter_nodes().collect();
+    let read = chilled
+        .iter()
+        .filter(|seed| {
+            let key = sp_core::blake2_256(seed.as_bytes());
+            nodes.iter().any(|n| n.windows(32).any(|w| w == key))
+        })
+        .count();
+    // Sanity: the candidates' own keys are read (the lookup per target stays).
+    let targets_read = (0..3)
+        .filter(|i| {
+            let key = sp_core::blake2_256(format!("//Rk{i}").as_bytes());
+            nodes.iter().any(|n| n.windows(32).any(|w| w == key))
+        })
+        .count();
+    assert_eq!(targets_read, 3, "the targets' session keys are read");
+    assert_eq!(read, 0, "{read} of 150 off-target votes read a session key");
+}

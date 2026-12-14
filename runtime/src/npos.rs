@@ -289,9 +289,12 @@ impl ElectionProvider for SiltElection {
         let err = onchain::Error::DataProvider;
         let mut targets = Staking::electable_targets(bounds.targets, page).map_err(err)?;
         targets.retain(has_session_keys);
+        // Keep only votes for the targets: one session-key read per candidate, none per vote.
+        // The result is unchanged, since Phragmén ignores votes outside the targets anyway.
+        let electable: alloc::collections::BTreeSet<&AccountId> = targets.iter().collect();
         let mut voters = Staking::electing_voters(bounds.voters, page).map_err(err)?;
         for (_, _, votes) in voters.iter_mut() {
-            votes.retain(|t| has_session_keys(t));
+            votes.retain(|t| electable.contains(t));
         }
         voters.retain(|(_, _, votes)| !votes.is_empty());
         let desired = Staking::desired_targets().map_err(err)?;
