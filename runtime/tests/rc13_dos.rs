@@ -379,3 +379,102 @@ fn l21_a_signed_transfer_still_comes_out_of_a_shielded_carrier() {
         assert_eq!(out.encode(), transfer.encode());
     });
 }
+
+// ---------------------------------------------------------------------------
+// CN-1: contract upload and instantiation are not part of Silt, even through sudo.
+// ---------------------------------------------------------------------------
+
+/// The wrappers that carry `call`: batches, derivatives, proxies, multisigs, the scheduler.
+fn wrappers(call: RuntimeCall) -> Vec<RuntimeCall> {
+    use pallet_subtensor_utility::Call as U;
+    let b = |c: RuntimeCall| Box::new(c);
+    let who = || sp_runtime::MultiAddress::Id(funded().account());
+    vec![
+        RuntimeCall::Utility(U::batch { calls: vec![call.clone()] }),
+        RuntimeCall::Utility(U::batch_all { calls: vec![call.clone()] }),
+        RuntimeCall::Utility(U::force_batch { calls: vec![call.clone()] }),
+        RuntimeCall::Utility(U::as_derivative { index: 0, call: b(call.clone()) }),
+        RuntimeCall::Utility(U::as_protected_derivative { index: 0, call: b(call.clone()) }),
+        RuntimeCall::Utility(U::as_safe_derivative { index: 0, call: b(call.clone()) }),
+        RuntimeCall::Proxy(pallet_subtensor_proxy::Call::proxy { real: who(), force_proxy_type: None, call: b(call.clone()) }),
+        RuntimeCall::Proxy(pallet_subtensor_proxy::Call::proxy_announced {
+            delegate: who(),
+            real: who(),
+            force_proxy_type: None,
+            call: b(call.clone()),
+        }),
+        RuntimeCall::Multisig(pallet_multisig::Call::as_multi_threshold_1 {
+            other_signatories: vec![unfunded().account()],
+            call: b(call.clone()),
+        }),
+        RuntimeCall::Multisig(pallet_multisig::Call::as_multi {
+            threshold: 2,
+            other_signatories: vec![unfunded().account()],
+            maybe_timepoint: None,
+            call: b(call.clone()),
+            max_weight: frame_support::weights::Weight::zero(),
+        }),
+        RuntimeCall::Scheduler(pallet_scheduler::Call::schedule { when: 10, maybe_periodic: None, priority: 0, call: b(call.clone()) }),
+        RuntimeCall::Scheduler(pallet_scheduler::Call::schedule_named {
+            id: [7u8; 32],
+            when: 10,
+            maybe_periodic: None,
+            priority: 0,
+            call: b(call.clone()),
+        }),
+        RuntimeCall::Scheduler(pallet_scheduler::Call::schedule_after { after: 10, maybe_periodic: None, priority: 0, call: b(call) }),
+    ]
+}
+
+/// Every way sudo can carry `call`: sudo, sudo_unchecked_weight, sudo_as and nested sudo,
+/// each around the call itself and around every wrapper of it, plus a depth-2 case.
+fn sudo_routes(call: RuntimeCall) -> Vec<RuntimeCall> {
+    use pallet_sudo::Call as Sudo;
+    let b = |c: RuntimeCall| Box::new(c);
+    let mut carried = vec![call.clone()];
+    carried.extend(wrappers(call.clone()));
+    // Depth 2: sudo > batch > proxy > call.
+    carried.push(RuntimeCall::Utility(pallet_subtensor_utility::Call::batch {
+        calls: vec![RuntimeCall::Proxy(pallet_subtensor_proxy::Call::proxy {
+            real: sp_runtime::MultiAddress::Id(funded().account()),
+            force_proxy_type: None,
+            call: b(call),
+        })],
+    }));
+    let mut out = Vec::new();
+    for c in carried {
+        out.push(RuntimeCall::Sudo(Sudo::sudo { call: b(c.clone()) }));
+        out.push(RuntimeCall::Sudo(Sudo::sudo_unchecked_weight { call: b(c.clone()), weight: frame_support::weights::Weight::zero() }));
+        out.push(RuntimeCall::Sudo(Sudo::sudo_as { who: sp_runtime::MultiAddress::Id(unfunded().account()), call: b(c.clone()) }));
+        out.push(RuntimeCall::Sudo(Sudo::sudo { call: b(RuntimeCall::Sudo(Sudo::sudo { call: b(c) })) }));
+    }
+    out
+}
+
+// PROTECTED_REGRESSION: CN-1 sudo could upload or instantiate a contract, directly or inside a wrapper; changes require explicit human approval.
+#[test]
+fn cn1_sudo_cannot_upload_or_instantiate_contracts_by_any_route() {
+    new_test_ext().execute_with(|| {
+        assert_eq!(contract_entry_calls().len(), 5);
+        for call in contract_entry_calls() {
+            assert!(npos::not_part_of_silt(&call), "{call:?}");
+            for route in sudo_routes(call) {
+                assert!(!npos::NposCallFilter::contains(&route), "{route:?}");
+                let err = route.clone().dispatch(RuntimeOrigin::signed(funded().account())).unwrap_err();
+                assert_eq!(err.error, frame_system::Error::<Runtime>::CallFiltered.into(), "{route:?}");
+            }
+        }
+    });
+}
+
+#[test]
+fn cn1_ordinary_sudo_calls_stay_open() {
+    new_test_ext().execute_with(|| {
+        let remark = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
+        let b = |c: RuntimeCall| Box::new(c);
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: b(remark.clone()) })));
+        assert!(npos::NposCallFilter::contains(&RuntimeCall::Sudo(pallet_sudo::Call::sudo {
+            call: b(RuntimeCall::Utility(pallet_subtensor_utility::Call::batch { calls: vec![remark] })),
+        })));
+    });
+}

@@ -642,9 +642,26 @@ pub fn contains_closed(call: &RuntimeCall) -> bool {
     contains_closed_at(call, 0)
 }
 
+/// Contract upload and instantiation are not part of Silt. They are refused inside sudo and
+/// every wrapper it opens ([`contains_closed`]). Not in [`always_closed`]: a signed call is
+/// refused by its origin check (`EnsureRootAsSudoKey`, a second barrier) with `BadOrigin`.
+/// Calling, and removing or migrating code, stay.
+pub fn not_part_of_silt(call: &RuntimeCall) -> bool {
+    matches!(
+        call,
+        RuntimeCall::Contracts(
+            pallet_contracts::Call::upload_code { .. }
+                | pallet_contracts::Call::instantiate { .. }
+                | pallet_contracts::Call::instantiate_with_code { .. }
+                | pallet_contracts::Call::instantiate_old_weight { .. }
+                | pallet_contracts::Call::instantiate_with_code_old_weight { .. }
+        )
+    )
+}
+
 fn contains_closed_at(call: &RuntimeCall, depth: u32) -> bool {
     // Deeper than any honest use: refuse rather than recurse without bound.
-    if depth > 8 || always_closed(call) {
+    if depth > 8 || always_closed(call) || not_part_of_silt(call) {
         return true;
     }
     let inner = |c: &RuntimeCall| contains_closed_at(c, depth.saturating_add(1));

@@ -1221,8 +1221,8 @@ impl Contains<RuntimeCall> for ContractCallFilter {
     }
 }
 
-/// CT-1: Root only. The sudo key pays the contract's storage deposit. Sudo and upgrades
-/// both end at day 90: from day 90 it stays closed for good.
+/// CT-1: Root only, a second barrier behind `npos::not_part_of_silt`. The sudo key would pay
+/// the contract's storage deposit. Sudo and upgrades both end at day 90.
 pub struct EnsureRootAsSudoKey;
 impl frame_support::traits::EnsureOrigin<RuntimeOrigin> for EnsureRootAsSudoKey {
     type Success = AccountId;
@@ -1272,8 +1272,9 @@ impl pallet_contracts::Config for Runtime {
     type Environment = ();
     type Xcm = ();
     type MaxTransientStorageSize = ConstU32<{ 1024 * 1024 }>;
-    // CT-1: contracts are not needed at launch, and their chain-extension getters can do
-    // more work than they pay for. Only Root uploads or instantiates.
+    // CT-1: contract upload and instantiation are not part of Silt: their chain-extension
+    // getters can do more work than they pay for. Sudo refuses them
+    // (`npos::not_part_of_silt`); this origin is a second barrier.
     type UploadOrigin = EnsureRootAsSudoKey;
     type InstantiateOrigin = EnsureRootAsSudoKey;
     type ApiVersion = ();
