@@ -133,6 +133,12 @@ pub const MAX_COLDKEY_SWAP_HOTKEYS: u32 = MAX_STAKING_HOTKEYS;
 /// quarters of the normal block budget) and refunds the rest post-dispatch. Four production
 /// coldkeys exceed it today.
 pub const MAX_COLDKEY_SWAP_POSITIONS: u32 = 1024;
+/// rc13 (C2-3): longest certificate `serve_axon_tls` accepts: the size of a stored
+/// `NeuronCertificate`, one algorithm byte and a 64-byte public key.
+pub const MAX_NEURON_CERTIFICATE_LEN: usize = 65;
+/// rc13 (C2-3): lowest serving rate limit (blocks per hotkey) a subnet owner may set.
+/// Serving calls are fee-free; root may still set any value.
+pub const MIN_OWNER_SERVING_RATE_LIMIT: u64 = 50;
 /// rc13 (C1-2): most hotkey-swap record rows the daily clean-up reads in one block.
 pub const MAX_SWAP_RECORDS_CLEANED_PER_BLOCK: u32 = 512;
 /// rc13 (C2-7): most coldkeys that may name one hotkey as their auto-stake destination on
@@ -341,7 +347,7 @@ pub mod pallet {
         type Error = ();
 
         fn try_from(value: Vec<u8>) -> Result<Self, Self::Error> {
-            if value.len() > 65 {
+            if value.len() > crate::MAX_NEURON_CERTIFICATE_LEN {
                 return Err(());
             }
             // take the first byte as the algorithm

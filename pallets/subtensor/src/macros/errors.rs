@@ -431,5 +431,8 @@ mod errors {
         /// `keep_stake = true` (stake positions are then not moved or counted), or have
         /// stake moved off the hotkey first.
         HotkeySwapTooHeavy,
+        /// rc13 (C2-3): the serving certificate is longer than 65 bytes (one algorithm byte
+        /// and a 64-byte public key).
+        CertificateTooLarge,
     }
 }

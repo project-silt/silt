@@ -97,6 +97,45 @@ fn test_sudo_set_serving_rate_limit() {
     });
 }
 
+// rc13 (C2-3): serving calls are fee-free, so a subnet owner may not lift the serving rate
+// limit below 50 blocks (rc12 accepted 0 = unlimited). Root still may.
+#[test]
+fn rc13_owner_serving_rate_limit_has_a_floor() {
+    new_test_ext().execute_with(|| {
+        let netuid = NetUid::from(1);
+        let sn_owner = U256::from(1);
+        add_network(netuid, 10);
+        SubnetOwner::<Test>::insert(netuid, sn_owner);
+        assert!(
+            AdminUtils::sudo_set_serving_rate_limit(
+                <<Test as Config>::RuntimeOrigin>::signed(sn_owner),
+                netuid,
+                0
+            )
+            .is_err()
+        );
+        assert!(
+            AdminUtils::sudo_set_serving_rate_limit(
+                <<Test as Config>::RuntimeOrigin>::signed(sn_owner),
+                netuid,
+                49
+            )
+            .is_err()
+        );
+        assert_ok!(AdminUtils::sudo_set_serving_rate_limit(
+            <<Test as Config>::RuntimeOrigin>::signed(sn_owner),
+            netuid,
+            50
+        ));
+        assert_eq!(SubtensorModule::get_serving_rate_limit(netuid), 50);
+        assert_ok!(AdminUtils::sudo_set_serving_rate_limit(
+            <<Test as Config>::RuntimeOrigin>::root(),
+            netuid,
+            0
+        ));
+    });
+}
+
 #[test]
 fn test_sudo_set_min_difficulty() {
     new_test_ext().execute_with(|| {
