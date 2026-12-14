@@ -335,7 +335,7 @@ fn c2_2_reveal_budget_is_shared_fairly_between_subnets() {
             SubtensorModule::reveal_crv3_commits();
         }
         assert_eq!(left(), (0, 0));
-        // 11 blocks against a reveal epoch of tempo + 1 blocks (1,441 on Silt v2).
+        // 12 blocks against a reveal epoch of tempo + 1 blocks (1,441 on Silt v2).
         assert!(blocks < usize::from(crate::MIN_TEMPO));
         assert_eq!(SubnetEpochIndex::<Test>::get(one), 5);
     });
@@ -357,5 +357,161 @@ fn rc13_load_c2_2_timelock_decrypt_cost() {
         let ms = start.elapsed().as_secs_f64() * 1e3;
         println!("C2-2: {n} timelock reveals in one call: {ms:.1} ms native, {:.2} ms each", ms / n as f64);
         assert!(TimelockedWeightCommits::<Test>::get(idx, reveal_epoch).is_empty());
+    });
+}
+
+// C2-2 (W7): subnet weight reveals share one per-block budget of timelock decryptions with
+// pallet_commitments' hook: 22 + 4 legacy + 2 channel = 28, at the 11.06 ms wasm benchmark
+// each (about 310 ms).
+#[test]
+fn c2_2_shared_timelock_budget_is_28_decryptions() {
+    use pallet_commitments::WeightInfo as _;
+    let unit = pallet_commitments::weights::SubstrateWeight::<Test>::reveal_timelocked_commitments();
+    // The 11.06 ms benchmark plus the unit's own 6 reads and 3 writes.
+    assert!(unit.ref_time() >= 11_055_697_000);
+    assert_eq!(
+        crate::coinbase::reveal_commits::timelock_reveal_ref_time::<Test>(),
+        unit.ref_time()
+    );
+    assert_eq!(crate::coinbase::reveal_commits::MAX_TIMELOCK_REVEALS_PER_BLOCK, 22);
+    assert_eq!(
+        crate::coinbase::reveal_commits::MAX_TIMELOCK_REVEALS_PER_BLOCK
+            + pallet_commitments::MAX_TIMELOCK_REVEALS_PER_BLOCK
+            + pallet_commitments::MAX_CHANNEL_REVEALS_ON_INITIALIZE,
+        pallet_commitments::MAX_TIMELOCK_DECRYPTIONS_PER_BLOCK
+    );
+    let ms = u64::from(pallet_commitments::MAX_TIMELOCK_DECRYPTIONS_PER_BLOCK) * unit.ref_time()
+        / 1_000_000_000;
+    assert!((250..=350).contains(&ms), "{ms} ms");
+}
+
+// C2-2 (W7): with the subnet queues and both commitment kinds saturated in the same block,
+// the two hooks together decrypt at most 28 and are charged for each.
+#[test]
+fn c2_2_subnet_and_commitment_reveals_saturated_in_one_block() {
+    use frame_support::traits::Hooks;
+    use pallet_commitments::{CommitmentInfo, Data};
+    new_test_ext(1).execute_with(|| {
+        let netuid = NetUid::from(1);
+        commit_setup(netuid);
+        let (reveal_epoch, idx) = reveal_epoch_setup(netuid);
+        TimelockedWeightCommits::<Test>::insert(idx, reveal_epoch, real_queue(128, U256::from(1)));
+        // Real round-1000 ciphertexts, reused as commitment fields.
+        let cts: Vec<Vec<u8>> =
+            real_queue(16, U256::from(9)).into_iter().map(|(_, _, ct, _)| ct.into_inner()).collect();
+        let field = |i: usize| Data::TimelockEncrypted {
+            encrypted: cts[i].clone().try_into().unwrap(),
+            reveal_round: 1000,
+        };
+        assert_ok!(pallet_commitments::Pallet::<Test>::set_max_space(RuntimeOrigin::root(), u32::MAX));
+        // 8 legacy commitments (one timelocked field each) from 8 registered hotkeys.
+        for i in 0..8u64 {
+            let hotkey = U256::from(1_000 + i);
+            let coldkey = U256::from(2_000 + i);
+            if i >= 2 {
+                register_ok_neuron(netuid, hotkey, coldkey, 10 + i);
+            }
+            let hotkey = if i < 2 { U256::from(i + 1) } else { hotkey };
+            assert_ok!(pallet_commitments::Pallet::<Test>::set_commitment(
+                RuntimeOrigin::signed(hotkey),
+                netuid,
+                Box::new(CommitmentInfo { fields: vec![field(i as usize)].try_into().unwrap() }),
+            ));
+        }
+        // 6 channel commitments of hotkey 1 (coldkey 11).
+        for channel in 0..6u8 {
+            assert_ok!(pallet_commitments::Pallet::<Test>::set_commitment_to(
+                RuntimeOrigin::signed(U256::from(11)),
+                netuid,
+                MechId::MAIN,
+                channel,
+                U256::from(1),
+                Box::new(CommitmentInfo {
+                    fields: vec![field(8 + channel as usize)].try_into().unwrap()
+                }),
+                0u64.into(),
+            ));
+        }
+        pallet_drand::LastStoredRound::<Test>::put(1000);
+        insert_pulse_1000();
+        System::reset_events();
+
+        let block = System::block_number();
+        let subnet_weight = SubtensorModule::reveal_crv3_commits();
+        let commitments_weight =
+            <pallet_commitments::Pallet<Test> as Hooks<u64>>::on_initialize(block);
+
+        let subnet = 128 - TimelockedWeightCommits::<Test>::get(idx, reveal_epoch).len();
+        let (mut legacy, mut channel) = (0usize, 0usize);
+        for record in System::events() {
+            match record.event {
+                RuntimeEvent::Commitments(
+                    pallet_commitments::Event::CommitmentRevealed { .. }
+                    | pallet_commitments::Event::CommitmentRevealFailed { .. },
+                ) => legacy += 1,
+                RuntimeEvent::Commitments(
+                    pallet_commitments::Event::ChannelCommitmentRevealed { .. },
+                ) => channel += 1,
+                _ => {}
+            }
+        }
+        assert_eq!(subnet, 22);
+        assert_eq!(legacy, 4);
+        assert_eq!(channel, 2);
+        assert_eq!(
+            subnet + legacy + channel,
+            pallet_commitments::MAX_TIMELOCK_DECRYPTIONS_PER_BLOCK as usize
+        );
+        // Every decryption is charged the benchmarked unit.
+        let unit = crate::coinbase::reveal_commits::timelock_reveal_ref_time::<Test>();
+        assert!(subnet_weight.ref_time() >= 22 * unit);
+        assert!(commitments_weight.ref_time() >= 6 * unit);
+        // Together within the shared budget, plus the commitment hook's fixed base charge
+        // (one unit) and storage access.
+        let db = <Test as frame_system::Config>::DbWeight::get();
+        let ceiling = Weight::from_parts(29 * unit, 0).saturating_add(db.reads_writes(1_000, 200));
+        assert!((subnet_weight + commitments_weight).ref_time() <= ceiling.ref_time());
+    });
+}
+
+// C2-2 (W7): a loaded queue and its write-back are charged by encoded size, so several full
+// queues with one ripe entry each cost what moving them costs, not 2 reads and 1 write.
+#[test]
+fn c2_2_loaded_queues_are_charged_by_size() {
+    use codec::Encode;
+    new_test_ext(1).execute_with(|| {
+        let mut queues = Vec::new();
+        for n in 1..=3u16 {
+            let netuid = NetUid::from(n);
+            if n == 1 {
+                commit_setup(netuid);
+            } else {
+                add_network(netuid, 5, 0);
+                SubtensorModule::set_commit_reveal_weights_enabled(netuid, true);
+            }
+            let (epoch, idx) = reveal_epoch_setup(netuid);
+            // 127 large commits waiting for a far round, one ripe at round 1000.
+            let mut queue: TimelockQueue = (0..127u64)
+                .map(|i| (U256::from(700 + i), 0u64, vec![7u8; 5_000].try_into().unwrap(), 5_000u64))
+                .collect();
+            queue.extend(real_queue(1, U256::from(1)));
+            let bytes = queue.encoded_size();
+            TimelockedWeightCommits::<Test>::insert(idx, epoch, queue);
+            queues.push((idx, epoch, bytes));
+        }
+        pallet_drand::LastStoredRound::<Test>::put(1000);
+        insert_pulse_1000();
+        let weight = SubtensorModule::reveal_crv3_commits();
+        let per_byte = crate::coinbase::reveal_commits::TIMELOCK_QUEUE_BYTE_REF_TIME;
+        let mut moved = 0u64;
+        for (idx, epoch, loaded) in queues {
+            let left = TimelockedWeightCommits::<Test>::get(idx, epoch);
+            assert_eq!(left.len(), 127, "the ripe entry left each queue");
+            moved += (loaded + left.encoded_size()) as u64;
+        }
+        let unit = crate::coinbase::reveal_commits::timelock_reveal_ref_time::<Test>();
+        assert!(moved > 3 * 2 * 600_000);
+        assert!(weight.ref_time() >= 3 * unit + moved * per_byte);
+        assert!(weight.proof_size() >= moved);
     });
 }

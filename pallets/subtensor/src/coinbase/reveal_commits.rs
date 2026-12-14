@@ -1,6 +1,6 @@
 use super::*;
 use ark_serialize::CanonicalDeserialize;
-use codec::Decode;
+use codec::{Decode, Encode};
 use frame_support::{dispatch, traits::OriginTrait};
 use scale_info::prelude::collections::VecDeque;
 use subtensor_runtime_common::{MechId, NetUid};
@@ -34,15 +34,33 @@ pub struct LegacyWeightsTlockPayload {
     pub version_key: u64,
 }
 
-/// rc13 (C2-2): weight of one timelocked reveal that reaches decryption: a BLS pairing to
-/// decrypt, decoding, and applying the weight row. Measured at 3.07 ms natively (128 reveals,
-/// `rc13_load_c2_2_timelock_decrypt_cost`); charged at 10 ms for wasm.
-pub const TIMELOCK_REVEAL_REF_TIME: u64 = 10_000_000_000;
+/// rc13 (C2-2): ref_time of one timelocked reveal that reaches decryption: a BLS pairing to
+/// decrypt, decoding, and applying the weight row. The wasm benchmark of one timelock
+/// decryption (`pallet_commitments` `reveal_timelocked_commitments`: 11.06 ms, 11.5 ms with
+/// its storage access); natively it measures 1.7-3.1 ms
+/// (`rc13_load_c2_2_timelock_decrypt_cost`).
+pub fn timelock_reveal_ref_time<T: frame_system::Config>() -> u64 {
+    <pallet_commitments::weights::SubstrateWeight<T> as pallet_commitments::WeightInfo>::reveal_timelocked_commitments()
+        .ref_time()
+}
 
-/// rc13 (C2-2): reveals that reach decryption per block, across all subnets and mechanisms
-/// (24 x 10 ms = 240 ms at most). The rest stay queued and are tried in the next block; a
-/// commit still queued when its reveal epoch ends expires as before.
-pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = 24;
+/// rc13 (C2-2): reveals that reach decryption per block, across all subnets and mechanisms:
+/// subtensor's 22 of the 28 timelock decryptions a block's hooks share with
+/// `pallet_commitments` (22 x 11.5 ms = 253 ms; all 28 = 322 ms). The rest stay queued and
+/// are tried in the next block; a commit still queued when its reveal epoch ends expires as
+/// before.
+pub const MAX_TIMELOCK_REVEALS_PER_BLOCK: u32 = pallet_commitments::SUBNET_WEIGHT_REVEALS_PER_BLOCK;
+
+/// rc13 (C2-2): ref_time per encoded byte of a reveal queue that is loaded or written back
+/// (decoding/encoding, hashing and I/O of a value that can be hundreds of KB), on top of the
+/// per-access DB weight. Conservative placeholder (2 ns a byte) until it is measured.
+pub const TIMELOCK_QUEUE_BYTE_REF_TIME: u64 = 2_000;
+
+/// rc13 (C2-2): weight of moving `bytes` of a reveal queue to or from storage.
+fn queue_bytes_weight(bytes: usize) -> Weight {
+    let bytes = bytes as u64;
+    Weight::from_parts(bytes.saturating_mul(TIMELOCK_QUEUE_BYTE_REF_TIME), bytes)
+}
 
 impl<T: Config> Pallet<T> {
     /// The `reveal_crv3_commits` function is run at the very beginning of epoch `n`,
@@ -103,7 +121,9 @@ impl<T: Config> Pallet<T> {
             // block has budget left. A queue without a recorded round (queued before rc13)
             // is loaded, and gets one.
             // The gate's own reads (the round, a key check) are in the hook's fixed envelope,
-            // like the queue read they replace.
+            // like the queue read they replace (W7, rc13: confirmed; subnets grow by at most
+            // one a day). If the block_step envelope (760 ms) is lowered later, charge these
+            // per subnet and mechanism instead.
             let next_round = TimelockedQueueNextRound::<T>::get(netuid_index, reveal_epoch);
             let ripe = match next_round {
                 Some(round) => {
@@ -116,6 +136,7 @@ impl<T: Config> Pallet<T> {
             }
             let mut entries = TimelockedWeightCommits::<T>::get(netuid_index, reveal_epoch);
             weight.saturating_accrue(db.reads(2));
+            weight.saturating_accrue(queue_bytes_weight(entries.encoded_size()));
             if entries.is_empty() {
                 if next_round.is_some() {
                     TimelockedQueueNextRound::<T>::remove(netuid_index, reveal_epoch);
@@ -172,7 +193,7 @@ impl<T: Config> Pallet<T> {
                 // The entry leaves the queue from here on, revealed or dropped.
                 *budget = budget.saturating_sub(1);
                 changed = true;
-                weight.saturating_accrue(Weight::from_parts(TIMELOCK_REVEAL_REF_TIME, 0));
+                weight.saturating_accrue(Weight::from_parts(timelock_reveal_ref_time::<T>(), 0));
 
                 let reader = &mut &serialized_compresssed_commit[..];
                 let commit = match TLECiphertext::<TinyBLS381>::deserialize_compressed(reader) {
@@ -293,6 +314,7 @@ impl<T: Config> Pallet<T> {
                 if unrevealed.is_empty() {
                     TimelockedWeightCommits::<T>::remove(netuid_index, reveal_epoch);
                 } else {
+                    weight.saturating_accrue(queue_bytes_weight(unrevealed.encoded_size()));
                     TimelockedWeightCommits::<T>::insert(netuid_index, reveal_epoch, unrevealed);
                 }
             }
