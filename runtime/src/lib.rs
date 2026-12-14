@@ -1209,7 +1209,7 @@ impl Contains<RuntimeCall> for ContractCallFilter {
 }
 
 /// CT-1: Root only. The sudo key pays the contract's storage deposit. Sudo and upgrades
-/// both end at day 90, so from then on no contract can ever be uploaded or instantiated.
+/// both end at day 90: from day 90 it stays closed for good.
 pub struct EnsureRootAsSudoKey;
 impl frame_support::traits::EnsureOrigin<RuntimeOrigin> for EnsureRootAsSudoKey {
     type Success = AccountId;

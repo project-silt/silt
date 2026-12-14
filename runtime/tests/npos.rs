@@ -1309,6 +1309,7 @@ fn produce_led_with_finality_inherent(signers: &[(SeatId, KeyGen, &Signer)]) {
     assert_eq!(pallet_silt_seats::LastNoted::<Runtime>::get().0, target);
 }
 
+// PROTECTED_REGRESSION: SM-1 safe mode filters the mandatory note_finality inherent and halts the chain; changes require explicit human approval.
 #[test]
 fn sm1_in_safe_mode_blocks_finality_check_ins_reports_and_redraws_go_on() {
     // SM-1: safe mode filtered the mandatory Seats.note_finality inherent, so a chain in

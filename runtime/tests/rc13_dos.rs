@@ -103,6 +103,7 @@ fn fb1_an_empty_batch_pays_a_normal_fee() {
     });
 }
 
+// PROTECTED_REGRESSION: FB-1 an account with no SILT can fill blocks with free empty batches; changes require explicit human approval.
 #[test]
 fn fb1_an_account_with_no_silt_cannot_submit_an_empty_batch() {
     new_test_ext().execute_with(|| {
@@ -198,6 +199,7 @@ fn contract_entry_calls() -> Vec<RuntimeCall> {
     ]
 }
 
+// PROTECTED_REGRESSION: CT-1 any signed account can upload or instantiate contracts whose getters do unpaid work; changes require explicit human approval.
 #[test]
 fn ct1_signed_accounts_cannot_upload_or_instantiate_contracts() {
     new_test_ext().execute_with(|| {
@@ -295,6 +297,7 @@ fn sm1_safe_mode_keeps_every_consensus_call_and_inherent() {
     });
 }
 
+// PROTECTED_REGRESSION: SM-1 safe mode can be force entered and would halt block production; changes require explicit human approval.
 #[test]
 fn sm1_safe_mode_cannot_be_force_entered_or_extended() {
     new_test_ext().execute_with(|| {
