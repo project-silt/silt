@@ -1259,40 +1259,10 @@ impl<T: Config> Pallet<T> {
             Error::<T>::NeuronNoValidatorPermit
         );
 
-        // --- 11. Ensure the passed uids contain no duplicates.
-        ensure!(!Self::has_duplicate_uids(&uids), Error::<T>::DuplicateUids);
-
-        // --- 12. Ensure that the passed uids are valid for the network.
-        ensure!(
-            !Self::contains_invalid_uids(netuid, &uids),
-            Error::<T>::UidVecContainInvalidOne
-        );
-
-        // --- 13. Ensure that the weights have the required length.
-        ensure!(
-            Self::check_length(netuid, neuron_uid, &uids, &values),
-            Error::<T>::WeightVecLengthIsLow
-        );
-
-        // --- 14. Max-upscale the weights.
-        let max_upscaled_weights: Vec<u16> =
-            if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
-                values
-            } else {
-                vec_u16_max_upscale_to_u16(&values)
-            };
-
-        // --- 15. Ensure the weights are max weight limited
-        let max_limited = if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
-            let sum: u64 = max_upscaled_weights.iter().map(|w| u64::from(*w)).sum();
-            let max = u64::from(max_upscaled_weights.iter().copied().max().unwrap_or(0));
-            Self::is_self_weight(neuron_uid, &uids, &max_upscaled_weights)
-                || max.saturating_mul(u64::from(u16::MAX))
-                    <= sum.saturating_mul(u64::from(Self::get_max_weight_limit(netuid)))
-        } else {
-            Self::max_weight_limited(netuid, neuron_uid, &uids, &max_upscaled_weights)
-        };
-        ensure!(max_limited, Error::<T>::MaxWeightExceeded);
+        // --- 11-15. Duplicates, invalid uids, length, max-upscale and the max-weight rule
+        // (rc13 FREE-1 5b: shared with the transaction extension, `CheckWeights`).
+        let max_upscaled_weights =
+            Self::ensure_weight_row_valid(netuid, neuron_uid, &uids, values)?;
 
         // --- 16. Zip weights for sinking to storage map.
         let mut zipped_weights: Vec<(u16, u16)> = vec![];
@@ -1314,6 +1284,53 @@ impl<T: Config> Pallet<T> {
 
         // --- 20. Return ok.
         Ok(())
+    }
+
+    /// Steps 11-15 of setting a weight row for `neuron_uid`: no duplicate uids, every uid
+    /// valid, the minimum length, and the max-weight rule on the max-upscaled values, which
+    /// are returned. rc13 (FREE-1 5b): dispatch and the transaction extension both call it,
+    /// so the pool refuses only rows dispatch refuses.
+    pub fn ensure_weight_row_valid(
+        netuid: NetUid,
+        neuron_uid: u16,
+        uids: &[u16],
+        values: Vec<u16>,
+    ) -> Result<Vec<u16>, Error<T>> {
+        // --- 11. Ensure the passed uids contain no duplicates.
+        ensure!(!Self::has_duplicate_uids(uids), Error::<T>::DuplicateUids);
+
+        // --- 12. Ensure that the passed uids are valid for the network.
+        ensure!(
+            !Self::contains_invalid_uids(netuid, uids),
+            Error::<T>::UidVecContainInvalidOne
+        );
+
+        // --- 13. Ensure that the weights have the required length.
+        ensure!(
+            Self::check_length(netuid, neuron_uid, uids, &values),
+            Error::<T>::WeightVecLengthIsLow
+        );
+
+        // --- 14. Max-upscale the weights.
+        let max_upscaled_weights: Vec<u16> =
+            if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
+                values
+            } else {
+                vec_u16_max_upscale_to_u16(&values)
+            };
+
+        // --- 15. Ensure the weights are max weight limited
+        let max_limited = if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
+            let sum: u64 = max_upscaled_weights.iter().map(|w| u64::from(*w)).sum();
+            let max = u64::from(max_upscaled_weights.iter().copied().max().unwrap_or(0));
+            Self::is_self_weight(neuron_uid, uids, &max_upscaled_weights)
+                || max.saturating_mul(u64::from(u16::MAX))
+                    <= sum.saturating_mul(u64::from(Self::get_max_weight_limit(netuid)))
+        } else {
+            Self::max_weight_limited(netuid, neuron_uid, uids, &max_upscaled_weights)
+        };
+        ensure!(max_limited, Error::<T>::MaxWeightExceeded);
+        Ok(max_upscaled_weights)
     }
 
     /// The implementation for the extrinsic set_weights.

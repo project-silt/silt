@@ -48,7 +48,42 @@ impl<T: Config> CheckWeights<T> {
         Self::check_min_stake(who, call)?;
         Self::check_null_weight_row_limit(call)?;
         Self::check_timelock_admission(who, call)?;
+        Self::check_weight_row(who, call)?;
         Self::check_commit_reveal(who, call)
+    }
+
+    /// rc13 (FREE-1 5b): `set_weights` and `set_mechanism_weights` are fee-free, so on a
+    /// subnet without commit-reveal the pool refuses a row that dispatch would refuse:
+    /// unequal lengths, duplicate or invalid uids, too short, or over the max-weight rule,
+    /// through the dispatch's own functions. Anything those can't judge (an unregistered
+    /// signer, a missing mechanism) is left to dispatch.
+    fn check_weight_row(who: &T::AccountId, call: &Call<T>) -> Result<(), Error<T>> {
+        let (netuid, dests, weights) = match call {
+            Call::set_weights {
+                netuid,
+                dests,
+                weights,
+                ..
+            }
+            | Call::set_mechanism_weights {
+                netuid,
+                dests,
+                weights,
+                ..
+            } => (*netuid, dests, weights),
+            _ => return Ok(()),
+        };
+        if Pallet::<T>::get_commit_reveal_weights_enabled(netuid) || netuid.is_root() {
+            return Ok(());
+        }
+        if !Pallet::<T>::uids_match_values(dests, weights) {
+            return Err(Error::<T>::WeightVecNotEqualSize);
+        }
+        let Ok(neuron_uid) = Pallet::<T>::get_uid_for_net_and_hotkey(netuid, who) else {
+            return Ok(());
+        };
+        Pallet::<T>::ensure_weight_row_valid(netuid, neuron_uid, dests, weights.clone())
+            .map(|_| ())
     }
 
     /// rc13 (C2-2): the timelocked commits are fee-free, so the pool applies the dispatch's
