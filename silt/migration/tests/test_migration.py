@@ -777,5 +777,103 @@ class GenesisValues(unittest.TestCase):
         self.assertTrue(all(b.startswith(gen.PLACEHOLDER_PREFIX) for b in m["boot_nodes"]))
 
 
+class ProposedValues(unittest.TestCase):
+    """W7's proposals (not approved): StakeThreshold 10 alpha, NominatorMinRequiredStake 0,
+    and the drand anchor. Prepared and tested; none is written until Lee approves."""
+
+    ROUND = gen.DRAND_ROUND_FLOOR + 100_000  # a December 2026 round
+    NOW = gen.DRAND_GENESIS_TIME + (ROUND + 1_000) * gen.DRAND_PERIOD  # the live round is above it
+
+    def setUp(self):
+        self.e = run_export(mainnet_like())
+        self.sha = sha256_hex(canonical_json(self.e))
+
+    def test_proposals_are_not_applied(self):
+        self.assertEqual(gen.APPROVED_GENESIS_VALUES, [])
+        self.assertFalse(gen.REQUIRE_DRAND_ROUND_ON_MAINNET)
+        for e in gen.PROPOSED_GENESIS_VALUES:
+            self.assertIn("not approved", e["approved"])
+
+    def test_proposals_are_valid_entries(self):
+        self.assertEqual(storage_value_source_problems(gen.PROPOSED_GENESIS_VALUES), [])
+        w = {name: v for name, _, v in gen.approved_writes(gen.PROPOSED_GENESIS_VALUES)}
+        self.assertEqual(w, {"SubtensorModule::StakeThreshold": (10 * GRAIN).to_bytes(8, "little"),
+                             "SubtensorModule::NominatorMinRequiredStake": bytes(8)})
+
+    def test_proposals_once_approved_are_written_and_checked(self):
+        import verify_v2
+        real = gen.APPROVED_GENESIS_VALUES
+        gen.APPROVED_GENESIS_VALUES = [dict(e, approved="test") for e in gen.PROPOSED_GENESIS_VALUES]
+        self.addCleanup(setattr, gen, "APPROVED_GENESIS_VALUES", real)
+        top = {}
+        gen.write_approved_values(top)
+        state = {unhex(k): unhex(v) for k, v in top.items()}
+        self.assertEqual(gen.unknown_storage(list(state)), [])
+        self.assertEqual(verify_v2.approved_value_problems(state.get), [])
+        st = storage_prefix("SubtensorModule", "StakeThreshold")
+        nm = storage_prefix("SubtensorModule", "NominatorMinRequiredStake")
+        for bad in ({st: (1 * GRAIN).to_bytes(8, "little")},  # wrong
+                    {st: None},  # missing
+                    {nm: (1).to_bytes(8, "little")},  # wrong
+                    {nm: None}):  # missing (explicit 0 is required, so the check proves it)
+            with self.subTest(bad):
+                s2 = {k: v for k, v in (state | bad).items() if v is not None}
+                self.assertEqual(len(verify_v2.approved_value_problems(s2.get)), 1)
+
+    def test_drand_round_is_fixed_in_params_and_written_twice(self):
+        p = params_for(self.e, drand_round=self.ROUND)
+        gen.check_drand_round(p, now=self.NOW)
+        w = gen.drand_writes(p)
+        v = self.ROUND.to_bytes(8, "little")
+        self.assertEqual(w, [("Drand::LastStoredRound", twox128(b"Drand") + twox128(b"LastStoredRound"), v),
+                             ("Drand::OldestStoredRound", twox128(b"Drand") + twox128(b"OldestStoredRound"), v)])
+        self.assertEqual(gen.drand_writes(params_for(self.e)), [])
+        self.assertEqual(gen.unknown_storage([k for _, k, _ in w]), [])
+        # check_params runs the same check against the wall clock.
+        gen.check_params(params_for(self.e, drand_round=gen.drand_round_now() - 10), self.e, self.sha)
+
+    def test_bad_drand_round_is_refused(self):
+        for r, why in ((self.ROUND + 1_002, "above the live round"), (1, "older than"),
+                       (gen.DRAND_ROUND_FLOOR, "older than"), ("34800000", "integer"), (True, "integer"),
+                       (float(self.ROUND), "integer")):
+            with self.subTest(r), self.assertRaisesRegex(gen.GenesisError, why):
+                gen.check_drand_round(params_for(self.e, drand_round=r), now=self.NOW)
+        # Required on mainnet once Lee approves.
+        real = gen.REQUIRE_DRAND_ROUND_ON_MAINNET
+        self.addCleanup(setattr, gen, "REQUIRE_DRAND_ROUND_ON_MAINNET", real)
+        gen.REQUIRE_DRAND_ROUND_ON_MAINNET = True
+        with self.assertRaisesRegex(gen.GenesisError, "must pin drand_round"):
+            gen.check_drand_round(params_for(self.e, network="mainnet"), now=self.NOW)
+        gen.check_drand_round(params_for(self.e, network="rehearsal"), now=self.NOW)
+        gen.check_drand_round(params_for(self.e, network="mainnet", drand_round=self.ROUND), now=self.NOW)
+
+    def test_verify_checks_the_drand_anchor(self):
+        import verify_v2
+        p = params_for(self.e, drand_round=self.ROUND)
+        v = self.ROUND.to_bytes(8, "little")
+        good = {gen.DRAND_LAST_KEY: v, gen.DRAND_OLDEST_KEY: v}
+        self.assertEqual(verify_v2.drand_problems(good.get, p), [])
+        for bad in ({gen.DRAND_LAST_KEY: (self.ROUND + 1).to_bytes(8, "little")},  # wrong
+                    {gen.DRAND_OLDEST_KEY: bytes(8)}):  # wrong (0: anyone could re-anchor)
+            self.assertEqual(len(verify_v2.drand_problems((good | bad).get, p)), 1)
+        self.assertEqual(len(verify_v2.drand_problems({gen.DRAND_LAST_KEY: v}.get, p)), 1)  # missing
+        self.assertEqual(len(verify_v2.drand_problems({}.get, p)), 2)
+        # No anchor in the params: none may be on chain either.
+        self.assertEqual(verify_v2.drand_problems({}.get, params_for(self.e)), [])
+        self.assertEqual(len(verify_v2.drand_problems(good.get, params_for(self.e))), 2)
+
+    def test_drand_storage_names_match_the_pallet(self):
+        import re
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+        with open(os.path.join(root, "pallets", "drand", "src", "lib.rs")) as f:
+            src = f.read()
+        for item in ("LastStoredRound", "OldestStoredRound"):
+            self.assertRegex(src, rf"pub type {item}<T: Config> = StorageValue<_, RoundNumber, ValueQuery>;")
+        self.assertIn("period: 3,", src)
+        self.assertIn(f"genesis_time: {gen.DRAND_GENESIS_TIME:_},", src)
+        with open(os.path.join(root, "runtime", "src", "lib.rs")) as f:
+            self.assertIn("Drand: pallet_drand", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

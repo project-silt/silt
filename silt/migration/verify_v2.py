@@ -30,7 +30,10 @@ from genesis import (  # noqa: E402
     PREDECESSOR_KEY,
     SUBNET_REGISTRATION_START_KEY,
     GenesisError,
+    DRAND_LAST_KEY,
+    DRAND_OLDEST_KEY,
     approved_writes,
+    drand_writes,
     check_boot_nodes,
     SILT_MINTED_KEY,
     decode_predecessor,
@@ -79,6 +82,19 @@ def approved_value_problems(get) -> list[str]:
         have = get(key)
         if have != value:
             out.append(f"{name} is {None if have is None else h(have)}, not {h(value)}")
+    return out
+
+
+def drand_problems(get, params: dict) -> list[str]:
+    """The drand anchor is exactly params.drand_round (LastStoredRound and OldestStoredRound),
+    or absent when the params pin none."""
+    want = {key: value for _, key, value in drand_writes(params)}
+    out = []
+    for name, key in (("Drand::LastStoredRound", DRAND_LAST_KEY), ("Drand::OldestStoredRound", DRAND_OLDEST_KEY)):
+        have = get(key)
+        if have != want.get(key):
+            out.append(f"{name} is {None if have is None else int.from_bytes(have, 'little')}, not "
+                       f"{params.get('drand_round')}")
     return out
 
 
@@ -283,6 +299,9 @@ def main(argv=None) -> int:
     bad = approved_value_problems(get)
     check(not bad, f"every approved genesis value is set ({len(approved_writes())} values)"
           + ("" if not bad else ": " + "; ".join(bad[:5])))
+    bad = drand_problems(get, params)
+    check(not bad, f"the drand beacon is anchored at params.drand_round ({params.get('drand_round')})"
+          + ("" if not bad else ": " + "; ".join(bad)))
     bad = registration_problems(get)
     check(not bad, "SubtensorModule::SubnetRegistrationStartBlock == 0: subnet registration is open from block 1"
           + ("" if not bad else ": " + "; ".join(bad)))

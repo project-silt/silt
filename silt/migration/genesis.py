@@ -83,7 +83,7 @@ MAINNET_SESSION_SLOTS = 4_800
 PARAM_FIELDS = {
     "format", "network", "id", "name", "protocol_id", "boot_nodes", "expect",
     "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "validator", "testnet_transfers",
-    "testnet_legacy_accounts",
+    "testnet_legacy_accounts", "drand_round",
 }
 NETWORK_IDS = {"mainnet": "silt-mainnet-v2", "testnet": "silt-testnet"}
 PLACEHOLDER_PREFIX = "REPLACE-"
@@ -166,6 +166,67 @@ GENESIS_WELL_KNOWN = {b":code", b":extrinsic_index", b":heappages", PREDECESSOR_
 # (date and where), e.g. "Lee, Dec 14 (W7 list item 3)". Nothing goes in before Lee approves.
 APPROVED_GENESIS_VALUES: list[dict] = []
 
+# W7's proposals, NOT approved (coordinator, Dec 13): prepared and tested, never written. Move an
+# entry to APPROVED_GENESIS_VALUES, with Lee's approval in "approved", once he decides.
+STAKE_THRESHOLD_PROPOSED = 10 * SILT  # 10 alpha (alpha has 9 decimals, like SILT)
+PROPOSED_GENESIS_VALUES: list[dict] = [
+    # Weights and validator permits need 10 alpha of stake weight; the subnet owner is exempt.
+    {"pallet": "SubtensorModule", "item": "StakeThreshold", "type": "u64",
+     "value": STAKE_THRESHOLD_PROPOSED, "approved": "PROPOSED by W7, not approved"},
+    # Stays 0 (the code default); written explicitly so verify_v2 proves it.
+    {"pallet": "SubtensorModule", "item": "NominatorMinRequiredStake", "type": "u64",
+     "value": 0, "approved": "PROPOSED by W7, not approved"},
+]
+
+# ----------------------------------------------------------------------------- drand anchor
+#
+# W7 proposal (pending Lee): anchor the drand beacon at genesis. With LastStoredRound and
+# OldestStoredRound both 0, the first verified pulse of ANY round anchors the chain (drand
+# write_pulse, validate_unsigned), so a pulse for round 1 would leave the chain ~35M rounds
+# behind, catching up 50 rounds a block. `params.drand_round` is one recent quicknet round, a
+# FIXED number in the signed params (never computed at build time, or two builders would
+# differ). Genesis writes it as both LastStoredRound and OldestStoredRound; the first pulse the
+# chain then accepts is drand_round + 1, and nodes catch up ~49 rounds a block (3 s rounds,
+# 3 s blocks): a day's lag takes ~10 minutes.
+DRAND_LAST_KEY = storage_prefix("Drand", "LastStoredRound")
+DRAND_OLDEST_KEY = storage_prefix("Drand", "OldestStoredRound")
+DRAND_GENESIS_TIME, DRAND_PERIOD = 1_692_803_367, 3  # quicknet (pallets/drand/src/lib.rs)
+# The quicknet round at 2026-12-01 00:00 UTC: an anchor must be newer than this.
+DRAND_ROUND_FLOOR = (1_796_083_200 - DRAND_GENESIS_TIME) // DRAND_PERIOD + 1
+# False until Lee approves the anchor; then a mainnet params file must carry drand_round.
+REQUIRE_DRAND_ROUND_ON_MAINNET = False
+
+
+def drand_round_now(now: float | None = None) -> int:
+    """The live quicknet round at `now` (wall clock): used only to refuse a future anchor."""
+    import time
+    t = int(time.time() if now is None else now)
+    return (t - DRAND_GENESIS_TIME) // DRAND_PERIOD + 1
+
+
+def check_drand_round(params: dict, now: float | None = None) -> None:
+    r = params.get("drand_round")
+    if r is None:
+        if params.get("network") == "mainnet" and REQUIRE_DRAND_ROUND_ON_MAINNET:
+            raise GenesisError("mainnet params must pin drand_round (a recent quicknet round)")
+        return
+    if isinstance(r, bool) or not isinstance(r, int):
+        raise GenesisError(f"params.drand_round must be an integer round, not {r!r}")
+    if r <= DRAND_ROUND_FLOOR:
+        raise GenesisError(f"params.drand_round {r} is older than {DRAND_ROUND_FLOOR} (2026-12-01)")
+    live = drand_round_now(now)
+    if r > live:
+        raise GenesisError(f"params.drand_round {r} is above the live round {live}")
+
+
+def drand_writes(params: dict) -> list[tuple[str, bytes, bytes]]:
+    """(name, key, value) of the drand anchor, or [] when the params pin none."""
+    r = params.get("drand_round")
+    if r is None:
+        return []
+    v = r.to_bytes(8, "little")
+    return [("Drand::LastStoredRound", DRAND_LAST_KEY, v), ("Drand::OldestStoredRound", DRAND_OLDEST_KEY, v)]
+
 # SCALE widths of the value types an approved entry may use. PerU16 is u16 parts of 65,535;
 # Perbill is u32 parts of 10^9; Percent is u8 parts of 100.
 _SCALE_UINT = {"u8": 1, "u16": 2, "u32": 4, "u64": 8, "u128": 16, "peru16": 2, "perbill": 4, "percent": 1}
@@ -237,7 +298,7 @@ def unknown_storage(keys: list[bytes]) -> list[str]:
     """Keys outside [`GENESIS_STORAGE_ALLOW`] and the approved values, as hex (sorted)."""
     from siltstate import twox128
     allowed = {storage_prefix(p, i) for p, items in GENESIS_STORAGE_ALLOW.items() for i in items}
-    approved = {key for _, key, _ in approved_writes()}
+    approved = {key for _, key, _ in approved_writes()} | {DRAND_LAST_KEY, DRAND_OLDEST_KEY}
     version = twox128(":__STORAGE_VERSION__:")
     out = []
     for k in keys:
@@ -351,6 +412,7 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
     if left:
         raise GenesisError("params still has placeholders: " + ", ".join(left))
     check_boot_nodes(params["boot_nodes"])
+    check_drand_round(params)
     network = params["network"]
     if network in NETWORK_IDS:
         if params["id"] != NETWORK_IDS[network]:
@@ -735,6 +797,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
     writes = [(SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
               (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256)),
               (CHILL_THRESHOLD_KEY, bytes([CHILL_THRESHOLD_PERCENT]))]
+    writes += [(key, value) for _, key, value in drand_writes(params)]
     for key, value in writes:
         if h(key) in top:
             raise GenesisError(f"runtime genesis already wrote {h(key)}")
@@ -786,6 +849,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "boot_nodes": list(params["boot_nodes"]),
         "approved_values": [{"item": name, "value": h(value)} for name, _, value in approved_writes()],
         "subnet_registration_start_block": 0,
+        "drand_round": params.get("drand_round"),
     }
     with open(os.path.join(out_dir, "genesis-report.json"), "wb") as f:
         f.write(canonical_json(report))
