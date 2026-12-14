@@ -108,9 +108,10 @@ pub const STRIP_RETRY_INTERVAL: Duration = Duration::from_secs(60);
 /// hint and loop: strip, redial, refuse, forget, strip …).
 pub const STRIP_HINT_HOLD: Duration = Duration::from_secs(600);
 
-/// OpenSSL this build must run with (`OPENSSL_VERSION_NUMBER`, 0xMNN00PP0): 3.5.5 from
-/// openssl-src 300.5.5 (silt/PQNET-N1.md §4). The node refuses PQ networking with any other.
-pub const EXPECTED_OPENSSL_VERSION_NUMBER: i64 = 0x3050_0050;
+/// OpenSSL this build must run with (`OPENSSL_VERSION_NUMBER`, 0xMNN00PP0): 3.5.10 from the
+/// signed release tarball via vendor/openssl-src (silt/openssl/README.md). The node refuses
+/// PQ networking with any other.
+pub const EXPECTED_OPENSSL_VERSION_NUMBER: i64 = 0x3050_00a0;
 
 /// Check the linked OpenSSL against [`EXPECTED_OPENSSL_VERSION_NUMBER`].
 pub fn check_openssl_version() -> io::Result<&'static str> {

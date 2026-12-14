@@ -22,10 +22,14 @@ N1 node joins the public testnet or mainnet, the build must use the newest OpenS
   and network). It downloads the tarball and signature, checks both, `diff -r`s the tree against
   `vendor/openssl-src/openssl`, downloads the base crate and prints the build-file diff (version
   and options only).
-- **Wiring** (not yet done; needs a test build): `[patch.crates-io] openssl-src = { path =
-  "vendor/openssl-src" }` in the workspace `Cargo.toml` (and in `vendor/litep2p/Cargo.toml` for
-  the standalone tests), the lock entry `openssl-src 300.5.10+3.5.10`, and
-  `EXPECTED_OPENSSL_VERSION_NUMBER = 0x305000a0` in `vendor/litep2p/src/silt_pq.rs`.
+- **Wired (Dec 14):** `[patch.crates-io] openssl-src = { path = "vendor/openssl-src" }` in the
+  workspace `Cargo.toml` and in `vendor/litep2p/Cargo.toml` (for standalone tests). The lock
+  entry is `openssl-src 300.5.10+3.5.10` (path source, no checksum).
+  `EXPECTED_OPENSSL_VERSION_NUMBER = 0x305000a0`. Before building, run `verify-openssl.sh
+  --fetch` to fill the tree.
+- **Side effect:** the workspace patch also moves `sdk/bittensor-core` (the fernet `vendored`
+  feature) to this OpenSSL with these options. Fernet uses AES-128-CBC and HMAC-SHA256, both
+  kept, but rebuild and test that crate before its next wheel release.
 - **Disabled at build time** (`SILT_DISABLED` in `vendor/openssl-src/src/lib.rs`): DTLS, QUIC,
   SSL 3, TLS 1.0, TLS 1.1, CMS, CMP, OCSP, CT, TS, SRP, SRTP, PSK, RFC 3779, NPN, SCTP,
   engines, DSO, dynamic engines, AFALG, padlock, weak SSL ciphers, RC2, RC4, RC5, MD2, MD4,
@@ -37,10 +41,10 @@ N1 node joins the public testnet or mainnet, the build must use the newest OpenS
   - RSA, DH and ECDSA code: needed by the default provider and X.509 parsing, and never
     negotiated (sigalgs `mldsa65` only, group `X25519MLKEM768` only);
   - X.509 and ASN.1 parsing: needed for certificates (capped at 16 KiB).
-  If a `no-…` option breaks rust-openssl's bindings in the test build, it's dropped from the
-  list and recorded here.
+  Checked Dec 14: rust-openssl 0.10.81 and openssl-sys 0.9.117 build with the full list (the
+  Configure line in the build output shows every option), and all litep2p tests pass.
 - **The node logs its OpenSSL version at startup** and refuses PQ networking with any other
-  version (`check_openssl_version`). Today it expects 3.5.5; with (b) wired, 3.5.10.
+  version (`check_openssl_version`). It expects 3.5.10.
 - **Advisory watch:** whoever owns the N1 release (W11 now; then the node release owner) checks
   openssl-library.org/news/vulnerabilities and the openssl-announce list **weekly**, and again
   before each release. A High-severity advisory in code N1 uses means a new node release. Any

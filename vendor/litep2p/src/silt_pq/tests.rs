@@ -470,5 +470,5 @@ fn mutated_certificates_never_verify() {
 #[test]
 fn linked_openssl_is_the_expected_one() {
     let version = check_openssl_version().expect("expected OpenSSL");
-    assert!(version.starts_with("OpenSSL 3.5."), "{version}");
+    assert!(version.starts_with("OpenSSL 3.5.10 "), "{version}");
 }

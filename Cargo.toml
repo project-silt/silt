@@ -301,6 +301,8 @@ pow-faucet = []
 
 [patch.crates-io]
 w3f-bls = { path = "vendor/w3f-bls" }
+# Silt N1: OpenSSL 3.5.10 from the signed release tarball (silt/openssl/README.md)
+openssl-src = { path = "vendor/openssl-src" }
 zstd-sys = { git = "https://github.com/gztensor/zstd-sys" }
 zstd-safe = { git = "https://github.com/gztensor/zstd-safe", rev = "42cc34ef6abe5d35d982f6afefb5d7e4e69f5f18" }
 # Backport the upstream bounded-allocation fix for RUSTSEC-2026-0491 to both

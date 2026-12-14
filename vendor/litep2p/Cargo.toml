@@ -344,3 +344,8 @@ version = "0.13"
 
 [profile.release]
 debug = 2
+
+# Silt N1: used only when this crate is built on its own for tests; the workspace root has
+# the same patch (silt/openssl/README.md).
+[patch.crates-io]
+openssl-src = { path = "../openssl-src" }

@@ -198,7 +198,7 @@ or `(classic Noise: peer not upgraded)` with the PeerId (target `litep2p::silt-p
   startup version check, a weekly advisory watch, and amd64/arm64 builds that still match.
   Status and proof script: `silt/openssl/README.md`, `silt/openssl/verify-openssl.sh`.
 - The node logs the linked OpenSSL version at startup and refuses PQ networking if it isn't
-  the expected one (`EXPECTED_OPENSSL_VERSION_NUMBER`, today 3.5.5 = `0x30500050`).
+  the expected one (`EXPECTED_OPENSSL_VERSION_NUMBER`, 3.5.10 = `0x305000a0`).
 - Recheck the advisories weekly and before each release (owner: see `silt/openssl/README.md`).
 
 ## 5. Tests
@@ -231,7 +231,7 @@ rc12 tree uses `/ws` or `/wss`. The only hit is the Bittensor `…/tcp/30333/ws/
 
 ## 6. Test results
 
-Run on Dec 14, 00:16–00:32 UTC, in a Docker container capped at 2 GB (`silt-pqnet-cargo`,
+Run on Dec 14, 00:16–00:45 UTC, in a Docker container capped at 2 GB (`silt-pqnet-cargo`,
 toolchain image `silt-subtensor-toolchain:1.89`, aarch64). Logs are in the coordinator's
 scratchpad, `pqnet-logs/t4.log` through `t10.log`.
 
@@ -242,6 +242,8 @@ scratchpad, `pqnet-logs/t4.log` through `t10.log`.
 | `cargo test --features websocket --lib` (all of litep2p) | **355 passed**, 0 failed, 1 ignored (upstream) (`t8.log`) |
 | `cargo test -j1 --features websocket --test mod --test substream --test user_protocol --test user_protocol_2 --test custom_executor` | **174 passed**, 0 failed, 2 ignored (upstream) (`t10.log`) |
 | `sh silt/openssl/verify-openssl.sh` | signature good (OpenSSL release key), tree == openssl-3.5.10.tar.gz, base crate checksum OK |
+| **Option (b) wired: OpenSSL 3.5.10 with the `SILT_DISABLED` options**, `cargo test --features websocket --lib silt_pq` | **54 passed**; `linked_openssl_is_the_expected_one` confirms 3.5.10 (`t11.log`) |
+| same, `cargo test -j1 --features websocket --test silt_pq --test silt_pq_global --test mod` | **170 passed**, 0 failed, 2 ignored (`t12.log`) |
 
 The unit tests that matter for review: old↔N1 both ways; stripped offer detected, redialled
 PQ-only and rate-limited; persistent stripping never yields Noise; wrong genesis both ways;
