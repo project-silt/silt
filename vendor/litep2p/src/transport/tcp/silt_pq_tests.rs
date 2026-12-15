@@ -38,6 +38,7 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+use std::collections::HashSet;
 
 const GENESIS: [u8; 32] = [0x51; 32];
 const OTHER_GENESIS: [u8; 32] = [0x52; 32];
@@ -1152,4 +1153,172 @@ async fn only_256_bit_cipher_suites() {
         raw_tls_client_with(&c, "X25519MLKEM768", 16, Some("TLS_AES_128_GCM_SHA256")).await;
     assert!(result.is_err());
     assert_eq!(c.refusals(Refusal::HandshakeFailure), 1);
+}
+
+/// Port of a transport's first listen address.
+fn listen_port(listen: &[Multiaddr]) -> u16 {
+    match listen[0].iter().nth(1) {
+        Some(multiaddr::Protocol::Tcp(port)) => port,
+        _ => panic!("tcp listen address"),
+    }
+}
+
+/// W7 N1-2: PQ handshakes run on their own tasks, inbound and outbound. Proof: once queued,
+/// a handshake finishes while nothing polls the transport (the network worker is busy
+/// elsewhere). If a handshake ran inside `poll_next`, the peer would time out here.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pq_handshakes_finish_while_the_transport_is_not_polled() {
+    init_tracing();
+
+    // Inbound: the transport accepts, then is left alone while the dialer runs the handshake.
+    let keypair = Keypair::generate();
+    let local = PeerId::from_public_key(&PublicKey::Ed25519(keypair.public()));
+    let (mut transport, listen) = TcpTransport::new(
+        handle(&keypair),
+        transport_config(Some(PqConfig::new(PqMode::PqOnly, GENESIS, None))),
+    )
+    .unwrap();
+    let dialer = Node::n1(PqMode::PqOnly);
+    let stream = TcpStream::connect(("127.0.0.1", listen_port(&listen))).await.unwrap();
+    match tokio::time::timeout(STEP_TIMEOUT, transport.next()).await {
+        Ok(Some(TransportEvent::PendingInboundConnection { connection_id })) => {
+            transport.accept_pending(connection_id).unwrap();
+        }
+        other => panic!("expected a pending inbound connection, got {other:?}"),
+    }
+    let result = dial(&dialer, stream, Some(local), connection_id()).await;
+    assert_link(&result, LinkKind::Pq, local);
+    match tokio::time::timeout(STEP_TIMEOUT, transport.next()).await {
+        Ok(Some(TransportEvent::ConnectionEstablished { peer, .. })) => {
+            assert_eq!(peer, dialer.peer())
+        }
+        other => panic!("expected the inbound link, got {other:?}"),
+    }
+
+    // Outbound: the transport dials, then is left alone while the listener runs the handshake.
+    let listener = Node::n1(PqMode::PqOnly);
+    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address: Multiaddr = format!(
+        "/ip4/127.0.0.1/tcp/{}/p2p/{}",
+        tcp.local_addr().unwrap().port(),
+        listener.peer()
+    )
+    .parse()
+    .unwrap();
+    transport.dial(connection_id(), address).unwrap();
+    let (stream, _) = tokio::time::timeout(STEP_TIMEOUT, tcp.accept())
+        .await
+        .expect("the dial runs without the transport being polled")
+        .unwrap();
+    let result = accept(&listener, stream, OPEN_TIMEOUT).await;
+    assert_link(&result, LinkKind::Pq, local);
+    match tokio::time::timeout(STEP_TIMEOUT, transport.next()).await {
+        Ok(Some(TransportEvent::ConnectionEstablished { peer, .. })) => {
+            assert_eq!(peer, listener.peer())
+        }
+        other => panic!("expected the outbound link, got {other:?}"),
+    }
+}
+
+/// W7 N1-2 load test: 56 handshakes stall inside PQ-TLS (multistream agreed, then silence)
+/// from 7 addresses at the per-address cap. While they hang, the network worker keeps
+/// working: 8 honest peers from other addresses all link within a few seconds. Then the
+/// whole-handshake timeout frees every stalled slot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn network_worker_keeps_linking_while_handshakes_stall() {
+    init_tracing();
+    const STALLED_ADDRESSES: u8 = 7;
+    const PER_ADDRESS: usize = 8; // DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP
+    const STALLED: usize = STALLED_ADDRESSES as usize * PER_ADDRESS;
+    const HONEST: u8 = 8;
+
+    let keypair = Keypair::generate();
+    let local = PeerId::from_public_key(&PublicKey::Ed25519(keypair.public()));
+    let (mut transport, listen) = TcpTransport::new(
+        handle(&keypair),
+        transport_config(Some(PqConfig::new(PqMode::PqOnly, GENESIS, None))),
+    )
+    .unwrap();
+    let pq = transport.pq.clone().unwrap();
+    let port = listen_port(&listen);
+    let connect_from = move |last: u8| async move {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(std::net::SocketAddr::from(([127, 0, 0, last], 0))).unwrap();
+        socket.connect(([127, 0, 0, 1], port).into()).await.unwrap()
+    };
+
+    // Stalled clients: agree on PQ-TLS, then never send a ClientHello.
+    let mut stalled = Vec::new();
+    for last in 2..2 + STALLED_ADDRESSES {
+        for _ in 0..PER_ADDRESS {
+            let stream = connect_from(last).await;
+            stalled.push(tokio::spawn(async move {
+                let (_, stream) = dialer_select_proto(
+                    TokioAsyncReadCompatExt::compat(stream),
+                    vec![PQ_PROTOCOL],
+                    Version::V1,
+                )
+                .await
+                .unwrap();
+                tokio::time::sleep(Duration::from_secs(60)).await;
+                drop(stream);
+            }));
+        }
+    }
+    let stall_start = Instant::now();
+    let mut admitted = 0;
+    while admitted < STALLED {
+        match tokio::time::timeout(STEP_TIMEOUT, transport.next()).await {
+            Ok(Some(TransportEvent::PendingInboundConnection { connection_id })) => {
+                transport.accept_pending(connection_id).unwrap();
+                admitted += 1;
+            }
+            other => panic!("stalled connection {admitted}: {other:?}"),
+        }
+    }
+    assert_eq!(pq.pending_handshakes(), STALLED);
+
+    // Honest peers link while every stalled handshake is still pending.
+    let start = Instant::now();
+    let dialers: Vec<Node> = (0..HONEST).map(|_| Node::n1(PqMode::PqOnly)).collect();
+    let dials = futures::future::join_all(dialers.iter().enumerate().map(|(i, node)| async move {
+        let stream = connect_from(20 + i as u8).await;
+        dial(node, stream, Some(local), connection_id()).await
+    }));
+    let worker = async {
+        let mut linked = HashSet::new();
+        while linked.len() < HONEST as usize {
+            match tokio::time::timeout(STEP_TIMEOUT, transport.next()).await {
+                Ok(Some(TransportEvent::PendingInboundConnection { connection_id })) => {
+                    transport.accept_pending(connection_id).unwrap();
+                }
+                Ok(Some(TransportEvent::ConnectionEstablished { peer, .. })) => {
+                    linked.insert(peer);
+                }
+                other => panic!("honest peers ({} linked): {other:?}", linked.len()),
+            }
+        }
+        linked
+    };
+    let (results, linked) = tokio::join!(dials, worker);
+    let took = start.elapsed();
+    for result in &results {
+        assert_link(result, LinkKind::Pq, local);
+    }
+    let expected: HashSet<PeerId> = dialers.iter().map(Node::peer).collect();
+    assert_eq!(linked, expected);
+    assert!(took < Duration::from_secs(2), "honest peers took {took:?}");
+    // Still inside every stalled handshake's timeout: they all still hold their slots.
+    assert!(stall_start.elapsed() < Duration::from_millis(2500), "setup too slow");
+    assert_eq!(pq.pending_handshakes(), STALLED, "stalled handshakes still hold their slots");
+
+    // The whole-handshake timeout ends every stalled handshake and frees its slot.
+    let deadline = stall_start + OPEN_TIMEOUT + Duration::from_secs(3);
+    while pq.pending_handshakes() > 0 {
+        assert!(Instant::now() < deadline, "{} stalled slots not freed", pq.pending_handshakes());
+        let _ = tokio::time::timeout(Duration::from_millis(100), transport.next()).await;
+    }
+    for client in stalled {
+        client.abort();
+    }
 }

@@ -1091,6 +1091,12 @@ impl PqState {
         }
     }
 
+    /// Unfinished non-exempt inbound handshakes holding a slot (tests).
+    #[cfg(test)]
+    pub(crate) fn pending_handshakes(&self) -> usize {
+        self.limits.lock().pending()
+    }
+
     /// TLS 1.3 handshake on a raw TCP stream, then certificate, binding and pin checks.
     pub(crate) async fn tls_handshake(
         &self,

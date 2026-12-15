@@ -182,8 +182,7 @@ impl TcpTransport {
             "accept connection",
         );
 
-        let spawn = pq.is_some();
-        let handshake = async move {
+        self.push_handshake(connection_id, async move {
             let result = TcpConnection::accept_connection_with_pq(
                 connection,
                 connection_id,
@@ -201,14 +200,24 @@ impl TcpTransport {
             // The handshake is over: free the per-IP slot.
             drop(slot);
             result
-        };
-        if !spawn {
+        });
+    }
+
+    /// Queue a connection handshake. With PQ networking on, it runs on its own tokio task, not
+    /// on the network worker that polls this transport, inbound and outbound alike (Silt N1,
+    /// W7 N1-2): ML-KEM and ML-DSA work, and a slow or stalled peer, never hold up the worker.
+    /// Dropping the queued future (transport gone) aborts the task.
+    fn push_handshake(
+        &mut self,
+        connection_id: ConnectionId,
+        handshake: impl std::future::Future<Output = Result<NegotiatedConnection, (ConnectionId, DialError)>>
+            + Send
+            + 'static,
+    ) {
+        if self.pq.is_none() {
             self.pending_connections.push(Box::pin(handshake));
             return;
         }
-        // Silt N1 (W7 N1-2): the PQ handshake (ML-KEM, ML-DSA) runs on its own task, not on
-        // the network worker that polls this transport. Dropping the future (transport gone)
-        // aborts the task.
         let task = AbortOnDrop(tokio::spawn(handshake));
         self.pending_connections.push(Box::pin(async move {
             match task.await {
@@ -389,7 +398,7 @@ impl Transport for TcpTransport {
         let pq = self.pq.clone();
 
         self.pending_dials.insert(connection_id, address.clone());
-        self.pending_connections.push(Box::pin(async move {
+        self.push_handshake(connection_id, async move {
             let mut socket_address = socket_address;
             let mut retried = false;
             loop {
@@ -442,7 +451,7 @@ impl Transport for TcpTransport {
                     .map_err(|error| (connection_id, DialError::from(error)))?
                     .0;
             }
-        }));
+        });
 
         Ok(())
     }
@@ -633,7 +642,7 @@ impl Transport for TcpTransport {
         );
 
         self.pending_dials.insert(connection_id, address.clone());
-        self.pending_connections.push(Box::pin(async move {
+        self.push_handshake(connection_id, async move {
             let result = match tokio::time::timeout(connection_open_timeout, {
                 let keypair = keypair.clone();
                 let yamux_config = yamux_config.clone();
@@ -710,7 +719,7 @@ impl Transport for TcpTransport {
             )
             .await
             .map_err(|error| (connection_id, error.into()))
-        }));
+        });
 
         Ok(())
     }
