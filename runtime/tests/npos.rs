@@ -1073,11 +1073,11 @@ fn above_10_000_voters_the_largest_are_kept_to_within_one_bag_and_the_guaranteed
         let b = candidate("//Big1", 50_000, true);
         let c = candidate("//Big2", 50_000, true);
         pallet_staking::ValidatorCount::<Runtime>::put(2);
-        spread_nominators(10_050, &[b.clone(), c.clone()]);
+        spread_nominators(npos::MaxElectingVoters::get() + 50, &[b.clone(), c.clone()]);
         list_is_whole();
         let bound = npos::ElectionBoundsOnChain::get().voters;
         let snapshot = Staking::electing_voters(bound, 0).unwrap();
-        assert_eq!(snapshot.len(), 10_000);
+        assert_eq!(snapshot.len() as u32, npos::MaxElectingVoters::get());
         let kept: std::collections::BTreeSet<AccountId> = snapshot.iter().map(|(v, _, _)| v.clone()).collect();
         let bag = |who: &AccountId| pallet_bags_list::ListNodes::<Runtime, Bags>::get(who).unwrap().bag_upper;
         let lowest_kept = kept.iter().map(&bag).min().unwrap();
@@ -1162,7 +1162,7 @@ fn the_validator_count_formula() {
     assert_eq!(t(20, 4), 5);
     assert_eq!(t(20, 6), 7);
     assert_eq!(t(20, 18), 20, "never above the candidates");
-    assert_eq!(t(500, 99), 100, "never above 100");
+    assert_eq!(t(500, 49), 50, "never above 50");
     assert_eq!(t(10, 12), 10);
     // W7 VC-2 (NPOS.md 3.2): below 4 candidates, straight to 1, even from 20.
     assert_eq!(t(3, 20), 1);
@@ -1506,10 +1506,11 @@ fn rc13_election_reads_scale_with_candidates_not_votes() {
 
 // rc14 (G2.3, review): the election declares at least what it was measured to cost on the
 // reference machine (DigitalOcean x86, 1.5 CPU; W26, Dec 15): 262.5 us a voter and 75.5 us a
-// target for staking's snapshots, and sequential Phragmén's winners x votes.
+// target for staking's snapshots, and sequential Phragmén's winners x votes (the smallest
+// measured slope: (6.69 s - 0.115 s) / (99 winners x 160,000 votes) = 415 ns).
 const MEASURED_PS_PER_VOTER: u64 = 262_500_000;
 const MEASURED_PS_PER_TARGET: u64 = 75_500_000;
-const MEASURED_PS_PER_WINNER_VOTE: u64 = 54_000;
+const MEASURED_PS_PER_WINNER_VOTE: u64 = 415_000;
 
 fn mandatory_ref_time() -> u64 {
     System::block_weight().get(frame_support::dispatch::DispatchClass::Mandatory).ref_time()
@@ -1546,4 +1547,37 @@ fn rc14_the_election_declares_its_measured_cost_winners_times_votes() {
             "20 winners declare {twenty} ps, 1 winner {one} ps"
         );
     });
+}
+
+// rc14 (G2.1): staking refuses the whole election when there are more validators than the
+// target bound, so genesis lets no more than that many validate.
+#[test]
+fn rc14_no_more_validators_than_the_election_takes_and_the_election_still_runs() {
+    ext().execute_with(|| {
+        run_to(1);
+        let bound = npos::ElectionBoundsOnChain::get().targets.count.unwrap().0;
+        assert_eq!(bound, 200);
+        assert_eq!(pallet_staking::MaxValidatorsCount::<Runtime>::get(), Some(bound));
+        // Alice and 199 more fill the bound; the next one cannot validate.
+        let c: Vec<_> = (0..bound - 1).map(|i| candidate(&format!("//Full{i}"), 1_000, true)).collect();
+        assert_eq!(pallet_staking::Validators::<Runtime>::count(), bound);
+        let late = account("//Late");
+        pallet_balances::Pallet::<Runtime>::force_set_balance(RuntimeOrigin::root(), late.clone().into(), (2_000 * SILT).into()).unwrap();
+        assert!(signed(&late, staking(pallet_staking::Call::bond { value: (1_000 * SILT).into(), payee: RewardDestination::Stash })).is_ok());
+        assert!(signed(&late, staking(pallet_staking::Call::validate { prefs: Default::default() })).is_err());
+        nominators("FullNom", 10, 300, &c[..16]);
+        pallet_staking::ValidatorCount::<Runtime>::put(50);
+        assert_eq!(winners().len(), 50);
+    });
+}
+
+// rc14 (G2.1, Lee Dec 15): the election's caps, sized from W26's x86 benchmarks so that it
+// runs in about 1.1 s at up to 20 winners and 1.4 s at 50 (npos::election_weight).
+#[test]
+fn rc14_the_election_caps_are_2000_voters_200_targets_50_winners() {
+    let bounds = npos::ElectionBoundsOnChain::get();
+    assert_eq!(bounds.voters.count.unwrap().0, 2_000);
+    assert_eq!(bounds.targets.count.unwrap().0, 200);
+    assert_eq!(npos::MaxElectingVoters::get(), 2_000);
+    assert_eq!(<npos::MaxValidatorSet as frame_support::traits::Get<u32>>::get(), 50);
 }

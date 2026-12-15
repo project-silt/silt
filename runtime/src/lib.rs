@@ -30,6 +30,7 @@ mod proxy_filters;
 pub mod small_order;
 pub mod staking_fee;
 pub mod sudo_wrapper;
+pub mod swap_limit;
 pub mod transaction_payment_wrapper;
 
 extern crate alloc;
@@ -275,7 +276,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 507,
+    spec_version: 508,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -294,7 +295,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //   `spec_version`, and `authoring_version` are the same between Wasm and native.
     // This value is set to 100 to notify Polkadot-JS App (https://polkadot.js.org/apps) to use
     //   the compatible custom types.
-    spec_version: 507,
+    spec_version: 508,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 3,
@@ -333,8 +334,11 @@ parameter_types! {
             MAXIMUM_BLOCK_WEIGHT,
             NORMAL_DISPATCH_RATIO,
         );
+    // rc14 (Lee, Dec 15): 4 MiB, from 10 MiB, so a block can never be larger than a node
+    // imports in time. Normal transactions get 3 MiB, which still fits the steward upgrade
+    // (as_multi_safe(sudo(set_code)), Normal class, 2,309,238 bytes for rc13).
     pub BlockLength: frame_system::limits::BlockLength = frame_system::limits::BlockLength
-        ::max_with_normal_ratio(10 * 1024 * 1024, NORMAL_DISPATCH_RATIO);
+        ::max_with_normal_ratio(4 * 1024 * 1024, NORMAL_DISPATCH_RATIO);
     pub const SS58Prefix: u8 = 42;
 }
 
@@ -946,6 +950,7 @@ parameter_types! {
     pub const SubtensorInitialRho: u16 = 10;
     pub const SubtensorInitialAlphaSigmoidSteepness: i16 = 1000;
     pub const SubtensorInitialKappa: u16 = 32_767; // 0.5 = 65535/2
+    // At the hard limit (npos::MAX_UIDS_PER_SUBNET).
     pub const SubtensorInitialMaxAllowedUids: u16 = 256;
     pub const SubtensorInitialIssuance: TaoBalance = TaoBalance::ZERO;
     pub const SubtensorInitialMinAllowedWeights: u16 = 1024;
@@ -1008,7 +1013,8 @@ parameter_types! {
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
     pub const BurnAccountId: PalletId = PalletId(*b"burntnsr");
-    pub const SubtensorMaxEpochsPerBlock: u8 = prod_or_fast!(2, 32);
+    // rc14: 1, the hard limit (npos::MAX_EPOCHS_PER_BLOCK); fast test chains keep 32.
+    pub const SubtensorMaxEpochsPerBlock: u8 = prod_or_fast!(1, 32);
 }
 
 /// NPoS validators (Lee, Dec 11): may set a chain identity without a registered hotkey. Being
@@ -1520,7 +1526,9 @@ pub fn npos_genesis_json() -> (serde_json::Value, serde_json::Value) {
         "minValidatorBond": min_validator_bond,
         "minNominatorBond": min_nominator_bond,
         "slashRewardFraction": 100_000_000u32,
-        "maxValidatorCount": 1_000,
+        // rc14: at most the election's target bound (npos::MaxElectableTargets), or staking
+        // would refuse every election.
+        "maxValidatorCount": npos::MaxElectableTargets::get(),
         "maxNominatorCount": 50_000,
     });
     (session, staking)

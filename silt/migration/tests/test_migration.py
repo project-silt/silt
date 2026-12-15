@@ -480,6 +480,13 @@ class Genesis(unittest.TestCase):
             gen.check_params(m, self.e, self.sha)
         self.assertEqual(m["validator"]["session_key"], "REPLACE-WITH-LEE-VALIDATOR-ML-DSA-65-PUBLIC-KEY")
 
+    def test_rc14_max_validators_is_the_election_target_bound(self):
+        # rc14 (Lee, Dec 15): staking refuses every election with more validators than the
+        # runtime's target bound (npos::MaxElectableTargets = 200), so genesis allows no more.
+        p = params_for(self.e)
+        patch = gen.make_patch(self.e, p, gen.plan_genesis(self.e, p))
+        self.assertEqual(patch["staking"]["maxValidatorCount"], 200)
+
     def test_patch_and_predecessor(self):
         p = params_for(self.e)
         plan = gen.plan_genesis(self.e, p)

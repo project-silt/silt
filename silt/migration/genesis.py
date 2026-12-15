@@ -689,7 +689,9 @@ def make_patch(export: dict, params: dict, plan: dict) -> dict:
             "minValidatorBond": MIN_VALIDATOR_BOND,
             "minNominatorBond": MIN_NOMINATOR_BOND,
             "slashRewardFraction": 100_000_000,  # 10%
-            "maxValidatorCount": 1_000,
+            # rc14 (Lee, Dec 15): the election's target bound (npos::MaxElectableTargets).
+            # Staking refuses every election when there are more validators than that.
+            "maxValidatorCount": 200,
             "maxNominatorCount": 50_000,
         },
         "subtensorModule": {

@@ -49,6 +49,13 @@ pub trait FeeWeightDiscount<Call> {
     fn fee_discount_overhead(call: &Call) -> Weight;
 }
 
+/// rc14: per-block limits on chosen calls (`swap_limit`), applied to every signed
+/// extrinsic: `validate` refuses what can never be included, `prepare` counts.
+pub trait BlockCallLimits<Call> {
+    fn validate_call_limits(call: &Call) -> Result<(), TransactionValidityError>;
+    fn prepare_call_limits(call: &Call) -> Result<(), TransactionValidityError>;
+}
+
 pub fn fee_dispatch_info(info: &DispatchInfo, discount: Weight) -> DispatchInfo {
     DispatchInfo {
         call_weight: info.call_weight.saturating_sub(discount),
@@ -249,7 +256,9 @@ where
     RuntimeCallOf<T>: Dispatchable<Info = DispatchInfo, PostInfo = PostDispatchInfo>
         + IsSubType<pallet_proxy::Call<T>>
         + IsSubType<pallet_utility::Call<T>>,
-    T: ColdkeyFeeCallFilter<RuntimeCallOf<T>> + FeeWeightDiscount<RuntimeCallOf<T>>,
+    T: ColdkeyFeeCallFilter<RuntimeCallOf<T>>
+        + FeeWeightDiscount<RuntimeCallOf<T>>
+        + BlockCallLimits<RuntimeCallOf<T>>,
     BalanceOf<T>: Zero + Send + Sync,
     RuntimeOriginOf<T>: AsSystemOriginSigner<AccountIdOf<T>>
         + Clone
@@ -334,6 +343,9 @@ where
 
         valid_transaction.priority = overridden_priority;
 
+        // rc14: one hotkey swap per transaction (and per block, counted in `prepare`).
+        T::validate_call_limits(call)?;
+
         // FREE-1: fee-free signed extrinsics are limited per block and per signer, and rank
         // below every paid one.
         if let Some(who) = Self::free_signer(&origin, info) {
@@ -360,6 +372,8 @@ where
         if let Some(who) = Self::free_signer(origin, info) {
             crate::free_limits::prepare::<T>(who, info, len)?;
         }
+        // rc14: at most one hotkey swap in a block.
+        T::prepare_call_limits(call)?;
         let discount = T::fee_weight_discount(call, info);
         let fee_info = fee_dispatch_info(info, discount);
         let pre = self.inner.prepare(val, origin, call, &fee_info, len)?;

@@ -1,0 +1,189 @@
+//! rc14 (Lee, Dec 15): hard limits on per-block subnet work and hotkey swaps, until their
+//! weights are bounded (January):
+//! - at most 256 UIDs per subnet and 1 subnet epoch per block: the setters refuse more,
+//!   from any origin, and the defaults sit at the limits;
+//! - at most one hotkey swap in a block, network-wide.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::arithmetic_side_effects)]
+
+use frame_support::traits::{Contains, Get};
+use node_subtensor_runtime::{
+    BuildStorage, Executive, Runtime, RuntimeCall, RuntimeGenesisConfig, System, TxExtension,
+    UncheckedExtrinsic, check_mortality, check_nonce, check_nonzero_sender, npos, sudo_wrapper,
+    transaction_payment_wrapper,
+};
+use sp_runtime::generic::Era;
+use sp_runtime::transaction_validity::{InvalidTransaction, TransactionSource, TransactionValidityError};
+use sp_runtime::ApplyExtrinsicResult;
+use subtensor_runtime_common::{NetUid, TaoBalance};
+
+#[path = "support/pq_signer.rs"]
+mod pq_signer;
+use pq_signer::PqKey;
+
+const SILT: u64 = 1_000_000_000;
+
+fn max_uids(max_allowed_uids: u16) -> RuntimeCall {
+    RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_allowed_uids {
+        netuid: NetUid::from(1),
+        max_allowed_uids,
+    })
+}
+
+fn max_epochs(max_epochs_per_block: u8) -> RuntimeCall {
+    RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_epochs_per_block { max_epochs_per_block })
+}
+
+fn sudo(call: RuntimeCall) -> RuntimeCall {
+    RuntimeCall::Sudo(pallet_sudo::Call::sudo { call: Box::new(call) })
+}
+
+#[test]
+fn rc14_no_origin_can_set_more_than_256_uids_or_1_epoch_a_block() {
+    let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig::default().build_storage().unwrap().into();
+    ext.execute_with(|| {
+        System::set_block_number(1);
+        // At the limits: allowed (by the filter; the call's own checks still apply).
+        for call in [max_uids(256), max_uids(64), max_epochs(1)] {
+            assert!(npos::NposCallFilter::contains(&call), "{call:?}");
+            assert!(npos::sudo_allowed(Some(&call)), "{call:?}");
+        }
+        // Above them: refused to subnet owners (signed) and to sudo, also inside a batch.
+        for call in [max_uids(257), max_uids(2_500), max_epochs(2), max_epochs(32)] {
+            assert!(!npos::NposCallFilter::contains(&call), "{call:?}");
+            assert!(!npos::sudo_allowed(Some(&call)), "{call:?}");
+            assert!(!npos::NposCallFilter::contains(&sudo(call.clone())), "{call:?}");
+            let batch = RuntimeCall::Utility(pallet_subtensor_utility::Call::batch { calls: vec![call.clone()] });
+            assert!(!npos::sudo_allowed(Some(&batch)), "{call:?}");
+        }
+        // The defaults are at the limits.
+        assert_eq!(pallet_subtensor::MaxEpochsPerBlock::<Runtime>::get(), 1);
+        assert_eq!(pallet_subtensor::Pallet::<Runtime>::get_max_allowed_uids(NetUid::from(7)), 256);
+    });
+}
+
+fn extra(nonce: u32) -> TxExtension {
+    (
+        (
+            check_nonzero_sender::CheckNonZeroSender::new(),
+            frame_system::CheckSpecVersion::new(),
+            frame_system::CheckTxVersion::new(),
+            frame_system::CheckGenesis::new(),
+            check_mortality::CheckMortality::from(Era::Immortal),
+            check_nonce::CheckNonce::from(nonce),
+            frame_system::CheckWeight::new(),
+        ),
+        (
+            transaction_payment_wrapper::ChargeTransactionPaymentWrapper::new(TaoBalance::new(0)),
+            sudo_wrapper::SudoTransactionExtension::new(),
+            pallet_shield::CheckShieldedTxValidity::new(),
+            pallet_subtensor::SubtensorTransactionExtension::new(),
+            pallet_drand::drand_priority::DrandPriority::new(),
+        ),
+        frame_metadata_hash_extension::CheckMetadataHash::new(false),
+    )
+}
+
+fn sign(pair: &PqKey, call: RuntimeCall) -> UncheckedExtrinsic {
+    pair.sign(call, extra(System::account_nonce(pair.account())))
+}
+
+fn apply(pair: &PqKey, call: RuntimeCall) -> ApplyExtrinsicResult {
+    Executive::apply_extrinsic(sign(pair, call))
+}
+
+fn submit(pair: &PqKey, call: RuntimeCall) -> Result<(), TransactionValidityError> {
+    Executive::validate_transaction(TransactionSource::External, sign(pair, call), System::parent_hash()).map(|_| ())
+}
+
+fn new_block(n: u32) {
+    System::initialize(&n, &Default::default(), &Default::default());
+    frame_system::BlockWeight::<Runtime>::kill();
+    frame_system::AllExtrinsicsLen::<Runtime>::kill();
+}
+
+/// A one-subnet swap that keeps the stake: it declares about 0.28 s, so several fit a
+/// block's Normal weight and only the swap limit stops a second one.
+fn swap(from: u8, to: u8) -> RuntimeCall {
+    RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_hotkey_v2 {
+        hotkey: PqKey::new(from).account(),
+        new_hotkey: PqKey::new(to).account(),
+        netuid: Some(NetUid::from(1)),
+        keep_stake: true,
+    })
+}
+
+fn signers() -> [PqKey; 3] {
+    [PqKey::new(1), PqKey::new(2), PqKey::new(3)]
+}
+
+fn swap_ext() -> sp_io::TestExternalities {
+    let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig {
+        balances: pallet_balances::GenesisConfig {
+            balances: signers().iter().map(|k| (k.account(), TaoBalance::new(1_000 * SILT))).collect(),
+            dev_accounts: None,
+        },
+        ..Default::default()
+    }
+    .build_storage()
+    .unwrap()
+    .into();
+    ext.execute_with(|| new_block(1));
+    ext
+}
+
+fn exhausted() -> TransactionValidityError {
+    TransactionValidityError::Invalid(InvalidTransaction::ExhaustsResources)
+}
+
+#[test]
+fn rc14_one_hotkey_swap_a_block_the_second_waits_for_the_next() {
+    swap_ext().execute_with(|| {
+        let [a, b, c] = signers();
+        // Three such swaps fit the Normal weight of one block: weight alone would allow them.
+        let w = frame_support::dispatch::GetDispatchInfo::get_dispatch_info(&swap(10, 11)).total_weight();
+        let normal = <Runtime as frame_system::Config>::BlockWeights::get()
+            .get(frame_support::dispatch::DispatchClass::Normal)
+            .max_total
+            .unwrap();
+        assert!(w.ref_time() * 3 < normal.ref_time(), "{w:?} x 3 vs {normal:?}");
+        // The first swap of the block is included (whether it then succeeds does not matter).
+        assert!(apply(&a, swap(10, 11)).is_ok());
+        // A second, from anyone, waits: the author skips it and keeps it.
+        assert_eq!(apply(&b, swap(20, 21)), Err(exhausted()));
+        // Also wrapped in a proxy or a batch, and as the deprecated `swap_hotkey`.
+        let old = RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_hotkey {
+            hotkey: PqKey::new(30).account(),
+            new_hotkey: PqKey::new(31).account(),
+            netuid: Some(NetUid::from(1)),
+        });
+        assert_eq!(apply(&c, old.clone()), Err(exhausted()));
+        let batch = RuntimeCall::Utility(pallet_subtensor_utility::Call::batch { calls: vec![old] });
+        assert_eq!(apply(&c, batch), Err(exhausted()));
+        // The pool still accepts it (it is never banned).
+        assert!(submit(&b, swap(20, 21)).is_ok());
+        // Other calls are not affected.
+        let transfer = RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive {
+            dest: c.account().into(),
+            value: TaoBalance::new(SILT),
+        });
+        assert!(matches!(apply(&b, transfer), Ok(Ok(()))));
+        // Next block: the waiting swap goes in.
+        new_block(2);
+        assert!(apply(&b, swap(20, 21)).is_ok());
+        assert_eq!(apply(&c, swap(30, 31)), Err(exhausted()));
+    });
+}
+
+#[test]
+fn rc14_a_transaction_with_two_hotkey_swaps_is_never_valid() {
+    swap_ext().execute_with(|| {
+        let [a, _, _] = signers();
+        let two = RuntimeCall::Utility(pallet_subtensor_utility::Call::batch_all { calls: vec![swap(10, 11), swap(12, 13)] });
+        // swap_limit::TWO_SWAPS_CODE
+        let code = TransactionValidityError::Invalid(InvalidTransaction::Custom(214));
+        assert_eq!(submit(&a, two.clone()), Err(code));
+        assert_eq!(apply(&a, two), Err(code));
+        // One swap alone is fine.
+        assert!(submit(&a, swap(10, 11)).is_ok());
+    });
+}

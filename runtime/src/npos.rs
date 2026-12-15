@@ -35,16 +35,19 @@ parameter_types! {
     pub const SlashDeferDuration: EraIndex = prod_or_fast!(27, 2);
     pub const StakingHistoryDepth: u32 = 84;
     pub const MaxExposurePageSize: u32 = 512;
-    /// Most validators the election may choose (silt/NPOS.md 3.2).
-    pub const MaxValidatorSet: u32 = 100;
-    /// The on-chain election runs in one block. Benchmarked (Dec 10, dev Mac) at about
-    /// 81 us per target and 17 us per voter plus 4 reads per target and 3 per voter: 10,000
-    /// voters and 1,000 targets come to about 1.4 s of the 2.5 s block with RocksDB read
-    /// weights; Polkadot's 22,500 would exceed the block (silt/NPOS.md 4, deviation 27).
-    pub const MaxElectingVoters: u32 = 10_000;
+    /// Most validators the election may choose (silt/NPOS.md 3.2). rc14 (Lee, Dec 15): 50.
+    pub const MaxValidatorSet: u32 = 50;
+    /// The on-chain election runs in one block. rc14 (G2.1, Lee Dec 15): 2,000 voters and
+    /// 200 targets, sized from W26's x86 benchmarks ([`election_weight`]): the voter snapshot
+    /// is at most about 0.75 s, the solver about 0.35 s at 20 winners and 0.8 s at 50.
+    /// Staking refuses the whole election when there are more validators than this target
+    /// bound, so genesis sets `MaxValidatorsCount` to [`MaxElectableTargets`] (silt/NPOS.md 4,
+    /// deviation 27).
+    pub const MaxElectingVoters: u32 = 2_000;
+    pub const MaxElectableTargets: u32 = 200;
     pub ElectionBoundsOnChain: ElectionBounds = ElectionBoundsBuilder::default()
-        .voters_count(10_000.into())
-        .targets_count(1_000.into())
+        .voters_count(MaxElectingVoters::get().into())
+        .targets_count(MaxElectableTargets::get().into())
         .build();
 }
 
@@ -254,10 +257,12 @@ pub mod election_weight {
     use pallet_staking::WeightInfo as _;
 
     /// Sequential Phragmén: time grows with winners x votes (one pass over every vote for
-    /// each winner). PROVISIONAL, not measured on x86: W20's M5 wasmtime run (870 ms for 100
-    /// winners x 160,000 votes, 54 ns) x 2, until W26's x86 sweep.
-    pub const SOLVER_BASE_PS: u64 = 0;
-    pub const SOLVER_PS_PER_WINNER_VOTE: u64 = 108_000;
+    /// each winner). Measured (W26, x86, wasmtime, 10,000 voters x 16 votes): 1.26, 3.91,
+    /// 10.6, 23.0 and 43.7 us a vote at 1, 7, 20, 50 and 100 winners (the slowest of each
+    /// min-of-3 range). Declared as 1.3 us + 0.53 us x winners a vote, 10-45% above every
+    /// measured point (4,000 x 16 votes and 50 winners: 1.78 s declared, 1.47 s measured).
+    pub const SOLVER_PS_PER_VOTE: u64 = 1_300_000;
+    pub const SOLVER_PS_PER_WINNER_VOTE: u64 = 530_000;
     /// Staking's voter snapshot: the slowest measured point, 525 ms for 1,000 validators and
     /// 1,000 nominators, so 262.5 us a voter; reads 202 + 5 a validator + 4 a nominator.
     pub const SNAPSHOT_PS_PER_VOTER: u64 = 262_500_000;
@@ -270,8 +275,10 @@ pub mod election_weight {
 
     /// The solver: `winners` rounds over `votes` votes.
     pub fn solver(winners: u32, votes: u32) -> Weight {
-        let per = SOLVER_PS_PER_WINNER_VOTE.saturating_mul(<u64 as From<u32>>::from(winners)).saturating_mul(<u64 as From<u32>>::from(votes));
-        Weight::from_parts(SOLVER_BASE_PS.saturating_add(per), 0)
+        let per_vote = SOLVER_PS_PER_WINNER_VOTE
+            .saturating_mul(<u64 as From<u32>>::from(winners))
+            .saturating_add(SOLVER_PS_PER_VOTE);
+        Weight::from_parts(per_vote.saturating_mul(<u64 as From<u32>>::from(votes)), 0)
     }
 
     /// The voter snapshot as measured.
@@ -782,7 +789,28 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
                 | pallet_staking::Call::migrate_currency { .. }
                 | pallet_staking::Call::manual_slash { .. }
         )
-    )
+    ) || over_hard_limit(call)
+}
+
+/// rc14 (Lee, Dec 15): hard limits on the per-block subnet work until its weight follows
+/// the real subnet count (January). No subnet may have more than this many UIDs.
+pub const MAX_UIDS_PER_SUBNET: u16 = 256;
+/// At most this many subnet epochs run in one block.
+pub const MAX_EPOCHS_PER_BLOCK: u8 = 1;
+
+/// The setters, from any origin (sudo and subnet owners), with a value above the hard
+/// limits. Together with the defaults (256 UIDs, 1 epoch a block) nothing on chain can
+/// raise them.
+pub fn over_hard_limit(call: &RuntimeCall) -> bool {
+    match call {
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_allowed_uids { max_allowed_uids, .. }) => {
+            *max_allowed_uids > MAX_UIDS_PER_SUBNET
+        }
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_epochs_per_block { max_epochs_per_block }) => {
+            *max_epochs_per_block > MAX_EPOCHS_PER_BLOCK
+        }
+        _ => false,
+    }
 }
 
 /// May a sudo call (with `inner`, if it wraps one) run now? Never from block
@@ -837,6 +865,51 @@ pub fn contains_sealed(call: &RuntimeCall) -> bool {
 /// (`EnsureRootAsSudoKey`, a second barrier) with `BadOrigin`.
 pub fn not_part_of_silt(call: &RuntimeCall) -> bool {
     matches!(call, RuntimeCall::Contracts(_))
+}
+
+/// rc14: how many calls matching `is` `call` carries, opening the same wrappers as
+/// [`contains_closed`] (a batch counts each of its calls). Deeper than 8 counts as `u32::MAX`.
+pub fn count_at(call: &RuntimeCall, depth: u32, is: &dyn Fn(&RuntimeCall) -> bool) -> u32 {
+    if depth > 8 {
+        return u32::MAX;
+    }
+    if is(call) {
+        return 1;
+    }
+    let inner = |c: &RuntimeCall| count_at(c, depth.saturating_add(1), is);
+    let sum = |calls: &[RuntimeCall]| calls.iter().map(inner).fold(0u32, u32::saturating_add);
+    match call {
+        RuntimeCall::Utility(u) => match u {
+            pallet_utility::Call::batch { calls }
+            | pallet_utility::Call::batch_all { calls }
+            | pallet_utility::Call::force_batch { calls } => sum(calls),
+            pallet_utility::Call::as_derivative { call, .. }
+            | pallet_utility::Call::as_protected_derivative { call, .. }
+            | pallet_utility::Call::as_safe_derivative { call, .. }
+            | pallet_utility::Call::dispatch_as { call, .. }
+            | pallet_utility::Call::dispatch_as_fallible { call, .. }
+            | pallet_utility::Call::with_weight { call, .. } => inner(call),
+            pallet_utility::Call::if_else { main, fallback } => inner(main).saturating_add(inner(fallback)),
+            _ => 0,
+        },
+        RuntimeCall::Sudo(s) => sudo_inner(s).map_or(0, inner),
+        RuntimeCall::Proxy(
+            pallet_proxy::Call::proxy { call, .. } | pallet_proxy::Call::proxy_announced { call, .. },
+        ) => inner(call),
+        RuntimeCall::Multisig(
+            pallet_multisig::Call::as_multi { call, .. }
+            | pallet_multisig::Call::as_multi_threshold_1 { call, .. }
+            | pallet_multisig::Call::as_multi_safe { call, .. }
+            | pallet_multisig::Call::as_multi_threshold_1_safe { call, .. },
+        ) => inner(call),
+        RuntimeCall::Scheduler(
+            pallet_scheduler::Call::schedule { call, .. }
+            | pallet_scheduler::Call::schedule_named { call, .. }
+            | pallet_scheduler::Call::schedule_after { call, .. }
+            | pallet_scheduler::Call::schedule_named_after { call, .. },
+        ) => inner(call),
+        _ => 0,
+    }
 }
 
 fn contains_at(call: &RuntimeCall, depth: u32, closed: &dyn Fn(&RuntimeCall) -> bool) -> bool {
