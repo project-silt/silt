@@ -205,6 +205,11 @@ fn this_runtime_upgrades_the_state_of_the_given_spec() {
         let stamped: Vec<Vec<u8>> = pallet_subtensor::HasMigrationRun::<Runtime>::iter_keys().collect();
         if before_version < 501 {
             assert!(stamped.is_empty(), "an rc6 state has no migration stamps");
+        } else if before_version >= 506 {
+            // G-C1 (rc12 on): a v2 genesis is born with every migration stamped done.
+            // (rc14: approved by Lee Dec 15.)
+            eprintln!("v2 genesis: {} migrations stamped done (G-C1)", stamped.len());
+            assert!(stamped.contains(&b"migrate_recheck_child_thresholds_r_m4".to_vec()), "G-C1 stamps present");
         } else {
             assert_eq!(stamped, vec![b"migrate_recheck_child_thresholds_r_m4".to_vec()], "only rc7's stamp");
         }
