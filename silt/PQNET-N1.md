@@ -445,6 +445,24 @@ checks, which adds to the L-8 skew risk, and a renewal loop.
 (a new PeerId and a new pin), and update pins and bootnode lists. Pinned peers refuse the old key
 as soon as they drop the old pin. Post-quantum identities that can be revoked come with N4.
 
+### Known limits after N1-2b (W7, Dec 15; documented, not fixed for launch)
+
+- **N1-2c: one bucket for all handshake starts.** Every inbound handshake start, from any
+  prefix, takes a token from one global bucket (200/s). About 20 prefixes at their own limit
+  (10/s each) can use all of it, and honest newcomers are then refused until the attack stops.
+  The bucket is the CPU limit, so it stays. **Later fix:** fair admission per prefix (a prefix
+  can't take more than its share of the global rate). **For launch:** watch boot nodes for the
+  "refusing inbound handshakes" warning. If a boot node is attacked, rate-limit new
+  connections to port 30333 per source in the firewall. Reserved and boot entries at literal
+  IPs are exempt from the bucket, so validators keep their links.
+- **3 s handshake timeout and slow links.** A PQ handshake takes several round trips (TCP,
+  multistream, TLS 1.3 with ~5.5 KB ML-DSA certificates, yamux). A peer with a round trip of
+  about 700 ms or more may not finish within 3 s; 5 s would be safer for such peers. The soak
+  runs with 3 s; revisit in a node update with the soak's handshake timings.
+- **IPv6 test coverage.** `one_ipv6_slash_48_cannot_fill_the_slot_table` goes through the
+  real admission path (`reserve_inbound`) but not real IPv6 sockets: the test container can't
+  bind extra IPv6 addresses. The IPv4 lockout tests use real sockets.
+
 ### Low findings
 
 - **L-1:** the flood warning is rate-limited (one per 10 s, with a count). The per-link
