@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import hashlib
 import os
 import sys
@@ -492,6 +493,23 @@ class Genesis(unittest.TestCase):
             entry = {"pallet": "SubtensorModule", "item": item, "type": "u8", "value": 16, "approved": "test"}
             with self.assertRaisesRegex(gen.GenesisError, "hard limit"):
                 gen.approved_writes([entry])
+
+    def test_rc14_genesis_sets_no_pow_registration(self):
+        # rc14 (Lee, Dec 15): proof-of-work registration is not part of Silt. No patch key or
+        # approved value turns it on, and there is no faucet account or endowment.
+        p = params_for(self.e)
+        patch = gen.make_patch(self.e, p, gen.plan_genesis(self.e, p))
+        text = json.dumps(patch).lower()
+        self.assertNotIn("pow", text)
+        self.assertNotIn("faucet", text)
+        names = {name for name, _, _ in gen.approved_writes()}
+        for item in ("NetworkPowRegistrationAllowed", "LastPowRegistrationBlock"):
+            self.assertNotIn(f"SubtensorModule::{item}", names)
+            entry = {"pallet": "SubtensorModule", "item": item, "type": "bool", "value": True, "approved": "test"}
+            with self.assertRaisesRegex(gen.GenesisError, "proof-of-work"):
+                gen.approved_writes([entry])
+        with open(gen.__file__) as f:
+            self.assertNotIn("faucet", f.read().lower())
 
     def test_rc14_max_validators_is_the_election_target_bound(self):
         # rc14 (Lee, Dec 15): staking refuses every election with more validators than the

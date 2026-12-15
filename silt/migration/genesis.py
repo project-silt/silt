@@ -261,6 +261,10 @@ HARD_LIMIT_ITEMS = {
     ("SubtensorModule", i) for i in ("MaxAllowedUids", "MaxEpochsPerBlock", "MaxMechanismCount", "MechanismCountCurrent")
 }
 
+# rc14 (Lee, Dec 15): proof-of-work registration is not part of Silt (the runtime closes
+# pow_register and its switch). Genesis turns it on nowhere.
+POW_ITEMS = {("SubtensorModule", i) for i in ("NetworkPowRegistrationAllowed", "LastPowRegistrationBlock")}
+
 
 def scale_encode(typ: str, value) -> bytes:
     """SCALE bytes of one approved value."""
@@ -298,6 +302,8 @@ def approved_writes(values: list[dict] | None = None) -> list[tuple[str, bytes, 
             raise GenesisError(f"{name} is set by the migration rules, not by an approved value")
         if (p, i) in CLOSED_FEATURE_ITEMS or p in CLOSED_FEATURE_PALLETS:
             raise GenesisError(f"{name} belongs to a feature rc13 closes; genesis sets nothing for it")
+        if (p, i) in POW_ITEMS:
+            raise GenesisError(f"{name}: proof-of-work registration is not part of Silt; genesis sets nothing for it")
         if (p, i) in HARD_LIMIT_ITEMS:
             raise GenesisError(f"{name} is an rc14 hard limit; genesis keeps the runtime default")
         out.append((name, storage_prefix(p, i), scale_encode(e["type"], e["value"])))

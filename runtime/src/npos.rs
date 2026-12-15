@@ -661,11 +661,20 @@ impl frame_support::traits::PreInherents for StewardCutoff {
 /// Calls nobody may make, not even sudo: governance knobs that would change the rules
 /// (silt/NPOS.md 5.5), and ways around the cutoff or the post-quantum rule.
 pub fn always_closed(call: &RuntimeCall) -> bool {
+    // rc14 (Lee, Dec 15): proof-of-work registration is not part of Silt. Registration burns
+    // SILT (`burned_register`); the PoW switch goes with it. The faucet exists only in
+    // `pow-faucet` test builds.
+    #[cfg(feature = "pow-faucet")]
+    if matches!(call, RuntimeCall::SubtensorModule(pallet_subtensor::Call::faucet { .. })) {
+        return true;
+    }
     matches!(
         call,
+        RuntimeCall::SubtensorModule(pallet_subtensor::Call::pow_register { .. })
+            | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_network_pow_registration_allowed { .. })
         // Post-quantum accounts are a constant (`Enabled = ConstBool<true>`, A-H1); the switch
         // and its storage are inert, and the call is refused either way.
-        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { .. })
+            | RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_hashed_accounts_enabled { .. })
         // The authorize/apply upgrade path (C-H1): `apply_authorized_upgrade` needs no origin, so
         // an upgrade authorized before day 90 could be applied after it. Upgrades before day 90
         // go through `sudo(System::set_code)` only, with its checks (below).

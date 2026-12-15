@@ -280,3 +280,67 @@ fn merge(base: &mut serde_json::Value, patch: serde_json::Value) {
         (b, p) => *b = p,
     }
 }
+
+// ----- rc14 (Lee, Dec 15): proof-of-work registration is not part of Silt -----
+
+fn pow_register() -> RuntimeCall {
+    RuntimeCall::SubtensorModule(pallet_subtensor::Call::pow_register {
+        netuid: NetUid::from(1u16),
+        work_block: 1,
+        nonce: 1,
+        work: [1u8; 32],
+        hotkey: PqKey::new(9).account(),
+    })
+}
+
+// A post-quantum (ML-DSA-65) signer's pow_register is refused by the closed-call check, bare and
+// inside a batch, a proxy and a multisig. Before rc14 the bare call reached the PoW check and the
+// wrapped ones validated.
+#[test]
+fn rc14_pow_register_is_refused_from_an_ml_dsa_signer_in_every_wrapper() {
+    swap_ext().execute_with(|| {
+        let [a, b, _] = signers();
+        let id: [u8; 32] = a.account().into();
+        assert!(subtensor_hashed::mldsa::rejects_legacy_public_keys(&id));
+        let call = pow_register();
+        let closed = TransactionValidityError::Invalid(InvalidTransaction::Call);
+        for outer in [
+            call.clone(),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::batch { calls: vec![call.clone()] }),
+            RuntimeCall::Utility(pallet_subtensor_utility::Call::force_batch { calls: vec![call.clone()] }),
+            RuntimeCall::Proxy(pallet_subtensor_proxy::Call::proxy {
+                real: sp_runtime::MultiAddress::Id(b.account()),
+                force_proxy_type: None,
+                call: Box::new(call.clone()),
+            }),
+            RuntimeCall::Multisig(pallet_multisig::Call::as_multi_threshold_1 {
+                other_signatories: vec![b.account()],
+                call: Box::new(call.clone()),
+            }),
+        ] {
+            assert_eq!(submit(&a, outer.clone()), Err(closed), "{outer:?}");
+            assert_eq!(apply(&a, outer.clone()).map(|_| ()), Err(closed), "{outer:?}");
+        }
+    });
+}
+
+// No genesis turns PoW registration on: neither the runtime's default genesis nor the preset
+// (silt/migration's patch sets none either: test_rc14_genesis_sets_no_pow_registration).
+#[test]
+fn rc14_genesis_allows_no_pow_registration() {
+    let default: sp_io::TestExternalities = RuntimeGenesisConfig::default().build_storage().unwrap().into();
+    let mut preset = sp_io::TestExternalities::new_empty();
+    preset.execute_with(|| {
+        let mut full = serde_json::to_value(RuntimeGenesisConfig::default()).unwrap();
+        let patch: serde_json::Value =
+            serde_json::from_slice(&node_subtensor_runtime::generate_genesis_json()).unwrap();
+        merge(&mut full, patch);
+        frame_support::genesis_builder_helper::build_state::<RuntimeGenesisConfig>(serde_json::to_vec(&full).unwrap())
+            .expect("genesis builds");
+    });
+    for mut ext in [default, preset] {
+        ext.execute_with(|| {
+            assert_eq!(pallet_subtensor::NetworkPowRegistrationAllowed::<Runtime>::iter().count(), 0);
+        });
+    }
+}
