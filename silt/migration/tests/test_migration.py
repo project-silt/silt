@@ -511,6 +511,30 @@ class Genesis(unittest.TestCase):
         with open(gen.__file__) as f:
             self.assertNotIn("faucet", f.read().lower())
 
+    def test_rc14_last_runtime_upgrade_is_stamped_from_the_code(self):
+        # rc14 (W7): LastRuntimeUpgrade comes from the :code WASM's own runtime_version, so block 1
+        # of the new chain runs no on_runtime_upgrade, whatever runtime the node built genesis with.
+        def section(name: bytes, payload: bytes) -> bytes:
+            body = bytes([len(name)]) + name + payload
+            return b"\x00" + bytes([len(body)]) + body
+        version = (bytes([14 << 2]) + b"node-subtensor") * 2 + (1).to_bytes(4, "little") + (508).to_bytes(4, "little")
+        wasm = b"\0asm\x01\x00\x00\x00" + section(b"other", b"x") + section(b"runtime_version", version)
+        self.assertEqual(gen.code_version(wasm), ("node-subtensor", 508))
+        lru = gen.last_runtime_upgrade(wasm)
+        self.assertEqual(lru, bytes.fromhex("f107") + bytes([14 << 2]) + b"node-subtensor")
+        top = {gen.h(gen.LAST_RUNTIME_UPGRADE_KEY): "0xe907386e6f64652d73756274656e736f72"}  # 506
+        gen.stamp_last_runtime_upgrade(top, wasm)
+        self.assertEqual(top[gen.h(gen.LAST_RUNTIME_UPGRADE_KEY)], gen.h(lru))
+        with self.assertRaisesRegex(gen.GenesisError, "runtime_version"):
+            gen.code_version(b"\0asm\x01\x00\x00\x00")
+        # The released runtimes, when given: SILT_RUNTIME_WASMS="path=spec_version,..."
+        for item in filter(None, os.environ.get("SILT_RUNTIME_WASMS", "").split(",")):
+            path, want = item.rsplit("=", 1)
+            with open(path, "rb") as f:
+                code = f.read()
+            self.assertEqual(gen.code_version(code), ("node-subtensor", int(want)), path)
+            print(f"{os.path.basename(path)}: LastRuntimeUpgrade 0x{gen.last_runtime_upgrade(code).hex()}")
+
     def test_rc14_max_validators_is_the_election_target_bound(self):
         # rc14 (Lee, Dec 15): staking refuses every election with more validators than the
         # runtime's target bound (npos::MaxElectableTargets = 200), so genesis allows no more.

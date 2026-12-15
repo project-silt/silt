@@ -785,6 +785,96 @@ def check_registration_open(top: dict[str, str]) -> None:
         raise GenesisError(f"SubtensorModule::SubnetRegistrationStartBlock is {start} at genesis, not 0")
 
 
+# ----------------------------------------------------------------------------- runtime version
+#
+# rc14 (W7): System::LastRuntimeUpgrade is stamped from the :code WASM's own RuntimeVersion
+# (its `runtime_version` custom section, the value Core_version returns), not from whatever
+# runtime the node used to build genesis. If they differ, block 1 runs on_runtime_upgrade.
+
+LAST_RUNTIME_UPGRADE_KEY = storage_prefix("System", "LastRuntimeUpgrade")
+ZSTD_WASM_PREFIX = bytes([82, 188, 83, 118, 70, 219, 142, 5])  # sp-maybe-compressed-blob
+
+
+def _leb128(b: bytes, i: int) -> tuple[int, int]:
+    r = shift = 0
+    while True:
+        x = b[i]
+        i += 1
+        r |= (x & 0x7F) << shift
+        shift += 7
+        if x < 0x80:
+            return r, i
+
+
+def _compact(b: bytes, i: int) -> tuple[int, int]:
+    mode = b[i] & 3
+    if mode == 0:
+        return b[i] >> 2, i + 1
+    if mode == 1:
+        return int.from_bytes(b[i:i + 2], "little") >> 2, i + 2
+    if mode == 2:
+        return int.from_bytes(b[i:i + 4], "little") >> 2, i + 4
+    raise GenesisError("runtime_version: big compact length")
+
+
+def _encode_compact(n: int) -> bytes:
+    if n < 1 << 6:
+        return bytes([n << 2])
+    if n < 1 << 14:
+        return ((n << 2) | 1).to_bytes(2, "little")
+    if n < 1 << 30:
+        return ((n << 2) | 2).to_bytes(4, "little")
+    raise GenesisError(f"compact {n} too large")
+
+
+def wasm_of(code: bytes) -> bytes:
+    """The plain WASM of a :code blob (zstd-compressed runtimes are unpacked with `zstd`)."""
+    if code.startswith(ZSTD_WASM_PREFIX):
+        try:
+            out = subprocess.run(["zstd", "-d", "-c"], input=code[len(ZSTD_WASM_PREFIX):],
+                                 capture_output=True, check=True)
+        except (OSError, subprocess.CalledProcessError) as err:
+            raise GenesisError(f"cannot unpack the compressed runtime (is zstd installed?): {err}") from err
+        code = out.stdout
+    if code[:4] != b"\0asm":
+        raise GenesisError(":code is not a WASM module")
+    return code
+
+
+def code_version(code: bytes) -> tuple[str, int]:
+    """(spec_name, spec_version) from the WASM's `runtime_version` custom section."""
+    wasm = wasm_of(code)
+    i = 8
+    while i < len(wasm):
+        section, size_end = wasm[i], i + 1
+        size, j = _leb128(wasm, size_end)
+        end = j + size
+        if section == 0:
+            n, k = _leb128(wasm, j)
+            if wasm[k:k + n] == b"runtime_version":
+                p = k + n
+                length, p = _compact(wasm, p)
+                spec_name = wasm[p:p + length].decode()
+                p += length
+                length, p = _compact(wasm, p)  # impl_name
+                p += length + 4  # authoring_version
+                return spec_name, int.from_bytes(wasm[p:p + 4], "little")
+        i = end
+    raise GenesisError("the runtime has no runtime_version section")
+
+
+def last_runtime_upgrade(code: bytes) -> bytes:
+    """SCALE `LastRuntimeUpgradeInfo { spec_version: Compact<u32>, spec_name }` of `code`."""
+    spec_name, spec_version = code_version(code)
+    name = spec_name.encode()
+    return _encode_compact(spec_version) + _encode_compact(len(name)) + name
+
+
+def stamp_last_runtime_upgrade(top: dict[str, str], code: bytes) -> None:
+    """Stamp LastRuntimeUpgrade from `code` itself (replacing the node's value)."""
+    top[h(LAST_RUNTIME_UPGRADE_KEY)] = h(last_runtime_upgrade(code))
+
+
 def genesis_hash_of(raw_spec: dict) -> str:
     return h(genesis_block_hash(trie_root(raw_top(raw_spec), V2_STATE_VERSION)))
 
@@ -878,6 +968,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
     # The node's raw output is trusted for nothing (G-M1): its :code must be the runtime we hashed.
     if sha256_hex(unhex(top.get(":code" if ":code" in top else h(b":code"), "0x"))) != code_sha256:
         raise GenesisError("the raw spec's :code is not the runtime whose sha256 was checked")
+    stamp_last_runtime_upgrade(top, unhex(code))
     unknown = unknown_storage([unhex(k) for k in top])
     if unknown:
         raise GenesisError(f"the raw spec holds storage outside the allow list: {unknown[:5]}")
@@ -895,6 +986,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
         "export_sha256": export_sha256,
         "params_sha256": params_sha256,
         "runtime_code_sha256": code_sha256,
+        "runtime_version": dict(zip(("spec_name", "spec_version"), code_version(unhex(code)))),
         "network": params["network"],
         "chain_id": params["id"],
         "old_chain": {k: export["source"][k] for k in ("genesis_hash", "block_number", "block_hash", "state_root")},
