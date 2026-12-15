@@ -38,13 +38,14 @@ use openssl::{
     },
     x509::{X509Extension, X509NameBuilder, X509},
 };
+use futures::future::{AbortHandle, AbortRegistration};
 use parking_lot::Mutex;
 use tokio::net::TcpStream;
 use tokio_openssl::SslStream;
 use zeroize::Zeroizing;
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     fmt,
     io::{self, ErrorKind, Read, Write},
     net::IpAddr,
@@ -91,8 +92,21 @@ pub const MAX_CERT_LEN: usize = 16 * 1024;
 /// an IPv6 /64, W7 N1-2).
 pub const DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP: usize = 8;
 
-/// Default cap on all unfinished inbound handshakes together (W7 N1-2).
-pub const DEFAULT_MAX_PENDING_HANDSHAKES_TOTAL: usize = 64;
+/// Default cap on all unfinished inbound handshakes together (W7 N1-2, N1-2b). Generous: the
+/// rate buckets are the CPU limit; this only bounds memory and sockets.
+pub const DEFAULT_MAX_PENDING_HANDSHAKES_TOTAL: usize = 256;
+
+/// Default cap on unfinished inbound handshakes from one IPv6 /48, across its /64s (W7 N1-2b).
+pub const DEFAULT_MAX_PENDING_HANDSHAKES_PER_IPV6_48: usize = 16;
+
+/// Default limit on a whole inbound PQ handshake (multistream, PQ-TLS, yamux), W7 N1-2b. An
+/// honest one takes a few round trips; a stalled one holds its slot no longer than this.
+pub const DEFAULT_INBOUND_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// When every slot is taken, a newcomer may evict an unfinished handshake at least this old
+/// from the prefix holding the most slots (W7 N1-2b), so stalled handshakes can't lock out
+/// honest peers.
+pub const EVICT_AFTER: Duration = Duration::from_secs(1);
 
 /// Default token bucket on inbound handshake starts per prefix: (per second, burst).
 pub const DEFAULT_HANDSHAKE_RATE_PER_PREFIX: (u32, u32) = (10, 20);
@@ -360,8 +374,14 @@ pub struct PqConfig {
     /// Cap on unfinished inbound handshakes per address prefix: an IPv4 address or an IPv6
     /// /64 (IPv4-mapped IPv6 counts as IPv4).
     pub max_pending_handshakes_per_ip: usize,
-    /// Cap on all unfinished inbound handshakes together.
+    /// Cap on all unfinished inbound handshakes together. When it is reached, a newcomer
+    /// evicts the oldest unfinished handshake (if at least [`EVICT_AFTER`] old) from the
+    /// prefix holding the most slots.
     pub max_pending_handshakes_total: usize,
+    /// Cap on unfinished inbound handshakes from one IPv6 /48 (all its /64s together).
+    pub max_pending_handshakes_per_ipv6_48: usize,
+    /// Limit on a whole inbound PQ handshake (the transport's own limit applies if shorter).
+    pub inbound_handshake_timeout: Duration,
     /// Token bucket on inbound handshake starts per prefix: (per second, burst).
     pub handshake_rate_per_prefix: (u32, u32),
     /// Token bucket on all inbound handshake starts: (per second, burst).
@@ -382,6 +402,8 @@ impl fmt::Debug for PqConfig {
             .field("pins", &self.pins.len())
             .field("max_pending_handshakes_per_ip", &self.max_pending_handshakes_per_ip)
             .field("max_pending_handshakes_total", &self.max_pending_handshakes_total)
+            .field("max_pending_handshakes_per_ipv6_48", &self.max_pending_handshakes_per_ipv6_48)
+            .field("inbound_handshake_timeout", &self.inbound_handshake_timeout)
             .field("handshake_rate_per_prefix", &self.handshake_rate_per_prefix)
             .field("handshake_rate_total", &self.handshake_rate_total)
             .field("exempt_ips", &self.exempt_ips)
@@ -399,6 +421,8 @@ impl PqConfig {
             pins: HashMap::new(),
             max_pending_handshakes_per_ip: DEFAULT_MAX_PENDING_HANDSHAKES_PER_IP,
             max_pending_handshakes_total: DEFAULT_MAX_PENDING_HANDSHAKES_TOTAL,
+            max_pending_handshakes_per_ipv6_48: DEFAULT_MAX_PENDING_HANDSHAKES_PER_IPV6_48,
+            inbound_handshake_timeout: DEFAULT_INBOUND_HANDSHAKE_TIMEOUT,
             handshake_rate_per_prefix: DEFAULT_HANDSHAKE_RATE_PER_PREFIX,
             handshake_rate_total: DEFAULT_HANDSHAKE_RATE_TOTAL,
             exempt_ips: HashSet::new(),
@@ -440,6 +464,12 @@ impl PqConfig {
         }
         if self.max_pending_handshakes_total < self.max_pending_handshakes_per_ip {
             return Err("total handshake cap must be at least the per-IP cap".into());
+        }
+        if self.max_pending_handshakes_per_ipv6_48 < self.max_pending_handshakes_per_ip {
+            return Err("per-/48 handshake cap must be at least the per-IP cap".into());
+        }
+        if self.inbound_handshake_timeout.is_zero() {
+            return Err("inbound handshake timeout must be above zero".into());
         }
         for (rate, burst) in [self.handshake_rate_per_prefix, self.handshake_rate_total] {
             if rate == 0 || burst == 0 {
@@ -1065,13 +1095,28 @@ impl PqState {
         let exempt = self.config.exempt_ips.contains(&ip);
         let key = prefix_key(ip);
         let mut limits = self.limits.lock();
-        let refused = limits.admit(&self.config, key, exempt, Instant::now());
-        match refused {
-            None => {
+        let now = Instant::now();
+        match limits.admit_evicting(&self.config, key, exempt, now) {
+            Ok((id, registration, evicted)) => {
                 drop(limits);
-                Some(InboundSlot { state: Arc::clone(self), key, exempt })
+                if let Some(victim) = evicted {
+                    tracing::debug!(
+                        target: LOG_TARGET,
+                        %ip,
+                        prefix = %victim,
+                        "all handshake slots taken: evicted the oldest unfinished handshake \
+                         of the busiest prefix",
+                    );
+                }
+                Some(InboundSlot {
+                    state: Arc::clone(self),
+                    key,
+                    exempt,
+                    id,
+                    registration: Some(registration),
+                })
             }
-            Some(why) => {
+            Err(why) => {
                 let report = limits.note_refusal(Instant::now());
                 drop(limits);
                 self.stats().refused(Refusal::HandshakeLimit);
@@ -1089,6 +1134,11 @@ impl PqState {
                 None
             }
         }
+    }
+
+    /// Limit on a whole inbound PQ handshake (W7 N1-2b).
+    pub(crate) fn inbound_handshake_timeout(&self) -> Duration {
+        self.config.inbound_handshake_timeout
     }
 
     /// Unfinished non-exempt inbound handshakes holding a slot (tests).
@@ -1177,6 +1227,15 @@ pub(crate) struct InboundSlot {
     state: Arc<PqState>,
     key: IpAddr,
     exempt: bool,
+    id: u64,
+    registration: Option<AbortRegistration>,
+}
+
+impl InboundSlot {
+    /// Registration that aborts this handshake if a newcomer evicts it (W7 N1-2b).
+    pub(crate) fn take_registration(&mut self) -> Option<AbortRegistration> {
+        self.registration.take()
+    }
 }
 
 impl fmt::Debug for InboundSlot {
@@ -1187,7 +1246,19 @@ impl fmt::Debug for InboundSlot {
 
 impl Drop for InboundSlot {
     fn drop(&mut self) {
-        self.state.limits.lock().release(self.key, self.exempt);
+        self.state.limits.lock().finish(self.key, self.exempt, self.id);
+    }
+}
+
+/// The IPv6 /48 of a prefix key, or `None` for IPv4 (W7 N1-2b).
+fn slash_48(key: IpAddr) -> Option<IpAddr> {
+    match key {
+        IpAddr::V4(_) => None,
+        IpAddr::V6(v6) => {
+            let mut octets = v6.octets();
+            octets[6..].fill(0);
+            Some(IpAddr::V6(std::net::Ipv6Addr::from(octets)))
+        }
     }
 }
 
@@ -1225,6 +1296,9 @@ impl Bucket {
     }
 }
 
+/// Refusal reason when every non-exempt slot is taken.
+const GLOBAL_CAP: &str = "global cap on unfinished handshakes";
+
 /// Counters behind [`PqState::reserve_inbound`].
 #[derive(Debug)]
 pub(crate) struct HandshakeLimits {
@@ -1238,6 +1312,11 @@ pub(crate) struct HandshakeLimits {
     /// Refusals since the last warning, and when it was logged.
     refused: u64,
     last_warning: Option<Instant>,
+    /// Unfinished handshakes per IPv6 /48 (W7 N1-2b).
+    slash48: HashMap<IpAddr, usize>,
+    /// Live non-exempt slots per prefix, oldest first: id, start, abort handle (eviction).
+    live: HashMap<IpAddr, VecDeque<(u64, Instant, AbortHandle)>>,
+    next_id: u64,
 }
 
 impl HandshakeLimits {
@@ -1249,7 +1328,102 @@ impl HandshakeLimits {
             exempt: HashMap::new(),
             refused: 0,
             last_warning: None,
+            slash48: HashMap::new(),
+            live: HashMap::new(),
+            next_id: 0,
         }
+    }
+
+    /// [`Self::admit`] for a real slot (W7 N1-2b): when only the global cap stands in the way,
+    /// evict the oldest unfinished handshake at least [`EVICT_AFTER`] old from the prefix
+    /// holding the most slots, then admit. Returns the slot id, its abort registration and the
+    /// evicted prefix, if any.
+    fn admit_evicting(
+        &mut self,
+        config: &PqConfig,
+        key: IpAddr,
+        exempt: bool,
+        now: Instant,
+    ) -> Result<(u64, AbortRegistration, Option<IpAddr>), &'static str> {
+        let mut evicted = None;
+        let mut refused = self.admit(config, key, exempt, now);
+        if refused == Some(GLOBAL_CAP) && self.would_admit_below_cap(config, key, now) {
+            if let Some(victim) = self.evict_oldest(now) {
+                evicted = Some(victim);
+                refused = self.admit(config, key, exempt, now);
+            }
+        }
+        if let Some(why) = refused {
+            return Err(why);
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        let (handle, registration) = AbortHandle::new_pair();
+        if !exempt {
+            self.live.entry(key).or_default().push_back((id, now, handle));
+        }
+        Ok((id, registration, evicted))
+    }
+
+    /// Would `key` pass every non-exempt check other than the global cap? (No state change.)
+    fn would_admit_below_cap(&mut self, config: &PqConfig, key: IpAddr, now: Instant) -> bool {
+        let mut global = self.global;
+        global.refill(config.handshake_rate_total, now);
+        if global.tokens < 1.0 {
+            return false;
+        }
+        if let Some(slash48) = slash_48(key) {
+            if self.slash48.get(&slash48).copied().unwrap_or(0)
+                >= config.max_pending_handshakes_per_ipv6_48
+            {
+                return false;
+            }
+        }
+        match self.prefixes.get(&key) {
+            None => self.prefixes.len() < MAX_TRACKED_PREFIXES,
+            Some((count, bucket)) => {
+                let mut bucket = *bucket;
+                bucket.refill(config.handshake_rate_per_prefix, now);
+                *count < config.max_pending_handshakes_per_ip && bucket.tokens >= 1.0
+            }
+        }
+    }
+
+    /// Abort the oldest unfinished handshake at least [`EVICT_AFTER`] old in the prefix holding
+    /// the most slots; free its slot. Returns that prefix.
+    fn evict_oldest(&mut self, now: Instant) -> Option<IpAddr> {
+        let victim = self
+            .live
+            .iter()
+            .filter(|(_, slots)| {
+                slots.front().is_some_and(|(_, at, _)| now.saturating_duration_since(*at) >= EVICT_AFTER)
+            })
+            .max_by_key(|(_, slots)| slots.len())
+            .map(|(key, _)| *key)?;
+        let slots = self.live.get_mut(&victim)?;
+        let (_, _, handle) = slots.pop_front()?;
+        if slots.is_empty() {
+            self.live.remove(&victim);
+        }
+        handle.abort();
+        self.release(victim, false);
+        Some(victim)
+    }
+
+    /// A slot's handshake is over (or was dropped). A no-op for an evicted slot, which was
+    /// already released.
+    fn finish(&mut self, key: IpAddr, exempt: bool, id: u64) {
+        if exempt {
+            self.release(key, true);
+            return;
+        }
+        let Some(slots) = self.live.get_mut(&key) else { return };
+        let Some(position) = slots.iter().position(|(slot, _, _)| *slot == id) else { return };
+        slots.remove(position);
+        if slots.is_empty() {
+            self.live.remove(&key);
+        }
+        self.release(key, false);
     }
 
     /// Admit a handshake start, or say why not.
@@ -1269,7 +1443,7 @@ impl HandshakeLimits {
             return None;
         }
         if self.total >= config.max_pending_handshakes_total {
-            return Some("global cap on unfinished handshakes");
+            return Some(GLOBAL_CAP);
         }
         self.global.refill(config.handshake_rate_total, now);
         if self.global.tokens < 1.0 {
@@ -1292,6 +1466,14 @@ impl HandshakeLimits {
         if *count >= config.max_pending_handshakes_per_ip {
             return Some("per-address cap on unfinished handshakes");
         }
+        let slash48 = slash_48(key);
+        if let Some(slash48) = slash48 {
+            if self.slash48.get(&slash48).copied().unwrap_or(0)
+                >= config.max_pending_handshakes_per_ipv6_48
+            {
+                return Some("per-/48 cap on unfinished handshakes");
+            }
+        }
         bucket.refill(config.handshake_rate_per_prefix, now);
         if bucket.tokens < 1.0 {
             return Some("per-address handshake rate");
@@ -1300,6 +1482,9 @@ impl HandshakeLimits {
         self.global.tokens -= 1.0;
         *count += 1;
         self.total += 1;
+        if let Some(slash48) = slash48 {
+            *self.slash48.entry(slash48).or_insert(0) += 1;
+        }
         None
     }
 
@@ -1316,6 +1501,14 @@ impl HandshakeLimits {
         self.total = self.total.saturating_sub(1);
         if let Some((count, _)) = self.prefixes.get_mut(&key) {
             *count = count.saturating_sub(1);
+        }
+        if let Some(slash48) = slash_48(key) {
+            if let Some(count) = self.slash48.get_mut(&slash48) {
+                *count = count.saturating_sub(1);
+                if *count == 0 {
+                    self.slash48.remove(&slash48);
+                }
+            }
         }
     }
 

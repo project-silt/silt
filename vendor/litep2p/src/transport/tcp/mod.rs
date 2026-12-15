@@ -171,9 +171,16 @@ impl TcpTransport {
         let yamux_config = self.config.yamux_config.clone();
         let max_read_ahead_factor = self.config.noise_read_ahead_frame_count;
         let max_write_buffer_size = self.config.noise_write_buffer_size;
-        let connection_open_timeout = self.config.connection_open_timeout;
+        // Silt N1 (W7 N1-2b): a whole inbound PQ handshake gets at most the PQ limit (3 s).
+        let connection_open_timeout = match &pq {
+            Some(pq) => self.config.connection_open_timeout.min(pq.inbound_handshake_timeout()),
+            None => self.config.connection_open_timeout,
+        };
         let substream_open_timeout = self.config.substream_open_timeout;
         let keypair = self.context.keypair.clone();
+        // Aborts the handshake if a newcomer evicts it from a full slot table (W7 N1-2b).
+        let mut slot = slot;
+        let registration = slot.as_mut().and_then(InboundSlot::take_registration);
 
         tracing::trace!(
             target: LOG_TARGET,
@@ -183,7 +190,7 @@ impl TcpTransport {
         );
 
         self.push_handshake(connection_id, async move {
-            let result = TcpConnection::accept_connection_with_pq(
+            let handshake = TcpConnection::accept_connection_with_pq(
                 connection,
                 connection_id,
                 keypair,
@@ -194,8 +201,13 @@ impl TcpTransport {
                 connection_open_timeout,
                 substream_open_timeout,
                 pq,
-            )
-            .await
+            );
+            let result = match registration {
+                Some(registration) => futures::future::Abortable::new(handshake, registration)
+                    .await
+                    .unwrap_or(Err(NegotiationError::Timeout)),
+                None => handshake.await,
+            }
             .map_err(|error| (connection_id, error.into()));
             // The handshake is over: free the per-IP slot.
             drop(slot);

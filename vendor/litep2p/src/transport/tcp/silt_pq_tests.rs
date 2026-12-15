@@ -1322,3 +1322,147 @@ async fn network_worker_keeps_linking_while_handshakes_stall() {
         client.abort();
     }
 }
+
+/// Attacker for the W7 N1-2b tests: from 127.0.0.`last`, keep one PQ handshake stalled inside
+/// PQ-TLS at all times (agree on PQ-TLS, then silence until the listener drops it, then again).
+async fn stalling_attacker(last: u8, port: u16, stop: Arc<std::sync::atomic::AtomicBool>) {
+    use futures::AsyncReadExt;
+    while !stop.load(Ordering::Relaxed) {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(SocketAddr::from(([127, 0, 0, last], 0))).unwrap();
+        if let Ok(stream) = socket.connect(([127, 0, 0, 1], port).into()).await {
+            let select = dialer_select_proto(
+                TokioAsyncReadCompatExt::compat(stream),
+                vec![PQ_PROTOCOL],
+                Version::V1,
+            );
+            if let Ok(Ok((_, mut stream))) = tokio::time::timeout(Duration::from_secs(5), select).await {
+                let mut byte = [0u8; 1];
+                let _ = tokio::time::timeout(Duration::from_secs(60), stream.read(&mut byte)).await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+}
+
+/// While stalling attackers (`per_address` each from 127.0.0.`attackers`) hold handshakes for
+/// the whole test, an honest peer from a fresh address must link within 2 s, `rounds` times.
+async fn honest_peers_link_through_stall_flood(
+    config: PqConfig,
+    attackers: std::ops::Range<u8>,
+    per_address: usize,
+    rounds: u8,
+) {
+    init_tracing();
+    let keypair = Keypair::generate();
+    let local = PeerId::from_public_key(&PublicKey::Ed25519(keypair.public()));
+    let (mut transport, listen) =
+        TcpTransport::new(handle(&keypair), transport_config(Some(config))).unwrap();
+    let pq = transport.pq.clone().unwrap();
+    let port = listen_port(&listen);
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let mut tasks = Vec::new();
+    for last in attackers {
+        for _ in 0..per_address {
+            tasks.push(tokio::spawn(stalling_attacker(last, port, Arc::clone(&stop))));
+        }
+    }
+    // Run the worker: accept whatever is admitted; report established peers.
+    async fn drive(transport: &mut TcpTransport, until: Instant, want: Option<PeerId>) -> bool {
+        while Instant::now() < until {
+            match tokio::time::timeout_at(until.into(), transport.next()).await {
+                Ok(Some(TransportEvent::PendingInboundConnection { connection_id })) => {
+                    let _ = transport.accept_pending(connection_id);
+                }
+                Ok(Some(TransportEvent::ConnectionEstablished { peer, .. })) => {
+                    if Some(peer) == want {
+                        return true;
+                    }
+                }
+                Ok(Some(_)) => {}
+                Ok(None) => panic!("transport ended"),
+                Err(_) => break,
+            }
+        }
+        false
+    }
+    // Let the attackers fill their slots and age past the eviction age.
+    drive(&mut transport, Instant::now() + Duration::from_millis(1500), None).await;
+    let held = pq.pending_handshakes();
+    assert!(held >= per_address * 4, "attackers hold only {held} slots");
+    for round in 0..rounds {
+        let dialer = Node::n1(PqMode::PqOnly);
+        let start = Instant::now();
+        let deadline = start + Duration::from_secs(2);
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(SocketAddr::from(([127, 0, 1, 1 + round], 0))).unwrap();
+        let stream = socket.connect(([127, 0, 0, 1], port).into()).await.unwrap();
+        let (result, linked) = tokio::join!(
+            tokio::time::timeout(Duration::from_secs(2), dial(&dialer, stream, Some(local), connection_id())),
+            drive(&mut transport, deadline, Some(dialer.peer())),
+        );
+        let held = pq.pending_handshakes();
+        match result {
+            Ok(result) => assert_link(&result, LinkKind::Pq, local),
+            Err(_) => panic!("round {round}: honest dial timed out ({held} slots held by the flood)"),
+        }
+        assert!(linked, "round {round}: honest peer not linked within 2 s ({held} slots held)");
+        // Keep the flood going between rounds (stalled handshakes time out and come back).
+        drive(&mut transport, Instant::now() + Duration::from_millis(1500), None).await;
+    }
+    stop.store(true, Ordering::Relaxed);
+    for task in tasks {
+        task.abort();
+    }
+}
+
+/// W7 N1-2b: 8 IPv4 addresses with 8 stalled handshakes each (64, the old global cap) can't
+/// lock out an honest peer from another address. Default limits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn eight_ipv4s_of_stalled_handshakes_do_not_lock_out_honest_peers() {
+    honest_peers_link_through_stall_flood(
+        PqConfig::new(PqMode::PqOnly, GENESIS, None),
+        2..10,
+        8,
+        6,
+    )
+    .await;
+}
+
+/// W7 N1-2b: when stalled handshakes do fill every slot (a small table here: 16 slots, held by
+/// 8 addresses with 2 each), an honest newcomer evicts the oldest stalled handshake of the
+/// busiest prefix instead of being refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn full_slot_table_evicts_stalled_handshakes_for_honest_peers() {
+    let mut config = PqConfig::new(PqMode::PqOnly, GENESIS, None);
+    config.max_pending_handshakes_per_ip = 2;
+    config.max_pending_handshakes_total = 16;
+    honest_peers_link_through_stall_flood(config, 2..10, 2, 6).await;
+}
+
+/// W7 N1-2b: 8 IPv6 /64s from one /48 with 8 unfinished handshakes each (64, the old global
+/// cap) can't lock out a peer from another prefix: the /48 shares one cap. Through the real
+/// admission path, repeated.
+#[tokio::test]
+async fn one_ipv6_slash_48_cannot_fill_the_slot_table() {
+    init_tracing();
+    let node = Node::n1(PqMode::PqOnly);
+    let pq = node.pq.clone().unwrap();
+    let mut held = Vec::new();
+    for net in 0..8u16 {
+        for host in 0..8u16 {
+            let ip = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0x77, net, 0, 0, 0, host + 1);
+            if let Some(slot) = pq.reserve_inbound(ip.into()) {
+                held.push(slot);
+            }
+        }
+    }
+    assert!(held.len() < 64, "one /48 took {} slots", held.len());
+    for round in 0..5u16 {
+        let honest = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0x78 + round, 1, 0, 0, 0, 1);
+        assert!(pq.reserve_inbound(honest.into()).is_some(), "round {round}: honest peer refused");
+        let honest = std::net::Ipv4Addr::new(198, 51, 100, 1 + round as u8);
+        assert!(pq.reserve_inbound(honest.into()).is_some(), "round {round}: IPv4 peer refused");
+    }
+    drop(held);
+}

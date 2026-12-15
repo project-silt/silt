@@ -614,3 +614,114 @@ mod handshake_limits {
         assert!(config.validate().is_err());
     }
 }
+
+/// W7 N1-2b: per-/48 cap, eviction from a full slot table.
+mod handshake_eviction {
+    use super::*;
+    use std::net::{Ipv4Addr, Ipv6Addr};
+
+    fn config() -> PqConfig {
+        let mut config = PqConfig::new(PqMode::PqOnly, [7; 32], None);
+        config.max_pending_handshakes_per_ip = 2;
+        config.max_pending_handshakes_total = 5;
+        config.max_pending_handshakes_per_ipv6_48 = 4;
+        config
+    }
+
+    fn v4(last: u8) -> IpAddr {
+        IpAddr::V4(Ipv4Addr::new(192, 0, 2, last))
+    }
+
+    fn aborted(registration: AbortRegistration) -> bool {
+        let pending = futures::future::Abortable::new(futures::future::pending::<()>(), registration);
+        matches!(
+            futures::executor::block_on(futures::future::select(pending, futures::future::ready(()))),
+            futures::future::Either::Left(_)
+        )
+    }
+
+    #[test]
+    fn many_slash_64s_in_one_slash_48_share_one_cap() {
+        let mut config = config();
+        config.max_pending_handshakes_total = 100;
+        let mut limits = HandshakeLimits::new(&config);
+        let now = Instant::now();
+        let in_48 = |net: u16, sub: u16| IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, net, sub, 0, 0, 0, 1));
+        let admitted = (0..10u16)
+            .flat_map(|sub| [sub, sub])
+            .filter(|sub| limits.admit(&config, prefix_key(in_48(1, *sub)), false, now).is_none())
+            .count();
+        assert_eq!(admitted, 4);
+        assert_eq!(
+            limits.admit(&config, prefix_key(in_48(1, 99)), false, now),
+            Some("per-/48 cap on unfinished handshakes")
+        );
+        assert!(limits.admit(&config, prefix_key(in_48(2, 0)), false, now).is_none());
+        limits.release(prefix_key(in_48(1, 0)), false);
+        assert!(limits.admit(&config, prefix_key(in_48(1, 99)), false, now).is_none());
+    }
+
+    #[test]
+    fn full_table_evicts_the_oldest_slot_of_the_busiest_prefix() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let t0 = Instant::now();
+        // 192.0.2.1 holds two slots, .2 .3 .4 one each: the table (5) is full.
+        let mut slots = Vec::new();
+        for last in [1, 1, 2, 3, 4] {
+            let (id, registration, evicted) =
+                limits.admit_evicting(&config, v4(last), false, t0).unwrap();
+            assert!(evicted.is_none());
+            slots.push((last, id, registration));
+        }
+        // Too young to evict: refused.
+        assert_eq!(
+            limits.admit_evicting(&config, v4(9), false, t0 + Duration::from_millis(500)).err(),
+            Some(GLOBAL_CAP)
+        );
+        // Old enough: the oldest slot of .1 goes.
+        let later = t0 + EVICT_AFTER + Duration::from_millis(100);
+        let (id, _, evicted) = limits.admit_evicting(&config, v4(9), false, later).unwrap();
+        assert_eq!(evicted, Some(v4(1)));
+        assert_eq!(limits.pending(), 5);
+        let (_, first_id, first) = slots.remove(0);
+        assert!(aborted(first));
+        assert!(slots.into_iter().all(|(_, _, registration)| !aborted(registration)));
+        // The evicted handshake's own release later is a no-op.
+        limits.finish(v4(1), false, first_id);
+        assert_eq!(limits.pending(), 5);
+        limits.finish(v4(9), false, id);
+        assert_eq!(limits.pending(), 4);
+    }
+
+    #[test]
+    fn a_newcomer_its_own_limits_refuse_evicts_nothing() {
+        let config = config();
+        let mut limits = HandshakeLimits::new(&config);
+        let t0 = Instant::now();
+        let mut registrations = Vec::new();
+        for last in [1, 1, 2, 2, 3] {
+            registrations.push(limits.admit_evicting(&config, v4(last), false, t0).unwrap().1);
+        }
+        // .1 is at its per-address cap: no eviction on its behalf.
+        let later = t0 + EVICT_AFTER * 2;
+        assert_eq!(limits.admit_evicting(&config, v4(1), false, later).err(), Some(GLOBAL_CAP));
+        assert!(registrations.into_iter().all(|registration| !aborted(registration)));
+        assert_eq!(limits.pending(), 5);
+    }
+
+    #[test]
+    fn defaults_and_validation() {
+        let config = PqConfig::new(PqMode::PqOnly, [7; 32], None);
+        assert_eq!(config.max_pending_handshakes_total, 256);
+        assert_eq!(config.max_pending_handshakes_per_ipv6_48, 16);
+        assert_eq!(config.inbound_handshake_timeout, Duration::from_secs(3));
+        assert!(config.validate().is_ok());
+        let mut small = config.clone();
+        small.max_pending_handshakes_per_ipv6_48 = 4;
+        assert!(small.validate().is_err());
+        let mut zero = config;
+        zero.inbound_handshake_timeout = Duration::ZERO;
+        assert!(zero.validate().is_err());
+    }
+}
