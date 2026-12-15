@@ -5,7 +5,7 @@
   "name": "Silt",
   "protocol_id": "silt-v2",
   "boot_nodes": [
-    "REPLACE-WITH-/dns4/boot1.siltnetwork.org/tcp/30333/p2p/<W6 PEER ID>-AFTER-LEE-CONFIRMS"
+    "REPLACE-WITH-/dns4/boot1.siltnetwork.org/tcp/30333/p2p/<PEER ID FROM W6 OR LEE>"
   ],
   "expect": {
     "old_genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",

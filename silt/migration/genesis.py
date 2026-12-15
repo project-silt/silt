@@ -363,8 +363,9 @@ FORBIDDEN_BOOT_PEER_IDS = (
 
 # The mainnet boot nodes W6 runs (/dns4/<name>/tcp/30333/p2p/<peer id>, a fixed node key made on
 # that machine). Lee approved (Dec 14) listing them in the mainnet spec's bootNodes, so a node
-# finds peers without --bootnodes. Empty until Lee confirms the real address(es); once set, a
-# mainnet params file must list exactly these, in this order. A DNS name, never an IP literal
+# finds peers without --bootnodes, and the name boot1.siltnetwork.org -> silt-observer. Empty
+# until the peer id arrives (W6 or Lee); while empty, every mainnet build and verify is refused
+# (GV-1). Once set, a mainnet params file must list exactly these, in this order. A DNS name, never an IP literal
 # (the spec is public). They change the raw spec, so its sha256 and the signed manifest.
 MAINNET_BOOT_NODES: list[str] = []
 # A libp2p peer id, base58btc: Ed25519 (identity multihash) "12D3KooW" + 44 characters, or a
@@ -446,7 +447,11 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
             raise GenesisError("mainnet params must list the boot nodes")
         if not all(b.startswith(("/dns/", "/dns4/", "/dns6/")) for b in params["boot_nodes"]):
             raise GenesisError("mainnet boot nodes must be DNS names, not IP addresses (the spec is public)")
-        if MAINNET_BOOT_NODES and params["boot_nodes"] != MAINNET_BOOT_NODES:
+        # GV-1 (W7): an empty approved list refuses the build; it never waives the check.
+        if not MAINNET_BOOT_NODES:
+            raise GenesisError("MAINNET_BOOT_NODES is empty: put the approved mainnet boot nodes in "
+                               "genesis.py before a mainnet build")
+        if params["boot_nodes"] != MAINNET_BOOT_NODES:
             raise GenesisError("mainnet boot_nodes must be exactly the approved MAINNET_BOOT_NODES")
 
     src = export["source"]

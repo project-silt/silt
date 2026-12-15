@@ -69,8 +69,12 @@ def spec_fields_problems(spec: dict, params: dict) -> list[str]:
     # The boot nodes are exactly the approved list in the signed params (W6's nodes on mainnet).
     if spec.get("bootNodes") != params.get("boot_nodes"):
         out.append(f"bootNodes are {spec.get('bootNodes')!r}, not the params' {params.get('boot_nodes')!r}")
-    if params.get("network") == "mainnet" and MAINNET_BOOT_NODES and spec.get("bootNodes") != MAINNET_BOOT_NODES:
-        out.append("bootNodes are not the approved MAINNET_BOOT_NODES")
+    if params.get("network") == "mainnet":
+        # GV-1 (W7): an empty approved list fails the check; it never waives it.
+        if not MAINNET_BOOT_NODES:
+            out.append("MAINNET_BOOT_NODES is empty: no approved mainnet boot nodes to check against")
+        elif spec.get("bootNodes") != MAINNET_BOOT_NODES:
+            out.append("bootNodes are not the approved MAINNET_BOOT_NODES")
     return out
 
 

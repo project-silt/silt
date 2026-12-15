@@ -391,6 +391,8 @@ class Genesis(unittest.TestCase):
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
         seats = {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800}
         boot = ["/dns4/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"]
+        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", gen.MAINNET_BOOT_NODES)
+        gen.MAINNET_BOOT_NODES = boot
         base = params_for(self.e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
                           sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats,
                           boot_nodes=boot, drand_round=gen.drand_round_now() - 100)
@@ -787,10 +789,35 @@ class GenesisValues(unittest.TestCase):
                           seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
                           boot_nodes=[BOOT_A], drand_round=gen.drand_round_now() - 100)
         base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
+        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", gen.MAINNET_BOOT_NODES)
+        gen.MAINNET_BOOT_NODES = [BOOT_A]
         gen.check_params(base, e, sha)
         ip = "/ip4/203.0.113.9/tcp/30333/p2p/" + BOOT_A.split("/p2p/")[1]
         with self.assertRaisesRegex(gen.GenesisError, "DNS names"):
             gen.check_params(base | {"boot_nodes": [ip]}, e, sha)
+
+    def test_empty_mainnet_boot_node_list_refuses_build_and_verify(self):
+        # GV-1 (W7): until the approved boot nodes are in genesis.py, no mainnet build or verify
+        # passes, whatever DNS boot node the params name. Rehearsals and testnet are not affected.
+        import verify_v2
+        self.assertEqual(gen.MAINNET_BOOT_NODES, [])  # the peer id is not in yet (Lee, Dec 14)
+        self.assertEqual(verify_v2.MAINNET_BOOT_NODES, [])
+        e = run_export(mainnet_like())
+        sha = sha256_hex(canonical_json(e))
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
+                          boot_nodes=[BOOT_A], drand_round=gen.drand_round_now() - 100)
+        base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
+        with self.assertRaisesRegex(gen.GenesisError, "MAINNET_BOOT_NODES is empty"):
+            gen.check_params(base, e, sha)
+        gen.check_params(params_for(e, boot_nodes=[BOOT_A]), e, sha)  # a rehearsal still builds
+        spec = {"telemetryEndpoints": None, "protocolId": "t", "bootNodes": [BOOT_A]}
+        params = {"protocol_id": "t", "network": "mainnet", "boot_nodes": [BOOT_A]}
+        self.assertEqual(verify_v2.spec_fields_problems(spec, params),
+                         ["MAINNET_BOOT_NODES is empty: no approved mainnet boot nodes to check against"])
+        self.assertEqual(verify_v2.spec_fields_problems(spec, params | {"network": "rehearsal"}), [])
 
     def test_mainnet_template_boot_nodes_are_a_placeholder(self):
         import json
