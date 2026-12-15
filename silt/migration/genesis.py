@@ -255,6 +255,11 @@ CLOSED_FEATURE_ITEMS = {
     )
 }
 CLOSED_FEATURE_PALLETS = {"Contracts"}
+# rc14 hard limits (runtime npos::over_hard_limit): genesis keeps the runtime defaults (256 UIDs,
+# 1 epoch a block, 2 mechanisms) and never sets these items.
+HARD_LIMIT_ITEMS = {
+    ("SubtensorModule", i) for i in ("MaxAllowedUids", "MaxEpochsPerBlock", "MaxMechanismCount", "MechanismCountCurrent")
+}
 
 
 def scale_encode(typ: str, value) -> bytes:
@@ -293,6 +298,8 @@ def approved_writes(values: list[dict] | None = None) -> list[tuple[str, bytes, 
             raise GenesisError(f"{name} is set by the migration rules, not by an approved value")
         if (p, i) in CLOSED_FEATURE_ITEMS or p in CLOSED_FEATURE_PALLETS:
             raise GenesisError(f"{name} belongs to a feature rc13 closes; genesis sets nothing for it")
+        if (p, i) in HARD_LIMIT_ITEMS:
+            raise GenesisError(f"{name} is an rc14 hard limit; genesis keeps the runtime default")
         out.append((name, storage_prefix(p, i), scale_encode(e["type"], e["value"])))
     return out
 

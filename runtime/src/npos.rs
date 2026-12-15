@@ -797,6 +797,9 @@ pub fn always_closed(call: &RuntimeCall) -> bool {
 pub const MAX_UIDS_PER_SUBNET: u16 = 256;
 /// At most this many subnet epochs run in one block.
 pub const MAX_EPOCHS_PER_BLOCK: u8 = 1;
+/// At most this many mechanisms in a subnet (each runs its own epoch): the default
+/// `MaxMechanismCount`, which no origin may raise.
+pub const MAX_MECHANISMS_PER_SUBNET: u8 = 2;
 
 /// The setters, from any origin (sudo and subnet owners), with a value above the hard
 /// limits. Together with the defaults (256 UIDs, 1 epoch a block) nothing on chain can
@@ -808,6 +811,9 @@ pub fn over_hard_limit(call: &RuntimeCall) -> bool {
         }
         RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_epochs_per_block { max_epochs_per_block }) => {
             *max_epochs_per_block > MAX_EPOCHS_PER_BLOCK
+        }
+        RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_max_mechanism_count { max_mechanism_count }) => {
+            <u8 as From<subtensor_runtime_common::MechId>>::from(*max_mechanism_count) > MAX_MECHANISMS_PER_SUBNET
         }
         _ => false,
     }

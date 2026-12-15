@@ -480,6 +480,19 @@ class Genesis(unittest.TestCase):
             gen.check_params(m, self.e, self.sha)
         self.assertEqual(m["validator"]["session_key"], "REPLACE-WITH-LEE-VALIDATOR-ML-DSA-65-PUBLIC-KEY")
 
+    def test_rc14_genesis_sets_no_hard_limited_item(self):
+        # rc14: no subnet at genesis, and no approved value may set the hard-limited items
+        # (UIDs per subnet, epochs a block, mechanisms); the runtime defaults are the limits.
+        p = params_for(self.e)
+        patch = gen.make_patch(self.e, p, gen.plan_genesis(self.e, p))
+        self.assertFalse({"maxAllowedUids", "maxEpochsPerBlock", "maxMechanismCount"} & set(patch["subtensorModule"]))
+        names = {name for name, _, _ in gen.approved_writes()}
+        for item in ("MaxAllowedUids", "MaxEpochsPerBlock", "MaxMechanismCount", "MechanismCountCurrent"):
+            self.assertNotIn(f"SubtensorModule::{item}", names)
+            entry = {"pallet": "SubtensorModule", "item": item, "type": "u8", "value": 16, "approved": "test"}
+            with self.assertRaisesRegex(gen.GenesisError, "hard limit"):
+                gen.approved_writes([entry])
+
     def test_rc14_max_validators_is_the_election_target_bound(self):
         # rc14 (Lee, Dec 15): staking refuses every election with more validators than the
         # runtime's target bound (npos::MaxElectableTargets = 200), so genesis allows no more.
