@@ -75,6 +75,32 @@ impl WeightToFeePolynomial for LinearLengthToFee {
     }
 }
 
+/// Silt (rc13, large-transaction price): encoded bytes up to this length are priced at
+/// [`LENGTH_FEE_PER_BYTE`] (half a rao per byte), as before.
+pub const LENGTH_FEE_TIER_BYTES: u64 = 16_384;
+
+/// Silt (rc13, large-transaction price): rao charged for every encoded byte above
+/// [`LENGTH_FEE_TIER_BYTES`].
+pub const LENGTH_FEE_PER_BYTE_ABOVE_TIER: u64 = 25;
+
+/// Silt (rc13): the length fee. The first [`LENGTH_FEE_TIER_BYTES`] bytes cost what
+/// [`LinearLengthToFee`] charges (half a rao per byte, unchanged); every byte above costs
+/// [`LENGTH_FEE_PER_BYTE_ABOVE_TIER`] rao. A block-sized transaction now pays for the space it
+/// takes. Weight fees are unchanged.
+pub struct TieredLengthToFee;
+impl frame_support::weights::WeightToFee for TieredLengthToFee {
+    type Balance = TaoBalance;
+
+    fn weight_to_fee(length: &Weight) -> Self::Balance {
+        use frame_support::weights::WeightToFee as _;
+        let len = length.ref_time();
+        let tier = len.min(LENGTH_FEE_TIER_BYTES);
+        let above = len.saturating_sub(LENGTH_FEE_TIER_BYTES);
+        LinearLengthToFee::weight_to_fee(&Weight::from_parts(tier, 0))
+            .saturating_add(TaoBalance::new(above.saturating_mul(LENGTH_FEE_PER_BYTE_ABOVE_TIER)))
+    }
+}
+
 /// Silt: hands every charged fee and tip to `S`, the seat reward pot
 /// (`pallet_silt_seats::RewardSink` in the runtime). Fees are no longer burned, so
 /// `pallet_subtensor::TotalIssuance` is unchanged. With `S = ()` the credit is dropped

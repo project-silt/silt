@@ -632,7 +632,8 @@ impl pallet_transaction_payment::Config for Runtime {
     // Convert dispatch weight to a chargeable fee.
     type WeightToFee = subtensor_transaction_fee::LinearWeightToFee;
     type OperationalFeeMultiplier = OperationalFeeMultiplier;
-    type LengthToFee = subtensor_transaction_fee::LinearLengthToFee;
+    // rc13: half a rao per byte up to 16,384 bytes, 25 rao per byte above.
+    type LengthToFee = subtensor_transaction_fee::TieredLengthToFee;
     type FeeMultiplierUpdate = ConstFeeMultiplier<FeeMultiplier>;
     type WeightInfo = pallet_transaction_payment::weights::SubstrateWeight<Runtime>;
 }
