@@ -30,6 +30,18 @@ use std::path::PathBuf;
 /// RPC nodes, explorers and exchanges to follow finality without unbounded fan-out.
 const FINALITY_IN_PEERS: u32 = 25;
 const FINALITY_OUT_PEERS: u32 = 15;
+
+/// Silt (G1): share of the 3 s slot the block builder may spend filling a block (~1 s), leaving
+/// the rest of the slot for import and gossip on other nodes.
+const BLOCK_PROPOSAL_SLOT_PORTION: f32 = 1.0 / 3.0;
+
+/// Silt (G1): largest block this node builds, 3 MiB (Lee's decision). Builder-only: import
+/// still accepts anything up to the runtime's `BlockLength` (10 MiB).
+///
+/// Must stay above the steward runtime-upgrade extrinsic (multisig -> sudo -> `set_code`,
+/// 2,309,238-2,310,375 bytes for the rc13 wasm). The builder skips any extrinsic that does not
+/// fit, so a cap below that size would make runtime upgrades impossible.
+const BLOCK_SIZE_LIMIT: usize = 3 * 1024 * 1024;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::{sync::Arc, time::Duration};
 use stp_shield::ShieldKeystorePtr;
@@ -490,7 +502,7 @@ where
             shield_keystore.clone(),
         );
 
-        let proposer_factory = sc_basic_authorship::ProposerFactory::new(
+        let mut proposer_factory = sc_basic_authorship::ProposerFactory::new(
             task_manager.spawn_handle(),
             client.clone(),
             transaction_pool.clone(),
@@ -498,6 +510,7 @@ where
             telemetry.as_ref().map(|x| x.handle()),
             shield_keystore.clone(),
         );
+        proposer_factory.set_default_block_size_limit(BLOCK_SIZE_LIMIT);
 
         let slot_ms = silt.slot_duration_ms;
         let cidp_client = client.clone();
@@ -529,7 +542,7 @@ where
             doppelganger: silt.doppelganger.clone(),
             genesis: silt.genesis,
             force_authoring,
-            block_proposal_slot_portion: SlotProportion::new(2f32 / 3f32),
+            block_proposal_slot_portion: SlotProportion::new(BLOCK_PROPOSAL_SLOT_PORTION),
             _p: std::marker::PhantomData,
         };
         let slots = sc_consensus_slots::start_slot_worker(
@@ -768,4 +781,32 @@ fn run_manual_seal_authorship(
         .spawn_essential_handle()
         .spawn_blocking("manual-seal", None, manual_seal);
     Ok(())
+}
+
+#[cfg(test)]
+mod g1_tests {
+    use super::*;
+    use codec::Encode;
+    use node_subtensor_runtime::{RuntimeCall, SystemCall};
+
+    /// A steward upgrade carrying a 2.4 MB wasm still fits the 3 MiB builder cap, with room for
+    /// the multisig and sudo wrappers, the ML-DSA-65 signature (1,952 B key + 3,309 B
+    /// signature) and the block's inherents.
+    #[test]
+    fn block_size_limit_fits_a_2_4_mb_runtime_upgrade() {
+        let set_code = RuntimeCall::System(SystemCall::set_code { code: vec![0u8; 2_400_000] });
+        let call_len = set_code.encode().len();
+        assert!(call_len >= 2_400_000);
+        // Generous: measured steward wrapper + signature overhead is a few KiB.
+        let extrinsic_overhead = 64 * 1024;
+        let block_overhead = 64 * 1024;
+        assert!(call_len + extrinsic_overhead + block_overhead <= BLOCK_SIZE_LIMIT);
+    }
+
+    #[test]
+    fn block_proposal_is_a_third_of_the_slot() {
+        let slot = Duration::from_millis(3000); // mainnet slot (fast-runtime uses 250 ms)
+        let build = slot.mul_f32(SlotProportion::new(BLOCK_PROPOSAL_SLOT_PORTION).get());
+        assert!(build >= Duration::from_millis(990) && build <= Duration::from_millis(1010));
+    }
 }
