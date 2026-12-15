@@ -361,13 +361,46 @@ FORBIDDEN_BOOT_PEER_IDS = (
 )
 
 
-# The mainnet boot nodes W6 runs (/dns4/<name>/tcp/30333/p2p/<peer id>, a fixed node key made on
-# that machine). Lee approved (Dec 14) listing them in the mainnet spec's bootNodes, so a node
-# finds peers without --bootnodes, and the name boot1.siltnetwork.org -> silt-observer. Empty
-# until the peer id arrives (W6 or Lee); while empty, every mainnet build and verify is refused
-# (GV-1). Once set, a mainnet params file must list exactly these, in this order. A DNS name, never an IP literal
-# (the spec is public). They change the raw spec, so its sha256 and the signed manifest.
-MAINNET_BOOT_NODES: list[str] = []
+# The mainnet boot nodes (/dns4/<name>/tcp/30333/p2p/<peer id>, each a fixed node key W6 made on
+# that machine), listed in the mainnet spec's bootNodes so a node finds peers without
+# --bootnodes (Lee, Dec 14). Two, in this fixed order:
+#   boot1.siltnetwork.org -> silt-observer (final: Lee approved, W6 made the key);
+#   boot2.siltnetwork.org -> the standby node, a non-validator host, so new nodes still find the
+#     network if the observer is down (Lee, Dec 14; peer id pending from W6).
+# Every mainnet build and verify is refused until both are real (no REPLACE placeholder; GV-1).
+# A mainnet params file must list exactly these, in this order. DNS names, never IP literals
+# (the spec is public); Lee adds the DNS records. They change the raw spec, so its sha256 and
+# the signed manifest: both must be final before the genesis file is signed.
+MAINNET_BOOT_NODES: list[str] = [
+    "/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv",
+    "REPLACE-WITH-/dns4/boot2.siltnetwork.org/tcp/30333/p2p/<PEER ID FROM W6>",
+]
+MAINNET_BOOT_HOSTS = ("boot1.siltnetwork.org", "boot2.siltnetwork.org")
+
+
+def mainnet_boot_node_problems(nodes: list[str] | None = None) -> list[str]:
+    """Why the approved mainnet boot node list cannot be used yet ([] when it can)."""
+    nodes = MAINNET_BOOT_NODES if nodes is None else nodes
+    if not nodes:
+        return ["MAINNET_BOOT_NODES is empty: put the approved mainnet boot nodes in genesis.py "
+                "before a mainnet build"]
+    left = [n for n in nodes if not isinstance(n, str) or n.startswith(PLACEHOLDER_PREFIX)]
+    if left:
+        return [f"MAINNET_BOOT_NODES still has a placeholder: {left}"]
+    out = []
+    hosts = tuple(n.split("/")[2] if n.count("/") > 2 else n for n in nodes)
+    if hosts != MAINNET_BOOT_HOSTS:
+        out.append(f"MAINNET_BOOT_NODES hosts are {list(hosts)}, not {list(MAINNET_BOOT_HOSTS)} in that order")
+    if not all(n.startswith("/dns4/") for n in nodes):
+        out.append("MAINNET_BOOT_NODES must be /dns4/ names")
+    try:
+        check_boot_nodes(list(nodes))
+    except GenesisError as e:
+        out.append(f"MAINNET_BOOT_NODES: {e}")
+    peers = [n.split("/p2p/")[-1] for n in nodes]
+    if len(set(peers)) != len(peers):
+        out.append("MAINNET_BOOT_NODES: two boot nodes share a peer id (one node key per host)")
+    return out
 # A libp2p peer id, base58btc: Ed25519 (identity multihash) "12D3KooW" + 44 characters, or a
 # sha256 multihash "Qm" + 44 characters (ML-DSA-65 node keys, if the post-quantum transport of
 # PQNET.md ships).
@@ -447,10 +480,10 @@ def check_params(params: dict, export: dict, export_sha256: str) -> None:
             raise GenesisError("mainnet params must list the boot nodes")
         if not all(b.startswith(("/dns/", "/dns4/", "/dns6/")) for b in params["boot_nodes"]):
             raise GenesisError("mainnet boot nodes must be DNS names, not IP addresses (the spec is public)")
-        # GV-1 (W7): an empty approved list refuses the build; it never waives the check.
-        if not MAINNET_BOOT_NODES:
-            raise GenesisError("MAINNET_BOOT_NODES is empty: put the approved mainnet boot nodes in "
-                               "genesis.py before a mainnet build")
+        # GV-1 (W7): an empty or unfinished approved list refuses the build; it never waives the check.
+        problems = mainnet_boot_node_problems()
+        if problems:
+            raise GenesisError("; ".join(problems))
         if params["boot_nodes"] != MAINNET_BOOT_NODES:
             raise GenesisError("mainnet boot_nodes must be exactly the approved MAINNET_BOOT_NODES")
 

@@ -391,8 +391,7 @@ class Genesis(unittest.TestCase):
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
         seats = {f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800}
         boot = ["/dns4/boot.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"]
-        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", gen.MAINNET_BOOT_NODES)
-        gen.MAINNET_BOOT_NODES = boot
+        use_boot_list(self, boot)
         base = params_for(self.e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
                           sudo={"multisig": {"threshold": 2, "signatories": stewards}}, seats=seats,
                           boot_nodes=boot, drand_round=gen.drand_round_now() - 100)
@@ -589,6 +588,16 @@ class VerifyStateDiff(unittest.TestCase):
 # real multiaddrs replace these in genesis.MAINNET_BOOT_NODES and the mainnet params by Dec 17.
 BOOT_A = "/dns4/boot-a.example.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
 BOOT_B = "/dns4/boot-b.example.org/tcp/30333/p2p/12D3KooWPueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+BOOT1 = "/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv"
+
+
+def use_boot_list(tc: unittest.TestCase, nodes: list[str]) -> None:
+    """Stand in `nodes` as the approved mainnet boot nodes (and their hosts) for one test."""
+    import verify_v2
+    for mod, name in ((gen, "MAINNET_BOOT_NODES"), (verify_v2, "MAINNET_BOOT_NODES"), (gen, "MAINNET_BOOT_HOSTS")):
+        tc.addCleanup(setattr, mod, name, getattr(mod, name))
+    gen.MAINNET_BOOT_NODES = verify_v2.MAINNET_BOOT_NODES = list(nodes)
+    gen.MAINNET_BOOT_HOSTS = tuple(n.split("/")[2] for n in nodes)
 
 # Rust storage value types per approved-value type.
 RUST_TYPES = {"u8": {"u8"}, "u16": {"u16"}, "u32": {"u32"}, "u64": {"u64"}, "u128": {"u128", "TaoBalance"},
@@ -752,10 +761,7 @@ class GenesisValues(unittest.TestCase):
 
     def test_mainnet_boot_nodes_must_be_the_approved_list(self):
         import verify_v2
-        real = gen.MAINNET_BOOT_NODES
-        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", real)
-        self.addCleanup(setattr, verify_v2, "MAINNET_BOOT_NODES", verify_v2.MAINNET_BOOT_NODES)
-        gen.MAINNET_BOOT_NODES = verify_v2.MAINNET_BOOT_NODES = [BOOT_A, BOOT_B]
+        use_boot_list(self, [BOOT_A, BOOT_B])
         e = run_export(mainnet_like())
         sha = sha256_hex(canonical_json(e))
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
@@ -789,8 +795,7 @@ class GenesisValues(unittest.TestCase):
                           seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
                           boot_nodes=[BOOT_A], drand_round=gen.drand_round_now() - 100)
         base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
-        self.addCleanup(setattr, gen, "MAINNET_BOOT_NODES", gen.MAINNET_BOOT_NODES)
-        gen.MAINNET_BOOT_NODES = [BOOT_A]
+        use_boot_list(self, [BOOT_A])
         gen.check_params(base, e, sha)
         ip = "/ip4/203.0.113.9/tcp/30333/p2p/" + BOOT_A.split("/p2p/")[1]
         with self.assertRaisesRegex(gen.GenesisError, "DNS names"):
@@ -800,8 +805,7 @@ class GenesisValues(unittest.TestCase):
         # GV-1 (W7): until the approved boot nodes are in genesis.py, no mainnet build or verify
         # passes, whatever DNS boot node the params name. Rehearsals and testnet are not affected.
         import verify_v2
-        self.assertEqual(gen.MAINNET_BOOT_NODES, [])  # the peer id is not in yet (Lee, Dec 14)
-        self.assertEqual(verify_v2.MAINNET_BOOT_NODES, [])
+        use_boot_list(self, [])
         e = run_export(mainnet_like())
         sha = sha256_hex(canonical_json(e))
         stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
@@ -816,15 +820,69 @@ class GenesisValues(unittest.TestCase):
         spec = {"telemetryEndpoints": None, "protocolId": "t", "bootNodes": [BOOT_A]}
         params = {"protocol_id": "t", "network": "mainnet", "boot_nodes": [BOOT_A]}
         self.assertEqual(verify_v2.spec_fields_problems(spec, params),
-                         ["MAINNET_BOOT_NODES is empty: no approved mainnet boot nodes to check against"])
+                         ["MAINNET_BOOT_NODES is empty: put the approved mainnet boot nodes in genesis.py "
+                          "before a mainnet build"])
         self.assertEqual(verify_v2.spec_fields_problems(spec, params | {"network": "rehearsal"}), [])
+
+    def test_two_mainnet_boot_nodes_boot1_final_boot2_pending(self):
+        # Lee, Dec 14: boot1 -> silt-observer (final), boot2 -> the standby node (a non-validator
+        # host; peer id pending from W6). Fixed order, both /dns4/, and no mainnet build or verify
+        # passes until both are real.
+        import json
+        import verify_v2
+        self.assertEqual(gen.MAINNET_BOOT_HOSTS, ("boot1.siltnetwork.org", "boot2.siltnetwork.org"))
+        self.assertEqual(gen.MAINNET_BOOT_NODES[0], BOOT1)
+        self.assertTrue(gen.MAINNET_BOOT_NODES[1].startswith(gen.PLACEHOLDER_PREFIX))
+        self.assertIn("boot2.siltnetwork.org", gen.MAINNET_BOOT_NODES[1])
+        self.assertEqual(verify_v2.MAINNET_BOOT_NODES, gen.MAINNET_BOOT_NODES)
+        # The params template holds the same list (boot2 still a placeholder).
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
+        with open(path) as f:
+            self.assertEqual(json.load(f)["boot_nodes"], gen.MAINNET_BOOT_NODES)
+        # Today: refused (boot2 is a placeholder), by the build and by verify.
+        problems = gen.mainnet_boot_node_problems()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("placeholder", problems[0])
+        e = run_export(mainnet_like())
+        sha = sha256_hex(canonical_json(e))
+        stewards = [ss58_encode(acct(i)) for i in (11, 12, 13)]
+        base = params_for(e, network="mainnet", id="silt-mainnet-v2", runtime_code_sha256="00" * 32,
+                          sudo={"multisig": {"threshold": 2, "signatories": stewards}},
+                          seats={f: 1 for f in gen.SEAT_PARAM_FIELDS} | {"epochLength": 4_800},
+                          boot_nodes=[BOOT1], drand_round=gen.drand_round_now() - 100)
+        base["expect"] |= {"block_hash": e["source"]["block_hash"], "export_sha256": sha}
+        with self.assertRaisesRegex(gen.GenesisError, "still has a placeholder"):
+            gen.check_params(base, e, sha)
+        spec = {"telemetryEndpoints": None, "protocolId": "t", "bootNodes": [BOOT1]}
+        vparams = {"protocol_id": "t", "network": "mainnet", "boot_nodes": [BOOT1]}
+        self.assertTrue(any("placeholder" in x for x in verify_v2.spec_fields_problems(spec, vparams)))
+        # With a real boot2 peer id: the exact pair, in order, builds and verifies.
+        boot2 = "/dns4/boot2.siltnetwork.org/tcp/30333/p2p/12D3KooWSueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+        for mod in (gen, verify_v2):
+            self.addCleanup(setattr, mod, "MAINNET_BOOT_NODES", mod.MAINNET_BOOT_NODES)
+            mod.MAINNET_BOOT_NODES = [BOOT1, boot2]
+        self.assertEqual(gen.mainnet_boot_node_problems(), [])
+        gen.check_params(base | {"boot_nodes": [BOOT1, boot2]}, e, sha)
+        good = spec | {"bootNodes": [BOOT1, boot2]}
+        self.assertEqual(verify_v2.spec_fields_problems(good, vparams | {"boot_nodes": [BOOT1, boot2]}), [])
+        for nodes in ([boot2, BOOT1], [BOOT1], [BOOT1, boot2, BOOT_A]):
+            with self.subTest(nodes), self.assertRaisesRegex(gen.GenesisError, "MAINNET_BOOT_NODES"):
+                gen.check_params(base | {"boot_nodes": nodes}, e, sha)
+        # A wrong approved list is refused too: order, host, IP, a shared peer id.
+        for nodes, why in (([boot2, BOOT1], "in that order"),
+                           ([BOOT1, boot2.replace("boot2.", "boot3.")], "in that order"),
+                           ([BOOT1, boot2.replace("/dns4/", "/dns/")], "/dns4/"),
+                           ([BOOT1, boot2.split("/p2p/")[0] + "/p2p/" + BOOT1.split("/p2p/")[1]], "share a peer id")):
+            with self.subTest(why):
+                self.assertTrue(any(why in x for x in gen.mainnet_boot_node_problems(nodes)))
 
     def test_mainnet_template_boot_nodes_are_a_placeholder(self):
         import json
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
         with open(path) as f:
             m = json.load(f)
-        self.assertTrue(all(b.startswith(gen.PLACEHOLDER_PREFIX) for b in m["boot_nodes"]))
+        # boot1 is final; boot2 stays a placeholder until W6 sends its peer id (Lee, Dec 14).
+        self.assertEqual([b.startswith(gen.PLACEHOLDER_PREFIX) for b in m["boot_nodes"]], [False, True])
 
 
 class ProposedValues(unittest.TestCase):

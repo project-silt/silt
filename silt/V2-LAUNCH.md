@@ -139,13 +139,19 @@ from the Caddy container being recreated during deploys. That is fixed:
 
 ## Boot nodes and genesis values (Lee, Dec 14)
 
-- **Boot nodes in the spec.** The mainnet raw spec's `bootNodes` lists W6's boot node(s), so a
-  node finds peers without `--bootnodes`. The address is a DNS name, never an IP:
-  `/dns4/boot1.siltnetwork.org/tcp/30333/p2p/<peer id>` (placeholder until Lee confirms the
-  real address and peer id). It goes in `params.boot_nodes` and `genesis.MAINNET_BOOT_NODES`;
-  `genesis.py` refuses a mainnet params file whose list differs, is empty or uses an IP, and
-  `verify_v2.py` checks the spec lists exactly these. The list is part of the raw spec, so it
-  changes `raw_spec_sha256`: it is fixed before the genesis is built and signed.
+- **Boot nodes in the spec.** The mainnet raw spec's `bootNodes` lists two boot nodes, in this
+  order, so a node finds peers without `--bootnodes`. Both are DNS names, never IPs; Lee adds
+  the DNS records.
+  1. `/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv`,
+     on silt-observer: **final** (Lee approved; W6 made the node key on that machine).
+  2. `/dns4/boot2.siltnetwork.org/tcp/30333/p2p/<peer id>`, on the standby node, a
+     non-validator host, so new nodes still find the network if the observer is down:
+     **peer id pending** (W6 makes the key there).
+  The list is `genesis.MAINNET_BOOT_NODES` and `params.boot_nodes`. `genesis.py` refuses a
+  mainnet build, and `verify_v2.py` a mainnet check, while the list is empty, holds a `REPLACE-`
+  placeholder, has other hosts or another order, or the params differ from it. The list is part
+  of the raw spec, so it changes `raw_spec_sha256`: both names and peer ids must be final before
+  the genesis is built and signed.
 - **StakeThreshold = 10 alpha** (`genesis.APPROVED_GENESIS_VALUES`), written at genesis and
   checked by `verify_v2.py`.
 - **Drand anchor.** `params.drand_round` is one recent quicknet round, picked once when the

@@ -27,6 +27,7 @@ from genesis import (  # noqa: E402
     CHILL_THRESHOLD_KEY,
     CHILL_THRESHOLD_PERCENT,
     MAINNET_BOOT_NODES,
+    mainnet_boot_node_problems,
     PREDECESSOR_KEY,
     SUBNET_REGISTRATION_START_KEY,
     GenesisError,
@@ -71,8 +72,9 @@ def spec_fields_problems(spec: dict, params: dict) -> list[str]:
         out.append(f"bootNodes are {spec.get('bootNodes')!r}, not the params' {params.get('boot_nodes')!r}")
     if params.get("network") == "mainnet":
         # GV-1 (W7): an empty approved list fails the check; it never waives it.
-        if not MAINNET_BOOT_NODES:
-            out.append("MAINNET_BOOT_NODES is empty: no approved mainnet boot nodes to check against")
+        problems = mainnet_boot_node_problems(MAINNET_BOOT_NODES)
+        if problems:
+            out += problems
         elif spec.get("bootNodes") != MAINNET_BOOT_NODES:
             out.append("bootNodes are not the approved MAINNET_BOOT_NODES")
     return out
