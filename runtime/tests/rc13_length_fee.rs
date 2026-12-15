@@ -6,7 +6,7 @@ use codec::Encode;
 use frame_support::dispatch::GetDispatchInfo;
 use frame_support::weights::{Weight, WeightToFee};
 use node_subtensor_runtime::{BuildStorage, Runtime, RuntimeCall, RuntimeGenesisConfig, System, TransactionPayment};
-use subtensor_runtime_common::{AccountId, TaoBalance};
+use subtensor_runtime_common::{AccountId, TaoBalance, Token};
 use subtensor_transaction_fee::{LinearLengthToFee, TieredLengthToFee};
 
 const SILT: u64 = 1_000_000_000;
