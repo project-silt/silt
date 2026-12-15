@@ -54,7 +54,9 @@ impl onchain::Config for OnChainSeqPhragmen {
     type System = Runtime;
     type Solver = SequentialPhragmen<AccountId, Perbill>;
     type DataProvider = Staking;
-    type WeightInfo = frame_election_provider_support::weights::SubstrateWeight<Runtime>;
+    // rc14 (G2.3): the solver's weight is declared by [`SiltElection`] (winners x votes), so
+    // the onchain helper declares none of its own.
+    type WeightInfo = election_weight::DeclaredBySiltElection;
     type Bounds = ElectionBoundsOnChain;
     type MaxBackersPerWinner = MaxElectingVoters;
     type MaxWinnersPerPage = MaxValidatorSet;
@@ -242,6 +244,78 @@ impl pallet_bags_list::Config<VoterBagsListInstance> for Runtime {
     type Score = sp_npos_elections::VoteWeight;
 }
 
+// ---------------------------------------------------------------- election weight (rc14, G2.3)
+
+/// rc14 (G2.3, review): what the election really costs, declared as mandatory weight in the
+/// block that runs it. Reference machine: DigitalOcean x86, 1.5 CPU (W26, Dec 15), reads and
+/// writes at the runtime's `RocksDbWeight`.
+pub mod election_weight {
+    use super::*;
+    use pallet_staking::WeightInfo as _;
+
+    /// Sequential Phragmén: time grows with winners x votes (one pass over every vote for
+    /// each winner). PROVISIONAL, not measured on x86: W20's M5 wasmtime run (870 ms for 100
+    /// winners x 160,000 votes, 54 ns) x 2, until W26's x86 sweep.
+    pub const SOLVER_BASE_PS: u64 = 0;
+    pub const SOLVER_PS_PER_WINNER_VOTE: u64 = 108_000;
+    /// Staking's voter snapshot: the slowest measured point, 525 ms for 1,000 validators and
+    /// 1,000 nominators, so 262.5 us a voter; reads 202 + 5 a validator + 4 a nominator.
+    pub const SNAPSHOT_PS_PER_VOTER: u64 = 262_500_000;
+    /// Staking's target snapshot: the slowest measured point, 75.5 ms for 1,000 targets.
+    pub const TARGETS_PS_PER_TARGET: u64 = 75_500_000;
+
+    fn db() -> frame_support::weights::RuntimeDbWeight {
+        <Runtime as frame_system::Config>::DbWeight::get()
+    }
+
+    /// The solver: `winners` rounds over `votes` votes.
+    pub fn solver(winners: u32, votes: u32) -> Weight {
+        let per = SOLVER_PS_PER_WINNER_VOTE.saturating_mul(<u64 as From<u32>>::from(winners)).saturating_mul(<u64 as From<u32>>::from(votes));
+        Weight::from_parts(SOLVER_BASE_PS.saturating_add(per), 0)
+    }
+
+    /// The voter snapshot as measured.
+    pub fn voter_snapshot(validators: u32, nominators: u32) -> Weight {
+        let (v, n) = (<u64 as From<u32>>::from(validators), <u64 as From<u32>>::from(nominators));
+        Weight::from_parts(SNAPSHOT_PS_PER_VOTER.saturating_mul(v.saturating_add(n)), 0)
+            .saturating_add(db().reads(202u64.saturating_add(5u64.saturating_mul(v)).saturating_add(4u64.saturating_mul(n))))
+    }
+
+    /// The target snapshot as measured, plus one session-key read per target (G2.2).
+    pub fn target_snapshot(targets: u32) -> Weight {
+        let t = <u64 as From<u32>>::from(targets);
+        Weight::from_parts(TARGETS_PS_PER_TARGET.saturating_mul(t), 0)
+            .saturating_add(db().reads(2u64.saturating_add(t)))
+            .saturating_add(db().reads(t))
+    }
+
+    /// What [`SiltElection`] adds to what staking already declared for its two snapshots
+    /// (staking keeps its upstream weights, which are lower than measured here).
+    pub fn snapshots_beyond_staking(targets: u32, validators: u32, nominators: u32) -> Weight {
+        type Staking = <Runtime as pallet_staking::Config>::WeightInfo;
+        let measured = voter_snapshot(validators, nominators).saturating_add(target_snapshot(targets));
+        let declared = Staking::get_npos_voters(validators, nominators).saturating_add(Staking::get_npos_targets(targets));
+        Weight::from_parts(measured.ref_time().saturating_sub(declared.ref_time()), 0)
+    }
+
+    /// The guaranteed seat's readiness check: GuaranteedValidator, Validators, NextKeys,
+    /// Bonded and Ledger.
+    pub fn guarantee_check() -> Weight {
+        db().reads(5)
+    }
+
+    /// For the onchain helper: it declares nothing; [`SiltElection`] declares the solver.
+    pub struct DeclaredBySiltElection;
+    impl frame_election_provider_support::WeightInfo for DeclaredBySiltElection {
+        fn phragmen(_v: u32, _t: u32, _d: u32) -> Weight {
+            Weight::zero()
+        }
+        fn phragmms(_v: u32, _t: u32, _d: u32) -> Weight {
+            Weight::zero()
+        }
+    }
+}
+
 // ---------------------------------------------------------------- the election (review P-1)
 
 /// A voter that exists only inside [`SiltElection`]. No key can sign for this account: it
@@ -288,11 +362,20 @@ impl ElectionProvider for SiltElection {
         let bounds = ElectionBoundsOnChain::get();
         let err = onchain::Error::DataProvider;
         let mut targets = Staking::electable_targets(bounds.targets, page).map_err(err)?;
+        let snapshot_targets = targets.len() as u32;
+        // G2.2: one session-key read per candidate (declared in `target_snapshot`).
         targets.retain(has_session_keys);
         // Keep only votes for the targets: one session-key read per candidate, none per vote.
         // The result is unchanged, since Phragmén ignores votes outside the targets anyway.
         let electable: alloc::collections::BTreeSet<&AccountId> = targets.iter().collect();
         let mut voters = Staking::electing_voters(bounds.voters, page).map_err(err)?;
+        // Staking counts a validator's own vote as a validator voter, the rest as nominators.
+        let validators = voters.iter().filter(|(who, _, votes)| votes.len() == 1 && votes[0] == *who).count() as u32;
+        let nominators = (voters.len() as u32).saturating_sub(validators);
+        let mandatory = |w: Weight| {
+            System::register_extra_weight_unchecked(w, frame_support::dispatch::DispatchClass::Mandatory)
+        };
+        mandatory(election_weight::snapshots_beyond_staking(snapshot_targets, validators, nominators));
         for (_, _, votes) in voters.iter_mut() {
             votes.retain(|t| electable.contains(t));
         }
@@ -300,6 +383,7 @@ impl ElectionProvider for SiltElection {
         let desired = Staking::desired_targets().map_err(err)?;
         let guarantee = pallet_silt_seats::GuaranteedValidator::<Runtime>::get();
         let phantom = AccountId::new(GUARANTEE_VOTER);
+        mandatory(election_weight::guarantee_check());
         if let Some(stash) = &guarantee {
             if !guaranteed_seat_ready(stash) {
                 log::warn!(target: "runtime::npos", "guaranteed validator not ready: keeping the previous set");
@@ -309,6 +393,9 @@ impl ElectionProvider for SiltElection {
             let vote = sp_runtime::BoundedVec::truncate_from(alloc::vec![stash.clone()]);
             voters.push((phantom.clone(), all, vote));
         }
+        // G2.3: winners x votes. Phragmén runs one round per winner, at most one per target.
+        let votes = voters.iter().map(|(_, _, v)| v.len() as u32).fold(0u32, u32::saturating_add);
+        mandatory(election_weight::solver(desired.min(targets.len() as u32), votes));
         let mut supports = PlainElection::instant_elect(voters, targets, desired)?;
         for (_, support) in supports.0.iter_mut() {
             if let Some(i) = support.voters.iter().position(|(v, _)| *v == phantom) {

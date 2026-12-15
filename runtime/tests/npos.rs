@@ -1503,3 +1503,47 @@ fn rc13_election_reads_scale_with_candidates_not_votes() {
     assert_eq!(targets_read, 3, "the targets' session keys are read");
     assert_eq!(read, 0, "{read} of 150 off-target votes read a session key");
 }
+
+// rc14 (G2.3, review): the election declares at least what it was measured to cost on the
+// reference machine (DigitalOcean x86, 1.5 CPU; W26, Dec 15): 262.5 us a voter and 75.5 us a
+// target for staking's snapshots, and sequential Phragmén's winners x votes.
+const MEASURED_PS_PER_VOTER: u64 = 262_500_000;
+const MEASURED_PS_PER_TARGET: u64 = 75_500_000;
+const MEASURED_PS_PER_WINNER_VOTE: u64 = 54_000;
+
+fn mandatory_ref_time() -> u64 {
+    System::block_weight().get(frame_support::dispatch::DispatchClass::Mandatory).ref_time()
+}
+
+/// The mandatory weight one election (with `count` seats) declares.
+fn declared_election(count: u32) -> u64 {
+    pallet_staking::ValidatorCount::<Runtime>::put(count);
+    let before = mandatory_ref_time();
+    assert!(npos::SiltElection::elect(0).is_ok());
+    mandatory_ref_time() - before
+}
+
+#[test]
+fn rc14_the_election_declares_its_measured_cost_winners_times_votes() {
+    ext().execute_with(|| {
+        run_to(1);
+        let c: Vec<_> = (0..20).map(|i| candidate(&format!("//W{i}"), 2_000, true)).collect();
+        // 100 nominators with 16 votes each (staking's most).
+        nominators("Wn", 100, 300, &c[..16]);
+        // Alice and the 20 candidates vote for themselves; the guaranteed seat adds one vote.
+        let (voters, targets, votes) = (121u64, 21u64, 21 + 100 * 16 + 1u64);
+        for count in [1u64, 10, 20] {
+            let declared = declared_election(count as u32);
+            let floor = MEASURED_PS_PER_VOTER * voters
+                + MEASURED_PS_PER_TARGET * targets
+                + MEASURED_PS_PER_WINNER_VOTE * count * votes;
+            assert!(declared >= floor, "{count} seats: declared {declared} ps, measured {floor} ps");
+        }
+        // The solver's part grows with the number of winners.
+        let (one, twenty) = (declared_election(1), declared_election(20));
+        assert!(
+            twenty.saturating_sub(one) >= MEASURED_PS_PER_WINNER_VOTE * 19 * votes,
+            "20 winners declare {twenty} ps, 1 winner {one} ps"
+        );
+    });
+}
