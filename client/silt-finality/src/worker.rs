@@ -403,9 +403,7 @@ where
         let (voting, watermark_wait, watermark_round) = plan_voting(voting, set_id, journal_round, |signer: &Arc<Signer>| {
             crate::watermark::vote_floor(&signer.key_hash(), set_id)
         });
-        let last_round = completed_round
-            .max(journal_round.saturating_sub(2))
-            .max(watermark_round);
+        let last_round = start_after(completed_round, journal_round, watermark_round);
         // Hand the voter the stored votes of its starting round when it is the completed one.
         let (last_votes, last_base) = match completed {
             Some(c) if c.round == last_round => (c.votes, c.base),
@@ -722,6 +720,13 @@ where
 /// in this set. A node syncing through older sets cannot verify the current set's commits,
 /// so the behind gate does not stop it; the key's own watermark (local, and not spoofable by
 /// peers) keeps it from signing in a set it has left.
+/// The round a (re)started voter treats as completed: it starts in the next one. The round
+/// this process saw complete, re-entering the two rounds before the journal's last one, and
+/// never at or below the key's vote floor (`plan_voting`'s round; FIN-1).
+pub fn start_after(completed_round: u64, journal_round: u64, watermark_round: u64) -> u64 {
+    completed_round.max(journal_round.saturating_sub(2)).max(watermark_round)
+}
+
 pub fn plan_voting<K>(
     seats: Vec<(SeatId, K)>,
     set_id: sp_silt_consensus::SetId,
@@ -739,9 +744,13 @@ pub fn plan_voting<K>(
                 true
             }
             VoteFloor::Round(r) => {
-                if r > journal_round {
-                    round = round.max(r);
-                }
+                // FIN-1: the key can vote in no round at or below its floor (watermark.rs
+                // `allow_vote`), so the voter always starts above it, whatever the journal
+                // holds. This read used to drop a floor at or below `journal_round`, assuming
+                // the key had voted there; a first-use floor never was, and a restart before
+                // the set's first completed round then re-entered round `floor` for ever.
+                let _ = journal_round;
+                round = round.max(r);
                 true
             }
             VoteFloor::LaterSet => {
