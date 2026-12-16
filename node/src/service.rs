@@ -35,13 +35,17 @@ const FINALITY_OUT_PEERS: u32 = 15;
 /// the rest of the slot for import and gossip on other nodes.
 const BLOCK_PROPOSAL_SLOT_PORTION: f32 = 1.0 / 3.0;
 
-/// Silt (G1): largest block this node builds, 3 MiB (Lee's decision). Builder-only: import
-/// still accepts anything up to the runtime's `BlockLength` (10 MiB).
+/// Silt (G1): largest block this node builds, 3 MiB of normal transactions plus 64 KiB for the
+/// header and inherents (3,211,264 bytes). Builder-only: import still accepts anything up to the
+/// runtime's `BlockLength`.
 ///
-/// Must stay above the steward runtime-upgrade extrinsic (multisig -> sudo -> `set_code`,
-/// 2,309,238-2,310,375 bytes for the rc13 wasm). The builder skips any extrinsic that does not
-/// fit, so a cap below that size would make runtime upgrades impossible.
-const BLOCK_SIZE_LIMIT: usize = 3 * 1024 * 1024;
+/// The builder skips any extrinsic that does not fit, so the cap must stay above:
+/// - the largest extrinsic the runtime accepts into the pool (normal-class max length, 3 MiB
+///   from rc14). A valid transaction larger than the cap would never be included and would sit
+///   in the pool forever, holding its account's later nonces;
+/// - the steward runtime-upgrade extrinsic (multisig -> sudo -> `set_code`, 2,309,238-2,310,375
+///   bytes for the rc13 wasm), or runtime upgrades would be impossible.
+const BLOCK_SIZE_LIMIT: usize = 3 * 1024 * 1024 + 64 * 1024;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::{sync::Arc, time::Duration};
 use stp_shield::ShieldKeystorePtr;
@@ -801,6 +805,50 @@ mod g1_tests {
         let extrinsic_overhead = 64 * 1024;
         let block_overhead = 64 * 1024;
         assert!(call_len + extrinsic_overhead + block_overhead <= BLOCK_SIZE_LIMIT);
+    }
+
+    /// Size the builder counts for a block with 2 inherents and one `ext_len`-byte extrinsic:
+    /// header plus the encoded extrinsics vector, as `BlockBuilder::estimate_block_size` does.
+    fn estimated_block_size(ext_len: usize) -> usize {
+        use sp_runtime::{
+            generic::{Digest, DigestItem},
+            traits::Header as _,
+            OpaqueExtrinsic,
+        };
+        // An extrinsic whose full encoding (compact length prefix included) is `len` bytes.
+        let opaque = |len: usize| {
+            let prefix = (1..=5)
+                .find(|k| codec::Compact((len - k) as u32).encode().len() == *k)
+                .expect("a compact prefix length fits");
+            let mut encoded = codec::Compact((len - prefix) as u32).encode();
+            encoded.extend(vec![0u8; len - prefix]);
+            let xt = OpaqueExtrinsic::from_bytes(&encoded).expect("valid opaque extrinsic");
+            assert_eq!(xt.encode().len(), len);
+            xt
+        };
+        // Generous header: worst block number and a 4 KiB pre-runtime digest (the slot claim is
+        // a few bytes; the seal is added after the size check).
+        let header = node_subtensor_runtime::Header::new(
+            u32::MAX,
+            Default::default(),
+            Default::default(),
+            Default::default(),
+            Digest { logs: vec![DigestItem::PreRuntime(*b"silt", vec![0u8; 4096])] },
+        );
+        // 2 inherents, 4 KiB each (a real empty block, header included, is ~1.2 KB).
+        let extrinsics = vec![opaque(4096), opaque(4096), opaque(ext_len)];
+        header.encoded_size() + extrinsics.encoded_size()
+    }
+
+    /// Any transaction the rc14 runtime accepts (normal max length 3 MiB) fits in a block with a
+    /// header and 2 inherents, so the builder can always include it.
+    #[test]
+    fn block_size_limit_fits_the_largest_normal_extrinsic() {
+        let size = estimated_block_size(3_145_000);
+        assert!(size <= BLOCK_SIZE_LIMIT, "{size} > cap {BLOCK_SIZE_LIMIT}");
+        let size = estimated_block_size(3 * 1024 * 1024);
+        assert!(size <= BLOCK_SIZE_LIMIT, "{size} > cap {BLOCK_SIZE_LIMIT}");
+        assert_eq!(BLOCK_SIZE_LIMIT, 3_211_264);
     }
 
     #[test]
