@@ -57,6 +57,8 @@ parameter_types! {
     pub static RecentSessions: Option<u32> = None;
     /// Session-driven mode in tests: off unless a test sets it.
     pub static SessionMode: bool = false;
+    /// The certificate bound: the pallet's ceiling unless a test lowers it.
+    pub static MaxSigners: u32 = crate::MAX_COMMITTEE;
 }
 
 parameter_types! {
@@ -114,6 +116,7 @@ impl pallet_silt_seats::Config for Test {
     type OnValidatorKey = ();
     type StallRecovery = AutoStall;
     type RecentProducerSessions = RecentSessions;
+    type MaxFinalitySigners = MaxSigners;
     type WeightInfo = ();
 }
 

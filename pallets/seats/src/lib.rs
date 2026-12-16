@@ -189,6 +189,12 @@ pub mod pallet {
         /// session's validators. `None`: the plain draw from every eligible seat.
         #[pallet::constant]
         type RecentProducerSessions: Get<Option<u32>>;
+        /// The most precommits a finality certificate may carry: the largest committee the
+        /// runtime can draw. `note_finality` refuses a longer certificate before any
+        /// signature is checked, and genesis refuses more initial seats. At most
+        /// [`MAX_COMMITTEE`].
+        #[pallet::constant]
+        type MaxFinalitySigners: Get<u32>;
         type WeightInfo: WeightInfo;
     }
 
@@ -621,6 +627,8 @@ pub mod pallet {
         ProofTooOld,
         /// A public dev seat key (anyone can recompute its seed) on a real chain (R-M3).
         DevKey,
+        /// The certificate has more precommits than `MaxFinalitySigners`.
+        CertTooManyPrecommits,
     }
 
     // ---------------------------------------------------------------- hooks
@@ -1091,6 +1099,10 @@ impl<T: Config> Pallet<T> {
         if T::Currency::balance(&pot).is_zero() {
             let _ = T::Currency::mint_into(&pot, ed);
         }
+        assert!(
+            cfg.initial_seats.len() <= T::MaxFinalitySigners::get() as usize,
+            "silt seats: more initial seats than MaxFinalitySigners"
+        );
         for s in &cfg.initial_seats {
             let key = ConsensusKey::mldsa65_from_slice(&s.key).expect("seat key must be 1,952 bytes");
             assert!(!KeyOwner::<T>::contains_key(key.key_hash()), "duplicate genesis seat key");

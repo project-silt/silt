@@ -464,8 +464,18 @@ impl pallet_silt_seats::Config for Runtime {
     type OnValidatorKey = npos::SetSessionKeys;
     type StallRecovery = StallRecovery;
     type RecentProducerSessions = RecentProducerSessions;
+    type MaxFinalitySigners = MaxFinalitySigners;
     type WeightInfo = pallet_silt_seats::weights::SubstrateWeight<Runtime>;
 }
+
+parameter_types! {
+    /// The most precommits a finality certificate may carry. Each session's committee is
+    /// drawn from the seats of the session's validators (pallet-seats `session.rs`), which
+    /// are staking's elected set, at most `MaxValidatorSet`; the guaranteed validator wins
+    /// one of those seats, it is not added. Genesis refuses more initial seats.
+    pub const MaxFinalitySigners: u32 = npos::MaxValidatorSet::get();
+}
+const _: () = assert!(MaxFinalitySigners::get() <= pallet_silt_seats::MAX_COMMITTEE);
 
 parameter_types! {
     /// W7 SR-4: each session's committee comes only from validators that produced a block in

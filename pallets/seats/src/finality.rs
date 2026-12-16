@@ -7,6 +7,11 @@ use sp_silt_consensus::CertError;
 impl<T: Config> Pallet<T> {
     /// Check a certificate against chain state. Returns the counted signers.
     pub fn check_certificate(cert: &FinalityCertificate) -> Result<Vec<SeatId>, Error<T>> {
+        // Before any other work: no committee the runtime draws is larger.
+        ensure!(
+            cert.precommits.len() <= T::MaxFinalitySigners::get() as usize,
+            Error::<T>::CertTooManyPrecommits
+        );
         let current = CurrentSetId::<T>::get();
         let set_ok = cert.set_id == current
             || PendingChange::<T>::get()

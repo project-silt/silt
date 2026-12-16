@@ -270,8 +270,10 @@ pub mod pallet {
         ///   2. PendingKey  ← NextKey
         ///   3. NextKey     ← next-next author's key  (user-facing)
         ///   4. AuthorKeys[current] ← announced key
+        ///
+        /// Mandatory, as every inherent: it is never dropped from a full block.
         #[pallet::call_index(0)]
-        #[pallet::weight(T::WeightInfo::announce_next_key())]
+        #[pallet::weight((T::WeightInfo::announce_next_key(), DispatchClass::Mandatory))]
         pub fn announce_next_key(
             origin: OriginFor<T>,
             enc_key: Option<ShieldEncKey>,
@@ -475,6 +477,13 @@ pub mod pallet {
                     |e| log::debug!(target: LOG_TARGET, "Failed to get shielded enc key inherent data: {:?}", e),
                 )
                 .ok()??;
+            // A failing Mandatory inherent would make the block unbuildable: include it only
+            // when it will dispatch (an author, and a key of the right length or none).
+            T::FindAuthors::find_current_author()?;
+            if enc_key.as_ref().is_some_and(|k| k.len() != MLKEM768_ENC_KEY_LEN) {
+                log::warn!(target: LOG_TARGET, "shield key of the wrong length; announcing none");
+                return Some(Call::announce_next_key { enc_key: None });
+            }
             Some(Call::announce_next_key { enc_key })
         }
 

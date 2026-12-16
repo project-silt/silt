@@ -1,4 +1,5 @@
 use crate::{NORMAL_DISPATCH_BASE_PRIORITY, OPERATIONAL_DISPATCH_PRIORITY, Weight};
+use frame_support::weights::constants::WEIGHT_REF_TIME_PER_MILLIS;
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use frame_election_provider_support::private::sp_arithmetic::traits::SaturatedConversion;
 use frame_support::dispatch::{DispatchClass, DispatchInfo, GetDispatchInfo, Pays, PostDispatchInfo};
@@ -15,7 +16,8 @@ use sp_runtime::traits::{
     ValidateResult, Zero,
 };
 use sp_runtime::transaction_validity::{
-    TransactionPriority, TransactionSource, TransactionValidity, TransactionValidityError,
+    InvalidTransaction, TransactionPriority, TransactionSource, TransactionValidity,
+    TransactionValidityError,
 };
 use sp_std::vec::Vec;
 use subtensor_macros::freeze_struct;
@@ -54,6 +56,74 @@ pub trait FeeWeightDiscount<Call> {
 pub trait BlockCallLimits<Call> {
     fn validate_call_limits(call: &Call) -> Result<(), TransactionValidityError>;
     fn prepare_call_limits(call: &Call) -> Result<(), TransactionValidityError>;
+}
+
+/// Encoded length of one finality precommit: seat (4), target hash (32), target number (4)
+/// and the ML-DSA-65 signature (3,309).
+pub const MAX_PRECOMMIT_LEN: u32 = 4 + 32 + 4 + sp_silt_consensus::SIGNATURE_LEN as u32;
+/// One inherent extrinsic's envelope, at most: length prefix (5), version (1), call index (2),
+/// plus the certificate's fixed fields (8 + 8 + 32 + 4) and its list length prefix (5).
+const MAX_INHERENT_ENVELOPE_LEN: u32 = 5 + 1 + 2 + 52 + 5;
+/// The largest inherents a block can carry: the timestamp (compact u64, at most 9 bytes),
+/// the shield key announcement (`Some`, length prefix, ML-KEM-768 key) and a finality
+/// certificate with `MaxFinalitySigners` precommits.
+pub const MAX_INHERENTS_LEN: u32 = (MAX_INHERENT_ENVELOPE_LEN + 9)
+    + (MAX_INHERENT_ENVELOPE_LEN + 1 + 5 + stp_shield::MLKEM768_ENC_KEY_LEN as u32)
+    + (MAX_INHERENT_ENVELOPE_LEN + crate::MaxFinalitySigners::get() * MAX_PRECOMMIT_LEN);
+
+/// Block length kept free for the inherents in every block. `frame_system` counts the
+/// inherents in a block's length, but the pool checks a transaction's length on its own, so
+/// a transaction within a few KB of its class limit would pass the pool and never fit a
+/// block. Transactions must leave this much of their class limit free. It covers
+/// [`MAX_INHERENTS_LEN`] (168,844 bytes at 50 signers: 50 x 3,349 + 65 for the certificate,
+/// 74 for the timestamp, 1,255 for the shield key) plus 16 KiB; the build fails if
+/// `MaxFinalitySigners` grows past it.
+pub const INHERENT_LENGTH_RESERVE: u32 = 192 * 1024;
+const _: () = assert!(INHERENT_LENGTH_RESERVE >= MAX_INHERENTS_LEN + 16 * 1024);
+
+/// The lowest Mandatory weight an ordinary block has at the launch caps (hooks, base block,
+/// timestamp, shield key and a 50-signer finality certificate; no session change and no
+/// Null epoch): 869.4 ms measured (`runtime/tests/rc14_block_weight.rs`), rounded up.
+pub const MANDATORY_WEIGHT_FLOOR: u64 = 870 * WEIGHT_REF_TIME_PER_MILLIS;
+
+/// The most a Normal transaction may weigh, with its base extrinsic weight: the block
+/// weight less 1.25 times [`MANDATORY_WEIGHT_FLOOR`] (1,412.5 ms). `frame_system` admits a
+/// Normal transaction only while the whole block stays within its weight, but the pool
+/// checks the transaction on its own; a heavier one could pass the pool and fit no
+/// ordinary block.
+pub const NORMAL_TX_WEIGHT_CAP: u64 =
+    crate::MAXIMUM_BLOCK_WEIGHT.ref_time() - MANDATORY_WEIGHT_FLOOR / 4 * 5;
+const _: () = assert!(NORMAL_TX_WEIGHT_CAP >= 1_000 * WEIGHT_REF_TIME_PER_MILLIS);
+
+/// Refuse a transaction that no ordinary block can hold next to its inherents and hooks
+/// (ExhaustsResources):
+/// - a Normal or Operational one longer than its class's block length limit less
+///   [`INHERENT_LENGTH_RESERVE`];
+/// - a Normal one heavier than [`NORMAL_TX_WEIGHT_CAP`].
+///
+/// Mandatory (inherent) calls are not limited here.
+pub fn ensure_room_for_inherents<T: frame_system::Config>(
+    info: &DispatchInfo,
+    len: usize,
+) -> Result<(), TransactionValidityError> {
+    let max = match info.class {
+        DispatchClass::Mandatory => return Ok(()),
+        DispatchClass::Normal | DispatchClass::Operational => {
+            *T::BlockLength::get().max.get(info.class)
+        }
+    };
+    let limit = max.saturating_sub(INHERENT_LENGTH_RESERVE) as usize;
+    if len > limit {
+        return Err(InvalidTransaction::ExhaustsResources.into());
+    }
+    if info.class == DispatchClass::Normal {
+        let base = T::BlockWeights::get().get(DispatchClass::Normal).base_extrinsic;
+        let weight = info.total_weight().saturating_add(base).ref_time();
+        if weight > NORMAL_TX_WEIGHT_CAP {
+            return Err(InvalidTransaction::ExhaustsResources.into());
+        }
+    }
+    Ok(())
 }
 
 pub fn fee_dispatch_info(info: &DispatchInfo, discount: Weight) -> DispatchInfo {
@@ -296,6 +366,9 @@ where
         inherited_implication: &impl Implication,
         source: TransactionSource,
     ) -> ValidateResult<Self::Val, RuntimeCallOf<T>> {
+        // Leave room in the block for the inherents.
+        ensure_room_for_inherents::<T>(info, len)?;
+
         // The Operational priority is reserved for the sudo key. A call's dispatch class is
         // fixed per call and says nothing about whether the signer may use it, since most
         // Operational calls check their origin only at dispatch. Any other signer gets the
@@ -368,6 +441,8 @@ where
         info: &DispatchInfoOf<RuntimeCallOf<T>>,
         len: usize,
     ) -> Result<Self::Pre, TransactionValidityError> {
+        // Leave room in the block for the inherents (also checked in `validate`).
+        ensure_room_for_inherents::<T>(info, len)?;
         // FREE-1: counted here, before dispatch, so a call that fails still counts.
         if let Some(who) = Self::free_signer(origin, info) {
             crate::free_limits::prepare::<T>(who, info, len)?;
@@ -423,6 +498,7 @@ where
         info: &DispatchInfoOf<RuntimeCallOf<T>>,
         len: usize,
     ) -> TransactionValidity {
+        ensure_room_for_inherents::<T>(info, len)?;
         ChargeTransactionPayment::<T>::bare_validate(call, info, len)
     }
 
@@ -431,6 +507,7 @@ where
         info: &DispatchInfoOf<RuntimeCallOf<T>>,
         len: usize,
     ) -> Result<(), TransactionValidityError> {
+        ensure_room_for_inherents::<T>(info, len)?;
         ChargeTransactionPayment::<T>::bare_validate_and_prepare(call, info, len)
     }
 

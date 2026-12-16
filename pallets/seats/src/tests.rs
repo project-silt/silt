@@ -2559,3 +2559,42 @@ fn sr12_derived_set_never_goes_down_along_the_chain() {
         });
     }
 }
+
+// ------------------------------------------------------------------ certificate bound (rc14)
+
+#[test]
+fn rc14_a_certificate_at_the_signer_bound_is_accepted() {
+    ExtBuilder { seats: 51, committee: 51, ..Default::default() }.build().execute_with(|| {
+        MaxSigners::set(50);
+        start();
+        produce_range(S0 + 1, S0 + 5);
+        let signers: Vec<SeatId> = (0..50).collect();
+        assert_ok!(note(cert_for(0, 3, &signers)));
+        assert_eq!(LastNoted::<Test>::get().0, 3);
+    });
+}
+
+#[test]
+fn rc14_a_certificate_over_the_signer_bound_is_refused_before_any_signature_check() {
+    ExtBuilder { seats: 51, committee: 51, ..Default::default() }.build().execute_with(|| {
+        MaxSigners::set(50);
+        start();
+        produce_range(S0 + 1, S0 + 5);
+        // Valid signatures from 51 members: refused only for its length.
+        let signers: Vec<SeatId> = (0..51).collect();
+        assert_err!(note_open(cert_for(0, 3, &signers)), Error::<Test>::CertTooManyPrecommits);
+        // 51 garbage signatures: the same error, so no signature was checked first.
+        let mut c = cert_for(0, 3, &signers);
+        for p in c.precommits.iter_mut() {
+            p.signature = sp_silt_consensus::Signature([0; sp_silt_consensus::SIGNATURE_LEN]);
+        }
+        assert_err!(note_open(c), Error::<Test>::CertTooManyPrecommits);
+    });
+}
+
+#[test]
+#[should_panic(expected = "more initial seats than MaxFinalitySigners")]
+fn rc14_genesis_refuses_more_initial_seats_than_the_signer_bound() {
+    MaxSigners::set(3);
+    let _ = ExtBuilder { seats: 4, committee: 4, ..Default::default() }.build();
+}
