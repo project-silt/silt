@@ -86,42 +86,41 @@ const _: () = assert!(INHERENT_LENGTH_RESERVE >= MAX_INHERENTS_LEN + 16 * 1024);
 /// Null epoch): 869.4 ms measured (`runtime/tests/rc14_block_weight.rs`), rounded up.
 pub const MANDATORY_WEIGHT_FLOOR: u64 = 870 * WEIGHT_REF_TIME_PER_MILLIS;
 
-/// The most a Normal transaction may weigh, with its base extrinsic weight: the block
-/// weight less 1.25 times [`MANDATORY_WEIGHT_FLOOR`] (1,412.5 ms). `frame_system` admits a
-/// Normal transaction only while the whole block stays within its weight, but the pool
-/// checks the transaction on its own; a heavier one could pass the pool and fit no
-/// ordinary block.
+/// The most a Normal or Operational transaction may weigh, with its base extrinsic
+/// weight: the block weight less 1.25 times [`MANDATORY_WEIGHT_FLOOR`] (1,412.5 ms).
+/// `frame_system` admits a transaction only while the whole block stays within its weight,
+/// but the pool checks the transaction on its own; a heavier one could pass the pool and
+/// fit no ordinary block.
 pub const NORMAL_TX_WEIGHT_CAP: u64 =
     crate::MAXIMUM_BLOCK_WEIGHT.ref_time() - MANDATORY_WEIGHT_FLOOR / 4 * 5;
 const _: () = assert!(NORMAL_TX_WEIGHT_CAP >= 1_000 * WEIGHT_REF_TIME_PER_MILLIS);
 
 /// Refuse a transaction that no ordinary block can hold next to its inherents and hooks
-/// (ExhaustsResources):
-/// - a Normal or Operational one longer than its class's block length limit less
-///   [`INHERENT_LENGTH_RESERVE`];
-/// - a Normal one heavier than [`NORMAL_TX_WEIGHT_CAP`].
+/// (ExhaustsResources). Normal and Operational transactions get the same limits:
+/// - no longer than the Normal block length limit less [`INHERENT_LENGTH_RESERVE`]
+///   (2,949,120 bytes; the launch node's block builder stops at 3,211,264);
+/// - no heavier than [`NORMAL_TX_WEIGHT_CAP`] with its base extrinsic weight (Operational
+///   only gets the block weight beyond the Normal share, so a heavier one would not fit an
+///   ordinary block either).
 ///
 /// Mandatory (inherent) calls are not limited here.
 pub fn ensure_room_for_inherents<T: frame_system::Config>(
     info: &DispatchInfo,
     len: usize,
 ) -> Result<(), TransactionValidityError> {
-    let max = match info.class {
+    match info.class {
         DispatchClass::Mandatory => return Ok(()),
-        DispatchClass::Normal | DispatchClass::Operational => {
-            *T::BlockLength::get().max.get(info.class)
-        }
-    };
+        DispatchClass::Normal | DispatchClass::Operational => {}
+    }
+    let max = *T::BlockLength::get().max.get(DispatchClass::Normal);
     let limit = max.saturating_sub(INHERENT_LENGTH_RESERVE) as usize;
     if len > limit {
         return Err(InvalidTransaction::ExhaustsResources.into());
     }
-    if info.class == DispatchClass::Normal {
-        let base = T::BlockWeights::get().get(DispatchClass::Normal).base_extrinsic;
-        let weight = info.total_weight().saturating_add(base).ref_time();
-        if weight > NORMAL_TX_WEIGHT_CAP {
-            return Err(InvalidTransaction::ExhaustsResources.into());
-        }
+    let base = T::BlockWeights::get().get(info.class).base_extrinsic;
+    let weight = info.total_weight().saturating_add(base).ref_time();
+    if weight > NORMAL_TX_WEIGHT_CAP {
+        return Err(InvalidTransaction::ExhaustsResources.into());
     }
     Ok(())
 }

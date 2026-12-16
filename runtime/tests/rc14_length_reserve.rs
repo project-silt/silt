@@ -127,7 +127,7 @@ fn normal_limit() -> usize {
 }
 
 fn operational_limit() -> usize {
-    class_max(DispatchClass::Operational) - RESERVE as usize
+    class_max(DispatchClass::Normal) - RESERVE as usize
 }
 
 /// The inherents a block carries: the timestamp and the author's ML-KEM-768 key
@@ -146,7 +146,7 @@ fn apply_inherents() {
 fn rc14_the_reserve_is_192_kib_and_the_limits_follow_block_length() {
     assert_eq!(transaction_payment_wrapper::INHERENT_LENGTH_RESERVE, RESERVE);
     assert_eq!(normal_limit(), 2_949_120);
-    assert_eq!(operational_limit(), 3_997_696);
+    assert_eq!(operational_limit(), 2_949_120);
     // The reserve covers the largest inherents (168,844 bytes) plus 16 KiB.
     assert_eq!(transaction_payment_wrapper::MAX_INHERENTS_LEN, 168_844);
     assert!(RESERVE >= transaction_payment_wrapper::MAX_INHERENTS_LEN + 16 * 1024);
