@@ -535,6 +535,46 @@ class Genesis(unittest.TestCase):
             self.assertEqual(gen.code_version(code), ("node-subtensor", int(want)), path)
             print(f"{os.path.basename(path)}: LastRuntimeUpgrade 0x{gen.last_runtime_upgrade(code).hex()}")
 
+    def _runtime_wasm_build(self, params: dict, code: bytes) -> None:
+        import tempfile
+
+        class NoNode:
+            def build_spec(self, *_):
+                raise AssertionError("the node must not run before the runtime is checked")
+
+        with tempfile.TemporaryDirectory() as d:
+            paths = {n: os.path.join(d, n) for n in ("export.json", "params.json", "runtime.wasm")}
+            for name, data in (("export.json", gen.canonical_json(self.e)),
+                               ("params.json", json.dumps(params).encode()), ("runtime.wasm", code)):
+                with open(paths[name], "wb") as f:
+                    f.write(data)
+            gen.build(paths["export.json"], paths["params.json"], NoNode(), os.path.join(d, "out"),
+                      paths["runtime.wasm"])
+
+    def test_rc14_runtime_wasm_needs_its_pinned_sha256(self):
+        # --runtime-wasm (launch day on an older node): the runtime's sha256 must be pinned in the
+        # params, and a different runtime is refused before the node runs.
+        code = b"\0asm\x01\x00\x00\x00"
+        with self.assertRaisesRegex(gen.GenesisError, "needs params.runtime_code_sha256"):
+            self._runtime_wasm_build(params_for(self.e), code)
+        with self.assertRaisesRegex(gen.GenesisError, "!= params.runtime_code_sha256"):
+            self._runtime_wasm_build(params_for(self.e, runtime_code_sha256="00" * 32), code)
+
+    def test_rc14_runtime_wasm_rebuilds_the_rehearsal_genesis(self):
+        # With a real node: SILT_GENESIS_REHEARSAL="export|params|node|docker image|runtime wasm|
+        # reference raw spec". The rebuild must be byte-identical to the reference (Dec 16:
+        # rc14 400562c2e, 508 runtime ed64b67e..., genesis 0x35c63246...0c87, rc12 a420 node).
+        spec = os.environ.get("SILT_GENESIS_REHEARSAL")
+        if not spec:
+            self.skipTest("SILT_GENESIS_REHEARSAL not set")
+        import tempfile
+        export, params, node, image, wasm, reference = spec.split("|")
+        with tempfile.TemporaryDirectory() as d:
+            report = gen.build(export, params, gen.Node(node, image or None), d, wasm)
+            with open(os.path.join(d, os.path.basename(reference)), "rb") as a, open(reference, "rb") as b:
+                self.assertEqual(a.read(), b.read(), "raw spec differs from the reference")
+        print(f"rebuilt genesis {report['genesis_hash']}, runtime {report['runtime_version']}")
+
     def test_rc14_max_validators_is_the_election_target_bound(self):
         # rc14 (Lee, Dec 15): staking refuses every election with more validators than the
         # runtime's target bound (npos::MaxElectableTargets = 200), so genesis allows no more.

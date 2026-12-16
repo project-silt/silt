@@ -916,7 +916,7 @@ def runtime_code(node: Node, work_dir: str) -> str:
 # ----------------------------------------------------------------------------- build
 
 
-def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
+def build(export_path: str, params_path: str, node: Node, out_dir: str, runtime_wasm: str | None = None) -> dict:
     with open(export_path, "rb") as f:
         export_bytes = f.read()
     export = json.loads(export_bytes)
@@ -933,7 +933,16 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     plan = plan_genesis(export, params)
 
-    code = runtime_code(node, out_dir)
+    if runtime_wasm:
+        # A runtime the node does not embed (an older node, as on launch day): the node builds
+        # genesis by running this code's own genesis builder (the plain spec carries it). The
+        # params must pin its sha256.
+        if not params.get("runtime_code_sha256"):
+            raise GenesisError("--runtime-wasm needs params.runtime_code_sha256")
+        with open(runtime_wasm, "rb") as f:
+            code = h(f.read())
+    else:
+        code = runtime_code(node, out_dir)
     code_sha256 = sha256_hex(unhex(code))
     if params.get("runtime_code_sha256") and params["runtime_code_sha256"] != code_sha256:
         raise GenesisError(f"node's runtime code sha256 {code_sha256} != params.runtime_code_sha256")
@@ -1020,6 +1029,7 @@ def main(argv=None) -> int:
     b.add_argument("--node", required=True, help="the released v2 node-subtensor binary")
     b.add_argument("--docker-image", help="run the (Linux) node binary in this image, offline")
     b.add_argument("--out-dir", required=True)
+    b.add_argument("--runtime-wasm", help="use this runtime as :code instead of the node's own; params must pin its sha256")
     hs = sub.add_parser("hash", help="genesis hash of a raw chain spec")
     hs.add_argument("raw_spec")
     args = ap.parse_args(argv)
@@ -1034,7 +1044,8 @@ def main(argv=None) -> int:
                 out["predecessor"] = decode_predecessor(top[PREDECESSOR_KEY])
             print(json.dumps(out, indent=2))
             return 0
-        report = build(args.export, args.params, Node(args.node, args.docker_image), args.out_dir)
+        report = build(args.export, args.params, Node(args.node, args.docker_image), args.out_dir,
+                       args.runtime_wasm)
     except (GenesisError, ValueError, KeyError) as e:
         print(f"genesis FAILED: {e}", file=sys.stderr)
         return 1
