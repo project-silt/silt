@@ -1094,5 +1094,200 @@ class ProposedValues(unittest.TestCase):
             self.assertIn("Drand: pallet_drand", f.read())
 
 
+PIN_A = "3f" * 32
+PIN_B = "a1b2" * 16
+
+
+class BootPins(unittest.TestCase):
+    """N1 (silt/PQNET-N1.md 7.2): params.boot_pins -> properties.siltPqPeerPins, one pin per boot
+    node peer id. An N1 node refuses to start with an unpinned boot node."""
+
+    PEER_A = BOOT_A.split("/p2p/")[1]
+    PEER_B = BOOT_B.split("/p2p/")[1]
+
+    def setUp(self):
+        self.e = run_export(mainnet_like())
+
+    def params(self, **over):
+        return params_for(self.e, boot_nodes=[BOOT_A, BOOT_B],
+                          boot_pins={self.PEER_B: [PIN_B], self.PEER_A: [PIN_A]}) | over
+
+    def test_n1_pins_are_written_to_the_spec_properties(self):
+        plain = gen.make_plain_spec(self.params(), "0x00", {})
+        self.assertEqual(plain["properties"], {
+            "siltPqPeerPins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B]},
+            "ss58Format": 42, "tokenDecimals": 9, "tokenSymbol": "SILT"})
+        # The pin map is written with sorted keys, whatever order the params give.
+        self.assertEqual(list(plain["properties"]["siltPqPeerPins"]), sorted([self.PEER_A, self.PEER_B]))
+        # No boot nodes: no pins, and the properties are the fixed token fields as before.
+        self.assertEqual(gen.make_plain_spec(params_for(self.e), "0x00", {})["properties"],
+                         {"ss58Format": 42, "tokenDecimals": 9, "tokenSymbol": "SILT"})
+
+    def test_n1_missing_extra_or_malformed_pins_are_refused(self):
+        other = "12D3KooWQueCPH3puP2PcvqPJdNaDNF3jMZjtJtDiSy35pWrbt5h"
+        cases = [
+            ({"boot_pins": None}, "boot_pins is required"),
+            ({"boot_pins": {self.PEER_A: [PIN_A]}}, "missing"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B], other: [PIN_A[::-1]]}}, "extra"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], other: [PIN_B]}}, "missing"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B, PIN_A[::-1]]}}, "exactly one pin"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: []}}, "exactly one pin"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: PIN_B}}, "exactly one pin"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B.upper()]}}, "64 lowercase hex"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B[:-2]]}}, "64 lowercase hex"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: ["0x" + PIN_B[2:]]}}, "64 lowercase hex"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: ["0" * 64]}}, "all zeros"),
+            ({"boot_pins": {self.PEER_A: [PIN_A], self.PEER_B: [PIN_A]}}, "same pin"),
+            ({"boot_pins": [[self.PEER_A, PIN_A]]}, "must be"),
+            ({"boot_nodes": [], "boot_pins": {self.PEER_A: [PIN_A]}}, "boot_nodes is empty"),
+        ]
+        for over, msg in cases:
+            p = self.params(**over)
+            if over.get("boot_pins", 0) is None:
+                del p["boot_pins"]
+            with self.subTest(over=over), self.assertRaisesRegex(gen.GenesisError, msg):
+                gen.boot_pins(p)
+        # Two addresses of one boot node (same peer id) take one pin.
+        ip_a = "/ip4/203.0.113.9/tcp/30333/p2p/" + self.PEER_A
+        self.assertEqual(gen.boot_pins(params_for(self.e, boot_nodes=[BOOT_A, ip_a], boot_pins={self.PEER_A: [PIN_A]})),
+                         {self.PEER_A: [PIN_A]})
+
+    def test_n1_build_refuses_unpinned_boot_nodes_before_the_node_runs(self):
+        import tempfile
+
+        class NoNode:
+            def build_spec(self, *_):
+                raise AssertionError("the node must not run with unchecked pins")
+
+        p = self.params(boot_pins={self.PEER_A: [PIN_A]}, runtime_code_sha256=sha256_hex(b"\0asm"))
+        with tempfile.TemporaryDirectory() as d:
+            for name, data in (("export.json", gen.canonical_json(self.e)), ("params.json", json.dumps(p).encode()),
+                               ("runtime.wasm", b"\0asm")):
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+            with self.assertRaisesRegex(gen.GenesisError, "missing"):
+                gen.build(os.path.join(d, "export.json"), os.path.join(d, "params.json"), NoNode(),
+                          os.path.join(d, "out"), os.path.join(d, "runtime.wasm"))
+
+    def test_n1_build_refuses_a_node_that_drops_the_pins(self):
+        # The node's build-spec output is trusted for nothing: properties must come back unchanged.
+        import tempfile
+        code = b"\0asm\x01\x00\x00\x00"
+        p = self.params(runtime_code_sha256=sha256_hex(code))
+
+        class DroppingNode:
+            def build_spec(self, work_dir, args):
+                with open(args[args.index("--chain") + 1]) as f:
+                    spec = json.load(f)
+                spec["properties"].pop("siltPqPeerPins")
+                spec["genesis"] = {"raw": {"top": {}}}
+                return json.dumps(spec).encode()
+
+        with tempfile.TemporaryDirectory() as d:
+            for name, data in (("export.json", gen.canonical_json(self.e)), ("params.json", json.dumps(p).encode()),
+                               ("runtime.wasm", code)):
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+            with self.assertRaisesRegex(gen.GenesisError, "build-spec changed the spec properties"):
+                gen.build(os.path.join(d, "export.json"), os.path.join(d, "params.json"), DroppingNode(),
+                          os.path.join(d, "out"), os.path.join(d, "runtime.wasm"))
+
+    def test_n1_params_sha_covers_the_pins(self):
+        a = json.dumps(self.params()).encode()
+        b = json.dumps(self.params(boot_pins={self.PEER_A: [PIN_A], self.PEER_B: [PIN_B[:-1] + "0"]})).encode()
+        self.assertNotEqual(sha256_hex(a), sha256_hex(b))
+        # ... and the params sha is in the predecessor record, so in the genesis hash.
+        e_sha = sha256_hex(canonical_json(self.e))
+        self.assertNotEqual(gen.predecessor_record(self.e, e_sha, sha256_hex(a)),
+                            gen.predecessor_record(self.e, e_sha, sha256_hex(b)))
+
+    def test_n1_verify_checks_the_pins_against_the_params(self):
+        import verify_v2
+        p = self.params()
+        spec = {"properties": gen.spec_properties(p)}
+        self.assertEqual(verify_v2.pin_problems(spec, p), [])
+        dropped = {"properties": {"ss58Format": 42, "tokenDecimals": 9, "tokenSymbol": "SILT"}}
+        self.assertTrue(verify_v2.pin_problems(dropped, p))
+        swapped = {"properties": gen.spec_properties(p) | {"siltPqPeerPins": {self.PEER_A: [PIN_B], self.PEER_B: [PIN_A]}}}
+        self.assertTrue(verify_v2.pin_problems(swapped, p))
+        self.assertTrue(verify_v2.pin_problems(spec, self.params(boot_pins={self.PEER_A: [PIN_A]})))
+        # No boot nodes: the plain token properties pass, a stray pin map does not.
+        self.assertEqual(verify_v2.pin_problems(dropped, params_for(self.e)), [])
+        self.assertTrue(verify_v2.pin_problems(spec, params_for(self.e)))
+
+    def test_n1_mainnet_template_pins_are_placeholders(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "params", "silt-mainnet-v2.params.json")
+        with open(path) as f:
+            m = json.load(f)
+        # boot1's peer id is final; boot2's peer id and both pins wait for W6 (made on each host).
+        self.assertEqual(list(m["boot_pins"]), [BOOT1.split("/p2p/")[1], "REPLACE-WITH-BOOT2-PEER-ID"])
+        self.assertTrue(all(v[0].startswith(gen.PLACEHOLDER_PREFIX) for v in m["boot_pins"].values()))
+
+    def test_n1_pinned_spec_rebuilds_and_starts_a_node(self):
+        # With a real node: SILT_GENESIS_PINS="export|params|node|docker image|runtime wasm|expect"
+        # where expect is "starts" (a pre-N1 node such as the a420 + FIN-1 fallback: it ignores
+        # siltPqPeerPins, starts, and its block 0 is genesis.py's hash) or "refuses" (an N1 node
+        # given the same spec with the pins removed must refuse to start).
+        spec = os.environ.get("SILT_GENESIS_PINS")
+        if not spec:
+            self.skipTest("SILT_GENESIS_PINS not set")
+        import subprocess
+        import tempfile
+        import time
+        import urllib.request
+        export, params, node, image, wasm, expect = spec.split("|")
+        with open(params) as f:
+            p = json.load(f)
+        p["boot_nodes"] = [BOOT_A, BOOT_B]
+        p["boot_pins"] = {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B]}
+        with tempfile.TemporaryDirectory(dir=os.environ.get("SILT_TMP")) as d:
+            pp = os.path.join(d, "params.json")
+            with open(pp, "w") as f:
+                json.dump(p, f, indent=1)
+            reports, raws = [], []
+            for tag in ("a", "b"):
+                reports.append(gen.build(export, pp, gen.Node(node, image or None), os.path.join(d, tag), wasm))
+                with open(os.path.join(d, tag, f"{p['id']}.raw.json"), "rb") as f:
+                    raws.append(f.read())
+            self.assertEqual(raws[0], raws[1], "builds a and b differ")
+            raw = json.loads(raws[0])
+            self.assertEqual(raw["properties"]["siltPqPeerPins"], {self.PEER_A: [PIN_A], self.PEER_B: [PIN_B]})
+            g = reports[0]["genesis_hash"]
+            self.assertEqual(g, gen.genesis_hash_of(raw))
+            spec_path = os.path.join(d, "a", f"{p['id']}.raw.json")
+            if expect == "refuses":
+                del raw["properties"]["siltPqPeerPins"]
+                spec_path = os.path.join(d, "unpinned.raw.json")
+                with open(spec_path, "w") as f:
+                    json.dump(raw, f)
+            name = f"w9-pins-{os.getpid()}"
+            run = ["docker", "run", "-d", "--name", name, "-m", "1536m", "-p", "127.0.0.1::9944",
+                   "-v", f"{os.path.dirname(os.path.abspath(node))}:/b:ro", "-v", f"{d}:/spec:ro", image,
+                   f"/b/{os.path.basename(node)}", "--chain", "/spec" + spec_path[len(d):], "--tmp",
+                   "--no-telemetry", "--no-prometheus", "--rpc-external", "--rpc-methods", "safe", "--rpc-cors", "all"]
+            subprocess.run(run, check=True, capture_output=True)
+            try:
+                time.sleep(25)
+                logs = subprocess.run(["docker", "logs", name], capture_output=True, text=True)
+                log = logs.stdout + logs.stderr
+                running = subprocess.run(["docker", "inspect", "-f", "{{.State.Running}}", name],
+                                         capture_output=True, text=True).stdout.strip() == "true"
+                with open(os.path.join(os.environ.get("SILT_TMP", d), f"pins-{expect}.log"), "w") as f:
+                    f.write(log)
+                if expect == "refuses":
+                    self.assertFalse(running, "an N1 node started with unpinned boot nodes")
+                    self.assertIn("needs a post-quantum key pin", log)
+                    print("N1 refusal:", [l for l in log.splitlines() if "key pin" in l][-1])
+                    return
+                self.assertTrue(running, log[-2000:])
+                port = subprocess.run(["docker", "port", name, "9944"], capture_output=True, text=True).stdout.split(":")[-1].strip()
+                req = urllib.request.Request(f"http://127.0.0.1:{port}", headers={"Content-Type": "application/json"},
+                                             data=json.dumps({"id": 1, "jsonrpc": "2.0", "method": "chain_getBlockHash",
+                                                              "params": [0]}).encode())
+                self.assertEqual(json.load(urllib.request.urlopen(req, timeout=10))["result"], g)
+                print(f"node started on the pinned spec: block 0 = {g}, raw sha256 {sha256_hex(raws[0])}")
+            finally:
+                subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
 if __name__ == "__main__":
     unittest.main()

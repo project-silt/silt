@@ -8,6 +8,10 @@
     "/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv",
     "REPLACE-WITH-/dns4/boot2.siltnetwork.org/tcp/30333/p2p/<PEER ID FROM W6>"
   ],
+  "boot_pins": {
+    "12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv": ["REPLACE-WITH-BOOT1-PQ-PIN"],
+    "REPLACE-WITH-BOOT2-PEER-ID": ["REPLACE-WITH-BOOT2-PQ-PIN"]
+  },
   "expect": {
     "old_genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
     "block_number": 400000,

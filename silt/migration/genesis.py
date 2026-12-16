@@ -83,7 +83,7 @@ MAINNET_SESSION_SLOTS = 4_800
 PARAM_FIELDS = {
     "format", "network", "id", "name", "protocol_id", "boot_nodes", "expect",
     "runtime_code_sha256", "sudo", "ed_sponsor", "seats", "validator", "testnet_transfers",
-    "testnet_legacy_accounts", "drand_round",
+    "testnet_legacy_accounts", "drand_round", "boot_pins",
 }
 NETWORK_IDS = {"mainnet": "silt-mainnet-v2", "testnet": "silt-testnet"}
 PLACEHOLDER_PREFIX = "REPLACE-"
@@ -444,6 +444,68 @@ def check_boot_nodes(boot_nodes) -> None:
             raise GenesisError(f"boot node {addr} has port {port}")
 
 
+# N1 (silt/PQNET-N1.md 7.2): a node with post-quantum links refuses to start if any boot node has
+# no key pin, and a fresh node learns its boot nodes' pins from the chain spec property
+# `siltPqPeerPins` = {"<peer id>": ["<pin>"]}. A pin is the SHA-256 of the boot node's DER
+# ML-DSA-65 SubjectPublicKeyInfo, 64 lowercase hex, as `node pq-pin` prints it.
+SPEC_PINS_PROPERTY = "siltPqPeerPins"
+SPEC_BASE_PROPERTIES = {"ss58Format": 42, "tokenDecimals": 9, "tokenSymbol": "SILT"}
+_PIN_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def boot_pins(params: dict) -> dict[str, list[str]]:
+    """The checked `siltPqPeerPins` value for params.boot_pins, keys sorted; {} when the params
+    list no boot nodes.
+
+    Pins are required whenever boot_nodes is non-empty, N1 or not: the one signed spec serves
+    both launch outcomes (an N1 node needs the pins; an older node ignores the property), and
+    nodes that move to N1 later read the pins from the same spec. Exactly one pin per boot node
+    peer id: no peer without a pin, no pin for a peer that isn't a boot node, 64 lowercase hex.
+    A second pin (key rotation) belongs to a later signed spec, not to genesis."""
+    pins = params.get("boot_pins")
+    peers = sorted({str(n).split("/p2p/")[-1] for n in params.get("boot_nodes") or []})
+    if not peers:
+        if pins:
+            raise GenesisError("params.boot_pins is given but params.boot_nodes is empty")
+        return {}
+    if pins is None:
+        raise GenesisError("params.boot_pins is required when params.boot_nodes is non-empty "
+                           "(N1 nodes refuse to start with an unpinned boot node)")
+    if not isinstance(pins, dict):
+        raise GenesisError('params.boot_pins must be {"<peer id>": ["<64-hex pin>"]}')
+    missing = [p for p in peers if p not in pins]
+    extra = sorted(p for p in pins if p not in peers)
+    if missing or extra:
+        raise GenesisError(f"params.boot_pins must pin exactly the boot nodes' peer ids: "
+                           f"missing {missing}, extra {extra}")
+    out = {}
+    for peer in peers:
+        value = pins[peer]
+        if not (isinstance(value, list) and len(value) == 1 and isinstance(value[0], str)):
+            raise GenesisError(f"params.boot_pins[{peer}] must be a list of exactly one pin, not {value!r}")
+        pin = value[0]
+        if not _PIN_RE.fullmatch(pin):
+            raise GenesisError(f"params.boot_pins[{peer}]: {pin!r} is not 64 lowercase hex "
+                               "(SHA-256 of the DER ML-DSA-65 SPKI, as `node pq-pin` prints it)")
+        if pin == "0" * 64:
+            raise GenesisError(f"params.boot_pins[{peer}] is all zeros (a placeholder, not a pin)")
+        out[peer] = [pin]
+    flat = [v[0] for v in out.values()]
+    if len(set(flat)) != len(flat):
+        raise GenesisError("params.boot_pins gives two boot nodes the same pin (one ML-DSA-65 seed per host)")
+    return out
+
+
+def spec_properties(params: dict) -> dict:
+    """The chain spec `properties`: the fixed token fields, plus siltPqPeerPins when there are
+    boot nodes. Keys sorted, so builds a and b write the same bytes."""
+    props = dict(SPEC_BASE_PROPERTIES)
+    pins = boot_pins(params)
+    if pins:
+        props[SPEC_PINS_PROPERTY] = pins
+    return dict(sorted(props.items()))
+
+
 def check_params(params: dict, export: dict, export_sha256: str) -> None:
     unknown = set(params) - PARAM_FIELDS
     if unknown:
@@ -727,7 +789,7 @@ def make_plain_spec(params: dict, code_hex: str, patch: dict) -> dict:
         "bootNodes": list(params["boot_nodes"]),
         "telemetryEndpoints": None,
         "protocolId": params["protocol_id"],
-        "properties": {"ss58Format": 42, "tokenDecimals": 9, "tokenSymbol": "SILT"},
+        "properties": spec_properties(params),
         "forkBlocks": None,
         "badBlocks": None,
         "codeSubstitutes": {},
@@ -930,6 +992,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str, runtime_
 
     check_export(export)
     check_params(params, export, export_sha256)
+    properties = spec_properties(params)  # boot_pins checked before the node runs
     os.makedirs(out_dir, exist_ok=True)
     plan = plan_genesis(export, params)
 
@@ -955,6 +1018,12 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str, runtime_
     raw = json.loads(node.build_spec(out_dir, ["--chain", os.path.abspath(plain_path), "--raw",
                                                "--disable-default-bootnode"]))
 
+    # The node's raw output is trusted for nothing (G-M1): properties (the boot node pins) and
+    # bootNodes must come through build-spec exactly as written.
+    if raw.get("properties") != properties:
+        raise GenesisError(f"build-spec changed the spec properties: {raw.get('properties')!r}")
+    if raw.get("bootNodes") != list(params["boot_nodes"]):
+        raise GenesisError(f"build-spec changed bootNodes: {raw.get('bootNodes')!r}")
     top = raw["genesis"]["raw"]["top"]
     writes = [(SILT_MINTED_KEY, int(export["totals"]["minted"]).to_bytes(8, "little")),
               (PREDECESSOR_KEY, predecessor_record(export, export_sha256, params_sha256)),
@@ -1011,6 +1080,7 @@ def build(export_path: str, params_path: str, node: Node, out_dir: str, runtime_
         "legacy_accounts": len(plan["legacy_accounts"]),
         "sudo": plan["sudo"],
         "boot_nodes": list(params["boot_nodes"]),
+        "boot_pins": properties.get(SPEC_PINS_PROPERTY, {}),
         "approved_values": [{"item": name, "value": h(value)} for name, _, value in approved_writes()],
         "subnet_registration_start_block": 0,
         "drand_round": params.get("drand_round"),

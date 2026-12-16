@@ -36,6 +36,7 @@ from genesis import (  # noqa: E402
     approved_writes,
     drand_writes,
     check_boot_nodes,
+    spec_properties,
     SILT_MINTED_KEY,
     decode_predecessor,
     genesis_hash_of,
@@ -78,6 +79,19 @@ def spec_fields_problems(spec: dict, params: dict) -> list[str]:
         elif spec.get("bootNodes") != MAINNET_BOOT_NODES:
             out.append("bootNodes are not the approved MAINNET_BOOT_NODES")
     return out
+
+
+def pin_problems(spec: dict, params: dict) -> list[str]:
+    """N1: the spec's properties, including siltPqPeerPins, are exactly what genesis.py writes for
+    these params (one pin per boot node peer id, checked by genesis.boot_pins)."""
+    try:
+        want = spec_properties(params)
+    except GenesisError as e:
+        return [str(e)]
+    have = spec.get("properties")
+    if have != want:
+        return [f"properties are {have!r}, not {want!r} from the params (boot_pins)"]
+    return []
 
 
 def approved_value_problems(get) -> list[str]:
@@ -238,6 +252,9 @@ def main(argv=None) -> int:
     spec_problems = spec_fields_problems(json.load(open(args.rebuilt_spec)), params)
     check(not spec_problems, "the spec's telemetry is off, its protocol id and boot nodes are as the params say"
           + ("" if not spec_problems else ": " + "; ".join(spec_problems)))
+    pin_errors = pin_problems(json.load(open(args.rebuilt_spec)), params)
+    check(not pin_errors, "the spec's properties (siltPqPeerPins: one pin per boot node) are as the params say"
+          + ("" if not pin_errors else ": " + "; ".join(pin_errors)))
     all_keys = keys(b"")
     diff = state_diff(all_keys, get, rebuilt)
     check(not diff, f"every genesis key and value equals the rebuilt spec ({len(rebuilt)} keys)"
