@@ -40,7 +40,7 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt account has one address: an SS58 string with prefix **42** that starts with `5` and encodes a 32-byte account ID. All account types below use this format, including accounts that came from the first Silt chain. Credit and pay this `5…` address. Machine output uses it too: the RPC, the indexer's JSON, siltcli `--json` and the SDK all return `5…` addresses only. Developers who want to know how Silt writes addresses can read [Address formats](address-formats.md). Show users the words "Silt address", not SS58 or legacy.
+Every Silt account has one address: an SS58 string with prefix **42** that starts with `5` and encodes a 32-byte account ID. All account types below use this format, including accounts that came from the first Silt chain. Credit and pay this `5…` address. Account IDs from the node's RPC are raw 32-byte values; encode them as SS58 with prefix 42 (a `5…` address). Developers who want to know how Silt writes addresses can read [Address formats](address-formats.md). Show users the words "Silt address", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |

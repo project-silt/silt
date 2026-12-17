@@ -17,7 +17,7 @@ Silt's own tools convert a pasted `silt_` string for you and show only the `5…
 
 ## Why Silt shows only `5…` addresses
 
-Every Silt account has a `5…` address: accounts made with Silt Wallet 4 or siltcli 2.0, and accounts that came from the first Silt chain. Only new-style accounts have a `silt_` form, and the first chain's accounts have none and need none. Showing one format for every account keeps things simple for users and exchanges. Silt Wallet, Siltapp, siltcli output, the RPC and JSON all use `5…`.
+Every Silt account has a `5…` address: accounts made with Silt Wallet 4 or siltcli 2.0, and accounts that came from the first Silt chain. Only new-style accounts have a `silt_` form, and the first chain's accounts have none and need none. Showing one format for every account keeps things simple for users and exchanges. Silt Wallet, Siltapp and siltcli output all use `5…`. The node's RPC returns raw 32-byte account IDs, which you encode as SS58 with prefix 42.
 
 ## The risk that stays
 

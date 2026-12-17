@@ -105,7 +105,7 @@
 </ol>
 <p><strong>To be confirmed:</strong> the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's <code>node-subtensor</code>, so its flags follow Substrate's.</p>
 <h2 id="addresses-and-account-types">Addresses and account types</h2>
-<p>Every Silt account has one address: an SS58 string with prefix <strong>42</strong> that starts with <code>5</code> and encodes a 32-byte account ID. All account types below use this format, including accounts that came from the first Silt chain. Credit and pay this <code>5…</code> address. Machine output uses it too: the RPC, the indexer's JSON, siltcli <code>--json</code> and the SDK all return <code>5…</code> addresses only. Developers who want to know how Silt writes addresses can read <a href="address-formats.html">Address formats</a>. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
+<p>Every Silt account has one address: an SS58 string with prefix <strong>42</strong> that starts with <code>5</code> and encodes a 32-byte account ID. All account types below use this format, including accounts that came from the first Silt chain. Credit and pay this <code>5…</code> address. Account IDs from the node's RPC are raw 32-byte values; encode them as SS58 with prefix 42 (a <code>5…</code> address). Developers who want to know how Silt writes addresses can read <a href="address-formats.html">Address formats</a>. Show users the words &quot;Silt address&quot;, not SS58 or legacy.</p>
 <table>
 <thead>
 <tr>
