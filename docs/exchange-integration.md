@@ -51,7 +51,7 @@ The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
 
-**Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Credit and pay its `5…` address, as with any account. A `tao_` string is a Bittensor address: reject it.
+**Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, which its owner pays. Someone who has only its `5…` address can pay it but can't sponsor its registration. Its key changes with each transaction, so it can't sign several transactions in parallel. Credit and pay its `5…` address, as with any account. A `tao_` string is a Bittensor address: reject it.
 
 **Why post-quantum keys?** A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses use it. [Security model](security.md)
 
