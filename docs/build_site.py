@@ -382,7 +382,7 @@ def main():
         "bittensor-pilot": ("Bring a Bittensor subnet", "What to keep and what to replace when porting a subnet to Silt."),
         "developers": ("RPC & extrinsics", "Public RPC endpoints, the Silt runtime API, signing, and moving code from the Bittensor SDK."),
         "exchange-integration": ("Exchange integration", "List SILT on Silt: nodes, addresses, deposits on finality and withdrawals."),
-        "address-formats": ("Address formats", "The one Silt address format, the silt_ string the code can produce, and the check that stays."),
+        "address-formats": ("Address formats", "The one Silt address format, why only 5… addresses are shown, and the check that stays."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),
