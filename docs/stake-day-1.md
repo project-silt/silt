@@ -10,7 +10,7 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 
 1. Choose **Add to Chrome** on the [Chrome Web Store listing](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib).
 2. Choose **Create a new wallet** and set a password of at least 8 characters. Write down the **24 recovery words** in order, keep them private, then choose **Verify recovery words**. They are the only way to restore the account. Don't choose **Back up later** before you receive SILT.
-3. Open **Receive** and copy your address. It starts with `silt_`.
+3. Open **Receive** and copy your address. It starts with `5`.
 
 ![Silt Wallet 4.3 Portfolio: your accounts on the left, your SILT balance with Send, Receive, Swap and Trade SILT, and your tokens below](images/wallet-portfolio.png)
 
@@ -43,9 +43,11 @@ Rewards are counted in daily rounds (24 hours each) and paid out every day. You 
 
 People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, the part you unstaked earns nothing for that round. [How staking works](silt-consensus.md)
 
-## Only send to Silt addresses
+## Your Silt address
 
-Silt addresses made with the Silt Wallet start with `silt_`. Some other networks also use addresses that start with `5`, such as Bittensor, Polkadot and many exchanges. Silt can't use those. SILT sent to one is lost for good, like sending bitcoin to an address on a different network. When you ask someone for their address, ask for their Silt address.
+Your Silt address starts with `5`. Share it to receive SILT.
+
+Only send to Silt addresses. Bittensor, Polkadot and many exchanges also use addresses that start with `5`. SILT sent to one of those is lost for good. If an address has never been used on Silt, the wallet asks you to confirm it came from a Silt wallet.
 
 ## Keep your phrase safe
 

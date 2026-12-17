@@ -33,6 +33,7 @@ PAGES = [
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build"),
     ("developers", "RPC & extrinsics", "Build"),
     ("exchange-integration", "Exchange integration", "Build"),
+    ("address-formats", "Address formats", "Build"),
     ("governance", "Governance", "Trust and governance"),
     ("security", "Security model", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
@@ -84,6 +85,7 @@ ICONS = {
     "archive-plan": "M3 5h18v4H3z M5 9v10h14V9 M9 13h6",
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
     "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
+    "address-formats": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
 }
 def icon(slug):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS["network" if slug == "silt-consensus" else slug]}"/></svg>'
@@ -380,6 +382,7 @@ def main():
         "bittensor-pilot": ("Bring a Bittensor subnet", "What to keep and what to replace when porting a subnet to Silt."),
         "developers": ("RPC & extrinsics", "Public RPC endpoints, the Silt runtime API, signing, and moving code from the Bittensor SDK."),
         "exchange-integration": ("Exchange integration", "List SILT on Silt: nodes, addresses, deposits on finality and withdrawals."),
+        "address-formats": ("Address formats", "The one Silt address format, the silt_ string the code can produce, and the check that stays."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),

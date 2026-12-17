@@ -40,18 +40,18 @@ Run your own node for deposits and withdrawals. Don't depend on a public RPC end
 
 ## Addresses and account types
 
-Every Silt address is an SS58 string with prefix **42** that encodes a 32-byte account ID. All account types below use this same format. Fixed ML-DSA-65 accounts, the default in the Silt Wallet and siltcli, have a `silt_` address, which Silt Wallet shows, and its `5…` form. Treat either as a normal deposit and withdrawal address. Every account created with Silt's post-quantum keys also has a second, 104-character form of the same address that starts with `silt_`. Accounts from the first Silt chain keep their `5…` address and have no `silt_` form. It is a client-side encoding: the chain sees the same account. Keep accepting `5…` deposits either way. Show users the words "Silt address", not SS58 or legacy.
+Every Silt account has one address: an SS58 string with prefix **42** that starts with `5` and encodes a 32-byte account ID. All account types below use this format, including accounts that came from the first Silt chain. Credit and pay this `5…` address. Machine output uses it too: the RPC, the indexer's JSON, siltcli `--json` and the SDK all return `5…` addresses only. Developers who want to know how Silt writes addresses can read [Address formats](address-formats.md). Show users the words "Silt address", not SS58 or legacy.
 
 | Account type | Who has it | Address | Use at an exchange |
 | --- | --- | --- | --- |
-| **Fixed ML-DSA-65** (profile 5) | New wallets; the recommended default | A `silt_` address (shown by Silt Wallet) and its `5…` form, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
+| **Fixed ML-DSA-65** (profile 5) | New wallets; the recommended default | A `5…` address, usable before the account's first transaction | Recommended for deposit addresses and hot wallets. No registration and no deposit. |
 | **Rotating ML-DSA-65** (profile 4) | Optional, for cold storage | Needs a one-time registration and a 0.1 SILT deposit; the key changes with each transaction | Don't use for deposit addresses or hot wallets. See the note below. |
 
 The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and ML-DSA-65 accounts from the first Silt chain (profile 11). Credit and pay their `5…` addresses as usual.
 
 **Fixed ML-DSA-65 accounts.** The address is derived from the ML-DSA-65 public key, and the runtime checks that it is not also a valid classic (sr25519 or ed25519) public key. A fixed account needs no registration: it can receive SILT at its address straight away and spend with a normal fee.
 
-**Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Its address shows in the `silt_` form; credit and pay the `5…` account it names, as with any `silt_` address. A `tao_` string is a Bittensor address: reject it.
+**Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, and its key changes with each transaction, so it can't sign several transactions in parallel. Credit and pay its `5…` address, as with any account. A `tao_` string is a Bittensor address: reject it.
 
 **Why post-quantum keys?** A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses use it. [Security model](security.md)
 
@@ -63,16 +63,10 @@ The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and
 
 A short summary for exchanges and custodians. In user-facing text, say "Silt address".
 
-1. **`silt_` addresses.** Converting a `silt_` address to its `5…` form takes one SDK call, which returns the `5…` string or raises an error for an invalid address. Credit and pay the `5…` account. Both forms name the same account.
-   - Python (silt-core, from the signed Silt release): `silt_core.silt_address_to_ss58(address)`. Don't use Bittensor's `bittensor-core` package from PyPI: it makes different accounts from the same seed, and SILT sent to them is stuck.
-   - siltcli SDK: `from silt.receiving import silt_address_to_ss58`
-   - Rust (Silt's own build of the crate): `bittensor_core::keys::silt_address_to_ss58(address)`
-   - JavaScript (wasm): `siltAddressToSs58(address)`
-2. **Withdrawals are signed with ML-DSA-65.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.
-3. **Use fixed accounts for deposit addresses and hot wallets.** They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.
-4. **Rotating accounts are optional, for cold storage only.** They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.
+1. **Withdrawals are signed with ML-DSA-65.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa.
+2. **Use fixed accounts for deposit addresses and hot wallets.** They need no registration and no deposit, and they're safe for parallel signing, because the key never rotates and nonces work as normal.
+3. **Rotating accounts are optional, for cold storage only.** They need a one-time registration and a 0.1 SILT deposit, and the key changes with each transaction, so they can't sign in parallel.
 
-Keep accepting `5…` deposits either way.
 
 ## Detect deposits
 
@@ -119,7 +113,7 @@ How finality works: chain validators sign finality votes with post-quantum ML-DS
 
 Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.
 
-1. **Check `5…` destinations.** If the destination is a `5…` address, read its account at the latest finalized block (`System.Account` through `state_getStorage(key, at)`). If it has no nonce and no balance, the chain has never seen it. Bittensor, Polkadot and other exchanges' addresses also start with `5`, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send. `silt_` addresses need no such check: the checksum proves it is a Silt address.
+1. **Check `5…` destinations.** If the destination is a `5…` address, read its account at the latest finalized block (`System.Account` through `state_getStorage(key, at)`). If it has no nonce and no balance, the chain has never seen it. Bittensor, Polkadot and other exchanges' addresses also start with `5`, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send.
 2. **Build the call** from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch `spec_version` from `state_getRuntimeVersion`).
 3. **Get the nonce** with `system_accountNextIndex(address)`. Track pending nonces yourself if you send several withdrawals per block.
 4. **Make it mortal.** Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.
@@ -131,7 +125,7 @@ Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any trans
 
 **Sweeping.** Each deposit address needs its own signed transaction to move funds to your hot wallet. With post-quantum signatures, each transaction is about 5.5 KB. Most of its fee is the weight fee for the call and the signature check, not the length fee. Batch sweeps when it suits you.
 
-**Withdrawal address checks.** Accept Silt addresses in either form: a `5…` address (SS58 prefix 42 with a valid checksum), or a `silt_` address converted to its `5…` account (see the [exchange note](#exchange-note-silt-addresses-and-signing)). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. For a `5…` address the chain has never seen, follow step 1 above. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
+**Withdrawal address checks.** Accept only `5…` addresses (SS58 prefix 42 with a valid checksum). Reject `tao_` addresses, other networks' prefixes (such as Polkadot `1…`), raw hex IDs and `0x…` addresses, and never convert them into a `5…` address. For a `5…` address the chain has never seen, follow step 1 above. Reject a withdrawal smaller than the existential deposit if the destination account may be empty (see below).
 
 ## Fees (SILT only)
 
@@ -194,7 +188,7 @@ For an exchange this means: watch `spec_version`, refresh metadata after each up
 ## Integration checklist
 
 - Node from the signed release, archive mode, genesis hash checked against the signed value (`mainnet-genesis.json` and its `.sig`)
-- Address validation: `5…` (SS58 prefix 42, 32 bytes, checksum) or `silt_` converted to `5…`; reject `tao_`, other prefixes, hex and `0x`
+- Address validation: `5…` only (SS58 prefix 42, 32 bytes, checksum); reject `tao_`, other prefixes, hex and `0x`
 - Deposit addresses and hot wallet: fixed ML-DSA-65 accounts
 - Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
 - Alert and pause crediting when the finalized head lags by more than 10 minutes
