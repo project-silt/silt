@@ -47,7 +47,7 @@ After sudo is gone, a change to Silt works like a change to Bitcoin:
 1. Someone writes the change in public, in the [source repository](https://github.com/project-silt/silt).
 2. It ships as a new, signed node release. If it changes the rules, the release names the block height where the new rules start.
 3. Each operator reads the release notes and decides whether to install it.
-4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the finality committee (up to 150 elected chain validators), so a change that most chain validators reject can't finalize blocks.
+4. The new rules take effect only if enough chain validators run them. A block is final only with votes from more than two-thirds of the finality committee (up to 50 elected chain validators), so a change that most chain validators reject can't finalize blocks.
 
 If chain validators disagree, the chain can split, as Bitcoin can. Each operator chooses which rules to follow.
 

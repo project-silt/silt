@@ -30,7 +30,6 @@
 <li>Rust (Silt's own build of the crate): <code>bittensor_core::keys::silt_address_to_ss58(address)</code></li>
 <li>JavaScript (wasm): <code>siltAddressToSs58(address)</code></li>
 </ul>
-<p>Silt's own tools convert a pasted <code>silt_</code> string for you and show only the <code>5…</code> result. They don't print <code>silt_</code> strings.</p>
 <h2 id="why-silt-shows-only-5-addresses">Why Silt shows only <code>5…</code> addresses</h2>
 <p>Every Silt account has a <code>5…</code> address: accounts made with Silt Wallet 4 or siltcli 2.0, and accounts that came from the first Silt chain. Only new-style accounts have a <code>silt_</code> form, and the first chain's accounts have none and need none. Showing one format for every account keeps things simple for users and exchanges. Silt Wallet, Siltapp and siltcli output all use <code>5…</code>. The node's RPC returns raw 32-byte account IDs, which you encode as SS58 with prefix 42.</p>
 <h2 id="the-risk-that-stays">The risk that stays</h2>

@@ -13,8 +13,6 @@ It names the same account as the `5…` address, so SILT always goes to the `5�
 - Rust (Silt's own build of the crate): `bittensor_core::keys::silt_address_to_ss58(address)`
 - JavaScript (wasm): `siltAddressToSs58(address)`
 
-Silt's own tools convert a pasted `silt_` string for you and show only the `5…` result. They don't print `silt_` strings.
-
 ## Why Silt shows only `5…` addresses
 
 Every Silt account has a `5…` address: accounts made with Silt Wallet 4 or siltcli 2.0, and accounts that came from the first Silt chain. Only new-style accounts have a `silt_` form, and the first chain's accounts have none and need none. Showing one format for every account keeps things simple for users and exchanges. Silt Wallet, Siltapp and siltcli output all use `5…`. The node's RPC returns raw 32-byte account IDs, which you encode as SS58 with prefix 42.
