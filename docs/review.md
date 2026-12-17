@@ -7,7 +7,7 @@ This page says what has been checked for Silt and what is still open. Silt is a 
 Anything not listed as done is **being built** or being checked:
 
 - **Consensus testing.** Nominated proof of stake needs elections, per-era rewards, unstaking, slashing, partitions and a long multi-node run tested together. A multi-validator testnet run comes before more chain validators join (target early January). [Silt consensus](silt-consensus.md)
-- **Clients.** Silt Wallet and siltcli are being updated for Silt staking, nomination and the `silt_` address form.
+- **Clients.** Silt Wallet and siltcli are being updated for Silt staking, nomination.
 - **Public trading load.** Sustained public trading on the Alpha Market has not been tested.
 - **Independent security review.** Not yet done. [Security model](security.md) · [Security reporting](../SECURITY.md)
 

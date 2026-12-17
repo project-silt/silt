@@ -46,7 +46,7 @@ A worker can also use what they earn directly. Subnet services can be priced and
 
 ## Running Silt
 
-Silt starts with one chain validator, run by the founder. More are added after multi-validator testing (target early January), and then through elections as people stake. Blocks are final once more than two-thirds of the finality committee (up to 150 elected chain validators) agree. [The plan](docs/roadmap.md) · [Run a node](docs/launch.md)
+Silt starts with one chain validator, run by the founder. More are added after multi-validator testing (target early January), and then through elections as people stake. Blocks are final once more than two-thirds of the finality committee (up to 50 elected chain validators) agree. [The plan](docs/roadmap.md) · [Run a node](docs/launch.md)
 
 A Bittensor subnet can bring its task protocol and scoring logic to Silt. Because Silt is built on Subtensor, registration, weights, staking and payouts map over closely. The main differences are permanent subnets, order books in place of pools, and post-quantum accounts. The migration guide follows one subnet through a real grading round and an independent staker's exit. [Bring a Bittensor subnet](docs/bittensor-pilot.md)
 

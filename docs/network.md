@@ -63,7 +63,7 @@ Every transaction pays a small fee in SILT, and only in SILT. An account that ho
 
 ## Accounts are post-quantum
 
-Silt accounts sign with post-quantum signatures: ML-DSA-65 (FIPS 204) by default, and Falcon-512 and Falcon-1024 are accepted too. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `silt_`. In Silt, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with post-quantum signatures: ML-DSA-65 (FIPS 204) by default, and Falcon-512 and Falcon-1024 are accepted too. Bittensor and Polkadot keys use classical signatures, so they don't work on Silt. A Silt address starts with `5`. In Silt, consensus keys are post-quantum too. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
 
 **Why?** A future quantum computer could forge classical signatures and take over accounts. Silt's goal is to be quantum-resistant end to end, so that nobody's SILT or alpha depends on classical cryptography holding up.
 
