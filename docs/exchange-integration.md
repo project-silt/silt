@@ -16,7 +16,7 @@ Anything marked **To be confirmed** may change. The final values are in the sign
 | Account keys | ML-DSA-65 (FIPS 204). No EVM. |
 | Block time | 3 seconds |
 | Block numbers | Silt numbers its blocks from 0. |
-| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the finality committee (up to 150 elected chain validators, redrawn every 4 hours). Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. |
+| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the finality committee (up to 50 elected chain validators, redrawn every 4 hours). Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. |
 | When to credit a deposit | When the block is finalized on your own node. Not after a block count. |
 | Typical finality delay | Finality rounds last 30 seconds, so expect about 30 to 60 seconds. |
 | Fees | Paid in SILT by the sender. All fees go to the chain validators and nominators; none are burned. |
@@ -95,7 +95,7 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 
 **Why finality and not a block count?** Chain validators take turns producing blocks every 3 seconds. Two chain validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the finality committee, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.
 
-How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the finality committee have signed. The committee is up to 150 elected chain validators that recently produced blocks, redrawn every 4 hours. Elections pick the chain validators; the committee leaves out validators that are offline or whose key double-signed. Rounds last 30 seconds.
+How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the finality committee have signed. The committee is up to 50 elected chain validators that recently produced blocks, redrawn every 4 hours. Elections pick the chain validators; the committee leaves out validators that are offline or whose key double-signed. Rounds last 30 seconds.
 
 **Recommended policy**
 
