@@ -386,7 +386,7 @@ FORBIDDEN_BOOT_PEER_IDS = (
 # the signed manifest: both must be final before the genesis file is signed.
 MAINNET_BOOT_NODES: list[str] = [
     "/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv",
-    "REPLACE-WITH-/dns4/boot2.siltnetwork.org/tcp/30333/p2p/<PEER ID FROM W6>",
+    "/dns4/boot2.siltnetwork.org/tcp/30333/p2p/12D3KooWLHy4GyuiJ25xZxwHYDkEq1FjSqQJJxBCe3ds7eQdP8uf",
 ]
 MAINNET_BOOT_HOSTS = ("boot1.siltnetwork.org", "boot2.siltnetwork.org")
 
