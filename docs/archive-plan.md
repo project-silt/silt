@@ -1,6 +1,6 @@
 # Archive: the v1 to v2 plan
 
-> **Archive.** This is the plan for moving from the mined v1 chain to Silt v2, kept for reference. Silt v2 is now the chain this handbook describes. [All archived v1 pages](archive-v1.md)
+> **Archive: this describes the first chain, which ended at block 400,000.** This is the plan for moving from the mined first chain to Silt v2, kept for reference. Silt v2 is now the chain this handbook describes. [All archived v1 pages](archive-v1.md)
 
 Silt starts as a proof-of-work chain so that SILT is spread fairly from zero. It then switches to **Silt v2**, a chain built on Bittensor's Subtensor, secured by nominated proof of stake: anyone can stake SILT to help run the network. This page lists what happens and when, and explains why. Heights are fixed. Dates are estimates that assume blocks keep their 3-second pace.
 

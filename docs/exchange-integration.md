@@ -4,39 +4,67 @@ This guide is for exchanges and custodians that list SILT. It covers running a n
 
 Silt is a fork of Bittensor's Subtensor, so it is a Substrate chain. If you already list TAO, DOT or another Substrate token, most of your integration carries over. The two things that differ most are **post-quantum (ML-DSA-65) signatures** and **nominated proof of stake with post-quantum finality votes**.
 
-Anything marked **To be confirmed** may change. The final values are in the signed release notes, and this page is updated to match. [The plan](roadmap.md)
+The final values are in the signed release notes, and this page is updated to match. [The plan](roadmap.md)
 
 ## Key facts
 
 | Item | Value |
 | --- | --- |
 | Token | SILT. 9 decimals: 1 SILT = 1,000,000,000 grains (siltcli calls a grain a "rao"). Cap 21,000,000. |
-| Supply | Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so are being mined openly on the first Silt chain, from block 1 to block 400,000, until staking takes over ([How Silt started](https://siltnetwork.org/how-silt-started)). After block 400,000 of the first chain, all new SILT goes to chain validators and nominators. Block numbers on Silt will start again from 0, so don't reuse the first chain's block numbers. |
+| Supply | Cap 21,000,000. Every SILT ever issued came from the block subsidy. The first 100,000 or so were mined openly on the first Silt chain, from block 1 to block 400,000, before staking took over ([Why Silt](why-silt.md)). After block 400,000 of the first chain, all new SILT goes to chain validators and nominators. Block numbers on Silt start again from 0, so don't reuse the first chain's block numbers. |
 | Address format | SS58, prefix **42**, 32-byte account IDs. |
 | Account keys | ML-DSA-65 (FIPS 204). No EVM. |
 | Block time | 3 seconds |
-| Block numbers | Silt numbers its blocks from 0. |
-| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the finality committee (up to 50 elected chain validators, redrawn every 4 hours). Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January. |
+| Block numbers | Silt's block N is block 400,000 + N of the chain it took over from. The first Silt block is 400,001 on that count. Nodes show the chain's own number (1, 2, 3, …); Siltapp shows the continued one. See "Block numbers continue from 400,000" below. |
+| Finality | Nominated proof of stake, modeled on Polkadot. A block is final with signed votes from more than two-thirds of the finality committee (up to 100 elected chain validators, redrawn every 4 hours). Silt starts with one chain validator, run by the founder; more are added after multi-validator testing, target early January 2027. |
 | When to credit a deposit | When the block is finalized on your own node. Not after a block count. |
 | Typical finality delay | Finality rounds last 30 seconds, so expect about 30 to 60 seconds. |
 | Fees | Paid in SILT by the sender. All fees go to the chain validators and nominators; none are burned. |
 | Existential deposit | 500 grains (0.0000005 SILT) |
 | Memo or tag | None needed. Give each customer their own address. |
 | RPC | Standard Substrate JSON-RPC over HTTP and WebSocket, plus Silt methods. Default port 9944 on your node. |
-| Node software | `node-subtensor`, signed Linux x86-64 and ARM64 release (**To be confirmed**: name, packaging and platforms) |
-| Genesis hash | Signed by the release key. The signed genesis is at `https://siltnetwork.org/mainnet-genesis.json` with its signature at `https://siltnetwork.org/mainnet-genesis.sig`, with copies on the GitHub release tag `silt-mainnet-v2-genesis`. |
+| Node software | `node-subtensor-linux-amd64`, a signed Linux x86-64 program on the GitHub release `silt-mainnet-v2.0.0` of `project-silt/silt`. Its SHA-256 is `adc75805cd825a9bebea56c1313c69f8922e130093f4f5c5ed7e613f70613161`. It must also match the signed `SHA256SUMS` on the same release. The signature is what you trust, not this page. There is no ARM node file or image at launch. An ARM build is planned. |
+| Genesis hash | Signed by the release key. The signed genesis manifest is at `https://siltnetwork.org/mainnet-genesis.json`, with its signature at `https://siltnetwork.org/mainnet-genesis.sig`. A copy is in the `project-silt/project-silt.github.io` repository (`raw.githubusercontent.com/project-silt/project-silt.github.io/main/mainnet-genesis.json` and `.sig`). siltcli verifies this manifest. The raw chain spec is served beside the manifest and is also on the GitHub release tag `silt-mainnet-v2.0.0`, with the node binaries and `SHA256SUMS`. |
 
 ## Run a node
 
 Run your own node for deposits and withdrawals. Don't depend on a public RPC endpoint to tell you a deposit is final.
 
 1. **Download the signed release.** Silt is shipped as a signed release: a manifest (`release.json`), its signature (`release.sig`) and the release public key. Verify the signature and the SHA-256 of every file before you install. [How upgrades are approved](launch.md#how-upgrades-are-approved)
-2. **Use the published chain spec.** Its genesis hash is signed by the release key (see the key facts above). Check that your node reports the same genesis hash on startup (`chain_getBlockHash(0)`).
+2. **Use the published chain spec.** The chain spec is `silt-mainnet-v2.raw.json`. It is at `https://siltnetwork.org/silt-mainnet-v2.raw.json`, next to the signed manifest, and it is also an asset on the GitHub release `silt-mainnet-v2.0.0`. Both are the same file with the same hash. The hash is listed in `SHA256SUMS` on the release. Its genesis hash is signed by the release key (see the key facts above). Check that your node reports the same genesis hash on startup (`chain_getBlockHash(0)`).
 3. **Run a full archive node.** Use `--state-pruning archive --blocks-pruning archive`, so you can read any past balance for reconciliation. Warp sync is disabled; nodes sync from block 0.
 4. **Keep RPC private.** Bind RPC to loopback or a private network and use `--rpc-methods safe` on anything reachable by others.
 5. **Don't run a chain validator unless you mean to.** An exchange node only needs to follow the chain. Running a chain validator means bonding SILT and keeping a signing key online; it is not needed to list SILT.
 
-**To be confirmed:** the exact release tag, binary name, chain spec file name, bootnodes, minimum hardware and the final CLI flags. The node is based on Subtensor's `node-subtensor`, so its flags follow Substrate's.
+**Start command.** This is the same command as step 5 of [Run a node](launch.md#5-start-the-node). Use that page as the source if the two ever differ.
+
+```bash
+./node-subtensor-linux-amd64 --chain silt-mainnet-v2.raw.json --base-path ~/silt-node \
+  --name "<your node name>" \
+  --rpc-port 9944 --rpc-methods safe
+```
+
+Keep the RPC port private (the default listens on localhost only). Never expose it publicly or use --rpc-methods unsafe.
+
+The default keeps every finalized block but only recent state. If you need balances at old blocks, add --state-pruning archive (more disk).
+
+Without `--validator` this is a full node. Don't add `--bootnodes` by hand. The published spec carries the boot nodes and their pins. If you add your own `--bootnodes` or `--reserved-nodes`, also give `--pq-peer-pin <peer id>=<pin>` for each, or the node refuses to start. The node is based on Subtensor's `node-subtensor`, so its other flags follow Substrate's.
+
+**Hardware.** This is what our own nodes use, not a guaranteed minimum. All run x86-64 Linux.
+
+- Our own nodes run on 2 to 4 vCPU and 4 to 8 GB of RAM. Our chain validator runs on 4 vCPU and 8 GB.
+- A normal node keeps every block but only recent state. On our testnet it grew about 0.2 GB a day on a quiet chain and up to about 0.45 GB a day under busy traffic. That is roughly 75 to 160 GB a year.
+- An archive node (all historical state) grew about 1.3 GB a day on the busy testnet.
+- Plan for about 200 GB of disk for the first year (at least 100 GB to start), and watch it: the chain keeps every block.
+
+These figures were measured on our testnet and rehearsals, with 3-second blocks. Mainnet is not measured yet. We will update them after a week on mainnet.
+
+**Boot nodes.** The two boot nodes are carried in the published chain spec (the `bootNodes` field of `silt-mainnet-v2.raw.json`), so your node finds them without any flag. For reference, they are:
+
+```
+/dns4/boot1.siltnetwork.org/tcp/30333/p2p/12D3KooWEifqScBC1LbHKd1B2Hiyxnno6Gu6EnUwL3nG22w16Yvv
+/dns4/boot2.siltnetwork.org/tcp/30333/p2p/12D3KooWLHy4GyuiJ25xZxwHYDkEq1FjSqQJJxBCe3ds7eQdP8uf
+```
 
 ## Addresses and account types
 
@@ -57,7 +85,7 @@ The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and
 
 **Post-quantum accounts only.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa. Don't generate classic keys for SILT.
 
-**Generating keys.** The reference tools are siltcli and its Python SDK, which create fixed ML-DSA-65 wallets. Each key is about 1,952 bytes public and is derived from a 32-byte seed. **To be confirmed:** the public release of siltcli, its SDK and any standalone signing library for your own custody stack, and support in hardware security modules.
+**Generating keys.** Create keys with siltcli, its Python SDK, or the `silt_core` library in the same wheels. To sign transactions, use the SDK (`silt` package in the siltcli wheel): it supports offline signing (`silt.mldsa_signing`) and checks the genesis hash and the account's key generation. The wheels need Python 3.10+ on macOS (Apple Silicon) or Linux x86-64/ARM64. Accounts use ML-DSA-65; each public key is about 1,952 bytes, derived from a 32-byte seed. siltcli 2.0.0 and the `silt_core` 1.0.1 wheels are on release `silt-mainnet-v2.0.0` (`siltcli-2.0.0-py3-none-any.whl` and the `silt_core-1.0.1` wheel for your platform), with `siltcli-SHA256SUMS` and its signature `siltcli-SHA256SUMS.sig`. No HSM support yet.
 
 ## Exchange note: Silt addresses and signing
 
@@ -72,7 +100,7 @@ A short summary for exchanges and custodians. In user-facing text, say "Silt add
 
 Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each customer their own deposit address. No memo or tag is needed.
 
-**Block numbers start again from 0.** When Silt takes over from the first chain, its block numbers will start again from 0. Don't reuse the first chain's block numbers. Identify a block by its hash, and keep the first chain's history apart from Silt's.
+**Block numbers continue from 400,000.** Silt's block N is block 400,000 + N of the chain it took over from, so the first Silt block is 400,001 on that count. The chain stores this offset as `SiltHeightOffset` (400,000) and uses it for the halving schedule. Siltapp's portal shows the continued number: block 1 is #400,001, and the first block reads "Genesis". Nodes (RPC), the indexer's JSON, Silt Wallet and siltcli show the chain's own number: 1, 2, 3, … To get the continued height from those, add 400,000. Identify a block by its hash. Keep the first chain's history apart from Silt's.
 
 **Recommended method: follow finalized blocks and read events.**
 
@@ -95,7 +123,7 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 
 **Why finality and not a block count?** Chain validators take turns producing blocks every 3 seconds. Two chain validators can briefly build competing blocks, so an unfinalized block can disappear however many blocks follow it. A finalized block is different: it has signed votes from more than two-thirds of the finality committee, so it is not a matter of probability. This is how Polkadot and Bittensor deposits work too.
 
-How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the finality committee have signed. The committee is up to 50 elected chain validators that recently produced blocks, redrawn every 4 hours. Elections pick the chain validators; the committee leaves out validators that are offline or whose key double-signed. Rounds last 30 seconds.
+How finality works: chain validators sign finality votes with post-quantum ML-DSA-65 keys, and a block is final once more than two-thirds of the finality committee have signed. The committee is up to 100 elected chain validators that recently produced blocks, redrawn every 4 hours. Elections pick the chain validators; the committee leaves out validators that are offline or whose key double-signed. Rounds last 30 seconds.
 
 **Recommended policy**
 
@@ -113,10 +141,10 @@ How finality works: chain validators sign finality votes with post-quantum ML-DS
 
 Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any transfer that would leave the sender below the existential deposit, so your hot wallet can't be emptied by mistake.
 
-1. **Check `5…` destinations.** If the destination is a `5…` address, read its account at the latest finalized block (`System.Account` through `state_getStorage(key, at)`). If it has no nonce and no balance, the chain has never seen it. Bittensor, Polkadot and other exchanges' addresses also start with `5`, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send.
+1. **Check `5…` destinations.** If the destination is a `5…` address, read its account at the latest finalized block (`System.Account` through `state_getStorage(key, at)`). Also read the same account in `HashedAccounts.MlDsaAccounts` and `HashedAccounts.Accounts`. The chain knows the address if its nonce is above zero, its free plus reserved balance is above zero, or it has an entry in either of those two maps. Otherwise the chain has never seen it. If any lookup fails or times out, treat it as never seen. Bittensor, Polkadot and other exchanges' addresses also start with `5`, and SILT sent to one of those can never be spent. Warn the customer, or require them to confirm the address came from a Silt wallet, before you send.
 2. **Build the call** from the chain's runtime metadata, as for any Substrate chain. Fetch the metadata again after every runtime upgrade (watch `spec_version` from `state_getRuntimeVersion`).
 3. **Get the nonce** with `system_accountNextIndex(address)`. Track pending nonces yourself if you send several withdrawals per block.
-4. **Make it mortal.** Use a mortal era (for example 64 blocks, about 3 minutes). If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.
+4. **Make it mortal.** Use a mortal era period of at least 64 blocks (about 3 minutes); Silt finality can trail the best block by 20+ blocks. If a withdrawal isn't included before it expires, it can never be included later, so you can safely rebuild it.
 5. **Sign with ML-DSA-65.** Silt keeps Substrate's standard signed transaction format. The ML-DSA-65 proof travels in the address field (`MultiAddress::Raw`), and the signature field holds a fixed placeholder, which is never an authorization. The signed payload includes the genesis hash, the spec version and the era. Use siltcli or its SDK as the reference.
 6. **Submit** with `author_submitAndWatchExtrinsic` or `author_submitExtrinsic`.
 7. **Confirm** that the extrinsic is in a **finalized** block and emitted `System.ExtrinsicSuccess`, and that a matching `Balances.Transfer` event exists. Only then mark the withdrawal complete.
@@ -137,7 +165,13 @@ Send SILT with `Balances.transfer_keep_alive(dest, value)`. It refuses any trans
 
 **Who earns new SILT.** All new SILT goes to the chain validators and nominators who secure the chain, shared by stake. [SILT supply and rewards](tokenomics.md)
 
-**To be confirmed:** final fee constants. On the testnet in December 2026, an ordinary transfer (`transfer_keep_alive`, ML-DSA-65, 5,482 bytes) cost 332,352 grains, about 0.00033 SILT. About 2,700 grains of that is the length fee; the rest is the weight fee for the call and the signature check. A sender's first transfer cost the same. This can change with a runtime upgrade, so always quote with `payment_queryInfo` instead of hard-coding.
+**Observed fees.** These are values seen in rehearsal, not formulas. Real fees vary with the size and weight of the call, so always quote with `payment_queryInfo` instead of hard-coding them. A runtime upgrade can change them.
+
+- A plain transfer costs about 0.00034 SILT.
+- A 2-of-3 multisig proposal reserves 0.196 SILT from the first signer. It is returned when the proposal is executed or cancelled.
+- Approving a large runtime upgrade (about 2.3 MB) cost about 0.103 SILT. Normal calls cost far less.
+- Fees go to the validators' reward pool.
+- The existential deposit is 500 grains (0.0000005 SILT).
 
 ## The existential deposit
 
@@ -181,9 +215,9 @@ Silt pays 0.25 SILT per block to chain validators and nominators. The reward hal
 
 ## Upgrades and governance
 
-For about the first 90 days (until block 2,592,000), a 2-of-3 steward multisig can upgrade the runtime. After that block, the runtime removes that key by itself and nobody can push an on-chain change; fixes then ship as new node releases that operators choose to install. [Governance](../GOVERNANCE.md)
+For about the first 90 days (until block 2,592,000, the chain's own count; Siltapp shows it as #2,992,000), a 2-of-3 steward multisig can upgrade the runtime. After that block, the runtime removes that key by itself and nobody can push an on-chain change; fixes then ship as new node releases that operators choose to install. [Governance](../GOVERNANCE.md)
 
-For an exchange this means: watch `spec_version`, refresh metadata after each upgrade, and follow the release announcements. **To be confirmed:** the date of the first runtime upgrade, if any, and an announcement channel for integrators.
+For an exchange this means: watch `spec_version`, refresh metadata after each upgrade, and follow the release announcements. The date of the first runtime upgrade, if any, and an announcement channel for integrators are **to be announced**.
 
 ## Integration checklist
 
@@ -193,7 +227,7 @@ For an exchange this means: watch `spec_version`, refresh metadata after each up
 - Deposits read from `Balances.Transfer` events in finalized blocks only, idempotent by (block hash, extrinsic, event)
 - Alert and pause crediting when the finalized head lags by more than 10 minutes
 - Withdrawals: `transfer_keep_alive`, mortal era, fee quoted with `payment_queryInfo`, completed only when finalized
-- Withdrawals to a `5…` address the chain has never seen (no nonce, no balance at the finalized block): warn or require confirmation
+- Withdrawals to a `5…` address the chain has never seen (no nonce, no balance and no `HashedAccounts` entry at the finalized block): warn or require confirmation
 - Minimum withdrawal of at least the existential deposit (500 grains); in practice set a much higher minimum
 - Runtime upgrade monitoring through `spec_version`
 

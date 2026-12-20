@@ -1,12 +1,12 @@
 # Stake your SILT
 
-> **Opens December 19.** Staking on mainnet starts with Silt on December 19. Until then, you can try every step on the [testnet](https://testnet.siltapp.io).
-
 **Staking** means locking up your SILT behind a validator you trust. You earn a share of the new SILT that validator receives. All new SILT goes to the validators who run the chain and the people who back them by staking. This page takes you from nothing to staking: install the wallet, get SILT, stake.
+
+You can try every step on the [testnet](https://testnet.siltapp.io) first.
 
 ## 1. Install the Silt Wallet
 
-The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). It works on the testnet now and connects to Silt by itself on December 19. Firefox soon.
+The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). It works on the testnet and on Silt.
 
 1. Choose **Add to Chrome** on the [Chrome Web Store listing](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib).
 2. Choose **Create a new wallet** and set a password of at least 8 characters. Write down the **24 recovery words** in order, keep them private, then choose **Verify recovery words**. They are the only way to restore the account. Don't choose **Back up later** before you receive SILT.
@@ -16,7 +16,7 @@ The Silt Wallet is a browser extension that holds your SILT. Add it to Chrome fr
 
 ## 2. Get SILT
 
-- **On the testnet:** connect the wallet to [testnet.siltapp.io](https://testnet.siltapp.io) and use its faucet to get free test SILT. Test SILT has no value.
+- **On the testnet:** connect the wallet to [testnet.siltapp.io](https://testnet.siltapp.io) and use the [testnet faucet](https://testnet.siltapp.io/#/faucet) to get free test SILT. Test SILT has no value.
 - **If you have SILT from mining:** it is in your mining account, so don't look for it in a new account. Import your recovery words or backup file first: [moving an older account](archive-wallet-3.md).
 - **Otherwise, on mainnet:** receive SILT from someone who already holds some.
 
@@ -39,9 +39,9 @@ On **Portfolio**, hover over the SILT row and press **Unstake**, then **Unstake*
 
 ## When you start earning
 
-Rewards are counted in daily rounds (24 hours each) and paid out every day. You don't need to claim them. Your stake counts from the next round. If you stake in the last 4 hours of a round, it counts from the round after that.
+Rewards are counted in daily rounds (24 hours each) and paid out every day by a payout service. You don't need to claim them. Your stake counts from the next round. If you stake in the last 4 hours of a round, it counts from the round after that.
 
-People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. If you unstake partway through a round, the part you unstaked earns nothing for that round. [How staking works](silt-consensus.md)
+People who stake can't lose their SILT to a validator's mistakes (a penalty called slashing), and can take their SILT back at any time. Unstaking during a round reduces that round's reward by the share of your stake you remove; the rest of your stake earns normally. Rewards cut by unstaking, or not paid out within about 84 days, aren't lost: they're added to the rewards of a round about 84 days later, for everyone staking then. [How staking works](silt-consensus.md)
 
 ## Your Silt address
 

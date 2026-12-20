@@ -12,8 +12,8 @@ Silt is secured by **nominated proof of stake (NPoS)**. The design is modeled cl
 | Chain validators | Run a node, bond at least **1,000 SILT** of their own and set a commission from 0% to 100% |
 | Nominators | Back one or more chain validators with at least 1 SILT. Not slashable. Unstake instantly. |
 | Elections | Sequential Phragmén picks the chain validator set from bonds and nominations |
-| Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January. |
-| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Paid out every day, with nothing to claim. The chain doesn't pay by itself: Silt runs a service that pays every round. If it ever stopped, anyone could send the payout, and a round not paid within 84 rounds would be lost. |
+| Chain validators at launch | 1, run by the founder, backed at genesis by exactly the 1,000 SILT minimum self-stake. More are added after multi-validator testing, target early January 2027. |
+| Rewards | All new SILT: 0.25 per block, about 7,200 per day, halving every 42 million blocks, 21 million cap. Worked out per era (24 hours), shared by stake after the chain validator's commission. Paid out every day, with nothing you need to claim. The chain doesn't pay by itself: Silt runs a service that pays every era. If it ever stopped, anyone could send the payout. Rewards not paid within 84 eras go to the stakers of a later era instead. |
 | Fees | Paid in SILT only |
 | Unstaking | Nominators: instant, but the part you unstake earns nothing for the current era. Chain validators: an unbonding delay of 28 eras (28 days). |
 | Double-signing | A chain validator's own stake is slashed by Polkadot's formula, min((3(k−1)/n)², 1), so a lone mistake costs nothing. Slashed SILT is burned. Nominators are never slashed. |
@@ -42,17 +42,19 @@ Mainnet Silt starts with a validator count of 1 (the founder's). More are added 
 
 ## Launch: one chain validator first
 
-Silt launches with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January. After that, the set grows through elections as people bond and nominate.
+Silt launches with **one chain validator, run by the founder**, backed at genesis by exactly the 1,000 SILT minimum self-stake. More chain validators are added after multi-validator testing, with a target of early January 2027. After that, the set grows through elections as people bond and nominate.
 
-**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It has one vote, like any other chain validator, and it follows the same slashing rule as every chain validator, so while it is the only one, a double-sign costs it nothing. The seat is guaranteed at launch. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can also give it up earlier. Once given up, it can't be restored, and the seat is elected like any other. No call lets anyone but the founder end it.
+**The founder's seat.** The founder's chain validator keeps one seat while the network is small, so nobody can take over the network while it has few validators. It makes blocks and votes on finality like any other validator, with the same weight: one seat, one vote, whatever its stake. While it is the only validator, it makes every block and its vote alone finalizes them. It follows the same slashing rule as every chain validator, so while it is the only one, a double-sign costs it nothing. The seat is guaranteed at launch. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through an upgrade before day 90. It does not end automatically yet. The founder can also give it up earlier. Once given up, it can't be restored, and the seat is elected like any other. No call lets anyone but the founder end it.
 
 **What this means for trust.** Until other chain validators join, the founder's chain validator alone produces and finalizes blocks. Every node still checks every block. The founder can't forge signatures, move anyone else's funds, create extra SILT or change the rules outside the steward window. [Governance](../GOVERNANCE.md)
 
 ## Starting a new validator
 
+To put your own account forward as a chain validator, see [Become a validator candidate](become-validator.md).
+
 *Being built.* A new chain validator's node has to catch up to the tip before it can take part. Follow these rules so it catches up quickly:
 
-- **Sync from nodes at the tip.** Nodes sync over peer-to-peer connections, not over RPC. Sync a new node from the bootnodes listed in the release (published with the release on December 15, being built), not from other new validators. Bootnodes are written as peer-to-peer addresses, for example `/dns/boot.siltnetwork.org/tcp/30333/p2p/<peer id>`.
+- **Sync from nodes at the tip.** Nodes sync over peer-to-peer connections, not over RPC. Sync a new node from the bootnodes carried in the published chain spec (see [Run a node](launch.md)), not from other new validators. Bootnodes are written as peer-to-peer addresses, for example `/dns/boot.siltnetwork.org/tcp/30333/p2p/<peer id>`.
 - **Don't start many new validators from genesis at the same moment.** If you must, give each one the tip nodes as reserved peers.
 - **Lock peers once you're at the tip.** Restart with `--validator --reserved-only --reserved-nodes …`, listing the nodes you trust.
 - **If a node sits "Idle" far behind the tip, recreate it.** Start a fresh container or process instead of just restarting the old one.
@@ -65,7 +67,7 @@ Archive, RPC and indexer nodes need a runtime cache of at least 8; the Silt node
 
 ## Rewards
 
-All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves every 42 million blocks, up to the 21 million cap. Rewards are worked out **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
+All new SILT goes to the chain validators and nominators who secure the network: 0.25 SILT per block, about 7,200 SILT a day. It halves every 42 million blocks, up to the 21 million cap. Rewards are worked out **per era**, which lasts 24 hours, and split between chain validators by era points exactly as Polkadot does it. Your stake counts from the next era (eras are 24 hours). If you stake in an era's last 4 hours, it counts from the era after that. Unstaking during an era reduces that era's reward by the share of your stake you remove; the rest of your stake earns normally. If you unstake in an era's last 4 hours, the next era's reward is reduced the same way. Staking again doesn't win it back. Rewards cut by unstaking, or not paid out within 84 eras, aren't lost: they're added to the rewards of an era about 84 eras later, for everyone staking then. There are no extra era points for finality votes. Each chain validator's rewards are shared between the validator and its nominators by stake, after the validator's commission. Rewards are paid in SILT, with nothing diverted. [SILT supply](tokenomics.md)
 
 **Why is early issuance high?** By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.
 
@@ -85,13 +87,13 @@ A chain validator that signs two different blocks for the same slot, or two conf
 
 The share slashed uses Polkadot's formula: **min((3(k−1)/n)², 1)**, where *k* is the number of chain validators that misbehave in the same period and *n* is the number of chain validators. One chain validator on its own (*k* = 1) loses nothing. The share rises quickly as more misbehave together, and reaches all of their own stake once about a third of the set does. Nominators are never slashed: backing a chain validator that misbehaves costs you its rewards, not your SILT.
 
-Until block 2,592,000 (about 90 days), the stewards can cancel a slash that was made by mistake. After that, nobody can. [Governance](../GOVERNANCE.md)
+Until block 2,592,000 (about 90 days; Siltapp shows it as #2,992,000), the stewards can cancel a slash that was made by mistake. After that, nobody can. [Governance](../GOVERNANCE.md)
 
 **Why this formula?** Signing two conflicting things is the actual attack on safety, and it can be proven. A single chain validator doing it is almost always a setup mistake, such as running the same key on two machines, and can't break finality alone. Many doing it at once looks like a coordinated attack, so the penalty grows with the number involved.
 
 ## Post-quantum keys
 
-Block production and finality use **ML-DSA-65**, the post-quantum signature standardized as FIPS 204, instead of the classical keys Polkadot uses for BABE and GRANDPA. Silt accounts already use ML-DSA-65.
+Block production and finality use **ML-DSA-65**, the post-quantum signature standardized as FIPS 204, instead of the classical keys Polkadot uses for BABE and GRANDPA. Silt accounts use ML-DSA-65 by default.
 
 **Why?** A large enough quantum computer could forge classical signatures. In consensus, that would mean forging blocks or votes, which breaks the chain whatever the account keys use. Silt aims to be quantum-resistant end to end.
 

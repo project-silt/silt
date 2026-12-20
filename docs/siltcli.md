@@ -1,131 +1,86 @@
-# Archive: siltcli for Silt v1
+# siltcli
 
-> **Archive.** This is the founding command-line tool for the v1 chain. A command-line tool for Silt v2, with staking commands, is being built. New users: see [Stake on day one](stake-day-1.md). [All archived v1 pages](archive-v1.md)
+siltcli is the command line for Silt. It creates wallets, sends SILT, stakes and nominates, registers on subnets, and trades alpha on the order book. It is a fork of the Bittensor command line, so people who know it will find the same commands where Silt has the same feature. This page covers installing it, the options every command takes, and the everyday jobs. [Every command and option](siltcli-reference.md) is in the reference.
 
-> **Founding practice software.** This guide uses the founding practice software; it will be rewritten for Silt Wallet and siltcli before launch. Features marked *founding software only* are not in Silt v2 at launch. In Silt v2, every network fee is paid in SILT.
+## Install and check
 
-Use the released CLI to create an account, check your balance and mining rewards, and send SILT on mainnet. On a local practice network, it also covers subnets, alpha staking and trading. Silt v2 will bring an updated CLI with staking and nomination commands (being built). [The plan](roadmap.md) · [Browser wallet](browser-wallet.md)
-
-## Install and create an account
-
-On an Apple Silicon Mac, choose the newest published Mac CLI version, including release candidates. Download its wheel, `release.json`, `release.sig` and `release-public.pem` into a new, empty directory. Compare the release-key fingerprint with an independently trusted copy and run that release’s **Verify the Mac download** check with Node.js 26.5 or later. Continue when it prints `Verified` for your wheel. [Mac CLI releases for Apple Silicon](https://github.com/project-silt/silt/releases?q=siltcli)
-
-On Linux (x86-64 or ARM64), use siltcli 1.0.0rc5 or later, which includes Linux wheels. The mining guide has a tested script that picks the right wheel, verifies it with OpenSSL and installs it. [Download, verify and install siltcli on Linux](join.md#install-siltcli-optional)
-
-From that directory, use Python 3.9 or later to install the verified wheel and activate its environment for this terminal.
+Download siltcli from the [Silt release page](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2.0.0), check its signature and checksums, and install it from the files you downloaded. [Use your mining account](use-mining-account.md#with-siltcli) has the exact steps, including the key fingerprint to compare. It needs Python 3.10 to 3.14 and OpenSSL 3.5 or later.
 
 ```sh
-python3 -m venv silt-env
-source silt-env/bin/activate
-python -m pip install --no-index --no-deps ./project_silt_cli-*-py3-none-macosx_*_arm64.whl
+siltcli --version
 ```
 
-The wheel includes the native wallet tools. Mining and validating also require the separate `silt-sdk-node` executable. If you use a verified source checkout, run the examples with `./siltcli` from the repository root and put `silt-wallet` and `silt-custody` on your path. [Node setup](join.md) · [CLI packaging and source setup](../packages/silt-cli/README.md)
+It prints `2.0.0`. Always install the two release files by path, as that page shows. Don't install siltcli by name from a package index.
 
-```sh
-siltcli wallet
-siltcli --account miner wallet create
-siltcli --account miner wallet show
-siltcli --account miner wallet verify-backup
-```
+## Mainnet, and your wallets
 
-`siltcli wallet` shows the selected account, wallet directory and local Silt addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. An existing operator wallet at `~/silt-mainnet/keys` is used when `~/.siltcli` is absent. Override the path with `--wallet-path` or `SILTCLI_HOME`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
+siltcli uses Silt mainnet unless you choose another network, and every review screen shows the network by name before you sign. The first row is `network`, for example `network  silt-mainnet`. When siltcli knows the network's identity, the next rows are `genesis` and `known as  silt-mainnet (signed by the Silt release key)`. Check them before you sign. The examples on this page name it with `--network silt-mainnet` so they are clear on their own. Other networks you can name are `local`, `dev` and `silt-testnet`, or a `ws://` endpoint. You can also set `SILT_NETWORK`.
 
-Choose a password at the hidden prompt when you create the account. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
+The first time you use mainnet, siltcli reads the network's signed genesis file from siltnetwork.org and checks it against the Silt release key. If it says "Silt mainnet hasn't started yet", wait until Silt has started and the signed genesis is published, then run the command again. There is nothing to install. If it says it "could not reach siltnetwork.org or GitHub", check your internet connection and try again.
 
-## Use guided commands
+siltcli keeps its wallets in its own folder, apart from any Bittensor wallets. Choose a wallet with `--wallet NAME` or `-w NAME`. A wallet has a coldkey, which holds your SILT and signs, and a hotkey, which a validator or miner uses to run. Create one with `siltcli wallet create`. It prints 24 recovery words. Write them down somewhere safe: they are the only way to recover the account. siltcli asks for passwords and words at a hidden prompt. It never takes them as arguments, and you should never paste them anywhere else.
 
-Run a specific action in a terminal and leave out details you want the CLI to ask for. It uses the same argument rules as the scripted form and asks whether to use a ticker or a numeric subnet ID where both are accepted.
+An account you mined with on the first Silt chain keeps its address and balance. [Use your mining account](use-mining-account.md) shows how to add it with `siltcli wallet import-v1`.
 
-```sh
-siltcli wallet transfer
-siltcli subnet buy-stake
-siltcli subnet prepare-reveal
-siltcli mine
-```
+## Your Silt address
 
-Transactions show a fee preview before signing. File, wallet, and node operations show what they are about to change or start. At a confirmation, Enter cancels. Read-only commands run once they have the inputs they need. For a shell script, supply the arguments explicitly. `--json` skips guided prompts, and `--yes` skips interactive confirmation. Transaction commands that support `--dry-run` stop after the quote. A long-running job can involve several transactions with fees that depend on the chain state when each one runs.
+Your Silt address starts with `5`. Share it to receive SILT.
 
-## Check a balance or send SILT
+Only send to Silt addresses. Bittensor, Polkadot and many exchanges also use addresses that start with `5`. SILT sent to one of those is lost for good. If an address has never been used on Silt, the wallet asks you to confirm it came from a Silt wallet.
 
-```sh
-siltcli wallet balance
-siltcli wallet transfer
-siltcli wallet transfer --dest ADDRESS --amount 1 --dry-run
-siltcli wallet transfer --dest ADDRESS --amount 1
-```
+siltcli does the same. For an address Silt has never seen, it shows this warning: "Silt hasn't seen this address before. If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good." In a terminal it asks you to tick that you've checked the address comes from a Silt wallet, and the answer is No unless you say yes. Anywhere else, such as a script, add `--expect-new-address` followed by that same address. `--yes` never ticks the box for you, and no setting or environment variable does either. The tick clears if the address changes. If siltcli can't look the address up, it treats it as one Silt hasn't seen. Review screens always show the full `5…` address. An address with a typo is refused: "This address has a typo: its check digits don't match. Copy it again." Subnet and serving hotkey fields, such as the hotkey you register or serve with or stake to, don't get this check, because those hotkeys are often new, but siltcli still refuses addresses from other networks. Proxy delegates and a new coldkey do get it. Child hotkeys are switched off on the chain, so siltcli doesn't offer them.
 
-These commands default to Silt mainnet and the local `operator` wallet. Use `--wallet NAME` or `-w NAME` to choose another wallet. The destination can be a full Silt address (starting with `5`) or a local wallet name. Only send to Silt addresses: SILT sent to a Bittensor, Polkadot or exchange address is lost for good. The confirmation lists the network, both addresses, the fee and the total debit before unlocking the sender. Use `--dry-run` to see the quote without unlocking and `--yes` for an explicitly approved scripted transfer. For a custom chain, supply its RPC and verified genesis. On macOS, use a Python build with TLS 1.3 support to reach the public mainnet RPC.
+## The everyday jobs
 
-When you run `siltcli wallet transfer` from a terminal, it asks for the destination, amount, and wallet if those details are missing. Press Enter to accept the displayed wallet. Review the transaction and answer `y` to submit. Press Enter at the confirmation to cancel.
+The examples below use mainnet. Add `--dry-run` to any command that changes something to see the fee and the effects without sending it.
 
-## Save your defaults
+| To | Run |
+| --- | --- |
+| See your SILT and alpha | `siltcli --network silt-mainnet wallet balance` |
+| Send SILT | `siltcli --network silt-mainnet wallet transfer --dest ADDRESS --amount 1.5` |
+| Bond SILT for staking | `siltcli --network silt-mainnet stake bond --amount 100` |
+| Choose validators to back | `siltcli --network silt-mainnet stake nominate --validators ADDRESS1,ADDRESS2` |
+| Get SILT back from staking | `siltcli --network silt-mainnet stake unstake --amount 50` |
+| See your rewards | `siltcli --network silt-mainnet stake rewards` |
+| List validators | `siltcli --network silt-mainnet validator list` |
+| List subnets | `siltcli --network silt-mainnet subnets list` |
+| Buy alpha with SILT | `siltcli --network silt-mainnet market buy --netuid 3 --amount 10 --price 0.25` |
+| Sell alpha for SILT | `siltcli --network silt-mainnet market sell --netuid 3 --amount 40 --price 0.25` |
+| Stake alpha you hold | `siltcli --network silt-mainnet alpha stake --netuid 3 --amount 40` |
+| Look at an order book | `siltcli --network silt-mainnet market book --netuid 3` |
+| Add a saved address | `siltcli --network silt-mainnet addr add NAME ADDRESS` |
 
-```sh
-siltcli config set wallet operator
-siltcli config set network mainnet
-siltcli config get
-```
+Staking works as Silt describes it: bonded SILT stays in your account but can't be spent, a nominator can unstake at once, and a validator's bond unbonds over 28 eras. [Staking](stake-day-1.md) explains how rewards are paid. Prices are SILT per alpha, and siltcli prints the exact price it sends before you sign. Silt has no pools, so a trade is always a deal with other people's offers. [The Alpha Market](alpha-markets.md) explains the order book.
 
-You can also save `wallet-path`. Use `config unset KEY` to remove a saved value. Command flags and environment settings take priority over saved defaults. The Docker launchers use their own wallet and network.
+Registering on a subnet burns a small amount of SILT. It has no refund. `siltcli --network silt-mainnet subnets burn-cost NETUID` shows the current price.
 
-To reuse a destination, save it as a name and review the resolved address before authorizing a payment.
+## Options for every command
 
-```sh
-siltcli addresses add secondary ADDRESS
-siltcli wallet transfer --dest secondary --amount 1
-```
+These go before the command, for example `siltcli --network silt-mainnet --json wallet balance`.
 
-## Review staking and alpha transactions
+| Option | What it does |
+| --- | --- |
+| `--network`, `-n` | The network name, or a `ws://` endpoint. Env: `SILT_NETWORK`. |
+| `--fallback-endpoints` | Other `ws://` endpoints to try if the first can't be reached. `none` turns this off. |
+| `--archive-endpoints` | Archive endpoints for reads older than the first endpoint keeps. `none` turns this off. |
+| `--retry-forever` | Never give up on connection failures; keep trying the endpoints. |
+| `--wallet`, `-w` | The wallet name. Env: `SILT_WALLET`. |
+| `--wallet-hotkey`, `-H` | The hotkey name inside the wallet. |
+| `--wallet-path` | The folder that holds the wallets. |
+| `--json` | Print machine-readable JSON. |
+| `--quiet`, `-q` | Print less. |
+| `--verbose`, `-v` | Log more on stderr: `-v` connections, `-vv` full debug, `-vvv` raw frames. |
+| `--yes`, `-y` | Skip the confirmation prompts. Use it only in scripts you have already checked. |
+| `--dry-run` | Show the fee and effects without sending. |
+| `--max-registration-deposit` | Allow up to this much SILT to be locked for registering a recipient automatically. |
+| `--max-controller-refill`, `--no-refill-controller` | Limit or turn off automatic top-ups of a protected account's controller. |
+| `--mev-shield` | Not available on Silt yet. Transactions are sent in the clear. |
+| `--signer`, `--signer-address`, `--extension-source`, `--extension-browser`, `--extension-bridge` | Sign with a browser extension, a Ledger or Polkadot Vault instead of the wallet's own key. |
 
-The `stake` commands below nominate SILT to a chain validator, which is *founding software only*. The `subnet` commands stake alpha, which Silt v2 keeps.
+## For scripts and agents
 
-```sh
-siltcli stake list
-siltcli stake add
-siltcli stake add --amount 1 --validator ADDRESS --dry-run
-siltcli stake remove --amount 1
-siltcli subnet list
-siltcli subnet stake TICKER VALIDATOR 1 --dry-run
-```
+Every command takes `--json`. `siltcli tools` prints a machine-readable list of every operation, for agents. `siltcli explain CODE` explains an error code in plain words, and `siltcli query`, `siltcli tx` and `siltcli call` reach any chain read or call directly. Check a transaction in a finalized block before you treat it as final. [RPC and extrinsics](developers.md) shows how.
 
-Grouped staking actions share the transfer confirmation flow. They show the validator, amount and fee where applicable. Use `--yes` in scripts that already approved the transaction. The existing top-level staking commands remain available for automation. Subnet transfers, alpha staking, stake moves, and combined market and stake operations show a review in a terminal and support `--dry-run` and `--yes`. Long-running node, grading, and relay commands keep their task-specific workflows.
+## Older versions
 
-## Connect to the right network
-
-Wallet payments, grouped staking, status, and common subnet and market commands use mainnet by default. To connect to another chain, set `SILT_RPC` to your node's endpoint and `SILT_GENESIS` to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.
-
-```sh
-siltcli --account miner status
-```
-
-During mining, the best height increases while the finalized height stays at zero. The CLI labels these observations as provisional. After block 400,000, check the finalized height instead.
-
-## Mine and check rewards
-
-To mine on mainnet, use the v47 launcher. It is the tested path, and it runs on Linux x86-64 and ARM64 or under Docker. [Mine SILT step by step](join.md)
-
-The CLI can show what you have earned. Run `siltcli status --address YOUR_PUBLIC_ADDRESS` to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add `--json` to list every pending reward and its unlock height. Each reward moves into your free balance automatically 100 blocks after the block that earned it.
-
-## Chain validators and staking SILT
-
-Mainnet doesn't accept new chain validators or SILT nominations. In v47, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 uses **nominated proof of stake**: chain validators bond SILT, anyone can nominate them, and new SILT is shared by stake. Don't use `siltcli participate` on the current chain. Staking commands for Silt v2 are being built. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
-
-The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's NPoS elections (*founding software only*). They work only on local practice networks running that software. Silt has its own elections and nominations, but this old tool can't use them.
-
-## Hold or stake alpha
-
-Subnet registration opens on mainnet with Silt v2. Until then, try these commands on a local practice network. On the founding software, registration opens after the practice chain's first finalized block. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
-
-```sh
-siltcli --account backer subnet balance GAMMA
-siltcli subnet validators GAMMA
-siltcli --account backer subnet stake GAMMA "$SUBNET_VALIDATOR" 1
-siltcli --account backer subnet position GAMMA "$SUBNET_VALIDATOR"
-siltcli --account backer subnet unstake GAMMA "$SUBNET_VALIDATOR" all
-siltcli --account backer subnet balance GAMMA
-```
-
-Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still pays its network fee in SILT, so keep a little SILT in the account. See the [Alpha Market](alpha-markets.md) for prices and fees, and the [subnet migration guide](bittensor-pilot.md) for a complete worked example.
-
-To start your own local network, use the [personal Docker guide](../packages/silt-testnet/PERSONAL-LOCALNET.md). Keep practice wallets and chain data in their own directory.
+The tool for the first Silt chain is archived: [siltcli for Silt v1](archive-siltcli.md).

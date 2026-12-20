@@ -1,6 +1,6 @@
 # Silt Wallet
 
-**Add Silt Wallet to Chrome** from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Firefox soon. Guide: [Stake your SILT](stake-day-1.md).
+**Add Silt Wallet to Chrome** from the [Chrome Web Store](https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib). Guide: [Staking](stake-day-1.md).
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node. [Silt Wallet privacy policy](wallet-privacy.md)
 
@@ -55,9 +55,11 @@ Open **Send**, choose the asset, choose a saved Silt account or paste a Silt add
 **What you see when you send.** Silt Wallet checks the address before it asks for a signature:
 
 1. A `5…` address that Silt already knows (it has sent something on Silt, or held SILT on the first Silt chain): a small green mark next to it, "✓ Silt account".
-2. A `5…` address that Silt has never seen (no balance, and it has never sent anything): a stop screen before the review: "Silt hasn't seen this address before. If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as one Silt hasn't seen.
-3. A Bittensor address (`tao_…`): blocked. "That's a Bittensor address. Ask for their Silt address instead." An address from another network, such as a Polkadot address starting with `1`, a raw hex ID or an Ethereum-style `0x` address: blocked. "That's an address on another network. Ask for their Silt address instead." The wallet never converts these into a `5` address.
+2. A `5…` address that Silt has never seen (no transactions, no balance, free or reserved, and no post-quantum record): a stop screen before the review: "Silt hasn't seen this address before. If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good." You must tick "I've checked this address comes from a Silt wallet" before you can choose **Continue**. No setting skips the tick, and it clears if you change the address. **Go back** is the default. If the wallet can't check the chain (an error or a timeout), it treats the address as one Silt hasn't seen.
+3. A Bittensor address (`tao_…`): blocked. "That's a Bittensor address. Ask for their Silt address instead." An address from another network, such as a Polkadot address starting with `1` or any other `5…`-style address that isn't Silt's (SS58 prefix 42), a raw hex ID or an Ethereum-style `0x` address: blocked. "That's an address on another network. Ask for their Silt address instead." The wallet never converts these into a `5` address.
 4. An address with a typo: "This address has a typo: its check digits don't match. Copy it again."
+
+The review screen always shows the full `5…` address.
 
 The same checks apply to SILT and alpha sends, to staking rewards paid to another account, to a new coldkey and to proxy delegates, because giving rewards or control to an address nobody can use loses them. Subnet and serving hotkey fields, such as the hotkey you register or serve with or stake to, and search boxes don't show the "Silt hasn't seen this address before" stop, because those hotkeys are often new. They still refuse addresses from other networks and tell you about a typo. Child hotkeys are switched off on Silt. The checks apply on every path, not just the Send screen: requests from websites and dApps, and transfers wrapped inside batch, proxy or multisig calls, however deeply nested.
 
@@ -71,11 +73,11 @@ The wallet has three tabs at the top: **Portfolio**, **Activity** and **Settings
 | --- | --- |
 | **Portfolio** | Each token shows what is available and what is locked. Staked SILT counts as locked. |
 | **Swap** and **Trade SILT** | **Swap** trades SILT for a subnet token or back. Choose **Now, best price** to buy from the cheapest funded offers, or **At my price** to leave your own offer on the book. Select a token to open its subnet page, with the price chart, buy and sell form and your orders. See [The Alpha Market](alpha-markets.md). |
-| **Stake** | On **Portfolio**, stake SILT behind a validator, or take it back (from December 19). To stake or unstake a subnet's tokens, open its subnet page and use **Stake** or **Unstake** under **My positions**. |
+| **Stake** | On **Portfolio**, stake SILT behind a validator, or take it back. To stake or unstake a subnet's tokens, open its subnet page and use **Stake** or **Unstake** under **My positions**. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator, choose **Unstake** on that position and unstake all of it. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-From December 19, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT. [Staking rewards](tokenomics.md#staking-rewards)
+Since mining ended at block 400,000, new SILT goes to the validators who run the chain and the people who stake behind them. Rewards are paid in SILT. [Staking rewards](tokenomics.md#staking-rewards)
 
 An order can trade with at most 32 offers at once. **Now, best price** signs only the amount the book can fill and tells you what stays in your account. If your own offers are in the way, the chain cancels them, and the wallet warns you first. To cancel an open order, choose **Cancel order** next to it.
 

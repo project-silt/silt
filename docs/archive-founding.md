@@ -1,6 +1,6 @@
 # Archive: the founding software
 
-> **Archive.** This page keeps material from the founding (pre-Silt v2) software and its practice networks. Silt v2 does not have the features marked *founding software only*, and every network fee in Silt v2 is paid in SILT. [All archived pages](archive-v1.md)
+> **Archive: this describes the first chain, which ended at block 400,000.** This page keeps material from the founding (pre-Silt v2) software and its practice networks. Silt v2 does not have the features marked *founding software only*, and every network fee in Silt v2 is paid in SILT. [All archived pages](archive-v1.md)
 
 Before Silt v2, the founding software ran on practice networks that anyone could start on their own computer. The walkthroughs below used the founding command-line tool (`siltcli`), which belonged to that software. They are kept for reference and no longer describe how Silt works.
 
@@ -12,7 +12,7 @@ During mining you can prepare your task and grading rules. On a local chain runn
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 
-For this example, set `SILT_RPC` and `SILT_GENESIS` to your local network’s endpoint and genesis hash after it reaches that milestone. Use funded signing accounts in the same wallet directory. The commands below create a practice subnet and give its test token the ticker `VECTOR`. Pick another unused ticker throughout if that name is taken. Check the registration quote before signing. [Account and network setup](siltcli.md)
+For this example, set `SILT_RPC` and `SILT_GENESIS` to your local network’s endpoint and genesis hash after it reaches that milestone. Use funded signing accounts in the same wallet directory. The commands below create a practice subnet and give its test token the ticker `VECTOR`. Pick another unused ticker throughout if that name is taken. Check the registration quote before signing. [Account and network setup](archive-siltcli.md)
 
 ```sh
 ./siltcli subnets list
@@ -87,7 +87,7 @@ The steps below walked one Bittensor subnet through a disposable founding-softwa
 
 ### 1. Connect and fund the pilot
 
-The commands below use `./siltcli` from the Silt checkout. With the installed CLI, use `siltcli` from any directory. Set `SILT_RPC` to your node’s endpoint and `SILT_GENESIS` to the independently verified genesis hash of the network you intend to use. Create separate Silt accounts for the owner, each participant’s custody and work keys, and any independent backer. Each participant runs the commands for their own role. [Install the CLI and create an account](siltcli.md)
+The commands below use `./siltcli` from the Silt checkout. With the installed CLI, use `siltcli` from any directory. Set `SILT_RPC` to your node’s endpoint and `SILT_GENESIS` to the independently verified genesis hash of the network you intend to use. Create separate Silt accounts for the owner, each participant’s custody and work keys, and any independent backer. Each participant runs the commands for their own role. [Install the CLI and create an account](archive-siltcli.md)
 
 ```sh
 ./siltcli --account owner wallet create

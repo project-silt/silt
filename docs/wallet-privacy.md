@@ -1,6 +1,8 @@
 # Silt Wallet privacy
 
-Effective December 15, 2026 (Silt Wallet 4.4.0). Project Silt publishes Silt Wallet for Chrome and Firefox. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+Effective December 15, 2026 (Silt Wallet 4.4.0).
+
+Updated December 20, 2026: Chrome only. Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
 
 ## On your device
 
@@ -26,6 +28,6 @@ When you approve a transfer, stake or order, the wallet signs it locally and sen
 
 ## Data use and contact
 
-The extension uses wallet data to provide the wallet features you choose. It contains no advertising, sends no usage analytics or crash reports to a tracking service, and does not read the websites you browse. Project Silt does not sell wallet data or use it for advertising, creditworthiness or lending. Its use of data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements, and Mozilla's add-on policies. [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use/)
+The extension uses wallet data to provide the wallet features you choose. It contains no advertising, sends no usage analytics or crash reports to a tracking service, and does not read the websites you browse. Project Silt does not sell wallet data or use it for advertising, creditworthiness or lending. Its use of data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use/)
 
 For questions about this policy, contact the maintainers through the wallet support page. That page is public. Keep personal details, recovery words, private keys, backup files and passwords out of support reports. [Wallet support](https://github.com/project-silt/wallet/issues)

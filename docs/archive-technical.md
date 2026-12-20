@@ -1,6 +1,6 @@
 # Archive: v1 chain technical notes
 
-> **Archive.** Technical notes for the v1 proof-of-work chain and the move to Silt v2, kept for reference. [All archived v1 pages](archive-v1.md)
+> **Archive: this describes the first chain, which ended at block 400,000.** Technical notes for the first, proof-of-work chain and the move to Silt v2, kept for reference. [All archived v1 pages](archive-v1.md)
 
 ## v1 public endpoints and history API
 
@@ -53,18 +53,18 @@ The SDK runtime registers three FRAME pallets. JavaScript tooling commonly lower
 
 A wallet sends `SiltTransactions.submit(SignedTx)`. The outer Substrate extrinsic uses the bare format. Silt verifies the **inner signature**, nonce and action against the chain. Application operations live inside that action. For example, `Paid → Market → Immediate` is a price-limited immediate trade and `Paid → Epoch` contains subnet scoring operations. Subtensor's `subtensorModule` extrinsics and the usual `balances.transfer` and `staking.nominate` call paths are absent from this runtime. [Runtime declaration](../substrate/runtime/src/lib.rs) · [Submit and block-stage calls](../substrate/runtime/src/sdk.rs) · [Economic call families](../substrate/runtime/src/economy.rs)
 
-Use the Silt wallet or CLI for transaction signing. Silt identifies as `silt-pq` and accepts ML-DSA-65 account signatures. Clients check both the runtime identity and the pinned genesis. Ask recipients for their Silt address. An address that starts with `5` alone identifies neither the network nor the key type; [Address formats](address-formats.md) · [Wallet guide](browser-wallet.md) · [CLI guide](siltcli.md)
+Use the Silt wallet or CLI for transaction signing. Silt identifies as `silt-pq` and accepts ML-DSA-65 account signatures. Clients check both the runtime identity and the pinned genesis. Ask recipients for their Silt address. An address that starts with `5` alone identifies neither the network nor the key type; [Address formats](address-formats.md) · [Wallet guide](browser-wallet.md) · [CLI guide](archive-siltcli.md)
 
 Before prompting for a signature, check the expected genesis, supported runtime and transaction version, nonce, amounts and fee at one block. Sign locally and send the resulting extrinsic bytes through `author_submitExtrinsic`. That RPC returns the **extrinsic hash**. An account's economic receipt has a separate **transaction ID**. For final success, check inclusion of the exact bytes, then the signer's nonce and the receipt's `error` field at that block. An included action can fail after its fee has been collected. On timeout, look up the original transaction before asking for another signature. [Signing and receipt examples](../substrate/clients/SDK-WALLET.md)
 
 
 ## The v1 chain and the move to v2 (exchange notes)
 
-Silt launched in December 2026 as a CPU proof-of-work chain. Mining ends at block 400,000 (around December 19, 2026). Silt v2 continues from there as a **new chain with a new genesis**, built from the old chain's final state.
+Silt launched in December 2026 as a CPU proof-of-work chain. Mining ended at block 400,000 (December 19, 2026). Silt v2 continues from there as a **new chain with a new genesis**, built from the old chain's final state.
 
 **Why a new genesis and not an upgrade?** The old chain and v2 are different codebases, so the old nodes can't be upgraded in place. Instead, the old chain stops at block 400,000, its final state is exported, and the v2 genesis is built from that export. Every step is deterministic, so anyone can repeat it and get the same v2 genesis hash.
 
-**When the genesis is final.** The v2 genesis is built after block 400,000, which is expected on December 19, 2026 at about 12:00 UTC (6 am in Chicago), give or take a few hours. The block sets the time, not the clock. The genesis is not final before then. Lee signs the genesis hash, and the signed genesis is published at the GitHub release tag `silt-mainnet-v2-genesis` and at `https://siltnetwork.org/mainnet-genesis.json` with its signature at `https://siltnetwork.org/mainnet-genesis.sig`, with copies on the release tag. The files are published on December 19, before `rpc.siltnetwork.org` switches to v2, and don't exist before then (being built). December 15 is the go/no-go and the signed code release, and operators install December 15–18.
+**When the genesis is final.** The new chain's genesis is built after block 400,000, which was on December 19, 2026 (UTC). The block sets the time, not the clock. The genesis is not final before then. Lee signs the genesis hash. The signed genesis is published at `https://siltnetwork.org/mainnet-genesis.json` with its signature at `https://siltnetwork.org/mainnet-genesis.sig`, with a copy in the `project-silt/project-silt.github.io` repository. The raw chain spec is served beside the manifest and is also on the GitHub release tag `silt-mainnet-v2.0.0`, with the node binaries and `SHA256SUMS`. None of these files existed before then.
 
 What this means for you:
 
@@ -127,7 +127,7 @@ Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining.
 
 ### Public observer and history
 
-A fresh node on an external Linux runner started with an empty database and synced using the cloud archive observer as its only peer. It checked the known hash at block 3,613 and followed blocks 3,649 through 3,651. The hashes at both ends of that interval matched the founding miner. The runner could reach the public peer port while the raw RPC and history service ports were closed to it. Siltapp reads account and mining history through the public HTTPS gateway. Either published bootnode can serve the signed chain’s history to a new participant. [External node check](https://github.com/project-silt/silt/actions/runs/47443282746) · [Join through either peer](join.md#step-3-sync-the-chain) · [History service status](https://rpc.siltnetwork.org/history/v1/status)
+A fresh node on an external Linux runner started with an empty database and synced using the cloud archive observer as its only peer. It checked the known hash at block 3,613 and followed blocks 3,649 through 3,651. The hashes at both ends of that interval matched the founding miner. The runner could reach the public peer port while the raw RPC and history service ports were closed to it. Siltapp reads account and mining history through the public HTTPS gateway. Either published bootnode can serve the signed chain’s history to a new participant. [External node check](https://github.com/project-silt/silt/actions/runs/47443282746) · [History service status](https://rpc.siltnetwork.org/history/v1/status)
 
 On December 8, 2026, the steps in the mining guide were checked against the published v46 release. On a clean Debian 13 container (OpenSSL 3.5), the four release files and the pinned verification script were downloaded from GitHub, and both signature checks printed `SIGNATURE VERIFIED`. A fresh v46 observer (ARM64, under Docker) started with an empty database, connected to both bootnodes, reported the mainnet genesis hash and synced at a few hundred blocks per second toward the tip at about block 105,500. [Mine SILT](join.md)
 
@@ -145,7 +145,7 @@ In a migration test on a local Silt network, an upstream miner served forecasts 
 
 ### Wallet and CLI
 
-On a local network, the browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, and funded limit orders, all on the founding software. That build could also pay a fee by selling alpha; Silt v2 removed this, and fees are SILT only. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-validator founding-software practice chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](siltcli.md)
+On a local network, the browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, and funded limit orders, all on the founding software. That build could also pay a fee by selling alpha; Silt v2 removed this, and fees are SILT only. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-validator founding-software practice chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](archive-siltcli.md)
 
 In a separate transport rehearsal, the browser rejected a mismatched genesis or certificate. The signed mainnet wallet pins the founding genesis and connects to the public HTTPS endpoint. Users can verify its checksum signature before loading it into Chrome. [Transport rehearsal](../substrate/localnet/verified-wallet-mainnet-profile-transport.json) · [Signed wallet releases](https://github.com/project-silt/wallet/releases/latest)
 
