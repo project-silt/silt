@@ -26,7 +26,7 @@ Do them in this order. Steps 1 to 4 need no bond and work while your account is 
    node-subtensor seat-key generate --seat-keystore-path <folder>
    ```
 
-   It prints a `key_hash` and a `public` key. Copy both. The folder holds your key and must be owned by, and writable by, the user that runs the node. Don't back up or copy the key folder. If the host or the folder is lost, make a new key on the new host and register it again (steps 2 to 4). Never run a copy of a key folder: a copy can sign twice, and signing twice gets the key banned. Also never restore a validator's machine from a snapshot or backup (for example a droplet snapshot). A restored machine can sign again in rounds it already voted in. If the machine is lost, make a new key on a new host instead.
+   It prints a `key_hash` and a `public` key. Copy both. The folder holds your key and must be owned by, and writable by, the user that runs the node. Never run two copies of a validator's key. If you keep an encrypted backup for disaster recovery, never start it while the original is running, and never restore it to a machine that has already signed. For now, recover with a new key, not the backup: if the host or the key folder is lost, make a new key on the new host and register it (steps 2 to 4). A backup's record of the rounds the key has voted in is out of date from the moment it is made, so a restored key can sign the same round twice, and signing twice gets the key banned. For the same reason, never restore a validator's machine from a snapshot (for example a droplet snapshot).
 
 3. **Make the proof of possession.** On any computer with siltcli set up with your account, run:
 

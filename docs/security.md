@@ -6,7 +6,7 @@ This page lists every protection Silt uses against known exploits, with the reas
 
 | Area | Protection |
 | --- | --- |
-| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of the finality committee (up to 50 elected chain validators) to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. |
+| Consensus | Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of the finality committee (up to 100 elected chain validators) to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder. |
 | Order book | Self-trade prevention, a refundable deposit per offer, a crossing limit per call, a minimum offer size, a cap on open offers per account |
 | Order book | The alpha price drives nothing: no emission, reward, fee or threshold reads it |
 | Fees | Every fee is in SILT |
@@ -20,7 +20,7 @@ Nominated proof of stake secures the chain. It is modeled closely on Polkadot:
 
 - chain validators run nodes and bond at least 1,000 SILT of their own; anyone can nominate them with their SILT;
 - Phragmén elections pick the chain validator set, spreading backing as evenly as possible;
-- a block is final with votes from more than two-thirds of the finality committee: up to 50 elected chain validators that recently produced blocks, redrawn every 4 hours;
+- a block is final with votes from more than two-thirds of the finality committee: up to 100 elected chain validators that recently produced blocks, redrawn every 4 hours;
 - a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (*k* offenders out of *n* chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay of 28 eras (28 days) so it stays at risk long enough to be slashed;
 - nominators can't double-sign, so they aren't slashed and can unstake instantly;
 - post-quantum ML-DSA-65 signatures for blocks and finality votes.

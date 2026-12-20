@@ -32,7 +32,7 @@
 <tbody>
 <tr>
 <td>Consensus</td>
-<td>Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of the finality committee (up to 50 elected chain validators) to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder.</td>
+<td>Nominated proof of stake modeled on Polkadot: chain validators and nominators, Phragmén elections, more than two-thirds of the finality committee (up to 100 elected chain validators) to finalize, a chain validator's own stake slashed for double-signing, nominators not slashable. Starts with one chain validator, run by the founder.</td>
 </tr>
 <tr>
 <td>Order book</td>
@@ -65,7 +65,7 @@
 <ul>
 <li>chain validators run nodes and bond at least 1,000 SILT of their own; anyone can nominate them with their SILT;</li>
 <li>Phragmén elections pick the chain validator set, spreading backing as evenly as possible;</li>
-<li>a block is final with votes from more than two-thirds of the finality committee: up to 50 elected chain validators that recently produced blocks, redrawn every 4 hours;</li>
+<li>a block is final with votes from more than two-thirds of the finality committee: up to 100 elected chain validators that recently produced blocks, redrawn every 4 hours;</li>
 <li>a chain validator's own stake is slashed for double-signing, by Polkadot's formula min((3(k−1)/n)², 1) (<em>k</em> offenders out of <em>n</em> chain validators), so a lone mistake costs nothing; its own stake also has an unbonding delay of 28 eras (28 days) so it stays at risk long enough to be slashed;</li>
 <li>nominators can't double-sign, so they aren't slashed and can unstake instantly;</li>
 <li>post-quantum ML-DSA-65 signatures for blocks and finality votes.</li>
