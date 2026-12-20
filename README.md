@@ -1,3 +1,22 @@
+# Silt chain source
+
+This branch holds source for the Silt mainnet, which launched on December 19, 2026. Silt is a fork of [opentensor/subtensor](https://github.com/opentensor/subtensor) (tag `v499`, commit `3efc1d78c`); the upstream README follows below.
+
+This is `chain/runtime`: the runtime and genesis tools.
+
+| What | Branch | Exact source commit |
+|---|---|---|
+| Runtime (spec 508, wasm `b8cac485…`) and genesis tools | `chain/runtime` | `20109f2db3718fe8f310330758076b0bbbf7d230` (differs from the build commit only in reworded comment and doc lines) |
+| Node (`node-subtensor-linux-amd64`, sha256 `adc75805…3161`) | `chain/node` | `b9b5ca7f17023e558136715c00d9a2229a69dee6` |
+
+Signed release files: [silt-mainnet-v2.0.0](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2.0.0).
+
+The upstream GitHub workflows are kept in `.github/upstream-workflows-disabled/` so they don't run in this repository.
+
+W2, W7 and similar labels are AI-assisted (Claude Code) work sessions; there is no separate team.
+
+---
+
 ```commandline             _      _
 ███████╗██╗   ██╗██████╗ ████████╗███████╗███╗   ██╗███████╗ ██████╗ ██████╗
 ██╔════╝██║   ██║██╔══██╗╚══██╔══╝██╔════╝████╗  ██║██╔════╝██╔═══██╗██╔══██╗
