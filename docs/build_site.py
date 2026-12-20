@@ -20,14 +20,19 @@ ROOT = DOCS.parent
 SITE = DOCS / "site"
 ARCHIVE = "The first Silt chain"  # built and searchable, but not in the sidebar or home cards; linked once from the footer
 PAGES = [
+    ("why-silt", "Why Silt", "Understand Silt"),
     ("network", "How Silt works", "Understand Silt"),
     ("tokenomics", "SILT supply", "Understand Silt"),
     ("silt-consensus", "Consensus", "Understand Silt"),
     ("roadmap", "The plan", "Understand Silt"),
-    ("stake-day-1", "Stake SILT", "Take part"),
+    ("stake-day-1", "Staking", "Take part"),
     ("launch", "Run a node", "Take part"),
+    ("become-validator", "Become a validator candidate", "Take part"),
+    ("use-mining-account", "Use your mining account", "Take part"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
     ("wallet-privacy", "Wallet privacy", "Use Silt"),
+    ("siltcli", "siltcli", "Use Silt"),
+    ("siltcli-reference", "siltcli command reference", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
     ("subnet-guide", "Subnet participants", "Build"),
     ("bittensor-pilot", "Bring a Bittensor subnet", "Build"),
@@ -38,9 +43,9 @@ PAGES = [
     ("security", "Security model", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
     ("archive-v1", "The first Silt chain", "The first Silt chain"),
-    ("join", "Mine SILT", "Take part"),
-    ("archive-v47-node", "Node notes (v47)", "Take part"),
-    ("siltcli", "siltcli for Silt v1", "The first Silt chain"),
+    ("join", "How mining worked (archive)", "The first Silt chain"),
+    ("archive-v47-node", "Node notes (v47)", "The first Silt chain"),
+    ("archive-siltcli", "siltcli for Silt v1", "The first Silt chain"),
     ("archive-wallet-3", "Wallet 3 and v1 accounts", "The first Silt chain"),
     ("archive-plan", "The v1 to v2 plan", "The first Silt chain"),
     ("archive-technical", "v1 chain technical notes", "The first Silt chain"),
@@ -64,11 +69,16 @@ NOTICES = {
 ICONS = {
     "join": "M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4",
     "roadmap": "M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12",
+    "why-silt": "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z",
     "network": "M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8",
     "launch": "M4 16l6-6 4 4 6-9 M15 5h5v5",
+    "become-validator": "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M9 12l2 2 4-4",
     "tokenomics": "M3 5h5v5h6v4h7 M3 19h18",
+    "archive-siltcli": "M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5",
     "siltcli": "M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5",
+    "siltcli-reference": "M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5",
     "browser-wallet": "M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z",
+    "use-mining-account": "M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z",
     "wallet-privacy": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
     "stake-day-1": "M4 20h16 M7 16V9 M12 16V5 M17 16v-4",
     "alpha-markets": "M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z",
@@ -200,10 +210,10 @@ def render(path, tokens, destinations, checkout):
             body.append(text_of(token))
         elif token.type in ("fence", "code_block"):
             body.append(token.content)
-            if path == DOCS / "siltcli.md" and "./project_silt_cli-*" in token.content:
+            if path == DOCS / "archive-siltcli.md" and "./project_silt_cli-*" in token.content:
                 token.attrSet("id", "mac-cli-install")
         for child, attr, url in references(token):
-            if path == DOCS / "siltcli.md" and url.path == "/project-silt/silt/releases" and url.query:
+            if path == DOCS / "archive-siltcli.md" and url.path == "/project-silt/silt/releases" and url.query:
                 child.attrSet("id", "mac-cli-release")
             target = project_target(path, url)
             if target is not None:
@@ -221,10 +231,10 @@ def render(path, tokens, destinations, checkout):
 
 # One shared picture of the launch plan: mining, the v47 switch, the end of mining, staking.
 STAGES = [
-    ("mine", "Block 0", "Mining", "Anyone can mine SILT with a CPU.", "Dec 4"),
-    ("v47", "Block 300,000", "v47 rules", "Install v47 before this block.", "About Dec 15"),
-    ("end", "Block 400,000", "Mining ends", "About 100,000 SILT mined in total.", "About Dec 19"),
-    ("v2", "Block 400,001", "Staking", "Staking (NPoS) secures the chain.", "Right after"),
+    ("mine", "Block 0", "Mining", "Anyone could mine SILT with a CPU.", "Dec 4"),
+    ("v47", "Block 300,000", "v47 rules", "Nodes moved to the v47 rules.", "Around Dec 15"),
+    ("end", "Block 400,000", "Mining ended", "About 100,000 SILT mined in total.", "Dec 19"),
+    ("v2", "Block 400,001", "Staking", "Staking (NPoS) secures the chain.", "Dec 19"),
 ]
 
 def timeline():
@@ -287,7 +297,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}{pager(slug)}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">The first Silt chain</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div><script src="https://siltnetwork.org/assets/banner.js?v=3" defer></script></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span class="crumb-here"><span aria-hidden="true">/</span>{escape(title)}</span></div>{content}{pager(slug)}<footer><a href="notices.html">Licenses and notices</a> · <a href="archive-v1.html">The first Silt chain</a> · <a href="https://x.com/siltnetwork" target="_blank" rel="noopener">X</a> · <a href="https://github.com/project-silt" target="_blank" rel="noopener">GitHub</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):
@@ -364,25 +374,30 @@ def main():
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
     cards = {
-        "network": ("How Silt works", "Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
+        "why-silt": ("Why Silt", "How Silt grew from Bittensor's idea, and what it does differently."),
+        "network": ("How Silt works", "Order books instead of pools, permanent subnets, nominated staking, and post-quantum accounts."),
         "tokenomics": ("SILT supply", "21M cap, halvings by block height, burns and how stakers are paid."),
         "silt-consensus": ("Consensus", "Nominated proof of stake modeled on Polkadot: chain validators, nominators, elections and rewards."),
         "roadmap": ("The plan", "What Silt is, what is built and what is still being built."),
-        "join": ("Mine SILT", "Mine SILT on the first Silt chain until staking takes over: download, sync and upgrade steps."),
+        "join": ("How mining worked", "How SILT was mined on the first Silt chain, which ended at block 400,000."),
         "archive-v1": ("The first Silt chain", "Mining, node notes, the founding command-line tool and Wallet 3 for the first Silt chain."),
         "archive-v47-node": ("Node notes (v47)", "What a v47 node did at each height, upgrades, checkpoints and how upgrades were approved."),
-        "archive-wallet-3": ("Wallet 3 and v1 accounts", "What happens to Silt Wallet 3 on December 19 and how to import a v1 account."),
+        "archive-wallet-3": ("Wallet 3 and v1 accounts", "What happened to Silt Wallet 3 at launch and how to import a v1 account."),
         "launch": ("Run a node", "Run an observer, RPC node or chain validator."),
+        "become-validator": ("Become a validator candidate", "The steps to put yourself forward as a chain validator, and what to do while you wait."),
+        "siltcli": ("siltcli", "The Silt command line: install, check, and the everyday jobs for wallets, staking, subnets and the order book."),
+        "siltcli-reference": ("siltcli command reference", "Every siltcli command and option, generated from the release."),
+        "use-mining-account": ("Use your mining account", "Add the account you mined with to Silt Wallet or siltcli. Same address, same balance."),
         "browser-wallet": ("Use Silt Wallet", "Create or restore an account, stake and trade in the browser."),
         "wallet-privacy": ("Wallet privacy", "What Silt Wallet stores, what it sends, and to whom."),
-        "stake-day-1": ("Stake SILT", "Install the wallet, get SILT and stake it behind a validator."),
-        "siltcli": ("siltcli for Silt v1", "The founding command-line tool for the v1 chain. A tool for Silt is being built."),
+        "stake-day-1": ("Staking", "Install the wallet and get SILT."),
+        "archive-siltcli": ("siltcli for Silt v1", "The founding command-line tool for the v1 chain. A tool for Silt is being built."),
         "alpha-markets": ("The Alpha Market", "How bids, asks and trades work in the built-in order book."),
         "subnet-guide": ("Subnet participation", "How subnets work: the roles, rewards and registration."),
         "bittensor-pilot": ("Bring a Bittensor subnet", "What to keep and what to replace when porting a subnet to Silt."),
         "developers": ("RPC & extrinsics", "Public RPC endpoints, the Silt runtime API, signing, and moving code from the Bittensor SDK."),
         "exchange-integration": ("Exchange integration", "List SILT on Silt: nodes, addresses, deposits on finality and withdrawals."),
-        "address-formats": ("Address formats", "The one Silt address format, why only 5… addresses are shown, and the check that stays."),
+        "address-formats": ("Address formats", "The one Silt address format, the silt_ string the code can produce, and the check that stays."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),
@@ -397,7 +412,7 @@ def main():
         label, desc = cards[slug]
         tiles += f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>'
     tiles += "</div>"
-    home = '''<p class="notice">Until Silt goes live, try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, score its miners as a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="stake-day-1.html">Stake SILT</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<p class="notice">You can also try everything on the <a href="https://testnet.siltapp.io" target="_blank" rel="noopener">testnet</a>.</p><section class="hero"><div><h1>Silt documentation</h1><p>Silt pays people, in digital tokens, for useful work that a program or a person can check. Anyone can start a subnet, score its miners as a validator, stake SILT behind one, or trade subnet tokens in the built-in Alpha Market.</p><a class="cta" href="https://siltnetwork.org/getting-started.html#wallets">Get the wallet</a> <a class="cta" href="network.html">How Silt works</a> <a class="cta" href="subnet-guide.html">Build a subnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     ai_note = ('<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
              '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
              'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'

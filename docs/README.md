@@ -19,7 +19,7 @@ FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/c
 
 ## Take part
 
-- [Stake on day one](stake-day-1.md)
+- [Staking](stake-day-1.md)
 - [Run a node](launch.md)
 
 ## Use Silt

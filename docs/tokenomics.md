@@ -1,6 +1,6 @@
 # SILT supply and rewards
 
-SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. Every SILT ever issued came from the block subsidy, with no presale and nothing set aside. The first 100,000 or so are being mined openly on the first Silt chain, until staking takes over, planned for December 19. [How Silt started](https://siltnetwork.org/how-silt-started) Once staking takes over, all new SILT goes to the chain validators and nominators who secure the chain.
+SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. Every SILT ever issued came from the block subsidy, with no presale and nothing set aside. The first 100,000 or so were mined openly on the first Silt chain, before staking took over after block 400,000. [Why Silt](why-silt.md) Since then, all new SILT goes to the chain validators and nominators who secure the chain.
 
 ## Key facts
 
@@ -8,7 +8,7 @@ SILT is Silt's native token. It pays the people who secure the chain, it pays tr
 | --- | --- |
 | Supply cap | 21,000,000 SILT |
 | Decimals | 9. The smallest unit, one grain, is 0.000000001 SILT. |
-| Starting supply | 0 when mining began; Silt starts with the SILT mined so far |
+| Starting supply | 0 when mining began; Silt began with the SILT mined on the first chain |
 | Block subsidy | 0.25 SILT per block |
 | Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
 | Who earns new SILT | The chain validators and nominators who secure Silt, by stake |
@@ -38,7 +38,7 @@ A burn removes SILT permanently. The main burn is subnet registration.
 - Each registration doubles the price for the next one: right after someone pays P, the next quote is 2 × P.
 - From there the quote falls steadily, by P every 201,600 blocks (7 days). It is back at the last price paid (P) after 7 days and reaches the 1 SILT floor after 7 × (2P − 1) ÷ P days, which is at most 14 days. In full: max(2 × last paid − last paid × blocks since ÷ 201,600, 1 SILT). After a 1 SILT registration, the quote starts at 2 SILT and is back at 1 SILT 7 days later. After a 4 SILT registration, it starts at 8 SILT, is at 4 SILT after 7 days and reaches 1 SILT after 12.25 days.
 - At most one new subnet can be registered every 28,800 blocks (about 24 hours), across the whole network. An attempt too early fails, and the chain shows when the next registration is allowed.
-- The decay period and the daily limit are constants in the runtime, and no call can change them. Until block 2,592,000 the steward keys could change them only by replacing the runtime.
+- The decay period and the daily limit are constants in the runtime, and no call can change them. Until block 2,592,000 (the chain's own count; Siltapp shows it as #2,992,000) the steward keys could change them only by replacing the runtime.
 - The SILT is burned, not locked. It is never refunded, even to the subnet's owner.
 
 Registering a miner or validator on a subnet (a neuron) also burns SILT.

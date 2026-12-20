@@ -12,7 +12,7 @@ This page lists every protection Silt uses against known exploits, with the reas
 | Fees | Every fee is in SILT |
 | Subnets | Permanent. Registration burns SILT, doubling with each registration, and is limited to one per day |
 | Accounts | Post-quantum signatures (ML-DSA-65) for accounts and consensus. Bittensor and Polkadot keys don't work on Silt. No EVM. |
-| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at block 2,592,000. The founder's single chain validator at launch, until more are added (target early January). [Governance](../GOVERNANCE.md) |
+| Trust | Steward keys (2-of-3 sudo, all held by the founder today) that the chain switches off by itself at block 2,592,000 (the chain's own count; Siltapp shows it as #2,992,000). The founder's single chain validator at launch, until more are added (target early January 2027). [Governance](../GOVERNANCE.md) |
 
 ## Consensus
 
@@ -47,7 +47,7 @@ Each alpha has one order book against SILT, modelled on Stellar's decentralized 
 
 **Why?** Dust offers cost the network almost as much as real ones and are mainly useful for spam or for cluttering the top of the book.
 
-**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as child-key and nomination minimums, are fixed amounts, not values converted at the market price. Staking rewards are never spent on alpha automatically. No chain rule reads the price at all, so Silt needs no on-chain price average; price history and statistics come from siltapp's off-chain indexer.
+**The alpha price drives nothing.** Subnet emissions follow each subnet's block-height schedule. Staking rewards are the SILT subsidy, shared by stake. Fees are set and paid in SILT. Thresholds, such as nomination minimums, are fixed amounts, not values converted at the market price. Staking rewards are never spent on alpha automatically. No chain rule reads the price at all, so Silt needs no on-chain price average; price history and statistics come from siltapp's off-chain indexer.
 
 **Why?** A thin market is easy to push. Someone can trade with a second account they own, or place and cancel large offers. If emissions, rewards or thresholds followed the price, moving the price would move money or other people's stake. Keeping the price out of every rule means manipulating it gains nothing beyond the trades themselves. Wallets and explorers still show the price, for information.
 
@@ -73,9 +73,9 @@ Every transaction fee is set and paid in SILT, by the account that signs. Two ex
 
 ## Post-quantum accounts
 
-Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt, block production and finality votes use it too. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Post-quantum networking and RPC are planned to follow. Silt has no EVM.
+Silt accounts sign with ML-DSA-65 (FIPS 204), a post-quantum signature. In Silt, block production and finality votes use it too. Bittensor and Polkadot keys use classical signatures and don't work on Silt. Every link between Silt nodes is encrypted with post-quantum key exchange (X25519MLKEM768). Silt has no EVM.
 
-**Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using post-quantum signatures for accounts, blocks and votes means none of them depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. Networking and RPC encryption are still classical and will follow. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
+**Why?** A large enough quantum computer could forge classical signatures, which would let someone take over accounts, forge blocks or forge votes. Using post-quantum signatures for accounts, blocks and votes means none of them depends on classical cryptography holding up. Leaving out the EVM keeps one account system and one signature scheme, with a smaller attack surface. [Accounts are post-quantum](network.md#accounts-are-post-quantum)
 
 ## Trust assumptions
 
@@ -83,7 +83,7 @@ These are the places where Silt relies on people instead of rules. Each one is l
 
 **The founder's power ends quickly by design.** Every special power below either expires at a fixed block or can only do one narrow thing. After about 90 days of Silt, nobody, including the founder, can change the rules on the chain. [Governance: who controls Silt's future?](../GOVERNANCE.md)
 
-**The founder's guaranteed seat.** The founder's chain validator keeps one seat at launch, without needing to win an election. It has one vote like any other. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through a later upgrade. It does not end automatically yet. The founder can give it up at any time and can't take it back.
+**The founder's guaranteed seat.** The founder's chain validator keeps one seat at launch, without needing to win an election. It makes blocks and votes on finality like any other validator, with the same weight: one seat, one vote, whatever its stake. While it is the only validator, it makes every block and its vote alone finalizes them. The guarantee is planned to end at day 90, or later once at least 4 validators are eligible, through an upgrade before day 90. It does not end automatically yet. The founder can give it up at any time and can't take it back.
 
 **Steward keys (sudo): can change the rules; switch off by themselves after about 90 days.**
 
@@ -95,4 +95,4 @@ Silt has a sudo key, which can make any change to the chain, including runtime u
 
 **One chain validator at launch: the founder's.**
 
-Silt runs with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January, and then through elections. **What you trust:** until other chain validators join, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt consensus](silt-consensus.md#launch-one-chain-validator-first)
+Silt runs with one chain validator, run by the founder. More chain validators are added after multi-validator testing, with a target of early January 2027, and then through elections. **What you trust:** until other chain validators join, the founder alone produces and finalizes blocks. The founder could stall finality, or leave transactions out of blocks. The founder can't forge signatures, move anyone else's funds, create SILT or change the rules outside the steward window, because every node still checks every block. [Silt consensus](silt-consensus.md#launch-one-chain-validator-first)
