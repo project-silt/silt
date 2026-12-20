@@ -1,4 +1,4 @@
-//! rc13: chain-halt and free-work paths found in the inherited runtime (AUDIT-V2, Dec 14).
+//! rc13: chain-halt and free-work paths found in the inherited runtime (internal review, Dec 14).
 //!
 //! - FB-1: an empty `Utility` batch was `Pays::No`, so an account with no SILT could fill
 //!   blocks with it for free.

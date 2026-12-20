@@ -1,5 +1,7 @@
 # Silt v2: post-quantum networking and RPC (A12), plan
 
+> **Superseded.** This was the plan. The launch node ships the post-quantum transport; see `silt/PQNET-N1.md` on the `node-launch` branch. `/pq-rpc` was retired.
+
 Status: **plan only** (Dec 10, 2026). Nothing here is built on `silt/npos`. Local only.
 
 ## 1. Where things are
