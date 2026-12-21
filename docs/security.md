@@ -97,7 +97,7 @@ Silt has a sudo key, which can make any change to the chain, including runtime u
 >
 > - In the runtime source for spec version 508: the pot's address, the code that pays into and out of it, the calls refused even to sudo, and the block where sudo ends.
 > - On the live chain: the genesis hash; spec version 508; that the runtime code on chain is exactly the code in the signed genesis, unchanged since launch; that the sudo key is the 2-of-3 steward multisig; and that no transaction has ever been signed from the pot (its nonce is 0).
-> - Not yet checked independently: that the runtime code on chain was built from that exact source, which needs a reproducible build.
+> - Not yet reproduced by anyone outside the project: that the runtime code on chain was built from that exact source.
 
 **Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest way to ship one. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.
 
