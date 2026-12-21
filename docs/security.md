@@ -91,6 +91,14 @@ Silt has a sudo key, which can make any change to the chain, including runtime u
 
 **Today, the founder holds all three steward keys.** So for now, 2-of-3 protects against one key being lost or stolen, not against the founder. Until block 2,592,000, you are trusting the founder not to misuse sudo. Because sudo can change the runtime, a dishonest key holder could also change the removal rule before it runs, so this trust lasts the full 90 days. Every sudo call is public on the chain.
 
+**The staking reward pot.** Block rewards and fees collect in one account, the staking reward pot: `5EYCAe5jKsDA3X2atoBzbT87dDYmh3X4sSmYH47LZon349UL`. Staking payouts are taken from it. No one has a private key for it. Its address comes from a fixed ID in the runtime ("silt/sts"), and only the runtime's reward and payout code can move SILT out of it. The steward keys can't empty it with a direct call either, because the calls that could (`force_transfer`, `force_set_balance`, `sudo_as` and raw storage writes) are refused even to sudo. But until block 2,592,000 (Siltapp shows it as #2,992,000), the steward keys can replace the runtime, and a new runtime could change how the pot pays out. This is the same trust described above, not an extra one. After that block, only a new node release that operators choose to install could change it.
+
+> **What we checked (December 21, 2026).**
+>
+> - In the runtime source for spec version 508: the pot's address, the code that pays into and out of it, the calls refused even to sudo, and the block where sudo ends.
+> - On the live chain: the genesis hash; spec version 508; that the runtime code on chain is exactly the code in the signed genesis, unchanged since launch; that the sudo key is the 2-of-3 steward multisig; and that no transaction has ever been signed from the pot (its nonce is 0).
+> - Not yet reproduced by anyone outside the project: that the runtime code on chain was built from that exact source.
+
 **Why have sudo at all?** A new chain can hit a bug that needs a fix within hours. In the first months, sudo is the fastest way to ship one. Removing it automatically at a fixed block, instead of relying on a promise, means the end date can't slip.
 
 **One chain validator at launch: the founder's.**

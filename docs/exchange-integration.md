@@ -81,6 +81,8 @@ The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and
 
 **Rotating accounts.** Optional, for cold storage only. A rotating account needs a one-time registration and a 0.1 SILT deposit, which its owner pays. Someone who has only its `5…` address can pay it but can't sponsor its registration. Its key changes with each transaction, so it can't sign several transactions in parallel. Credit and pay its `5…` address, as with any account. A `tao_` string is a Bittensor address: reject it.
 
+**Staking reward pot (system account).** `5EYCAe5jKsDA3X2atoBzbT87dDYmh3X4sSmYH47LZon349UL` holds block rewards and fees until they're paid to stakers. It has no private key and never signs transactions. Don't treat it as a customer or counterparty address.
+
 **Why post-quantum keys?** A large enough quantum computer could forge classic elliptic-curve signatures and take funds from any account whose public key is known. ML-DSA-65 is a final NIST standard (FIPS 204) designed to resist that. Silt's addresses use it. [Security model](security.md)
 
 **Post-quantum accounts only.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa. Don't generate classic keys for SILT.
@@ -109,7 +111,7 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 3. Credit a deposit for each `Balances.Transfer { from, to, amount }` event whose `to` is one of your deposit addresses, where the extrinsic it belongs to also emitted `System.ExtrinsicSuccess`. Staking rewards a staker sends to your address arrive as `Balances.Deposit` and `Staking.Rewarded` with no `Transfer`: credit those by hand, or state that you don't accept staking rewards at deposit addresses.
 4. Record the block hash, extrinsic index and event index, and make that triple your idempotency key, so a restart never credits twice.
 
-**Why events and not extrinsics?** SILT can arrive in ways other than a plain transfer call: inside a `utility.batch`, through a multisig or proxy, or from a pallet. Transfers emit `Balances.Transfer` whatever the call path. One exception: a staker can send staking rewards to any address, and those arrive as `Balances.Deposit` and `Staking.Rewarded`, with no `Transfer`. Credit them by hand, or state that you don't accept staking rewards at deposit addresses. Parsing only `balances.transfer_*` calls would miss some deposits.
+**Why events and not extrinsics?** SILT can arrive in ways other than a plain transfer call: inside a `utility.batch`, through a multisig or proxy, or from a pallet. Transfers emit `Balances.Transfer` whatever the call path. One exception: a staker can send staking rewards to any address, and those arrive as `Balances.Deposit` and `Staking.Rewarded`, with no `Transfer`. The SILT comes out of the staking reward pot. Credit them by hand, or state that you don't accept staking rewards at deposit addresses. Parsing only `balances.transfer_*` calls would miss some deposits.
 
 **Reconcile against balances.** Read the account's balance at the finalized block (`System.Account`, field `data.free`). Alert if the credited total and the on-chain free balance drift apart (a staking reward sent to a deposit address will show up this way). Deposit addresses should never trade, stake or bond, so their free balance should change only through deposits and your own sweeps.
 
