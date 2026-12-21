@@ -30,7 +30,7 @@ Silt starts with the same arrangement. It stays for about 90 days, so that a bug
 
 ### At block 2,592,000: sudo switches off
 
-At block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo key by itself. Nobody has to act, and it isn't a promise anyone has to keep. After that, there is no account and no group of accounts that can upgrade the runtime, change a setting or move anyone's funds. Until then, the stewards can also cancel a slash made by mistake; after that, nobody can. Silt has no council, no senate and no token vote that could take sudo's place.
+At block 2,592,000 (90 days of 3-second blocks), the runtime clears the sudo key by itself. Nobody has to act, and it isn't a promise anyone has to keep. After that, there is no account and no group of accounts that can upgrade the runtime, change a setting or move anyone's funds. Until then, the stewards can also cancel a slash made by mistake; after that, nobody can. Silt has no council, no senate and no token vote that could take sudo's place. This covers the staking reward pot too: no key controls it, and until then the stewards could change how it pays out only by replacing the runtime (see [Trust assumptions](docs/security.md#trust-assumptions)).
 
 **Why?** Any key that can change the rules is a target. It can be stolen, pressured or misused, and holders of the token would have to trust whoever holds it forever. A fixed end date limits that trust to the first 90 days, and puts the date in the code, not in a promise.
 

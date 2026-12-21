@@ -71,7 +71,7 @@ All new SILT goes to the chain validators and nominators who secure the network:
 
 **Why is early issuance high?** By design. Early Bitcoin and Bittensor also paid the most in their first years, when security depends most on bringing people in. Halvings then reduce issuance over time.
 
-Fees are paid in SILT only. All fees go to the staking reward pot and are paid to chain validators and nominators with the block subsidy. Nothing is burned.
+Fees are paid in SILT only. All fees and the block subsidy go to the staking reward pot, `5EYCAe5jKsDA3X2atoBzbT87dDYmh3X4sSmYH47LZon349UL`, and are paid from there to chain validators and nominators. No fees are burned. No one holds a key to the pot; see [Trust assumptions](security.md#trust-assumptions) for what the steward keys can and can't do with it.
 
 ## Unstaking
 
