@@ -117,7 +117,7 @@ Silt uses accounts, like Polkadot, not unspent outputs like Bitcoin. Give each c
 
 **Free and held balances.** Only the `free` balance can be spent. Other parts of an account can be held, for example an open order on the Alpha Market or bonded (staked) SILT. Never credit held funds.
 
-**Alpha is not SILT.** Each subnet has its own token, alpha, held in separate storage with its own events. A `Balances.Transfer` event is always SILT. Ignore alpha events unless you list a specific alpha.
+**Alpha is not SILT.** Each subnet has its own token, alpha, held in separate storage with its own events. A `Balances.Transfer` event is always SILT. Ignore alpha events unless you list a specific alpha. If you do list one, each subnet's alpha starts at 0.0125 per block, halves every 42,000,000 blocks of the subnet's age, and is capped at 1,050,000 alpha for its lifetime. SILT's schedule is unchanged. The public testnet still uses the earlier alpha numbers: 0.25 per block and a 21,000,000 cap.
 
 ## When a deposit is final
 
