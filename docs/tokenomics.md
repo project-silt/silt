@@ -51,7 +51,7 @@ In Silt, SILT slashed from a chain validator that double-signs is also burned, n
 
 ## Subnet tokens (alpha)
 
-Each subnet has its own token, called **alpha**, with its own symbol. Every alpha has the same rules as SILT, counted from the block its subnet is started (rewards begin only after the owner starts the subnet; allowances for blocks before that lapse): a 21,000,000 cap, 9 decimals, 0.25 per block to start and a halving every 42,000,000 blocks.
+Each subnet has its own token, called **alpha**, with its own symbol. Every alpha has 9 decimals and follows a halving schedule like SILT's, counted from the block its subnet is started (rewards begin only after the owner starts the subnet; allowances for blocks before that lapse). It starts at 0.0125 alpha per block and halves every 42,000,000 blocks of the subnet's age, for a lifetime cap of 1,050,000 alpha per subnet. SILT's own schedule is unchanged: a 21,000,000 cap and 0.25 SILT per block to start. The public testnet still uses the earlier alpha numbers: 0.25 per block and a 21,000,000 cap.
 
 By default, a subnet's alpha is split 41% to miners, 41% to validators and 18% to the owner. Owners can choose their own split within limits: at most 33% to the owner, at most 50% to validators, at least 33% to miners, and at most 33% burned or recycled.
 
