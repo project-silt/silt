@@ -34,13 +34,15 @@ Do them in this order. Steps 1 to 4 need no bond and work while your account is 
    siltcli validator pop-command --key-hash <key hash from step 2>
    ```
 
-   It prints a `node-subtensor seat-key sign-pop` command. Run that command on the node's machine, the one that holds the key folder, and add `--seat-keystore-path <folder>` to the end. It prints a long `0x…` value. That is your proof.
+   It prints a `node-subtensor seat-key sign-pop` command, wrapped over several lines. Join it into one line, add `--seat-keystore-path <folder>` to the end, and run it on the node's machine, the one that holds the key folder. It prints only a long `0x…` value. That is your proof. It doesn't print the public key; you need that from step 2 for the next step.
 
 4. **Register the key.** Send the public key and the proof to the chain:
 
    ```
    siltcli validator set-keys --public-key <public key from step 2> --pop <proof from step 3>
    ```
+
+   If you no longer have the public key from step 2, print it again on the node's machine with `node-subtensor seat-key inspect --key-hash <key hash from step 2> --seat-keystore-path <folder>`.
 
 5. **Start the node as a validator.** Restart it with `--validator --seat-keystore-path <folder>` added to the start command from [Run a node](launch.md). The node only loads a seat key that is in the folder when it starts. A node started as a validator without a key doesn't make blocks or vote, and says so in its log. A node that has a key but isn't elected yet waits about a minute before it votes, and logs `local voting seats []`. That is normal.
 

@@ -46,12 +46,13 @@
 <p><strong>Make the proof of possession.</strong> On any computer with siltcli set up with your account, run:</p>
 <pre><code>siltcli validator pop-command --key-hash &lt;key hash from step 2&gt;
 </code></pre>
-<p>It prints a <code>node-subtensor seat-key sign-pop</code> command. Run that command on the node's machine, the one that holds the key folder, and add <code>--seat-keystore-path &lt;folder&gt;</code> to the end. It prints a long <code>0x…</code> value. That is your proof.</p>
+<p>It prints a <code>node-subtensor seat-key sign-pop</code> command, wrapped over several lines. Join it into one line, add <code>--seat-keystore-path &lt;folder&gt;</code> to the end, and run it on the node's machine, the one that holds the key folder. It prints only a long <code>0x…</code> value. That is your proof. It doesn't print the public key; you need that from step 2 for the next step.</p>
 </li>
 <li>
 <p><strong>Register the key.</strong> Send the public key and the proof to the chain:</p>
 <pre><code>siltcli validator set-keys --public-key &lt;public key from step 2&gt; --pop &lt;proof from step 3&gt;
 </code></pre>
+<p>If you no longer have the public key from step 2, print it again on the node's machine with <code>node-subtensor seat-key inspect --key-hash &lt;key hash from step 2&gt; --seat-keystore-path &lt;folder&gt;</code>.</p>
 </li>
 <li>
 <p><strong>Start the node as a validator.</strong> Restart it with <code>--validator --seat-keystore-path &lt;folder&gt;</code> added to the start command from <a href="launch.html">Run a node</a>. The node only loads a seat key that is in the folder when it starts. A node started as a validator without a key doesn't make blocks or vote, and says so in its log. A node that has a key but isn't elected yet waits about a minute before it votes, and logs <code>local voting seats []</code>. That is normal.</p>
