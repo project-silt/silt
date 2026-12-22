@@ -257,19 +257,44 @@ def navbar(active):
         nav += f'<a href="{slug}.html" '+('class="active" aria-current="page"' if active == slug else '')+f'>{icon(slug)}{escape(label)}</a>'
     return nav
 
-def pager(slug):
+def pager_link(kind, slug, label, direction=None):
+    if kind == "prev":
+        return f'<a class="pager-prev" href="{slug}.html"><span class="pager-dir"><span aria-hidden="true">←</span> Previous</span><span class="pager-title">{escape(label)}</span></a>'
+    return f'<a class="pager-next" href="{slug}.html"><span class="pager-dir">{direction or "Next"} <span aria-hidden="true">→</span></span><span class="pager-title">{escape(label)}</span></a>'
+
+def main_order():
+    # The reading order: the sidebar pages, with the litepaper after Why Silt and the two reference pages at the end.
     order = [(s, l) for s, l, sec in PAGES if sec != ARCHIVE]
+    order.insert(1, ("litepaper", "Litepaper"))
+    order += [("repository", "Repository files"), ("notices", "Licenses and notices")]
+    return order
+
+def archive_order():
+    # Own chain inside the archive. The archive index is the hub: the first page's Previous and the last page's Next go back to it.
+    index = next((s, l) for s, l, sec in PAGES if sec == ARCHIVE and s == "archive-v1")
+    chain = [(s, l) for s, l, sec in PAGES if sec == ARCHIVE and s != "archive-v1"]
+    return index, chain
+
+def pager(slug):
+    if slug == "index":
+        return '<nav class="pager" aria-label="Previous and next page">' + pager_link("next", "why-silt", "Why Silt", "Start reading") + '</nav>'
+    index, chain = archive_order()
+    names = [s for s, _ in chain]
+    if slug in names:
+        i = names.index(slug)
+        prev = chain[i - 1] if i > 0 else index
+        nxt = chain[i + 1] if i < len(chain) - 1 else index
+        return '<nav class="pager" aria-label="Previous and next page">' + pager_link("prev", *prev) + pager_link("next", *nxt) + '</nav>'
+    order = main_order()
     names = [s for s, _ in order]
     if slug not in names:
         return ""
     i = names.index(slug)
     out = '<nav class="pager" aria-label="Previous and next page">'
     if i > 0:
-        s, l = order[i - 1]
-        out += f'<a class="pager-prev" href="{s}.html"><span class="pager-dir"><span aria-hidden="true">←</span> Previous</span><span class="pager-title">{escape(l)}</span></a>'
+        out += pager_link("prev", *order[i - 1])
     if i < len(order) - 1:
-        s, l = order[i + 1]
-        out += f'<a class="pager-next" href="{s}.html"><span class="pager-dir">Next <span aria-hidden="true">→</span></span><span class="pager-title">{escape(l)}</span></a>'
+        out += pager_link("next", *order[i + 1])
     return out + '</nav>'
 
 def frame(slug, title, content, toc=()):
@@ -277,7 +302,7 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="https://siltnetwork.org/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="https://siltnetwork.org/assets/favicon.ico" sizes="48x48"><link rel="icon" href="https://siltnetwork.org/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="https://siltnetwork.org/assets/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="https://siltnetwork.org/assets/apple-touch-icon.png"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=13"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="https://siltnetwork.org/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="https://siltnetwork.org/assets/favicon.ico" sizes="48x48"><link rel="icon" href="https://siltnetwork.org/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="https://siltnetwork.org/assets/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="https://siltnetwork.org/assets/apple-touch-icon.png"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=14"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>

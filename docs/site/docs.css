@@ -1035,3 +1035,7 @@ article table th { white-space: normal; }
 .pager-dir { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 .pager-title { font-weight: 650; font-size: 1.05rem; }
 @media (max-width: 560px) { .pager { flex-direction: column; } .pager a { max-width: none; } .pager-next { margin-left: 0; } }
+/* On phones the bare nav rules above turn every nav into the slide-down menu; the pager is not part of the menu. */
+@media (max-width: 47rem) {
+  .pager { visibility: visible; opacity: 1; pointer-events: auto; position: static; max-height: none; overflow: visible; box-shadow: none; border-right: 0; border-bottom: 0; background: none; padding: 1.5rem 0 0; transform: none; transition: none; }
+}
