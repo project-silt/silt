@@ -1,12 +1,12 @@
 # Silt Wallet privacy
 
-Effective December 15, 2026 (Silt Wallet 4.4.0).
-
-Updated December 20, 2026: Chrome only. Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+Effective with Silt Wallet 4.5.0 (December 2026). Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
 
 ## On your device
 
 The extension stores account names, public addresses, network settings and pending transaction references in your browser profile. When you create or import an account with a private key, the wallet protects its signing material in a local encrypted vault. Passwords unlock the vault or a backup on your device. Recovery words and signing keys stay on your device. A watch-only account stores the public address you enter and its label.
+
+When you open the wallet's window, it reads the address of the tab you are on, to show which site it is and whether that site is connected. It reads it only then, and the address stays in your browser.
 
 You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing an account with a private key. An exported backup remains wherever you saved it until you delete it.
 
@@ -14,7 +14,7 @@ If you press Copy the words, the wallet puts your recovery phrase on the clipboa
 
 ## When you connect
 
-Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses and, while you import a recovery phrase, the address it holds, and the balances, staking positions or market activity you request. Opening the portfolio, a subnet or a trade asks siltapp's market service (`siltapp.io`, or `testnet.siltapp.io` on the testnet) for market prices and history. Those requests carry no address or account. To show Activity (transfers in and out, trades, staking and staking rewards), the wallet sends the public addresses of your accounts to the same service, which reads their history from the public chain. It asks for all of your accounts together, from your connection, while Activity is open, so the service can tell that those addresses belong to the same person. Transactions sent from this wallet are also remembered in your browser, so a new one shows at once. A lookup can associate an address with your connection. The vault password stays in the browser, and so do your account names, unless you connect a site (below).
+Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses and, while you import a recovery phrase, the address it holds, and the balances, staking positions or market activity you request. Opening the portfolio, a subnet or a trade asks siltapp's market service (`siltapp.io`, or `testnet.siltapp.io` on the testnet) for market prices and history. Those requests carry no address or account. To show Activity (transfers in and out, trades, staking and staking rewards), the wallet sends the public addresses of your accounts, watched ones included (from 4.5.0), to the same service, which reads their history from the public chain. It asks for all of your accounts together, from your connection, while Activity is open, so the service can tell that those addresses belong to the same person. Transactions sent from this wallet are also remembered in your browser, so a new one shows at once. A lookup can associate an address with your connection. The vault password stays in the browser, and so do your account names, unless you connect a site (below).
 
 The wallet connects to the Silt node you choose in Settings, over an encrypted `wss://` connection unless the node runs on your computer. To recognise the real Silt mainnet, the wallet downloads a small signed file from `siltnetwork.org` and from GitHub (`raw.githubusercontent.com`). These requests carry no address or account. The market service uses encrypted connections. Project Silt runs the endpoint through a public relay hosted by DigitalOcean. The relay and its network provider can see connection details such as an IP address and connection times. The published relay and wallet gateway configurations omit per-request access logs. Infrastructure providers may keep their own operational or security records. If you choose a node on your computer, the extension sends its requests to that local endpoint. [DigitalOcean privacy policy](https://www.digitalocean.com/legal/privacy-policy)
 
