@@ -139,6 +139,8 @@ Check pending coldkey swap announcement and recovery lock.
 
 ### `siltcli wallet announce-coldkey-swap`
 
+**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
+
 Announce intent to swap coldkey. Publishes the intended new coldkey on chain and starts the mandatory waiting period; the swap itself happens later via `swap-coldkey`. Check progress with `swap-check`. Does NOT move: the NPoS staking bond, nominations, a chain-validator role, and open order-book offers and their deposits stay with the old coldkey. Cost: 0.1 SILT key-swap cost (recycled) plus the fee, on every announcement. Takes: 5 days on mainnet before `swap-coldkey` can run (1 day before a re-announcement); meanwhile this coldkey can sign only swap calls. If someone else announced a swap on your coldkey, a dispute freezes it, and only the stewards can lift a dispute, until block 2,592,000 (about day 90; Siltapp shows it as #2,992,000).
 
 | Option | Type | What it does |
@@ -2801,6 +2803,8 @@ Free SILT whose unbonding has finished (validators; 28 eras on mainnet). Nominat
 
 ### `siltcli tx announce-coldkey-swap`
 
+**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
+
 Announce (commit to) a coldkey swap; executable after the chain's delay. Step one of the two-step coldkey migration: publishes `new_coldkey_ss58` (validated before any fee — destination must not be a hotkey, must not hold active locks, and the combined swap work must fit one call) and starts the chain's announcement delay. After the delay, run the `swap_coldkey_announced` intent to move this coldkey's balance, stake and subnet ownership to the new key, merging with any assets the destination already holds. NOT moved: the staking bond, nominations, a chain-validator role, and open order-book offers and their deposits; they stay with the old coldkey (unbond and cancel them first). Check timing with the `coldkey_swap_announcement` read. Every announcement, including a re-announcement after the chain's reannouncement delay, charges the key-swap cost (0.1 SILT, recycled). While an announcement is pending, the chain blocks every other signed extrinsic from this coldkey — only the swap-related calls and shielded (encrypted) submission go through — so the account is operationally locked for the full delay. Before announcing, be certain you control the new coldkey and have its mnemonic backed up. A pending announcement can be cancelled with `clear_coldkey_swap_announcement`, and the legitimate holder can freeze an unauthorized one with `dispute_coldkey_swap`. What does NOT move: the NPoS staking bond, your nominations and your open order-book offers stay with the old coldkey. Unbond, chill and cancel offers first if you want them on the new key. Cost: 0.1 SILT key-swap cost (recycled) plus the fee, on every announcement. Takes: the announcement delay (5 days on mainnet; 1 day before a re-announcement), during which this coldkey can sign nothing else. Can't be undone once the swap executes.
 
 | Option | Type | What it does |
@@ -2827,6 +2831,8 @@ Register a hotkey on a subnet by paying the registration cost. Burns the subnet'
 | `--hotkey` | str | Hotkey that receives the UID; defaults to the wallet's hotkey. Silt address, address-book or proxy-book name, or a local hotkey name (HOTKEY or WALLET/HOTKEY). Defaults to your wallet's hotkey. |
 
 ### `siltcli tx clear-coldkey-swap-announcement`
+
+**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
 
 Cancel a pending coldkey swap announcement (after the reannouncement delay). Withdraws this coldkey's own pending swap announcement so the swap can no longer be executed — use it if you announced to the wrong key or changed your mind. Only clearable once the current block reaches the swap's execute block plus the reannouncement delay — i.e. roughly the announcement delay (~5 days) PLUS the reannouncement delay (~1 day) after announcing — so it cannot be used to rapidly cycle announcements. Nothing moves; a fresh `announce_coldkey_swap` can be made afterwards. If the announcement was made by an attacker, `dispute_coldkey_swap` is the right call instead.
 
