@@ -1,6 +1,6 @@
 # Silt Wallet privacy
 
-Effective with Silt Wallet 4.5.0 (December 2026). Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+Effective with Silt Wallet 4.5.1 (December 2026). Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
 
 ## On your device
 
@@ -20,7 +20,7 @@ The wallet connects to the Silt node you choose in Settings, over an encrypted `
 
 ## Sites you connect
 
-Silt Wallet runs a small script only on siltapp.io and testnet.siltapp.io, so those pages can ask the wallet for something. A site gets nothing until you connect it. Then it sees the public addresses and names of the accounts you choose and the network you're on, and it can ask you to approve a transaction, which you review in the wallet. A site never sees your keys, recovery words or password. Connected sites are listed in Settings → Connected sites, where you can disconnect them. The wallet sends no data to a site you haven't connected.
+Silt Wallet runs a small script only on siltapp.io and testnet.siltapp.io, so those pages can ask the wallet for something. From 4.5.1 it can also run that script on Silt Console (console.siltapp.io and console.testnet.siltapp.io), but only after you allow it there: you open the wallet on a Console page and press Allow Silt Console, and Chrome asks you to confirm. Console then uses the same connect step and gets the same data as siltapp.io, nothing more. You can remove that access at any time in Chrome's settings for the extension or by disconnecting Console in the wallet; the script then stops running there. A site gets nothing until you connect it. Then it sees the public addresses and names of the accounts you choose and the network you're on, and it can ask you to approve a transaction, which you review in the wallet. A site never sees your keys, recovery words or password. Connected sites are listed in Settings → Connected sites, where you can disconnect them. The wallet sends no data to a site you haven't connected.
 
 ## Transactions on a public ledger
 
