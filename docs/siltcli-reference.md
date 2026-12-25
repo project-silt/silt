@@ -121,6 +121,8 @@ Swap a registered hotkey for a new one. Moves the old hotkey's registrations and
 
 ### `siltcli wallet swap-coldkey`
 
+**Notice:** executing a coldkey swap is temporarily unavailable. The command fails for every account until an upgrade fixes it. Your balance and stake stay where they are. If you already announced a swap, wait for the upgrade, then run this command. Until then this account can sign only swap calls; if you'd rather not wait, you can clear the announcement about 6 days after you made it.
+
 Execute an announced coldkey swap. Moves the coldkey's balance, alpha stake, and subnet ownership to the new coldkey. The swap must have been announced beforehand with `announce-coldkey-swap` and the announcement delay elapsed. Does NOT move: the NPoS staking bond, nominations, a chain-validator role, or open order-book offers and their deposits: those stay with the old coldkey, so unbond, chill and cancel them first. Cost: the fee in SILT. Can't be undone.
 
 | Option | Type | What it does |
@@ -139,7 +141,7 @@ Check pending coldkey swap announcement and recovery lock.
 
 ### `siltcli wallet announce-coldkey-swap`
 
-**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
+**Notice:** changing an account's main key (coldkey swap), including moving an account into a protected account, is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
 
 Announce intent to swap coldkey. Publishes the intended new coldkey on chain and starts the mandatory waiting period; the swap itself happens later via `swap-coldkey`. Check progress with `swap-check`. Does NOT move: the NPoS staking bond, nominations, a chain-validator role, and open order-book offers and their deposits stay with the old coldkey. Cost: 0.1 SILT key-swap cost (recycled) plus the fee, on every announcement. Takes: 5 days on mainnet before `swap-coldkey` can run (1 day before a re-announcement); meanwhile this coldkey can sign only swap calls. If someone else announced a swap on your coldkey, a dispute freezes it, and only the stewards can lift a dispute, until block 2,592,000 (about day 90; Siltapp shows it as #2,992,000).
 
@@ -1392,6 +1394,8 @@ Show an account's on-chain proxy delegations. Lists who may sign on the account'
 | `--coldkey` | str | Silt address, address-book or proxy-book name, saved multisig name, or a local wallet name (uses its coldkey). Defaults to your wallet's coldkey. |
 
 ### `siltcli proxy protect`
+
+**Notice:** moving an account into a protected account uses a coldkey swap, which is temporarily unavailable. An upgrade will fix it. Don't run this command to set up a protected account, or to finish an interrupted setup, until then: its swap announcement would lock the account for about 6 days without completing. Changing the delay or allows on a protected account that is already set up does not announce a swap. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
 
 Create (or update) a coercion-resistant protected account. Spawns a keyless pure proxy controlled by this wallet with a mandatory announcement delay, optionally grants zero-delay restricted allows, and announces a coldkey swap that moves stake/subnets/identity onto the protected account. Re-running with new --delay/--allow/--disallow queues the changes as delayed announcements. Cost: SILT transaction fees; a refundable proxy deposit held per proxy (base plus per-proxy amount, read from the chain); 0.1 SILT for the coldkey swap. The staking bond, nominations and open offers do NOT move with the swap: unbond and cancel them first. Can't undo: the protected account has no key, so it is reachable only through its controller and the delay; the coldkey swap is final once executed. Takes: the swap runs after the chain's announcement delay (5 days on mainnet, read from the chain); each later change waits the --delay you set.
 
@@ -2803,7 +2807,7 @@ Free SILT whose unbonding has finished (validators; 28 eras on mainnet). Nominat
 
 ### `siltcli tx announce-coldkey-swap`
 
-**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
+**Notice:** changing an account's main key (coldkey swap), including moving an account into a protected account, is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
 
 Announce (commit to) a coldkey swap; executable after the chain's delay. Step one of the two-step coldkey migration: publishes `new_coldkey_ss58` (validated before any fee — destination must not be a hotkey, must not hold active locks, and the combined swap work must fit one call) and starts the chain's announcement delay. After the delay, run the `swap_coldkey_announced` intent to move this coldkey's balance, stake and subnet ownership to the new key, merging with any assets the destination already holds. NOT moved: the staking bond, nominations, a chain-validator role, and open order-book offers and their deposits; they stay with the old coldkey (unbond and cancel them first). Check timing with the `coldkey_swap_announcement` read. Every announcement, including a re-announcement after the chain's reannouncement delay, charges the key-swap cost (0.1 SILT, recycled). While an announcement is pending, the chain blocks every other signed extrinsic from this coldkey — only the swap-related calls and shielded (encrypted) submission go through — so the account is operationally locked for the full delay. Before announcing, be certain you control the new coldkey and have its mnemonic backed up. A pending announcement can be cancelled with `clear_coldkey_swap_announcement`, and the legitimate holder can freeze an unauthorized one with `dispute_coldkey_swap`. What does NOT move: the NPoS staking bond, your nominations and your open order-book offers stay with the old coldkey. Unbond, chill and cancel offers first if you want them on the new key. Cost: 0.1 SILT key-swap cost (recycled) plus the fee, on every announcement. Takes: the announcement delay (5 days on mainnet; 1 day before a re-announcement), during which this coldkey can sign nothing else. Can't be undone once the swap executes.
 
@@ -2832,7 +2836,7 @@ Register a hotkey on a subnet by paying the registration cost. Burns the subnet'
 
 ### `siltcli tx clear-coldkey-swap-announcement`
 
-**Notice:** changing an account's main key (coldkey swap) is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
+**Notice:** changing an account's main key (coldkey swap), including moving an account into a protected account, is temporarily unavailable. An upgrade will fix it. Don't announce a swap until then: an announcement would lock the account for about 6 days without completing. If you already announced one, you can clear it once that waiting period has passed (about 6 days after you announced).
 
 Cancel a pending coldkey swap announcement (after the reannouncement delay). Withdraws this coldkey's own pending swap announcement so the swap can no longer be executed — use it if you announced to the wrong key or changed your mind. Only clearable once the current block reaches the swap's execute block plus the reannouncement delay — i.e. roughly the announcement delay (~5 days) PLUS the reannouncement delay (~1 day) after announcing — so it cannot be used to rapidly cycle announcements. Nothing moves; a fresh `announce_coldkey_swap` can be made afterwards. If the announcement was made by an attacker, `dispute_coldkey_swap` is the right call instead.
 
@@ -3127,6 +3131,8 @@ Stake free alpha to a validator hotkey on the same subnet. Moves alpha the coldk
 | `--all` | bool | Use the entire available amount (same as passing `all` to the amount option). The concrete value is read from chain state at build time, so you do not guess fees. |
 
 ### `siltcli tx swap-coldkey-announced`
+
+**Notice:** executing a coldkey swap is temporarily unavailable. The command fails for every account until an upgrade fixes it. Your balance and stake stay where they are. If you already announced a swap, wait for the upgrade, then run this command. Until then this account can sign only swap calls; if you'd rather not wait, you can clear the announcement about 6 days after you made it.
 
 Execute a previously announced coldkey swap (after the delay has passed). Step two of the two-step migration: confirms the new coldkey and moves the signing coldkey's balance, stake and subnet ownership to it (merging with any assets already on the destination). NOT moved: the staking bond, nominations, a chain-validator role, and open order-book offers and their deposits; they stay with the old coldkey. Irreversible once included. The revealed key must hash to exactly what `announce_coldkey_swap` committed to, and the call fails if the announcement delay has not elapsed, no announcement exists, or the swap is frozen by a dispute. After it succeeds, the old coldkey still holds whatever did not move (see above); everything that moved signs with the new coldkey. Cost: the fee in SILT.
 
