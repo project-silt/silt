@@ -4,13 +4,13 @@ siltcli is the command line for Silt. It creates wallets, sends SILT, stakes and
 
 ## Install and check
 
-Download siltcli from the [Silt release page](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2.0.0), check its signature and checksums, and install it from the files you downloaded. [Use your mining account](use-mining-account.md#with-siltcli) has the exact steps, including the key fingerprint to compare. It needs Python 3.10 to 3.14 and OpenSSL 3.5 or later.
+Download siltcli from the [Silt release page](https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4), check its signature and checksums, and install it from the files you downloaded. [Use your mining account](use-mining-account.md#with-siltcli) has the exact steps, including the key fingerprint to compare. It needs Python 3.10 to 3.14 and OpenSSL 3.5 or later.
 
 ```sh
 siltcli --version
 ```
 
-It prints `2.0.0`. Always install the two release files by path, as that page shows. Don't install siltcli by name from a package index.
+It prints `2.0.4`. Always install the two release files by path, as that page shows. Don't install siltcli by name from a package index.
 
 ## Mainnet, and your wallets
 
