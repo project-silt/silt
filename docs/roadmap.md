@@ -20,7 +20,7 @@ The Silt chain code is not public yet. It will be published, with a signed relea
 | Permanent subnets with a SILT burn to register | Live (December 19) |
 | Nominated proof of stake (chain validators, nominators, Phragmén elections, per-era rewards, instant unstaking for nominators, unbonding delay and slashing for chain validators) with post-quantum keys | Live (December 19) |
 | More chain validators, after multi-validator testing | Target early January 2027 |
-| siltcli 2.0.0 and these docs | Live |
+| siltcli 2.0.4 and these docs | Live |
 | Silt Wallet update for Silt in the Chrome Web Store | Live |
 
 ## Why proof of stake

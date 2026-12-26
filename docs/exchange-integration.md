@@ -87,7 +87,7 @@ The chain also accepts Falcon-512 and Falcon-1024 accounts (profiles 6 to 9) and
 
 **Post-quantum accounts only.** Silt accepts only post-quantum signatures: no sr25519, ed25519 or ecdsa. Don't generate classic keys for SILT.
 
-**Generating keys.** Create keys with siltcli, its Python SDK, or the `silt_core` library in the same wheels. To sign transactions, use the SDK (`silt` package in the siltcli wheel): it supports offline signing (`silt.mldsa_signing`) and checks the genesis hash and the account's key generation. The wheels need Python 3.10+ on macOS (Apple Silicon) or Linux x86-64/ARM64. Accounts use ML-DSA-65; each public key is about 1,952 bytes, derived from a 32-byte seed. siltcli 2.0.0 and the `silt_core` 1.0.1 wheels are on release `silt-mainnet-v2.0.0` (`siltcli-2.0.0-py3-none-any.whl` and the `silt_core-1.0.1` wheel for your platform), with `siltcli-SHA256SUMS` and its signature `siltcli-SHA256SUMS.sig`. No HSM support yet.
+**Generating keys.** Create keys with siltcli, its Python SDK, or the `silt_core` library in the same wheels. To sign transactions, use the SDK (`silt` package in the siltcli wheel): it supports offline signing (`silt.mldsa_signing`) and checks the genesis hash and the account's key generation. The wheels need Python 3.10+ on macOS (Apple Silicon) or Linux x86-64/ARM64. Accounts use ML-DSA-65; each public key is about 1,952 bytes, derived from a 32-byte seed. siltcli 2.0.4 and the `silt_core` 1.0.1 wheels are on release `siltcli-2.0.4` (`siltcli-2.0.4-py3-none-any.whl` and the `silt_core-1.0.1` wheel for your platform), with `SHA256SUMS` and its signature `SHA256SUMS.sig`. No HSM support yet.
 
 ## Exchange note: Silt addresses and signing
 
