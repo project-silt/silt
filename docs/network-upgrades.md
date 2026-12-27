@@ -1,0 +1,70 @@
+# Network upgrades
+
+Silt's rules change only through signed runtime upgrades. This page lists the upgrades that are planned and the ones that have happened. For each one it says what changes and whether you need to do anything. How upgrades are approved is in [Governance](../GOVERNANCE.md).
+
+Dates for upcoming upgrades are plans, and they can move. A date moves when testing or review needs more time, never to save time. An upgrade takes effect at a block, so no time of day is promised. The notice for each upgrade appears here before it goes live.
+
+Block numbers on this page are the chain's own count. Siltapp shows them 400,000 higher, because it continues the numbering of the first Silt chain.
+
+## Upcoming
+
+### Upgrade 511: planned Dec 29
+
+**Do I need to do anything?** No. Node operators install nothing, and wallets and tools keep working without an update.
+
+**What changes**
+
+- **Coldkey-swap disputes expire after 7 days.** A dispute freezes the disputed coldkey for 7 days (201,600 blocks). After that the dispute lapses and the pending key change is cancelled. The account can then announce a new key change, with the full waiting period, and can dispute again. A dispute that is open when the upgrade lands follows the same rule.
+- **Within those 7 days the stewards can act.** They can clear the dispute and the pending key change, or keep the coldkey frozen until they lift it. A freeze they keep never lapses on its own.
+- **A dispute is a pause, not a recovery.** Whoever holds the coldkey can move its funds as soon as the freeze ends.
+- **After block 2,592,000 there is no steward key.** The chain removes it at that block, so a freeze kept in place before then stays in place unless it is lifted first. The stewards do not keep a freeze without a plan to lift it before that block. After that block the 7-day limit is final.
+
+Smaller items need no action: a one-block correction in how the alpha issuance schedule measured a subnet's age (no balances change, because there were no subnets at the cut), the removal of unused internal code, and a test-only fix.
+
+The transaction format version stays 3. The fingerprint of the upgrade file is added to the Past section when the upgrade goes live.
+
+### Upgrade 512: planned about Jan 7
+
+**Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**.
+
+**What changes**
+
+- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. The upgrade fixes it, and the clients show it again once the chain is on 512.
+- **A Trading proxy can no longer sell staked alpha.** It trades free SILT and free alpha only. A new proxy type, **TradingStaked**, keeps the old power for anyone who wants it. The new limit can be read from the chain with no transaction. If you gave someone a Trading proxy and you need them to sell staked alpha, grant TradingStaked. In either case, grant a trading proxy only to someone you trust: a dishonest delegate can trade away what the proxy covers at a loss.
+- **A NonTransfer proxy can do less.** The upgrade removes some calls from it. Existing NonTransfer grants follow the new rule automatically, and nobody has to grant again. Until the upgrade, grant NonTransfer only to someone you trust.
+- **Fixes found in review.** We describe them here in full once the upgrade is live.
+
+Parts of this list may move to 513 if they would delay the coldkey-swap fix. The swap fix ships first.
+
+### Node software update: planned about Jan 8
+
+**Do I need to do anything?** Only if you run a chain validator, and then we contact you. Wallet users, nominators and everyone else do nothing.
+
+**What changes.** Finality improvements in the node software. This is a node update, not a runtime upgrade, so it has no block and no on-chain step.
+
+### Upgrade 513: planned about Jan 19
+
+**Do I need to do anything?** No. Wallets and tools that support it will offer the new features once the chain is on 513.
+
+**What changes**
+
+- **A new order option: fill now, cancel the rest.** An order trades what fits within its limit and returns the remainder, so it never leaves a resting offer behind. Existing order options are unchanged, and apps offer the new one only once the chain supports it.
+- **More on-chain events** for indexers and explorers.
+- **Unused built-in modules are removed**, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable.
+
+If removing the unused modules needs more time, that part moves to a later upgrade and the rest ships on the planned date.
+
+## Past
+
+### Upgrade 510
+
+**Do I need to do anything?** No.
+
+**What changed.** Each subnet's alpha mints 0.0125 per block in its first era, halving every 42,000,000 blocks counted from that subnet's registration, with a lifetime cap of 1.05M alpha. SILT is unchanged. The public testnet keeps its earlier alpha schedule (0.25 per block, 21M cap).
+
+| | |
+| --- | --- |
+| Took effect | block 63,964 (chain count), Dec 22 2026, 03:00 UTC. The upgrade ran at the start of block 63,965. It replaced version 508. |
+| Upgrade file sha256 (the compressed code) | `ef14601d1959704ed1a53accdaabc4724a17695f1ceb1660b7c2a9d994b15101` |
+
+Each upgrade is added to this section when it goes live, with the block, the date and the fingerprint of the upgrade file.
