@@ -40,6 +40,7 @@ PAGES = [
     ("exchange-integration", "Exchange integration", "Build"),
     ("address-formats", "Address formats", "Build"),
     ("governance", "Governance", "Trust and governance"),
+    ("network-upgrades", "Network upgrades", "Trust and governance"),
     ("security", "Security model", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
     ("archive-v1", "The first Silt chain", "The first Silt chain"),
@@ -69,6 +70,7 @@ NOTICES = {
 ICONS = {
     "join": "M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4",
     "roadmap": "M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12",
+    "network-upgrades": "M12 4v12 M7 9l5-5 5 5 M5 20h14",
     "why-silt": "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z",
     "network": "M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8",
     "launch": "M4 16l6-6 4 4 6-9 M15 5h5v5",
@@ -424,6 +426,7 @@ def main():
         "exchange-integration": ("Exchange integration", "List SILT on Silt: nodes, addresses, deposits on finality and withdrawals."),
         "address-formats": ("Address formats", "The one Silt address format, the silt_ string the code can produce, and the check that stays."),
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
+        "network-upgrades": ("Network upgrades", "Planned and past runtime upgrades: what changes and whether you need to do anything."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),
     }
