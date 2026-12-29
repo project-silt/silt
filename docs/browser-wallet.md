@@ -24,6 +24,8 @@ Only send to Silt addresses. Bittensor, Polkadot and many exchanges also use add
 
 The store updates the wallet for you. Keep the recovery words before replacing a profile or removing the extension.
 
+Mined SILT before Dec 19? You can import your v1 account in Silt Wallet.
+
 ## Choose the account that holds your funds
 
 | Starting point | Wallet action | How to recover or use it |

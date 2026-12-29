@@ -29,7 +29,7 @@ The transaction format version stays 3. The fingerprint of the upgrade file is a
 
 **What changes**
 
-- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. The upgrade fixes it, and the clients show it again once the chain is on 512.
+- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 512.
 - **A Trading proxy can no longer sell staked alpha.** It trades free SILT and free alpha only. A new proxy type, **TradingStaked**, keeps the old power for anyone who wants it. The new limit can be read from the chain with no transaction. If you gave someone a Trading proxy and you need them to sell staked alpha, grant TradingStaked. In either case, grant a trading proxy only to someone you trust: a dishonest delegate can trade away what the proxy covers at a loss.
 - **A NonTransfer proxy can do less.** The upgrade removes some calls from it. Existing NonTransfer grants follow the new rule automatically, and nobody has to grant again. Until the upgrade, grant NonTransfer only to someone you trust.
 - **Fixes found in review.** We describe them here in full once the upgrade is live.
