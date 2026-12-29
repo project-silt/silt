@@ -86,6 +86,8 @@ Staking works as Silt describes it: bonded SILT stays in your account but can't 
 
 Registering on a subnet burns a small amount of SILT. It has no refund. `siltcli --network silt-mainnet subnets burn-cost NETUID` shows the current price.
 
+Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 512 ([Network upgrades](network-upgrades.md)). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.
+
 ## Options for every command
 
 These go before the command, for example `siltcli --network silt-mainnet --json wallet balance`.
