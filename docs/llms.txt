@@ -32,7 +32,6 @@ Facts as of December 19, 2026. Features that are not built yet are marked "being
 ### Take part
 
 - [Run a node](https://siltnetwork.org/docs/launch.html): observer, RPC and chain-validator nodes.
-- [Use your mining account](https://siltnetwork.org/docs/use-mining-account.html): add the account you mined with (same address, same balance) to Silt Wallet or siltcli.
 
 ### Use Silt
 
@@ -70,7 +69,6 @@ Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book
 - [How mining worked](https://siltnetwork.org/docs/join.html): archive. SILT was mined on the first Silt chain until block 400,000; mining ended there.
 - [Node notes (v47)](https://siltnetwork.org/docs/archive-v47-node.html): v47 heights, upgrades and checkpoints.
 - [siltcli for Silt v1](https://siltnetwork.org/docs/siltcli.html): the founding command-line tool.
-- [Wallet 3 and accounts from the mined chain](https://siltnetwork.org/docs/archive-wallet-3.html): moving an account from the mined chain to the new wallet.
 - [The v1 to v2 plan](https://siltnetwork.org/docs/archive-plan.html): the old roadmap and how mining worked.
 - [v1 chain technical notes](https://siltnetwork.org/docs/archive-technical.html): v1 endpoints, history, accounts and handoff notes.
 - [The founding software](https://siltnetwork.org/docs/archive-founding.html): practice-network walkthroughs and features Silt v2 does not have.

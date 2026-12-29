@@ -4,13 +4,45 @@ siltcli is the command line for Silt. It creates wallets, sends SILT, stakes and
 
 ## Install and check
 
-Download siltcli from the [Silt release page](https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4), check its signature and checksums, and install it from the files you downloaded. [Use your mining account](use-mining-account.md#with-siltcli) has the exact steps, including the key fingerprint to compare. It needs Python 3.10 to 3.14 and OpenSSL 3.5 or later.
+siltcli needs Python 3.10 to 3.14 and OpenSSL 3.5 or later. Install it from the signed files on the [Silt release page](https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4), after checking them.
 
-```sh
+### Download and check the files
+
+From https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4 download:
+
+- `siltcli-2.0.4-py3-none-any.whl` (its SHA-256 is `63e04915172da8fb0f47df60d8ff1f520509d11a273d705578e54afbeacee44c`)
+- one `silt_core-1.0.1` file for your computer: `silt_core-1.0.1-cp310-abi3-macosx_11_0_arm64.whl` (Apple Silicon Mac, macOS 11 or later), `silt_core-1.0.1-cp310-abi3-manylinux_2_34_x86_64.whl` (Linux x86-64) or `silt_core-1.0.1-cp310-abi3-manylinux_2_34_aarch64.whl` (Linux ARM64)
+- `SHA256SUMS`, `SHA256SUMS.sig` and `release-public.pem`
+
+You need Python 3.10 to 3.14 and OpenSSL 3.5 or later (the signature check needs it). Check the key first. Its fingerprint must be exactly this, which is the same key as for the node release:
+
+```bash
+openssl pkey -pubin -in release-public.pem -outform DER | shasum -a 256
+# must print f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
+```
+
+Then check the signature and the files:
+
+```bash
+openssl pkeyutl -verify -rawin -pubin -inkey release-public.pem -in SHA256SUMS -sigfile SHA256SUMS.sig
+shasum -a 256 -c SHA256SUMS --ignore-missing
+```
+
+The first command must say the signature is verified. The second must say `OK` for each file you downloaded. On Linux you can use `sha256sum` in place of `shasum -a 256`.
+
+### Install
+
+Install both wheels, by path, into a new virtual environment. Use your own `silt_core` file name in place of the example:
+
+```bash
+python3 -m venv ~/.siltcli && . ~/.siltcli/bin/activate
+pip install ./siltcli-2.0.4-py3-none-any.whl ./silt_core-1.0.1-cp310-abi3-manylinux_2_34_x86_64.whl
 siltcli --version
 ```
 
-It prints `2.0.4`. Always install the two release files by path, as that page shows. Don't install siltcli by name from a package index.
+The last command prints `2.0.4`.
+
+Always name both files. Never install by name (`pip install siltcli`, `pip install silt-core` or `--find-links`), and never run `pip install -U siltcli`. To upgrade, download the new release, check it the same way and install its two files by path.
 
 ## Mainnet, and your wallets
 
@@ -20,7 +52,7 @@ The first time you use mainnet, siltcli reads the network's signed genesis file 
 
 siltcli keeps its wallets in its own folder, apart from any Bittensor wallets. Choose a wallet with `--wallet NAME` or `-w NAME`. A wallet has a coldkey, which holds your SILT and signs, and a hotkey, which a validator or miner uses to run. Create one with `siltcli wallet create`. It prints 24 recovery words. Write them down somewhere safe: they are the only way to recover the account. siltcli asks for passwords and words at a hidden prompt. It never takes them as arguments, and you should never paste them anywhere else.
 
-An account you mined with on the first Silt chain keeps its address and balance. [Use your mining account](use-mining-account.md) shows how to add it with `siltcli wallet import-v1`.
+An account you mined with on the first Silt chain keeps its address and balance. `siltcli wallet import-v1` adds it: see its entry in the [command reference](siltcli-reference.md#siltcli-wallet-import-v1).
 
 ## Your Silt address
 

@@ -1,15 +1,13 @@
 # Audit and readiness
 
-This page says what has been checked for Silt and what is still open. Silt is a fork of Bittensor's Subtensor with nominated proof of stake, a native order book and post-quantum accounts. [The plan](roadmap.md)
+This page says what has been checked for Silt and where things stand. Silt is a fork of Bittensor's Subtensor with nominated proof of stake, a native order book and post-quantum accounts. [The plan](roadmap.md)
 
-## What is open
+## Where things stand
 
-Anything not listed as done is **being built** or being checked:
-
-- **Consensus testing.** Nominated proof of stake needs elections, per-era rewards, unstaking, slashing, partitions and a long multi-node run tested together. A multi-validator testnet run comes before more chain validators join (target early January 2027). [Silt consensus](silt-consensus.md)
+- **Consensus.** A 72-hour run on a multi-validator test network passed its consensus checks. Mainnet is planned to move to 4 validators soon. This page changes once that is live. [Silt consensus](silt-consensus.md)
 - **Clients.** Silt Wallet 4 and siltcli 2.0 are ready for Silt staking and nomination.
-- **Public trading load.** Sustained public trading on the Alpha Market has not been tested.
-- **Independent security review.** Not yet done. [Security model](security.md) · [Security reporting](../SECURITY.md)
+- **Public trading.** The Alpha Market has been tested on the public testnet, with the project's own market-making bot running and with bug-hunt sweeps over the code. Sustained public trading load has not been tested, and trading is not yet open on mainnet.
+- **Open source.** Silt is open source. No third-party security audit has been done yet. Anyone can review the code, and bug reports are welcome. [Security reporting](../SECURITY.md) · [Security model](security.md)
 
 ## Earlier internal reviews
 

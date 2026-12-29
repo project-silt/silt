@@ -1,6 +1,6 @@
 # Archive: how mining worked on the first Silt chain
 
-> **Archive: this describes the first chain, which ended at block 400,000.** Mining ended there and can't be done any more. If you mined SILT, it carried over to Silt: see [Use your mining account](use-mining-account.md). New users: see [Staking](stake-day-1.md). [All pages for the first Silt chain](archive-v1.md)
+> **Archive: this describes the first chain, which ended at block 400,000.** Mining ended there and can't be done any more. If you mined SILT, it carried over to Silt, at the same address, and you can import your v1 account in Silt Wallet. New users: see [Staking](stake-day-1.md). [All pages for the first Silt chain](archive-v1.md)
 
 The first Silt chain ran from December 4, 2026 to block 400,000. It was a CPU proof-of-work chain that anyone could mine, on a Linux computer (x86-64 or ARM64) or in Docker on a Mac or Windows PC, with the signed **v47** release. There was no presale and there is no founder allocation. Mining was the only way new SILT was created. [Explorer](https://siltapp.io/#explorer) · [v47 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
 
@@ -27,4 +27,4 @@ A miner downloaded the signed v47 release and checked its signature, chose a pay
 
 Block 400,000 was the last mined block. After it, Silt is secured by nominated proof of stake: chain validators run nodes, anyone can nominate them with SILT, and new SILT goes to the chain validators and nominators who secure the network. Mined SILT and its address carried over unchanged. [The plan](roadmap.md) · [How Silt consensus works](silt-consensus.md)
 
-If you still hold a mining account, add it to Silt Wallet or siltcli: [Use your mining account](use-mining-account.md). Keep your recovery phrase or backup file safe. Nobody legit will DM you first asking for it.
+If you still hold a mining account, you can import your v1 account in Silt Wallet. Keep your recovery phrase or backup file safe. Nobody legit will DM you first asking for it.
