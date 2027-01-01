@@ -41,6 +41,7 @@ PAGES = [
     ("governance", "Governance", "Trust and governance"),
     ("network-upgrades", "Network upgrades", "Trust and governance"),
     ("security", "Security model", "Trust and governance"),
+    ("post-quantum", "What is post-quantum", "Trust and governance"),
     ("review", "Audit & readiness", "Trust and governance"),
     ("archive-v1", "The first Silt chain", "The first Silt chain"),
     ("join", "How mining worked (archive)", "The first Silt chain"),
@@ -94,6 +95,7 @@ ICONS = {
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
     "exchange-integration": "M4 8h14l-3-3 M20 16H6l3 3",
     "address-formats": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
+    "post-quantum": "M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3 M12 14v3",
 }
 def icon(slug):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS["network" if slug == "silt-consensus" else slug]}"/></svg>'
@@ -422,6 +424,7 @@ def main():
         "governance": ("Who controls Silt?", "Steward keys switch off after about 90 days. Then every change is a release operators choose to install."),
         "network-upgrades": ("Network upgrades", "Planned and past runtime upgrades: what changes and whether you need to do anything."),
         "security": ("Security model", "Every anti-exploit protection with its reason, and what you still have to trust."),
+        "post-quantum": ("What is post-quantum", "What resists a quantum computer on Silt today, and what does not yet."),
         "review": ("Audit & readiness", "What has been checked and what is still open."),
     }
     tiles, group = "", None
