@@ -1,12 +1,12 @@
 # Silt Wallet privacy
 
-Effective with Silt Wallet 4.5.1 (December 2026). Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+Effective with Silt Wallet 4.5.2 (January 2027). Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
 
 ## On your device
 
 The extension stores account names, public addresses, network settings and pending transaction references in your browser profile. When you create or import an account with a private key, the wallet protects its signing material in a local encrypted vault. Passwords unlock the vault or a backup on your device. Recovery words and signing keys stay on your device. A watch-only account stores the public address you enter and its label.
 
-When you open the wallet's window, it reads the address of the tab you are on, to show which site it is and whether that site is connected. It reads it only then, and the address stays in your browser.
+While the wallet's window is open, it reads the address of the tab you are on, to show which site it is and whether that site is connected. It reads it again if the page changes, and when you connect the site or change its accounts. When you allow Silt Console, it reads that tab's address once more, to reload the page, even if the window has closed by then. Otherwise it doesn't read it while the window is closed. The address stays in your browser.
 
 You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing an account with a private key. An exported backup remains wherever you saved it until you delete it.
 
@@ -20,7 +20,7 @@ The wallet connects to the Silt node you choose in Settings, over an encrypted `
 
 ## Sites you connect
 
-Silt Wallet runs a small script only on siltapp.io and testnet.siltapp.io, so those pages can ask the wallet for something. From 4.5.1 it can also run that script on Silt Console (console.siltapp.io and console.testnet.siltapp.io), but only after you allow it there: you open the wallet on a Console page and press Allow Silt Console, and Chrome asks you to confirm. Console then uses the same connect step and gets the same data as siltapp.io, nothing more. You can remove that access at any time in Chrome's settings for the extension or by disconnecting Console in the wallet; the script then stops running there. A site gets nothing until you connect it. Then it sees the public addresses and names of the accounts you choose and the network you're on, and it can ask you to approve a transaction, which you review in the wallet. A site never sees your keys, recovery words or password. Connected sites are listed in Settings → Connected sites, where you can disconnect them. The wallet sends no data to a site you haven't connected.
+Silt Wallet runs a small script only on siltapp.io and testnet.siltapp.io, so those pages can ask the wallet for something. From 4.5.1 it can also run that script on Silt Console (console.siltapp.io and console.testnet.siltapp.io), but only after you allow it there: you open the wallet on a Console page and press Allow Silt Console, and Chrome asks you to confirm. Console then uses the same connect step and gets the same data as siltapp.io, nothing more. You can remove that access at any time in Chrome's settings for the extension or by disconnecting Console in the wallet; the script then stops running there. A site gets nothing until you connect it. Then it sees the public addresses and names of the accounts you choose and the network you're on, and it can ask you to approve a transaction, which you review in the wallet. A site never sees your keys, recovery words or password. Connected sites are listed in Settings → Connected sites, where you can disconnect them. From 4.5.2 a site can also disconnect itself, for example when you press its Disconnect button; the wallet then forgets that site's connection. The wallet sends no data to a site you haven't connected.
 
 ## Transactions on a public ledger
 
