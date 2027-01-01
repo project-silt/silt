@@ -24,6 +24,16 @@ The exact night is announced once testnet and tool checks pass. Upgrade 512 is n
 - **Unused built-in modules are removed** in runtime 513: Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable. From 513, `siltcli query mev-shield-next-key` stops working (it returns an error).
 - **Fixes found in review.** We describe them here in full once the upgrade is live.
 
+### The first Silt chain's public node stops: January 9, 2027 at the earliest
+
+**Do I need to do anything?** Most people don't. Your SILT, your address and today's network are not affected. Read on only if you have a tool or a script that uses `v1-rpc.siltnetwork.org` or `/history/v1`, or if you want your own copy of the first chain.
+
+**What changes.** The first Silt chain ended at block 400,000. Silt has kept one public node running so its history could still be read. That node, at `v1-rpc.siltnetwork.org`, is being retired. Its JSON-RPC and WebSocket addresses stop answering, and other nodes can no longer sync from it. The `/history/v1` address stops too, on both `v1-rpc.siltnetwork.org` and `rpc.siltnetwork.org`. Everything else on `rpc.siltnetwork.org` carries on.
+
+**What stays.** The first chain's blocks, transactions and mining rewards stay readable at [siltapp.io/v1](https://siltapp.io/v1/). Those pages are being moved to saved files, so they no longer need the node. The node stops only after they have moved.
+
+**If you use that address.** Save what you need before January 9. This is not a runtime upgrade, so it has no block.
+
 ### Node software update: later, no date
 
 **Do I need to do anything?** Only if you run a chain validator, and then we contact you. Wallet users, nominators and everyone else do nothing.
