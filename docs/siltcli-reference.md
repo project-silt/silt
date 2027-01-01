@@ -854,6 +854,8 @@ The estimate is for display: one trade of any size sets the last trade price, an
 
 Trade alpha against SILT on each subnet's order book: book, price, quotes, buy, sell, your open offers, update and cancel. Prices are SILT per alpha.
 
+From runtime 513, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book.
+
 ### `siltcli market buy`
 
 Buy alpha with SILT on a subnet's order book.
@@ -1988,6 +1990,8 @@ Whether the chain runs fast blocks (0.25s slots, local/e2e testing mode).
 ### `siltcli query mev-shield-next-key`
 
 The MEV Shield ML-KEM-768 public key (0x-hex) used to encrypt shielded txs, or None.
+
+Shielded transactions are removed in runtime 513, so this query stops working (returns an error) from that upgrade. Don't use it there.
 
 | Option | Type | What it does |
 | --- | --- | --- |

@@ -8,53 +8,47 @@ Block numbers on this page are the chain's own count. Siltapp shows them 400,000
 
 ## Upcoming
 
-### Upgrade 511: planned Dec 29
+### Upgrade 513: early January
 
-**Do I need to do anything?** No. Node operators install nothing, and wallets and tools keep working without an update.
+The exact night is announced once testnet and tool checks pass. Upgrade 512 is not going ahead as a separate step: 513 carries everything planned for 512.
 
-**What changes**
-
-- **Coldkey-swap disputes expire after 7 days.** A dispute freezes the disputed coldkey for 7 days (201,600 blocks). After that the dispute lapses and the pending key change is cancelled. The account can then announce a new key change, with the full waiting period, and can dispute again. A dispute that is open when the upgrade lands follows the same rule.
-- **Within those 7 days the stewards can act.** They can clear the dispute and the pending key change, or keep the coldkey frozen until they lift it. A freeze they keep never lapses on its own.
-- **A dispute is a pause, not a recovery.** Whoever holds the coldkey can move its funds as soon as the freeze ends.
-- **After block 2,592,000 there is no steward key.** The chain removes it at that block, so a freeze kept in place before then stays in place unless it is lifted first. The stewards do not keep a freeze without a plan to lift it before that block. After that block the 7-day limit is final.
-
-Smaller items need no action: a one-block correction in how the alpha issuance schedule measured a subnet's age (no balances change, because there were no subnets at the cut), the removal of unused internal code, and a test-only fix.
-
-The transaction format version stays 3. The fingerprint of the upgrade file is added to the Past section when the upgrade goes live.
-
-### Upgrade 512: planned about Jan 7
-
-**Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**.
+**Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**. Wallets and tools that support the new features will offer them once the chain is on 513.
 
 **What changes**
 
-- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 512.
+- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 513.
 - **A Trading proxy can no longer sell staked alpha.** It trades free SILT and free alpha only. A new proxy type, **TradingStaked**, keeps the old power for anyone who wants it. The new limit can be read from the chain with no transaction. If you gave someone a Trading proxy and you need them to sell staked alpha, grant TradingStaked. In either case, grant a trading proxy only to someone you trust: a dishonest delegate can trade away what the proxy covers at a loss.
 - **A NonTransfer proxy can do less.** The upgrade removes some calls from it. Existing NonTransfer grants follow the new rule automatically, and nobody has to grant again. Until the upgrade, grant NonTransfer only to someone you trust.
+- **Market orders fill now and return the rest.** From runtime 513, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book. An order placed with `--rest` still rests on the book as before.
+- **More on-chain events** for indexers and explorers.
+- **Unused built-in modules are removed** in runtime 513: Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable. From 513, `siltcli query mev-shield-next-key` stops working (it returns an error).
 - **Fixes found in review.** We describe them here in full once the upgrade is live.
 
-Parts of this list may move to 513 if they would delay the coldkey-swap fix. The swap fix ships first.
-
-### Node software update: planned about Jan 8
+### Node software update: later, no date
 
 **Do I need to do anything?** Only if you run a chain validator, and then we contact you. Wallet users, nominators and everyone else do nothing.
 
 **What changes.** Finality improvements in the node software. This is a node update, not a runtime upgrade, so it has no block and no on-chain step.
 
-### Upgrade 513: planned about Jan 19
-
-**Do I need to do anything?** No. Wallets and tools that support it will offer the new features once the chain is on 513.
-
-**What changes**
-
-- **A new order option: fill now, cancel the rest.** An order trades what fits within its limit and returns the remainder, so it never leaves a resting offer behind. Existing order options are unchanged, and apps offer the new one only once the chain supports it.
-- **More on-chain events** for indexers and explorers.
-- **Unused built-in modules are removed**, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable.
-
-If removing the unused modules needs more time, that part moves to a later upgrade and the rest ships on the planned date.
-
 ## Past
+
+### Upgrade 511
+
+**Do I need to do anything?** No. Node operators install nothing, and wallets and tools keep working without an update.
+
+**What changed**
+
+- **Coldkey-swap disputes expire after 7 days.** A dispute freezes the disputed coldkey for 7 days (201,600 blocks). After that the dispute lapses and the pending key change is cancelled. The account can then announce a new key change, with the full waiting period, and can dispute again. A dispute that was open when the upgrade landed follows the same rule.
+- **Within those 7 days the stewards can act.** They can clear the dispute and the pending key change, or keep the coldkey frozen until they lift it. A freeze they keep never lapses on its own.
+- **A dispute is a pause, not a recovery.** Whoever holds the coldkey can move its funds as soon as the freeze ends.
+- **After block 2,592,000 there is no steward key.** The chain removes it at that block, so a freeze kept in place before then stays in place unless it is lifted first. The stewards do not keep a freeze without a plan to lift it before that block. After that block the 7-day limit is final.
+
+Smaller items needed no action: a one-block correction in how the alpha issuance schedule measured a subnet's age (no balances changed, because there were no subnets at the cut), the removal of unused internal code, and a test-only fix. The transaction format version stayed 3.
+
+| | |
+| --- | --- |
+| Took effect | block 286,424 (chain count), Dec 29 2026, 20:26:33 UTC. The first block run by the new version is 286,425, where the migration ran. It replaced version 510. |
+| Upgrade file sha256 (the compressed code) | `59e306d86b79194b2b1f49f42a95f6a0c0fbd964fdf02d9601e95cefad90c5fe` |
 
 ### Upgrade 510
 
