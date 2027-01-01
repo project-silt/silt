@@ -122,7 +122,8 @@ siltcli --version
 </table>
 <p>Staking works as Silt describes it: bonded SILT stays in your account but can't be spent, a nominator can unstake at once, and a validator's bond unbonds over 28 eras. <a href="stake-day-1.html">Staking</a> explains how rewards are paid. Prices are SILT per alpha, and siltcli prints the exact price it sends before you sign. Silt has no pools, so a trade is always a deal with other people's offers. <a href="alpha-markets.html">The Alpha Market</a> explains the order book.</p>
 <p>Registering on a subnet burns a small amount of SILT. It has no refund. <code>siltcli --network silt-mainnet subnets burn-cost NETUID</code> shows the current price.</p>
-<p>Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 513 (<a href="network-upgrades.html">Network upgrades</a>). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.</p>
+<p>Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 514 (<a href="network-upgrades.html">Network upgrades</a>). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.</p>
+<p><strong>Unstake and stop validating before you swap a coldkey.</strong> A swap doesn't move your SILT stake, your nominations or your validator role; they stay with the old coldkey. Do it before you announce the swap, because an announcement locks the account. A validator's bond takes 28 eras to unbond.</p>
 <h2 id="options-for-every-command">Options for every command</h2>
 <p>These go before the command, for example <code>siltcli --network silt-mainnet --json wallet balance</code>.</p>
 <table>
@@ -191,7 +192,7 @@ siltcli --version
 </tr>
 <tr>
 <td><code>--mev-shield</code></td>
-<td>Not available on Silt. Transactions are sent in the clear. Shielded transactions are removed in runtime 513.</td>
+<td>Not available on Silt. Transactions are sent in the clear. Shielded transactions are removed in runtime 514.</td>
 </tr>
 <tr>
 <td><code>--signer</code>, <code>--signer-address</code>, <code>--extension-source</code>, <code>--extension-browser</code>, <code>--extension-bridge</code></td>

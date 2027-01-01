@@ -54,7 +54,7 @@ Silt left out Subtensor features it doesn't use:
 - **Subnet removal and pruning.** Subnets are permanent.
 - **Leasing and crowdloans.**
 - **Child hotkeys:** switched off on the chain.
-- **Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip:** removed in runtime 513.
+- **Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip:** removed in runtime 514.
 
 ## Credits
 

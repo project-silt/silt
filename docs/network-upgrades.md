@@ -8,20 +8,20 @@ Block numbers on this page are the chain's own count. Siltapp shows them 400,000
 
 ## Upcoming
 
-### Upgrade 513: early January
+### Upgrade 514: January
 
-The exact night is announced once testnet and tool checks pass. Upgrade 512 is not going ahead as a separate step: 513 carries everything planned for 512.
+The exact night is announced once testnet and tool checks pass. Upgrade 513 runs on testnet only. Everything planned for it comes to mainnet in 514. Anything else 514 changes is added here before it goes live.
 
-**Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**. Wallets and tools that support the new features will offer them once the chain is on 513.
+**Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**. Wallets and tools that support the new features will offer them once the chain is on 514.
 
 **What changes**
 
-- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 513.
+- **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 514. **Unstake and stop validating before you swap a coldkey.** A swap doesn't move your SILT stake, your nominations or your validator role; they stay with the old coldkey. Do it before you announce the swap, because an announcement locks the account. A validator's bond takes 28 eras to unbond.
 - **A Trading proxy can no longer sell staked alpha.** It trades free SILT and free alpha only. A new proxy type, **TradingStaked**, keeps the old power for anyone who wants it. The new limit can be read from the chain with no transaction. If you gave someone a Trading proxy and you need them to sell staked alpha, grant TradingStaked. In either case, grant a trading proxy only to someone you trust: a dishonest delegate can trade away what the proxy covers at a loss.
 - **A NonTransfer proxy can do less.** The upgrade removes some calls from it. Existing NonTransfer grants follow the new rule automatically, and nobody has to grant again. Until the upgrade, grant NonTransfer only to someone you trust.
-- **Market orders fill now and return the rest.** From runtime 513, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book. An order placed with `--rest` still rests on the book as before.
+- **Market orders fill now and return the rest.** From runtime 514, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book. An order placed with `--rest` still rests on the book as before.
 - **More on-chain events** for indexers and explorers.
-- **Unused built-in modules are removed** in runtime 513: Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable. From 513, `siltcli query mev-shield-next-key` stops working (it returns an error).
+- **Unused built-in modules are removed** in runtime 514: Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable. From 514, `siltcli query mev-shield-next-key` stops working (it returns an error).
 - **Fixes found in review.** We describe them here in full once the upgrade is live.
 
 ### The first Silt chain's public node stops: January 9, 2027 at the earliest

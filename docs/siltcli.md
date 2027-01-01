@@ -86,7 +86,9 @@ Staking works as Silt describes it: bonded SILT stays in your account but can't 
 
 Registering on a subnet burns a small amount of SILT. It has no refund. `siltcli --network silt-mainnet subnets burn-cost NETUID` shows the current price.
 
-Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 513 ([Network upgrades](network-upgrades.md)). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.
+Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 514 ([Network upgrades](network-upgrades.md)). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.
+
+**Unstake and stop validating before you swap a coldkey.** A swap doesn't move your SILT stake, your nominations or your validator role; they stay with the old coldkey. Do it before you announce the swap, because an announcement locks the account. A validator's bond takes 28 eras to unbond.
 
 ## Options for every command
 
@@ -108,7 +110,7 @@ These go before the command, for example `siltcli --network silt-mainnet --json 
 | `--dry-run` | Show the fee and effects without sending. |
 | `--max-registration-deposit` | Allow up to this much SILT to be locked for registering a recipient automatically. |
 | `--max-controller-refill`, `--no-refill-controller` | Limit or turn off automatic top-ups of a protected account's controller. |
-| `--mev-shield` | Not available on Silt. Transactions are sent in the clear. Shielded transactions are removed in runtime 513. |
+| `--mev-shield` | Not available on Silt. Transactions are sent in the clear. Shielded transactions are removed in runtime 514. |
 | `--signer`, `--signer-address`, `--extension-source`, `--extension-browser`, `--extension-bridge` | Sign with a browser extension, a Ledger or Polkadot Vault instead of the wallet's own key. |
 
 ## For scripts and agents
