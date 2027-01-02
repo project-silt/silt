@@ -44,7 +44,7 @@ The exact night is announced once testnet and tool checks pass. There is no sepa
 
 ### Upgrade 512
 
-Upgrade 512 went live on January 1. Most people don't need to do anything. If you use siltcli 2.0.4, update to 2.0.5: from upgrade 512 on, 2.0.4 no longer stops a coldkey swap announcement. We describe the upgrade in full once 514 is live.
+Upgrade 512 went live on testnet and mainnet on January 1, 2027 (US Central time). Most people don't need to do anything. If you use siltcli 2.0.4, update to 2.0.5: from upgrade 512 on, 2.0.4 no longer stops a coldkey swap announcement. We describe the upgrade in full once 514 is live.
 
 ### Upgrade 511
 
