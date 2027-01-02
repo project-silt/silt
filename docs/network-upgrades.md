@@ -10,7 +10,7 @@ Block numbers on this page are the chain's own count. Siltapp shows them 400,000
 
 ### Upgrade 514: January
 
-The exact night is announced once testnet and tool checks pass. Upgrade 513 runs on testnet only. Everything planned for it comes to mainnet in 514. Anything else 514 changes is added here before it goes live.
+The exact night is announced once testnet and tool checks pass. There is no separate upgrade 513. Everything planned for it comes in 514, on testnet first and then on mainnet. Anything else 514 changes is added here before it goes live.
 
 **Do I need to do anything?** Most people don't. Two groups should read on: anyone who has given a **Trading** or **NonTransfer** proxy to someone, and anyone who wants to **swap a coldkey**. Wallets and tools that support the new features will offer them once the chain is on 514.
 

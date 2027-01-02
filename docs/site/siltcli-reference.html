@@ -1925,7 +1925,7 @@
 </table>
 <h2 id="siltcli-market"><code>siltcli market</code></h2>
 <p>Trade alpha against SILT on each subnet's order book: book, price, quotes, buy, sell, your open offers, update and cancel. Prices are SILT per alpha.</p>
-<p>From runtime 513, a market order placed without <code>--rest</code> fills what it can immediately and returns the unfilled part. It no longer rests on the book.</p>
+<p>From runtime 514, a market order placed without <code>--rest</code> fills what it can immediately and returns the unfilled part. It no longer rests on the book.</p>
 <h3 id="siltcli-market-buy"><code>siltcli market buy</code></h3>
 <p>Buy alpha with SILT on a subnet's order book.</p>
 <p>Spends up to <code>amount_silt</code> SILT at prices up to <code>price</code>. Bought alpha is staked to <code>stake_to</code> when given, else to the coldkey's auto-stake hotkey for the subnet, else credited as free alpha (staked by default). Without <code>price</code> the limit is the best ask plus <code>tolerance</code>, so it acts like a market buy. With <code>rest</code> the unfilled part stays on the book as a bid. Without it, the book is read first and only the SILT that fills within the limit now is sent; the rest is not sent.</p>
@@ -4490,7 +4490,7 @@
 </table>
 <h3 id="siltcli-query-mev-shield-next-key"><code>siltcli query mev-shield-next-key</code></h3>
 <p>The MEV Shield ML-KEM-768 public key (0x-hex) used to encrypt shielded txs, or None.</p>
-<p>Shielded transactions are removed in runtime 513, so this query stops working (returns an error) from that upgrade. Don't use it there.</p>
+<p>Shielded transactions are removed in runtime 514, so this query stops working (returns an error) from that upgrade. Don't use it there.</p>
 <table>
 <thead>
 <tr>
