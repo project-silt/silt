@@ -86,7 +86,7 @@ Staking works as Silt describes it: bonded SILT stays in your account but can't 
 
 Registering on a subnet burns a small amount of SILT. It has no refund. `siltcli --network silt-mainnet subnets burn-cost NETUID` shows the current price.
 
-Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 514 ([Network upgrades](network-upgrades.md)). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period.
+Don't announce a coldkey swap yet. Changing an account's main key (a coldkey swap, including moving an account into a protected account) is unavailable until the network runs upgrade 514 ([Network upgrades](network-upgrades.md)). Before then, an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. If you use siltcli 2.0.4, update to 2.0.5: from upgrade 512 on, 2.0.4 no longer stops a coldkey swap announcement.
 
 **Unstake and stop validating before you swap a coldkey.** A swap doesn't move your SILT stake, your nominations or your validator role; they stay with the old coldkey. Do it before you announce the swap, because an announcement locks the account. A validator's bond takes 28 eras to unbond.
 

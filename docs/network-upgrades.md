@@ -19,7 +19,7 @@ The exact night is announced once testnet and tool checks pass. Upgrade 513 runs
 - **Coldkey swaps work again.** Until this upgrade, wallets and siltcli show "announce coldkey swap" as temporarily unavailable. Don't announce a swap before the upgrade: an announcement locks the account for about 6 days without completing, and it can only be cleared after that waiting period. The upgrade fixes it, and the clients show it again once the chain is on 514. **Unstake and stop validating before you swap a coldkey.** A swap doesn't move your SILT stake, your nominations or your validator role; they stay with the old coldkey. Do it before you announce the swap, because an announcement locks the account. A validator's bond takes 28 eras to unbond.
 - **A Trading proxy can no longer sell staked alpha.** It trades free SILT and free alpha only. A new proxy type, **TradingStaked**, keeps the old power for anyone who wants it. The new limit can be read from the chain with no transaction. If you gave someone a Trading proxy and you need them to sell staked alpha, grant TradingStaked. In either case, grant a trading proxy only to someone you trust: a dishonest delegate can trade away what the proxy covers at a loss.
 - **A NonTransfer proxy can do less.** The upgrade removes some calls from it. Existing NonTransfer grants follow the new rule automatically, and nobody has to grant again. Until the upgrade, grant NonTransfer only to someone you trust.
-- **Market orders fill now and return the rest.** From runtime 514, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book. An order placed with `--rest` still rests on the book as before.
+- **In siltcli, market orders fill now and return the rest.** From runtime 514, a market order placed without `--rest` fills what it can immediately and returns the unfilled part. It no longer rests on the book. An order placed with `--rest` still rests on the book as before.
 - **More on-chain events** for indexers and explorers.
 - **Unused built-in modules are removed** in runtime 514: Contracts, shielded transactions (MevShield), Scheduler, Preimage, SafeMode and RandomnessCollectiveFlip, along with the calls and stored data that go with them. Past blocks and events from those modules stay readable. From 514, `siltcli query mev-shield-next-key` stops working (it returns an error).
 - **Fixes found in review.** We describe them here in full once the upgrade is live.
@@ -41,6 +41,10 @@ The exact night is announced once testnet and tool checks pass. Upgrade 513 runs
 **What changes.** Finality improvements in the node software. This is a node update, not a runtime upgrade, so it has no block and no on-chain step.
 
 ## Past
+
+### Upgrade 512
+
+Upgrade 512 went live on January 1. Most people don't need to do anything. If you use siltcli 2.0.4, update to 2.0.5: from upgrade 512 on, 2.0.4 no longer stops a coldkey swap announcement. We describe the upgrade in full once 514 is live.
 
 ### Upgrade 511
 
