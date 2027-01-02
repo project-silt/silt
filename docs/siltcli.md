@@ -4,13 +4,13 @@ siltcli is the command line for Silt. It creates wallets, sends SILT, stakes and
 
 ## Install and check
 
-siltcli needs Python 3.10 to 3.14 and OpenSSL 3.5 or later. Install it from the signed files on the [Silt release page](https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4), after checking them.
+siltcli needs Python 3.10 to 3.14 and OpenSSL 3.5 or later. Install it from the signed files on the [Silt release page](https://github.com/project-silt/silt/releases/tag/siltcli-2.0.5), after checking them.
 
 ### Download and check the files
 
-From https://github.com/project-silt/silt/releases/tag/siltcli-2.0.4 download:
+From https://github.com/project-silt/silt/releases/tag/siltcli-2.0.5 download:
 
-- `siltcli-2.0.4-py3-none-any.whl` (its SHA-256 is `63e04915172da8fb0f47df60d8ff1f520509d11a273d705578e54afbeacee44c`)
+- `siltcli-2.0.5-py3-none-any.whl` (its SHA-256 is `ed886e830cf49ffb89c31ea02891d19bdb8203a4aede40b27cb6996a68d12c17`)
 - one `silt_core-1.0.1` file for your computer: `silt_core-1.0.1-cp310-abi3-macosx_11_0_arm64.whl` (Apple Silicon Mac, macOS 11 or later), `silt_core-1.0.1-cp310-abi3-manylinux_2_34_x86_64.whl` (Linux x86-64) or `silt_core-1.0.1-cp310-abi3-manylinux_2_34_aarch64.whl` (Linux ARM64)
 - `SHA256SUMS`, `SHA256SUMS.sig` and `release-public.pem`
 
@@ -36,11 +36,11 @@ Install both wheels, by path, into a new virtual environment. Use your own `silt
 
 ```bash
 python3 -m venv ~/.siltcli && . ~/.siltcli/bin/activate
-pip install ./siltcli-2.0.4-py3-none-any.whl ./silt_core-1.0.1-cp310-abi3-manylinux_2_34_x86_64.whl
+pip install ./siltcli-2.0.5-py3-none-any.whl ./silt_core-1.0.1-cp310-abi3-manylinux_2_34_x86_64.whl
 siltcli --version
 ```
 
-The last command prints `2.0.4`.
+The last command prints `2.0.5`.
 
 Always name both files. Never install by name (`pip install siltcli`, `pip install silt-core` or `--find-links`), and never run `pip install -U siltcli`. To upgrade, download the new release, check it the same way and install its two files by path.
 
